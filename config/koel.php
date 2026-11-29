@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\Acl\Role;
+use Illuminate\Support\Str;
 
 return [
     'storage_driver' => env('STORAGE_DRIVER', 'local') ?: 'local',
@@ -212,6 +213,16 @@ return [
 
     'radio' => [
         'enabled' => env('RADIO_ENABLED', true),
+    ],
+
+    'lyrics' => [
+        'services' => Str::of(env('LYRICS_SERVICES', 'genius,azlyrics,musixmatch,lrclib'))
+            ->lower()
+            ->remove(' ')
+            ->explode(',')
+            ->filter()
+            ->values()
+            ->all(),
     ],
 
     /*

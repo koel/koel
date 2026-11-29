@@ -132,8 +132,9 @@
           v-show="currentTab === 'lyrics'"
           id="editSongPanelLyrics"
           aria-labelledby="editSongTabLyrics"
-          class="flex-1 flex flex-col"
+          class="flex-1 flex flex-col gap-3"
         >
+          <LyricsSearchLinks :artist="data.artist_name ?? ''" :title="data.title ?? ''" />
           <TextArea
             v-model="data.lyrics"
             v-koel-focus
@@ -172,6 +173,7 @@ import TabList from '@/components/ui/tabs/TabList.vue'
 import TabButton from '@/components/ui/tabs/TabButton.vue'
 import TabPanel from '@/components/ui/tabs/TabPanel.vue'
 import TabPanelContainer from '@/components/ui/tabs/TabPanelContainer.vue'
+import LyricsSearchLinks from '@/components/playable/LyricsSearchLinks.vue'
 
 const props = withDefaults(defineProps<{ songs: Song[]; initialTab?: EditSongFormTabName }>(), {
   initialTab: 'details',
