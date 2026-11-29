@@ -45,10 +45,7 @@ class CheckLicenseStatusCommand extends Command
                     break;
 
                 case LicenseStatus::NO_LICENSE:
-                    $this->components->info(
-                        'No license found. You can purchase one at https://store.koel.dev'
-                            . config('lemonsqueezy.plus_product_id'),
-                    );
+                    $this->components->info('No license found. You can purchase one at https://koel.dev#plus');
                     break;
 
                 case LicenseStatus::INVALID:
