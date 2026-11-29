@@ -8,6 +8,7 @@ import { tooltip } from '@/directives/tooltip'
 import { hideBrokenIcon } from '@/directives/hideBrokenIcon'
 import { newTab } from '@/directives/newTab'
 import { RouterKey } from '@/config/symbols'
+import { registerServiceWorker } from '@/utils/serviceWorker'
 import Router from '@/router'
 import 'nouislider/distribute/nouislider.min.css'
 import '@/../css/app.pcss'
@@ -34,9 +35,4 @@ doAction(Action.APPLICATION_CREATED, app)
  */
 app.mount('#app')
 
-window.addEventListener('load', () => {
-  navigator.serviceWorker?.register('./sw.js').then(registration => {
-    // Check for SW updates periodically
-    setInterval(() => registration.update(), 60 * 60 * 1000)
-  })
-})
+window.addEventListener('load', () => void registerServiceWorker())
