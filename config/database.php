@@ -2,6 +2,13 @@
 
 use Illuminate\Support\Str;
 
+$mysqlOptions = [];
+
+if (extension_loaded('pdo_mysql')) {
+    $mysqlSslCaAttribute = PHP_VERSION_ID >= 80_500 ? Pdo\Mysql::ATTR_SSL_CA : PDO::MYSQL_ATTR_SSL_CA;
+    $mysqlOptions = array_filter([$mysqlSslCaAttribute => env('MYSQL_ATTR_SSL_CA')]);
+}
+
 return [
     /*
      |--------------------------------------------------------------------------
@@ -74,10 +81,7 @@ return [
             'prefix_indexes' => true,
             'strict' => false, // setting this to true will cause IncreaseStringColumnsLength migration to fail
             'engine' => null,
-            'options' => extension_loaded('pdo_mysql')
-                ? array_filter([
-                    PDO::MYSQL_ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),
-                ]) : [],
+            'options' => $mysqlOptions,
         ],
 
         'mariadb' => [
@@ -95,10 +99,7 @@ return [
             'prefix_indexes' => true,
             'strict' => false,
             'engine' => null,
-            'options' => extension_loaded('pdo_mysql')
-                ? array_filter([
-                    PDO::MYSQL_ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),
-                ]) : [],
+            'options' => $mysqlOptions,
         ],
 
         'pgsql' => [
