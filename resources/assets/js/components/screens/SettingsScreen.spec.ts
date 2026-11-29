@@ -84,7 +84,16 @@ describe('settingsScreen.vue', () => {
     await h.withPlusEdition(() => {
       renderComponent()
 
-      expect(sectionIds()).toEqual([...accountSectionIds, 'users', 'media-path', 'branding', 'ai', 'services'])
+      expect(sectionIds()).toEqual([
+        ...accountSectionIds.slice(0, 5),
+        'hidden-songs',
+        ...accountSectionIds.slice(5),
+        'users',
+        'media-path',
+        'branding',
+        'ai',
+        'services',
+      ])
     })
   })
 
