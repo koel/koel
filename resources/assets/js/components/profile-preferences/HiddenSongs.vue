@@ -1,33 +1,33 @@
 <template>
-  <SettingGroup>
-    <template #subtitle>Hidden songs are left out of shuffles, suggestions, and smart playlists.</template>
+  <div class="flex flex-col gap-4 h-full">
+    <p class="text-k-fg-70">
+      Hidden songs are left out of shuffles, suggestions, and smart playlists. Right-click songs to unhide them.
+    </p>
 
     <p v-if="loading" class="text-k-fg-50">Loading…</p>
-    <p v-else-if="!songs.length" class="text-k-fg-50">You haven’t hidden any songs.</p>
-    <ul v-else class="divide-y divide-k-fg-10">
-      <HiddenSongListItem v-for="song in songs" :key="song.id" :song @unhidden="removeFromList" />
-    </ul>
-  </SettingGroup>
+    <p v-else-if="!playables.length" class="text-k-fg-50">You haven’t hidden any songs.</p>
+    <PlayableList v-else ref="playableList" class="flex-1 min-h-0 -mx-6" @press:enter="onPressEnter" />
+  </div>
 </template>
 
 <script lang="ts" setup>
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { playableStore } from '@/stores/playableStore'
 import { useErrorHandler } from '@/composables/useErrorHandler'
+import { usePlayableList } from '@/composables/usePlayableList'
 
-import SettingGroup from '@/components/screens/settings/SettingGroup.vue'
-import HiddenSongListItem from '@/components/profile-preferences/HiddenSongListItem.vue'
-
-const songs = ref<Song[]>([])
+const fetchedSongs = ref<Song[]>([])
 const loading = ref(true)
+
+const hiddenSongs = computed<Playable[]>(() => fetchedSongs.value.filter(song => song.hidden))
+
+const { PlayableList, playables, playableList, onPressEnter } = usePlayableList(hiddenSongs, {}, { filterable: false })
 
 const { handleHttpError } = useErrorHandler()
 
-const removeFromList = (song: Song) => (songs.value = songs.value.filter(({ id }) => id !== song.id))
-
 onMounted(async () => {
   try {
-    songs.value = await playableStore.fetchHiddenSongs()
+    fetchedSongs.value = await playableStore.fetchHiddenSongs()
   } catch (error: unknown) {
     handleHttpError(error)
   } finally {
