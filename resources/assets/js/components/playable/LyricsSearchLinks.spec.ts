@@ -30,6 +30,13 @@ describe('lyricsSearchLinks.vue', () => {
     )
   })
 
+  it('leaves out the AZLyrics link without an artist', () => {
+    commonStore.state.lyrics_services = ['genius', 'azlyrics']
+    renderComponent('Feast for the Vain', '  ')
+
+    expect(screen.getAllByRole('link').map(link => link.dataset.service)).toEqual(['genius'])
+  })
+
   it('renders nothing without a title', () => {
     commonStore.state.lyrics_services = ['genius']
     renderComponent('  ')

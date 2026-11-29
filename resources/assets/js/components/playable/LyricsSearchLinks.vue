@@ -42,11 +42,15 @@ const toAzLyricsSlug = (name: string) =>
     .toLowerCase()
     .replace(/[^a-z0-9]/g, '')
 
-const services: Record<string, { name: string; logo: string; url: (names: SongNames) => string }> = {
+const services: Record<
+  string,
+  { name: string; logo: string; requiresArtist?: boolean; url: (names: SongNames) => string }
+> = {
   genius: { name: 'Genius', logo: geniusLogo, url: names => `https://genius.com/search?q=${searchQuery(names)}` },
   azlyrics: {
     name: 'AZLyrics',
     logo: azlyricsLogo,
+    requiresArtist: true,
     url: ({ artist, title }) =>
       `https://www.azlyrics.com/lyrics/${toAzLyricsSlug(artist.replace(/^the\s+/i, ''))}/${toAzLyricsSlug(title)}.html`,
   },
@@ -70,7 +74,7 @@ const links = computed(() => {
   const names = { artist: props.artist.trim(), title }
 
   return enabledServiceIds.value
-    .filter(id => id in services)
+    .filter(id => id in services && (names.artist || !services[id].requiresArtist))
     .map(id => ({ id, name: services[id].name, logo: services[id].logo, url: services[id].url(names) }))
 })
 </script>
