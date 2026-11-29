@@ -214,6 +214,13 @@ return [
         'enabled' => env('RADIO_ENABLED', true),
     ],
 
+    'lyrics' => [
+        'services' => array_values(array_filter(array_map(
+            trim(...),
+            explode(',', (string) env('LYRICS_SERVICES', 'genius,azlyrics,musixmatch,lrclib')),
+        ))),
+    ],
+
     /*
      |--------------------------------------------------------------------------
      | Ignore Dot Files

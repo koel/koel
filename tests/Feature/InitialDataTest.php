@@ -47,6 +47,7 @@ class InitialDataTest extends TestCase
                 'customer_email',
             ],
             'supports_batch_downloading',
+            'lyrics_services',
         ]);
 
         $folders = collect($response->json('playlist_folders'));

@@ -85,6 +85,7 @@ class FetchInitialDataController extends Controller
             'allows_embedding' => (bool) config('koel.embed.enabled'),
             'uses_podcasts' => (bool) config('koel.podcasts.enabled'),
             'uses_radio' => (bool) config('koel.radio.enabled'),
+            'lyrics_services' => config('koel.lyrics.services'),
             'supports_batch_downloading' => extension_loaded('zip'),
             'media_path_set' => (bool) Setting::get('media_path'),
             'supports_transcoding' =>

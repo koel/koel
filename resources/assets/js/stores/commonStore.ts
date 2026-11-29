@@ -23,6 +23,7 @@ const initialState = {
     customer_email: null as string | null,
   },
   latest_version: '',
+  lyrics_services: [] as string[],
   media_path_set: false,
   playlists: [] as Playlist[],
   playlist_folders: [] as PlaylistFolder[],
