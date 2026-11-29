@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\API\Auth\Passkey;
 
+use App\Attributes\DisabledInDemo;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\API\Auth\Passkey\StorePasskeyRequest;
 use App\Http\Resources\PasskeyResource;
@@ -24,6 +25,7 @@ class PasskeyController extends Controller
     }
 
     /** @param User $user */
+    #[DisabledInDemo]
     public function store(StorePasskeyRequest $request, Authenticatable $user)
     {
         $passkey = $this->passkeyService->registerPasskey($user, $request->name, $request->credential());

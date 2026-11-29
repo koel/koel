@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\API\Auth;
 
+use App\Attributes\DisabledInDemo;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Services\Auth\AuthenticationService;
@@ -16,6 +17,7 @@ class LogOutOtherSessionsController extends Controller
         private readonly Authenticatable $user,
     ) {}
 
+    #[DisabledInDemo]
     public function __invoke(Request $request)
     {
         $this->auth->logOutOtherSessions($this->user, $request->bearerToken());

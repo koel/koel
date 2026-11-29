@@ -411,4 +411,23 @@ class PasskeyTest extends TestCase
 
         return [$user->refresh(), $recoveryCodes];
     }
+
+    /** @return array<string, array{string}> */
+    public static function providePasskeyRegistrationEndpoints(): array
+    {
+        return [
+            'registration options' => ['api/me/passkeys/registration-options'],
+            'store' => ['api/me/passkeys'],
+        ];
+    }
+
+    #[Test]
+    #[DataProvider('providePasskeyRegistrationEndpoints')]
+    public function passkeyRegistrationIsDisabledInDemo(string $endpoint): void
+    {
+        config(['koel.misc.demo' => true]);
+        $this->postAs($endpoint, ['password' => 'secret', 'name' => 'MacBook'], create_user())->assertForbidden();
+
+        self::assertSame(0, Passkey::query()->count());
+    }
 }

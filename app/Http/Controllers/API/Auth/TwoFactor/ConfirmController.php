@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\API\Auth\TwoFactor;
 
+use App\Attributes\DisabledInDemo;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\API\Auth\TwoFactor\CodeBearingRequest;
 use App\Models\User;
@@ -16,6 +17,7 @@ class ConfirmController extends Controller
     ) {}
 
     /** @param User $user */
+    #[DisabledInDemo]
     public function __invoke(CodeBearingRequest $request, Authenticatable $user)
     {
         if (!$this->twoFactorAuth->verify($user, $request->code)) {

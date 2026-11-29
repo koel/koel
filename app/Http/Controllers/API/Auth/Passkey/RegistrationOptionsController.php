@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\API\Auth\Passkey;
 
+use App\Attributes\DisabledInDemo;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\API\Auth\Passkey\PasskeyRegistrationOptionsRequest;
 use App\Models\User;
@@ -15,6 +16,7 @@ class RegistrationOptionsController extends Controller
     ) {}
 
     /** @param User $user */
+    #[DisabledInDemo]
     public function __invoke(PasskeyRegistrationOptionsRequest $request, Authenticatable $user)
     {
         if ($request->has('credential')) {

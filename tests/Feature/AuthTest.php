@@ -156,4 +156,16 @@ class AuthTest extends TestCase
         self::assertNotNull(PersonalAccessToken::findToken($currentSession['token']));
         self::assertNotNull(PersonalAccessToken::findToken($currentSession['audio-token']));
     }
+
+    #[Test]
+    public function logOutOtherSessionsIsDisabledInDemo(): void
+    {
+        config(['koel.misc.demo' => true]);
+        $user = create_user();
+        $otherSession = $user->createToken('other');
+
+        $this->deleteAs('api/me/sessions/others', [], $user)->assertForbidden();
+
+        self::assertNotNull(PersonalAccessToken::findToken($otherSession->plainTextToken));
+    }
 }

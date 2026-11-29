@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\API\Auth\TwoFactor;
 
+use App\Attributes\DisabledInDemo;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Services\Auth\TwoFactorAuthenticator;
@@ -15,6 +16,7 @@ class EnrollController extends Controller
     ) {}
 
     /** @param User $user */
+    #[DisabledInDemo]
     public function __invoke(Authenticatable $user)
     {
         abort_if($user->hasTwoFactorEnabled(), Response::HTTP_UNPROCESSABLE_ENTITY);
