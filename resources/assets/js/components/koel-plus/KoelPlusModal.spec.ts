@@ -1,28 +1,34 @@
-import { screen } from '@testing-library/vue'
+import { fireEvent, screen } from '@testing-library/vue'
 import { describe, expect, it } from 'vite-plus/test'
 import { createHarness } from '@/__tests__/TestHarness'
-import { commonStore } from '@/stores/commonStore'
+
 import Component from './KoelPlusModal.vue'
 
 describe('koelPlusModal.vue', () => {
   const h = createHarness()
 
-  it('shows button to purchase Koel Plus', async () => {
-    commonStore.state.koel_plus.product_id = '42'
-    h.render(Component)
+  it('opens checkout in a new tab and closes', async () => {
+    const { emitted } = h.render(Component)
+    const purchaseLink = screen.getByRole('link', { name: 'Purchase Koel Plus' })
 
-    screen.getByTestId('buttons')
-    expect(screen.queryByTestId('activateForm')).toBeNull()
-    await h.user.click(screen.getByText('Purchase Koel Plus'))
-    expect(globalThis.LemonSqueezy.Url.Open).toHaveBeenCalledWith(
-      'https://store.koel.dev/checkout/buy/42?embed=1&media=0&desc=0',
-    )
+    purchaseLink.addEventListener('click', event => event.preventDefault())
+    await h.user.click(purchaseLink)
+
+    expect(purchaseLink.getAttribute('target')).toBe('_blank')
+    expect(emitted().close).toHaveLength(1)
   })
 
   it('shows form to activate Koel Plus', async () => {
-    commonStore.state.koel_plus.product_id = '42'
     h.render(Component)
     await h.user.click(screen.getByText('I have a license key'))
     screen.getByTestId('activateForm')
+  })
+
+  it('closes on Escape', async () => {
+    const { emitted } = h.render(Component)
+
+    await fireEvent.keyDown(screen.getByTestId('koel-plus'), { key: 'Escape' })
+
+    expect(emitted().close).toHaveLength(1)
   })
 })

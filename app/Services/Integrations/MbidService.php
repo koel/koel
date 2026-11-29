@@ -25,7 +25,7 @@ class MbidService
 {
     public function fetchAndStoreArtistMbid(Artist $artist): void
     {
-        if ($artist->is_unknown || $artist->is_various || $artist->mbid) {
+        if (!$artist->is_standard || $artist->mbid) {
             return;
         }
 
@@ -39,7 +39,7 @@ class MbidService
 
     public function fetchAndStoreAlbumMbids(Album $album): void
     {
-        if ($album->is_unknown || $album->artist->is_unknown) {
+        if (!$album->is_identifiable) {
             return;
         }
 

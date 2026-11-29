@@ -2,17 +2,18 @@
 
 namespace App\Jobs;
 
+use App\Exceptions\DuplicateSongUploadException;
+use App\Exceptions\SongUploadFailedException;
 use App\Models\Song;
 use App\Models\User;
 use App\Repositories\AlbumRepository;
 use App\Repositories\SongRepository;
+use App\Responses\SongUploadDuplicatedResponse;
 use App\Responses\SongUploadFailedResponse;
 use App\Responses\SongUploadResponse;
 use App\Services\SongStorages\SongStorage;
 use App\Services\Upload\UploadService;
 use App\Values\UploadReference;
-use Illuminate\Contracts\Cache\Lock;
-use Illuminate\Support\Facades\Cache;
 use Throwable;
 
 class HandlePresignedSongUploadJob extends QueuedJob
@@ -21,7 +22,6 @@ class HandlePresignedSongUploadJob extends QueuedJob
         public readonly string $location,
         public readonly string $uploadKey,
         public readonly User $uploader,
-        public readonly ?string $processingLockOwner = null,
     ) {}
 
     public function handle(
@@ -29,13 +29,26 @@ class HandlePresignedSongUploadJob extends QueuedJob
         UploadService $uploadService,
         SongRepository $songRepository,
         AlbumRepository $albumRepository,
-    ): Song {
+    ): ?Song {
         $reference = UploadReference::make(
             location: $this->location,
             localPath: $storage->getLocalPath($this->location),
+            originalFileName: $storage->getOriginalFileName($this->location),
         );
 
-        $song = $uploadService->handleStoredUpload($reference, $this->uploader);
+        try {
+            $song = $uploadService->handleStoredUpload($reference, $this->uploader);
+        } catch (DuplicateSongUploadException $e) {
+            throw_unless($this->wasQueued(), $e);
+
+            broadcast(SongUploadDuplicatedResponse::make(
+                uploader: $this->uploader,
+                uploadKey: $this->uploadKey,
+                duplicateUpload: $e->duplicateUpload,
+            ));
+
+            return null;
+        }
 
         $populatedSong = $songRepository->getOne($song->id, $this->uploader);
         $album = $albumRepository->getOne($populatedSong->album_id, $this->uploader);
@@ -47,19 +60,27 @@ class HandlePresignedSongUploadJob extends QueuedJob
         return $song;
     }
 
-    public static function makeProcessingLock(string $location, ?string $owner = null): Lock
-    {
-        return Cache::lock('presigned-upload:' . simple_hash($location), 3600, $owner);
-    }
-
     public function failed(Throwable $exception): void
     {
-        self::makeProcessingLock($this->location, $this->processingLockOwner)->release();
+        rescue(function (): void {
+            app(UploadService::class)->discardFailedStoredUpload($this->location);
+        });
+
+        if (!$this->wasQueued()) {
+            return;
+        }
 
         broadcast(SongUploadFailedResponse::make(
             uploader: $this->uploader,
             uploadKey: $this->uploadKey,
-            message: $exception->getMessage(),
+            message: self::describeFailureToUploader($exception),
         ));
+    }
+
+    private static function describeFailureToUploader(Throwable $exception): string
+    {
+        return $exception instanceof SongUploadFailedException
+            ? $exception->getUserFacingMessage()
+            : SongUploadFailedException::GENERIC_USER_FACING_MESSAGE;
     }
 }

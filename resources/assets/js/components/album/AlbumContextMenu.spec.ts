@@ -5,6 +5,7 @@ import { createHarness } from '@/__tests__/TestHarness'
 import { assertOpenModal } from '@/__tests__/assertions'
 import factory from '@/__tests__/factory'
 import { ContextMenuKey } from '@/config/symbols'
+import Router from '@/router'
 import { downloadService } from '@/services/downloadService'
 import { playbackService } from '@/services/QueuePlaybackService'
 import { albumStore } from '@/stores/albumStore'
@@ -65,7 +66,7 @@ describe('albumContextMenu.vue', () => {
     await h.tick()
 
     expect(fetchMock).toHaveBeenCalledWith(album)
-    expect(playMock).toHaveBeenCalledWith(songs)
+    expect(playMock).toHaveBeenCalledWith(songs, false)
   })
 
   it('shuffles all', async () => {
@@ -102,8 +103,7 @@ describe('albumContextMenu.vue', () => {
   it('does not have an option to download or go to Unknown Album and Artist', async () => {
     await renderComponent(factory('album').state('unknown').make())
 
-    expect(screen.queryByText('Go to Album')).toBeNull()
-    expect(screen.queryByText('Go to Artist')).toBeNull()
+    expect(screen.queryByText('Go to')).toBeNull()
     expect(screen.queryByText('Download')).toBeNull()
   })
 
@@ -125,6 +125,16 @@ describe('albumContextMenu.vue', () => {
   it('does not have an option to embed when embedding is disabled', async () => {
     commonStore.state.allows_embedding = false
     await renderComponent()
+
+    expect(screen.queryByText('Embed…')).toBeNull()
+  })
+
+  it('does not have an option to embed for guests', async () => {
+    h.mock(playableStore, 'fetchSongsForAlbum').mockResolvedValue([])
+
+    h.actingAsUser(h.factory('user').make({ role: 'guest' }) as CurrentUser).render(Component, {
+      props: { album: h.factory('album').make() },
+    })
 
     expect(screen.queryByText('Embed…')).toBeNull()
   })
@@ -167,5 +177,37 @@ describe('albumContextMenu.vue', () => {
     await h.user.click(screen.getByRole('radio', { name: 'Rate 4 of 5' }))
 
     expect(menu.value.component).toBeNull()
+  })
+
+  it('goes to the album details', async () => {
+    const goMock = h.mock(Router, 'go')
+    const { album } = await renderComponent()
+
+    await h.user.click(screen.getByText('View Details'))
+
+    expect(goMock).toHaveBeenCalledWith(Router.url('albums.show', { id: album.id }))
+  })
+
+  it('does not offer the album details on the album screen', async () => {
+    const album = h.factory('album').make()
+    h.visit(`/albums/${album.id}`)
+    await renderComponent(album)
+
+    expect(screen.queryByText('View Details')).toBeNull()
+  })
+
+  it('goes to the album artist', async () => {
+    const goMock = h.mock(Router, 'go')
+    const { album } = await renderComponent()
+
+    await h.user.click(screen.getByTitle(album.artist_name))
+
+    expect(goMock).toHaveBeenCalledWith(Router.url('artists.show', { id: album.artist_id }))
+  })
+
+  it('does not offer to go to Various Artists', async () => {
+    await renderComponent(h.factory('album').make({ artist_name: 'Various Artists' }))
+
+    expect(screen.queryByText('Go to')).toBeNull()
   })
 })

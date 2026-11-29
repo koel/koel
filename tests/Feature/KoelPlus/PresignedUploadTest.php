@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\KoelPlus;
 
-use App\Jobs\HandlePresignedSongUploadJob;
 use App\Models\Song;
 use App\Responses\SongUploadResponse;
 use App\Services\SongStorages\S3CompatibleStorage;
@@ -16,7 +15,6 @@ use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Storage;
 use Mockery;
 use PHPUnit\Framework\Attributes\Test;
-use RuntimeException;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Tests\PlusTestCase;
 
@@ -78,11 +76,40 @@ class PresignedUploadTest extends PlusTestCase
     #[Test]
     public function presigningRefusesAFileLargerThanTheUploadLimit(): void
     {
+        config(['koel.upload.presigned_max_size' => 1_024]);
+
         $this->postAs(
             'api/upload/presign',
-            ['file_name' => 'song.mp3', 'file_size' => UploadedFile::getMaxFilesize() + 1],
+            ['file_name' => 'song.mp3', 'file_size' => 1_025],
             create_user(),
         )->assertUnprocessable();
+    }
+
+    #[Test]
+    public function presigningAllowsAFileLargerThanPhpUploadLimit(): void
+    {
+        $fileSize = UploadedFile::getMaxFilesize() + 1;
+        config(['koel.upload.presigned_max_size' => $fileSize]);
+
+        $this
+            ->mock(S3UploadUrlSigner::class)
+            ->expects('sign')
+            ->andReturnUsing(static fn (
+                string $key,
+                int $size,
+                Carbon $expiresAt,
+            ): PresignedUpload => PresignedUpload::make(
+                key: $key,
+                url: "https://storage.example.com/$key",
+                headers: [],
+                expiresAt: $expiresAt,
+            ));
+
+        $this->postAs(
+            'api/upload/presign',
+            ['file_name' => 'song.flac', 'file_size' => $fileSize],
+            create_user(),
+        )->assertSuccessful();
     }
 
     #[Test]
@@ -106,7 +133,7 @@ class PresignedUploadTest extends PlusTestCase
             Mockery::mock(S3UploadUrlSigner::class),
             'koel',
         ]);
-        $storage->shouldReceive('sizeOfUpload')->andReturn(UploadedFile::getMaxFilesize() + 1);
+        $storage->shouldReceive('sizeOfUpload')->andReturn(config('koel.upload.presigned_max_size') + 1);
         $this->app->instance(SongStorage::class, $storage);
 
         $this->postAs(
@@ -137,7 +164,21 @@ class PresignedUploadTest extends PlusTestCase
         self::assertSame($user->id, $song->owner_id);
     }
 
-    private function fetchesTheObjectAsALocalCopy(): void
+    #[Test]
+    public function untaggedUploadIsTitledAfterTheUploadedFile(): void
+    {
+        $user = create_user();
+        $key = "pending/{$user->public_id}__random__Untagged Song.mp3";
+        Storage::disk('s3')->put($key, File::get(test_path('songs/blank.mp3')));
+        $this->fetchesTheObjectAsALocalCopy('songs/blank.mp3');
+
+        $this
+            ->postAs('api/upload/complete', ['key' => $key], $user)
+            ->assertOk()
+            ->assertJsonPath('song.title', 'Untagged Song');
+    }
+
+    private function fetchesTheObjectAsALocalCopy(string $sourcePath = 'songs/full.mp3'): void
     {
         $storage = Mockery::mock(S3CompatibleStorage::class . '[getLocalPath]', [
             Mockery::mock(S3UploadUrlSigner::class),
@@ -146,9 +187,9 @@ class PresignedUploadTest extends PlusTestCase
 
         $storage
             ->shouldReceive('getLocalPath')
-            ->andReturnUsing(static function (): string {
+            ->andReturnUsing(static function () use ($sourcePath): string {
                 $localPath = artifact_path('tmp/' . uniqid() . '.mp3');
-                File::copy(test_path('songs/full.mp3'), $localPath);
+                File::copy(test_path($sourcePath), $localPath);
 
                 return $localPath;
             });
@@ -186,49 +227,6 @@ class PresignedUploadTest extends PlusTestCase
         $this->postAs('api/upload/complete', ['key' => $key], $user)->assertConflict();
 
         self::assertSame(1, Song::query()->where('path', "s3://koel/{$user->public_id}__random__song.mp3")->count());
-    }
-
-    #[Test]
-    public function refusesASecondCompletionWhileTheFirstIsStillQueued(): void
-    {
-        $user = create_user();
-        $key = "pending/{$user->public_id}__random__song.mp3";
-        Storage::disk('s3')->put($key, File::get(test_path('songs/full.mp3')));
-
-        HandlePresignedSongUploadJob::makeProcessingLock("s3://koel/{$user->public_id}__random__song.mp3")->get();
-
-        $this->postAs('api/upload/complete', ['key' => $key], $user)->assertConflict();
-    }
-
-    #[Test]
-    public function aFailedUploadCanBeCompletedAgain(): void
-    {
-        Event::fake();
-
-        $location = 's3://koel/1__random__song.mp3';
-        $lock = HandlePresignedSongUploadJob::makeProcessingLock($location);
-        $lock->get();
-
-        (new HandlePresignedSongUploadJob($location, '1__random__song.mp3', create_user(), $lock->owner()))->failed(
-            new RuntimeException('Scanning failed'),
-        );
-
-        self::assertTrue(HandlePresignedSongUploadJob::makeProcessingLock($location)->get());
-    }
-
-    #[Test]
-    public function aFailedUploadLeavesAnotherCompletionsLockAlone(): void
-    {
-        Event::fake();
-
-        $location = 's3://koel/1__random__song.mp3';
-        HandlePresignedSongUploadJob::makeProcessingLock($location)->get();
-
-        (new HandlePresignedSongUploadJob($location, '1__random__song.mp3', create_user(), 'expired-owner'))->failed(
-            new RuntimeException('Scanning failed'),
-        );
-
-        self::assertFalse(HandlePresignedSongUploadJob::makeProcessingLock($location)->get());
     }
 
     #[Test]

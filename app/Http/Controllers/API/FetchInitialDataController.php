@@ -16,7 +16,6 @@ use App\Models\User;
 use App\Providers\SongStorageServiceProvider;
 use App\Repositories\PlaylistRepository;
 use App\Repositories\SettingRepository;
-use App\Repositories\SongRepository;
 use App\Repositories\ThemeRepository;
 use App\Services\ApplicationInformationService;
 use App\Services\Integrations\ITunesService;
@@ -25,6 +24,7 @@ use App\Services\Integrations\MusicBrainzService;
 use App\Services\Integrations\SpotifyService;
 use App\Services\Integrations\TicketmasterService;
 use App\Services\Integrations\YouTubeService;
+use App\Services\LibrarySummaryService;
 use App\Services\License\Contracts\LicenseServiceInterface;
 use App\Services\MediaBrowser;
 use App\Services\QueueService;
@@ -38,18 +38,20 @@ class FetchInitialDataController extends Controller
     public function __invoke(
         ITunesService $iTunesService,
         SettingRepository $settingRepository,
-        SongRepository $songRepository,
+        LibrarySummaryService $librarySummaryService,
         PlaylistRepository $playlistRepository,
         ApplicationInformationService $applicationInformationService,
         QueueService $queueService,
         ThemeRepository $themeRepository,
         LicenseServiceInterface $licenseService,
         SettingService $settingService,
+        YouTubeService $youTubeService,
         Authenticatable $user,
     ) {
         $licenseStatus = $licenseService->getStatus();
         $aiSettings = $settingService->getAiSettings($user->organization);
         $managesSettings = $user->hasPermissionTo(Permission::MANAGE_SETTINGS);
+        $youTubeSettings = ['has_api_key' => $youTubeService->hasStoredApiKey($user->organization)];
         $theme = $licenseStatus->isValid()
             ? $themeRepository->findUserThemeById($user->preferences->theme, $user)
             : null;
@@ -60,8 +62,12 @@ class FetchInitialDataController extends Controller
                 License::isPlus() => [
                     ...$settingRepository->getInstallWideAsKeyValueArray(),
                     'ai' => $aiSettings->toArrayWithoutApiKey(),
+                    'youtube' => $youTubeSettings,
                 ],
-                default => $settingRepository->getInstallWideAsKeyValueArray(),
+                default => [
+                    ...$settingRepository->getInstallWideAsKeyValueArray(),
+                    'youtube' => $youTubeSettings,
+                ],
             },
             'playlists' => PlaylistResource::collection($playlistRepository->getAllAccessibleByUser($user)),
             'playlist_folders' => PlaylistFolderResource::collection($user->playlistFolders),
@@ -70,7 +76,7 @@ class FetchInitialDataController extends Controller
             'uses_musicbrainz' => MusicBrainzService::enabled(),
             'uses_last_fm' => LastfmService::used(),
             'uses_spotify' => SpotifyService::enabled(),
-            'uses_you_tube' => YouTubeService::enabled(),
+            'uses_you_tube' => $youTubeService->enabled($user->organization),
             'uses_i_tunes' => ITunesService::used(),
             'uses_ticketmaster' => TicketmasterService::used(),
             'allows_download' => config('koel.download.allow'),
@@ -88,15 +94,14 @@ class FetchInitialDataController extends Controller
             'latest_version' => $managesSettings
                 ? $applicationInformationService->getLatestVersionNumber()
                 : koel_version(),
-            'song_count' => $songRepository->countSongs(),
-            'song_length' => $songRepository->getTotalSongLength(),
+            'song_count' => $librarySummaryService->getSongCount($user),
+            'song_length' => $librarySummaryService->getTotalSongLength($user),
             'queue_state' => QueueStateResource::make($queueService->getQueueState($user)),
             'koel_plus' => [
                 'active' => $licenseStatus->isValid(),
                 'short_key' => $licenseStatus->license?->short_key,
                 'customer_name' => $licenseStatus->license?->meta->customerName,
                 'customer_email' => $licenseStatus->license?->meta->customerEmail,
-                'product_id' => config('lemonsqueezy.product_id'),
             ],
             'storage_driver' => config('koel.storage_driver'),
             'supports_presigned_uploads' => is_a(

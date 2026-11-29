@@ -19,10 +19,14 @@ export interface Events {
 
   PODCAST_UNSUBSCRIBED: (podcast: Podcast) => void
 
+  PASSKEY_ADDED: (passkey: Passkey) => void
+
   SONGS_UPDATED: (result: SongUpdateResult) => void
   SONGS_DELETED: (songs: Song[]) => void
   SONG_UPLOADED: (song: Song) => void
-  DOWNLOAD_ARCHIVE_SAVED: () => void
+
+  ALBUM_MERGED: (source: Album, target: Album) => void
+  ARTIST_MERGED: (source: Artist, target: Artist) => void
 
   EPISODE_PROGRESS_UPDATED: (episode: Episode, progress: number) => void
 

@@ -14,9 +14,19 @@
       @dragover.prevent
     >
       <div v-if="showsFilters" :class="{ 'flex-1': !showsDropPrompt }" class="min-h-0 flex flex-col gap-4">
-        <UploadSummary v-if="files.length" class="mb-4" />
+        <UploadSummary v-if="hasFiles" class="mb-4">
+          <Btn
+            v-if="unfinishedCount"
+            size="small"
+            variant="destructive"
+            data-testid="upload-stop-all-btn"
+            @click="stopAll"
+          >
+            Stop All
+          </Btn>
+        </UploadSummary>
 
-        <SegmentedControl v-model="currentFilter" :options="filterOptions" class="self-center" name="upload-filter">
+        <SegmentedControl v-model="currentFilter" :options="filterOptions" class="self-start" name="upload-filter">
           <template #default="{ option }">
             {{ option.label }}
             <span
@@ -39,9 +49,9 @@
           />
 
           <VirtualScroller
-            v-else-if="currentFilter !== 'duplicated' && filesByFilter[currentFilter].length"
+            v-else-if="visibleFiles.length"
             :item-height="ROW_HEIGHT"
-            :items="filesByFilter[currentFilter]"
+            :items="visibleFiles"
             class="flex-1 -mr-6 pr-6"
           >
             <template #default="{ item }: { item: UploadFile }">
@@ -51,9 +61,9 @@
             </template>
           </VirtualScroller>
 
-          <footer v-if="currentFilter === 'errored' && filesByFilter.errored.length" class="flex justify-end gap-2">
-            <Btn variant="success" data-testid="upload-retry-all-btn" @click="retryAll">Retry All</Btn>
-            <Btn variant="destructive" data-testid="upload-remove-all-btn" @click="removeFailedEntries">
+          <footer v-if="currentFilter === 'errored' && filterCounts.errored" class="flex justify-end gap-1.5">
+            <Btn size="small" variant="success" data-testid="upload-retry-all-btn" @click="retryAll">Retry All</Btn>
+            <Btn size="small" variant="neutral" data-testid="upload-remove-all-btn" @click="removeFailedEntries">
               Remove Failed
             </Btn>
           </footer>
@@ -101,6 +111,7 @@ import { acceptedExtensions } from '@/utils/mediaHelper'
 import { uploadService } from '@/services/uploadService'
 import type { UploadFile, UploadStatus } from '@/services/uploadService'
 import { useUpload } from '@/composables/useUpload'
+import { useDialogBox } from '@/composables/useDialogBox'
 
 import ScreenHeader from '@/components/ui/ScreenHeader.vue'
 import ScreenEmptyState from '@/components/ui/ScreenEmptyState.vue'
@@ -141,17 +152,14 @@ const { allowsUpload, mediaPathSetUp, queueFilesForUpload, handleDropEvent } = u
 
 const duplicatedSongs = toRef(uploadService.state, 'duplicatedSongs')
 
-const files = toRef(uploadService.state, 'files')
 const currentFilter = ref<UploadFilter>('in-progress')
 
-const filesByFilter = computed(
-  () =>
-    Object.fromEntries(
-      Object.entries(FILTER_STATUSES).map(([filter, statuses]) => [
-        filter,
-        files.value.filter(({ status }) => statuses.includes(status)),
-      ]),
-    ) as Record<FileFilter, UploadFile[]>,
+const hasFiles = computed(() => uploadService.tracker.size > 0)
+
+const visibleFiles = computed(() =>
+  currentFilter.value === 'duplicated'
+    ? []
+    : uploadService.tracker.getFilesWithStatus(FILTER_STATUSES[currentFilter.value]),
 )
 
 const filterOptions = computed(() =>
@@ -163,17 +171,19 @@ const filterOptions = computed(() =>
 )
 
 const filterCounts = computed<Record<UploadFilter, number>>(() => ({
-  'in-progress': filesByFilter.value['in-progress'].length,
-  done: filesByFilter.value.done.length,
-  skipped: filesByFilter.value.skipped.length,
-  errored: filesByFilter.value.errored.length,
+  'in-progress': uploadService.tracker.count(FILTER_STATUSES['in-progress']),
+  done: uploadService.tracker.count(FILTER_STATUSES.done),
+  skipped: uploadService.tracker.count(FILTER_STATUSES.skipped),
+  errored: uploadService.tracker.count(FILTER_STATUSES.errored),
   duplicated: duplicatedSongs.value.length,
 }))
 
-const showsFilters = computed(() => files.value.length > 0 || duplicatedSongs.value.length > 0)
+const unfinishedCount = computed(() => uploadService.countUnfinishedFiles())
+
+const showsFilters = computed(() => hasFiles.value || duplicatedSongs.value.length > 0)
 
 const showsDropPrompt = computed(
-  () => !showsFilters.value || (currentFilter.value === 'in-progress' && !filesByFilter.value['in-progress'].length),
+  () => !showsFilters.value || (currentFilter.value === 'in-progress' && !filterCounts.value['in-progress']),
 )
 
 const droppable = ref(false)
@@ -204,8 +214,16 @@ const onDrop = async (event: DragEvent) => {
 const retryAll = () => uploadService.retryAll()
 const removeFailedEntries = () => uploadService.removeFailed()
 
+const { showConfirmDialog } = useDialogBox()
+
+const stopAll = async () => {
+  if (await showConfirmDialog('Stop all uploads?')) {
+    uploadService.stopAll()
+  }
+}
+
 watch(
-  () => filesByFilter.value.errored.length,
+  () => filterCounts.value.errored,
   erroredCount => {
     if (!erroredCount && currentFilter.value === 'errored') {
       currentFilter.value = 'in-progress'
@@ -216,7 +234,7 @@ watch(
 onMounted(async () => {
   await uploadService.fetchDuplicates()
 
-  if (!files.value.length && duplicatedSongs.value.length) {
+  if (!hasFiles.value && duplicatedSongs.value.length) {
     currentFilter.value = 'duplicated'
   }
 })

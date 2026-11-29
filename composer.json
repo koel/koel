@@ -48,14 +48,16 @@
     "laravel/tinker": "^3.0",
     "fakerphp/faker": "^1.24",
     "spatie/laravel-permission": "^6.21",
-    "enshrined/svg-sanitize": "^0.22.0",
-    "phanan/poddle": "^1.2.4",
+    "enshrined/svg-sanitize": "^1.0.0",
+    "phanan/poddle": "^1.2.6",
     "laravel/ai": "^0.7.0",
     "league/flysystem-webdav": "^3.0",
     "mlocati/ip-lib": "^1.22",
     "robthree/twofactorauth": "^3.0",
     "intervention/image": "^4.0",
-    "sentry/sentry-laravel": "^4.27"
+    "sentry/sentry-laravel": "^4.27",
+    "laravel/passkeys": "^0.2.1",
+    "laravel/reverb": "^1.12"
   },
   "require-dev": {
     "roave/security-advisories": "dev-latest",
@@ -125,7 +127,7 @@
     "analyze": "phpstan analyse --memory-limit 1G --configuration phpstan.neon.dist --ansi",
     "dev": [
       "Composer\\Config::disableProcessTimeout",
-      "npx concurrently -k -c \"#93c5fd,#c4b5fd,#fdba74\" \"php artisan serve\" \"php artisan queue:listen --tries=1\" \"vp dev\" --names=server,queue,vite --restart-tries=3"
+      "@php artisan dev"
     ]
   },
   "repositories": [

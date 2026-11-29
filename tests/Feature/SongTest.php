@@ -8,10 +8,13 @@ use App\Jobs\DeleteSongFilesJob;
 use App\Models\Album;
 use App\Models\Artist;
 use App\Models\Favorite;
+use App\Models\Genre;
 use App\Models\Rating;
 use App\Models\Song;
+use App\Models\SongAnalysis;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Bus;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -60,6 +63,41 @@ class SongTest extends TestCase
     }
 
     #[Test]
+    public function sortingByGenreListsASongWithMultipleGenresOnce(): void
+    {
+        $song = Song::factory()->createOne();
+        $song->genres()->attach(Genre::factory()->createMany(2));
+
+        $this
+            ->getAs('api/songs?sort=genre&order=asc', $song->owner)
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id', $song->id);
+    }
+
+    /** @return array<string, array{string}> */
+    public static function provideTitleSortKeys(): array
+    {
+        return [
+            'short key' => ['title'],
+            'column name' => ['songs.title'],
+        ];
+    }
+
+    #[Test]
+    #[DataProvider('provideTitleSortKeys')]
+    public function sortingByTitleIgnoresTheLeadingArticle(string $sortKey): void
+    {
+        $user = create_user();
+        $zebra = Song::factory()->for($user, 'owner')->createOne(['title' => 'The Zebra']);
+        $xylophone = Song::factory()->for($user, 'owner')->createOne(['title' => 'Xylophone']);
+
+        $ids = $this->getAs("api/songs?sort=$sortKey&order=asc", $user)->json('data.*.id');
+
+        self::assertSame([$xylophone->id, $zebra->id], $ids);
+    }
+
+    #[Test]
     public function indexWithCursorTraversesAllSupportedSortsWithoutDuplicates(): void
     {
         $user = create_user();
@@ -75,6 +113,12 @@ class SongTest extends TestCase
             Favorite::factory()->for($user)->for($song, 'favoriteable')->createOne();
         }
 
+        $genres = Genre::factory()->createMany(2);
+
+        foreach ($songs->slice(30, 20) as $song) {
+            $song->genres()->attach($genres);
+        }
+
         foreach ([
             'title',
             'track',
@@ -85,6 +129,7 @@ class SongTest extends TestCase
             'album_name',
             'rating',
             'favorite',
+            'genre',
         ] as $sort) {
             $allIds = [];
             $cursor = '';
@@ -158,6 +203,24 @@ class SongTest extends TestCase
         $song = Song::factory()->createOne();
 
         $this->getAs("api/songs/{$song->id}")->assertJsonStructure(SongResource::JSON_STRUCTURE);
+    }
+
+    #[Test]
+    public function showIncludesTheAlbumSmallCover(): void
+    {
+        $album = Album::factory()->createOne(['cover' => 'cover.webp', 'small_cover' => 'small.webp']);
+        $song = Song::factory()->for($album)->createOne();
+
+        $this->getAs("api/songs/{$song->id}")->assertJsonPath('album_small_cover', image_storage_url('small.webp'));
+    }
+
+    #[Test]
+    public function showFallsBackToTheFullAlbumCoverWithoutASmallCover(): void
+    {
+        $album = Album::factory()->createOne(['cover' => 'cover.webp', 'small_cover' => null]);
+        $song = Song::factory()->for($album)->createOne();
+
+        $this->getAs("api/songs/{$song->id}")->assertJsonPath('album_small_cover', image_storage_url('cover.webp'));
     }
 
     #[Test]
@@ -389,6 +452,42 @@ class SongTest extends TestCase
     }
 
     #[Test]
+    public function clearingTheAlbumArtistTurnsACompilationSongIntoANormalOne(): void
+    {
+        $song = $this->createCompilationSong();
+
+        $this->putAs(
+            '/api/songs',
+            ['songs' => [$song->id], 'data' => ['album_artist_name' => '']],
+            create_admin(),
+        )->assertOk();
+
+        $song->refresh();
+
+        self::assertFalse($song->album_artist->is_various);
+        self::assertTrue($song->album_artist->is($song->artist));
+    }
+
+    #[Test]
+    public function leavingOutTheAlbumArtistKeepsACompilationSongAsIs(): void
+    {
+        $song = $this->createCompilationSong();
+
+        $this->putAs('/api/songs', ['songs' => [$song->id], 'data' => ['track' => 5]], create_admin())->assertOk();
+
+        self::assertTrue($song->refresh()->album_artist->is_various);
+    }
+
+    private function createCompilationSong(): Song
+    {
+        $compilation = Album::factory()->for(Artist::factory()->createOne([
+            'name' => Artist::VARIOUS_NAME,
+        ]))->createOne();
+
+        return Song::factory()->for($compilation)->for(Artist::factory()->createOne())->createOne();
+    }
+
+    #[Test]
     public function updateSingleSongWithEmptyTrackAndDisc(): void
     {
         $song = Song::factory()->createOne([
@@ -412,5 +511,14 @@ class SongTest extends TestCase
 
         self::assertSame(0, $song->track);
         self::assertSame(1, $song->disc);
+    }
+
+    #[Test]
+    public function hideLoudnessWithoutKoelPlus(): void
+    {
+        $song = Song::factory()->createOne();
+        SongAnalysis::factory()->for($song)->createOne();
+
+        $this->getAs("api/songs/{$song->id}")->assertJsonMissingPath('loudness')->assertJsonMissingPath('true_peak');
     }
 }

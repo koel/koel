@@ -12,6 +12,7 @@ use App\Services\License\LicenseService;
 use App\Values\License\LicenseStatus;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -48,6 +49,7 @@ class LicenseServiceTest extends TestCase
 
         self::assertSame($key, $license->key);
         self::assertNotEmpty($license->instance);
+        self::assertSame('6', $license->meta->customerId);
         self::assertSame('Luke Skywalker', $license->meta->customerName);
         self::assertSame('luke@skywalker.com', $license->meta->customerEmail);
 
@@ -68,6 +70,27 @@ class LicenseServiceTest extends TestCase
 
             return true;
         });
+    }
+
+    #[Test]
+    public function activatePolarLicense(): void
+    {
+        config(['lemonsqueezy.store_id' => 42]);
+        $key = '8F3C2A1E-6B4D-4E9F-A7C5-1D2E3F4A5B6C';
+
+        Saloon::fake([
+            ActivateLicenseRequest::class => MockResponse::make(body: File::get(test_path(
+                'fixtures/lemonsqueezy/license-activated-on-polar.json',
+            ))),
+        ]);
+
+        $license = $this->service->activate($key);
+
+        self::assertSame($key, $license->key);
+        self::assertSame('0b6f8c3e-5a2d-4f1b-9e7c-3d4a5b6c7d8e', $license->instance->id);
+        self::assertSame('e2a4c6d8-1b3f-4a5c-9d7e-8f0a1b2c3d4e', $license->meta->customerId);
+        self::assertSame('2026-11-29 10:12:45', $license->created_at->format('Y-m-d H:i:s'));
+        self::assertNull($license->expires_at);
     }
 
     #[Test]
@@ -256,9 +279,52 @@ class LicenseServiceTest extends TestCase
         Saloon::assertSentCount(1);
 
         $this->travel(16)->minutes();
-        $this->service->getStatus();
+        app(LicenseService::class)->getStatus();
 
         Saloon::assertSentCount(2);
+    }
+
+    #[Test]
+    public function getLicenseStatusResolvesOnlyOnce(): void
+    {
+        $this->service->getStatus();
+
+        DB::enableQueryLog();
+        $this->service->getStatus();
+
+        self::assertEmpty(DB::getQueryLog());
+    }
+
+    #[Test]
+    public function activatingRefreshesTheResolvedStatus(): void
+    {
+        config(['lemonsqueezy.store_id' => 42]);
+
+        Saloon::fake([
+            ActivateLicenseRequest::class => MockResponse::make(body: File::get(test_path(
+                'fixtures/lemonsqueezy/license-activated-successful.json',
+            ))),
+        ]);
+
+        self::assertFalse($this->service->isPlus());
+
+        $this->service->activate('38b1460a-5104-4067-a91d-77b872934d51');
+
+        self::assertTrue($this->service->isPlus());
+    }
+
+    #[Test]
+    public function deactivatingRefreshesTheResolvedStatus(): void
+    {
+        $license = License::factory()->createOne();
+        Cache::put('license_status', LicenseStatus::valid($license));
+        Saloon::fake([DeactivateLicenseRequest::class => MockResponse::make(status: Response::HTTP_NOT_FOUND)]);
+
+        self::assertTrue($this->service->isPlus());
+
+        $this->service->deactivate($license);
+
+        self::assertFalse($this->service->isPlus());
     }
 
     #[Test]

@@ -3,7 +3,7 @@
     <template #header>
       <ScreenHeaderSkeleton v-if="loading && !artist" role="status" aria-busy="true" aria-label="Loading" />
 
-      <ScreenHeader v-if="artist" :disabled="loading" :layout="songs.length ? headerLayout : 'collapsed'">
+      <ScreenHeader v-if="artist" :disabled="loading" :layout="songs.length ? 'expanded' : 'collapsed'">
         {{ artist.name }}
 
         <template #thumbnail>
@@ -41,73 +41,84 @@
     </template>
 
     <ScreenTabs v-if="artist" class="-m-6" :class="loading && 'pointer-events-none'">
-      <template #header>
-        <nav>
-          <ul>
-            <li :class="activeTab === 'songs' && 'active'">
-              <a :href="url('artists.show', { id: artist.id, tab: 'songs' })">Songs</a>
-            </li>
-            <li :class="activeTab === 'albums' && 'active'">
-              <a :href="url('artists.show', { id: artist.id, tab: 'albums' })">Albums</a>
-            </li>
-            <li v-if="useEncyclopedia" :class="activeTab === 'information' && 'active'">
-              <a :href="url('artists.show', { id: artist.id, tab: 'information' })">Information</a>
-            </li>
-            <li v-if="useTicketmaster" :class="activeTab === 'events' && 'active'">
-              <a :href="url('artists.show', { id: artist.id, tab: 'events' })">Events</a>
-            </li>
-          </ul>
-        </nav>
-      </template>
-
-      <div v-show="activeTab === 'songs'" class="songs-pane">
+      <div v-if="view === 'songs'" class="songs-pane">
+        <ScreenHeaderSpace v-if="loading" />
         <SongListSkeleton v-if="loading" role="status" aria-busy="true" aria-label="Loading" />
-        <SongList
-          v-if="!loading && artist"
-          ref="songList"
-          @sort="onSort"
-          @press:enter="onPressEnter"
-          @swipe="onSwipe"
-        />
+        <SongList v-if="!loading && artist" ref="songList" @sort="saveSort" @press:enter="onPressEnter" />
       </div>
 
-      <div v-show="activeTab === 'albums'" class="albums-pane">
-        <GridListView class="scroll-mask-y">
-          <template v-if="albums">
-            <AlbumCard v-for="album in albums" :key="album.id" :album :show-release-year="true" />
-          </template>
-          <template v-else>
-            <AlbumCardSkeleton v-for="i in 6" :key="i" />
-          </template>
-        </GridListView>
-      </div>
+      <ScreenHeaderScrollBox v-else class="overview-pane flex-1 px-6 pb-6">
+        <div class="space-y-12">
+          <ShelfSection v-if="loading || songs.length" data-testid="artist-top-songs">
+            <template #header>Songs</template>
+            <template #actions>
+              <Btn
+                v-if="songs.length > topSongs.length"
+                :href="url('artists.show', { id: artist.id, tab: 'songs' })"
+                rounded
+                size="small"
+                tag="a"
+                variant="highlight"
+              >
+                Show All
+              </Btn>
+            </template>
+            <PlayableCardGridSkeleton
+              v-if="loading"
+              class="-mx-6"
+              role="status"
+              aria-busy="true"
+              aria-label="Loading"
+            />
+            <PlayableCardGrid v-else class="-mx-6" :playables="topSongs" />
+          </ShelfSection>
 
-      <div v-if="useEncyclopedia && artist" v-show="activeTab === 'information'" class="info-pane">
-        <ArtistInfo :artist mode="full" />
-      </div>
+          <ShelfSection v-if="!albums || albums.length" data-testid="artist-albums">
+            <template #header>Albums</template>
+            <Carousel>
+              <template v-if="albums">
+                <AlbumCard v-for="album in albums" :key="album.id" :album :show-release-year="true" />
+              </template>
+              <template v-else>
+                <AlbumCardSkeleton v-for="i in 6" :key="i" />
+              </template>
+            </Carousel>
+          </ShelfSection>
 
-      <div v-if="useTicketmaster && artist" v-show="activeTab === 'events'" class="events-pane">
-        <ArtistEventList :artist />
-      </div>
+          <ShelfSection v-if="showsInformation && !infoEmpty" data-testid="artist-about">
+            <template #header>About</template>
+            <ExpandableContentBlock :key="artist.id">
+              <ArtistInfo :artist mode="full" @empty="infoEmpty = true" />
+            </ExpandableContentBlock>
+          </ShelfSection>
+
+          <ShelfSection v-if="useTicketmaster" data-testid="artist-events">
+            <template #header>Events</template>
+            <ArtistEventList :artist />
+          </ShelfSection>
+        </div>
+      </ScreenHeaderScrollBox>
     </ScreenTabs>
   </ScreenBase>
 </template>
 
 <script lang="ts" setup>
 import { faEllipsis } from '@fortawesome/free-solid-svg-icons'
-import { computed, ref } from 'vue'
+import { orderBy } from 'lodash-es'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { defineAsyncComponent } from '@/utils/helpers'
 import { eventBus } from '@/utils/eventBus'
 import { pluralize } from '@/utils/formatters'
 import { albumStore } from '@/stores/albumStore'
 import { artistStore } from '@/stores/artistStore'
-import { playableStore } from '@/stores/playableStore'
+import { playableStore, type SongUpdateResult } from '@/stores/playableStore'
 import { useErrorHandler } from '@/composables/useErrorHandler'
 import { usePlayableList } from '@/composables/usePlayableList'
 import { usePlayableListControls } from '@/composables/usePlayableListControls'
-import { useLocalStorage } from '@/composables/useLocalStorage'
+import { usePersistedSort } from '@/composables/usePersistedSort'
 import { useThirdPartyServices } from '@/composables/useThirdPartyServices'
 import { useRouter } from '@/composables/useRouter'
+import { usePageTitle } from '@/composables/usePageTitle'
 import { useContextMenu } from '@/composables/useContextMenu'
 
 import ScreenHeader from '@/components/ui/ScreenHeader.vue'
@@ -115,36 +126,43 @@ import ArtistThumbnail from '@/components/ui/album-artist/AlbumOrArtistThumbnail
 import ScreenHeaderSkeleton from '@/components/ui/ScreenHeaderSkeleton.vue'
 import SongListSkeleton from '@/components/playable/playable-list/PlayableListSkeleton.vue'
 import ScreenTabs from '@/components/ui/ArtistAlbumScreenTabs.vue'
+import ScreenHeaderScrollBox from '@/components/ui/ScreenHeaderScrollBox.vue'
+import ScreenHeaderSpace from '@/components/ui/ScreenHeaderSpace.vue'
 import ScreenBase from '@/components/screens/ScreenBase.vue'
-import GridListView from '@/components/ui/GridListView.vue'
+import ShelfSection from '@/components/ui/ShelfSection.vue'
+import Carousel from '@/components/ui/Carousel.vue'
+import AlbumCard from '@/components/album/AlbumCard.vue'
+import AlbumCardSkeleton from '@/components/ui/album-artist/ArtistAlbumCardSkeleton.vue'
+import ExpandableContentBlock from '@/components/ui/album-artist/ExpandableContentBlock.vue'
+import PlayableCardGrid from '@/components/screens/home/PlayableCardGrid.vue'
+import PlayableCardGridSkeleton from '@/components/screens/home/PlayableCardGridSkeleton.vue'
 import Btn from '@/components/ui/form/Btn.vue'
 
 const ArtistInfo = defineAsyncComponent(() => import('@/components/artist/ArtistInfo.vue'))
-const AlbumCard = defineAsyncComponent(() => import('@/components/album/AlbumCard.vue'))
 const ArtistEventList = defineAsyncComponent(() => import('@/components/artist/ArtistEventList.vue'))
-const AlbumCardSkeleton = defineAsyncComponent(() => import('@/components/ui/album-artist/ArtistAlbumCardSkeleton.vue'))
 const FavoriteButton = defineAsyncComponent(() => import('@/components/ui/FavoriteButton.vue'))
 const StarRating = defineAsyncComponent(() => import('@/components/ui/StarRating.vue'))
 const ArtistContextMenu = defineAsyncComponent(() => import('@/components/artist/ArtistContextMenu.vue'))
 
-const validTabs = ['songs', 'albums', 'information', 'events'] as const
-type Tab = (typeof validTabs)[number]
+const TOP_SONG_COUNT = 10
 
 const { PlayableListControls: SongListControls, config } = usePlayableListControls('Artist')
 const { useLastfm, useMusicBrainz, useTicketmaster } = useThirdPartyServices()
 const { getRouteParam, go, onScreenActivated, onRouteChanged, url, triggerNotFound } = useRouter()
 const { openContextMenu } = useContextMenu()
-const { get: lsGet, set: lsSet } = useLocalStorage()
+const { getSavedSort, saveSort } = usePersistedSort('artist', 'track')
 
-const activeTab = ref<Tab>('songs')
+const view = ref<'overview' | 'songs'>('overview')
 const artist = ref<Artist>()
 const songs = ref<Song[]>([])
 const loading = ref(false)
+const infoEmpty = ref(false)
 const albums = ref<Album[] | undefined>()
+
+usePageTitle().useScreenTitle('Artist', () => artist.value?.name)
 
 const {
   PlayableList: SongList,
-  headerLayout,
   playableList: songList,
   context,
   duration,
@@ -153,10 +171,14 @@ const {
   playAll,
   playSelected,
   applyFilter,
-  onSwipe,
 } = usePlayableList(songs, { type: 'Artist' })
 
 const useEncyclopedia = computed(() => useMusicBrainz.value || useLastfm.value)
+const showsInformation = computed(() => useEncyclopedia.value || Boolean(artist.value?.description))
+
+const topSongs = computed(() => orderBy(songs.value, 'play_count', 'desc').slice(0, TOP_SONG_COUNT))
+
+watch(view, currentView => (config.filter = currentView === 'songs'), { immediate: true })
 
 const albumCount = computed(() => {
   const albums = new Set()
@@ -166,14 +188,24 @@ const albumCount = computed(() => {
 
 const toggleFavorite = () => artistStore.toggleFavorite(artist.value!)
 
+const fetchAlbums = async (forArtist: Artist) => {
+  try {
+    albums.value = await albumStore.fetchForArtist(forArtist)
+  } catch (error: unknown) {
+    albums.value = []
+    useErrorHandler().handleHttpError(error)
+  }
+}
+
 const fetchScreenData = async () => {
   if (loading.value) {
     return
   }
 
   const id = getRouteParam('id')
-  const tabParam = getRouteParam<Tab>('tab') || 'songs'
-  activeTab.value = validTabs.includes(tabParam) ? tabParam : 'songs'
+  view.value = getRouteParam('tab') === 'songs' ? 'songs' : 'overview'
+  albums.value = undefined
+  infoEmpty.value = false
 
   loading.value = true
 
@@ -185,15 +217,14 @@ const fetchScreenData = async () => {
       return
     }
 
-    if (activeTab.value === 'albums') {
-      albums.value = await albumStore.fetchForArtist(artist.value)
-    }
-
     context.entity = artist.value
 
-    const restoredField = lsGet<PlayableListSortField>('artist-sort-field', 'track')!
-    const restoredOrder = lsGet<SortOrder>('artist-sort-order', 'asc')!
-    sort(restoredField, restoredOrder)
+    const { sortField, sortOrder } = getSavedSort()
+    sort(sortField, sortOrder)
+
+    if (view.value === 'overview') {
+      void fetchAlbums(artist.value)
+    }
   } catch (error: unknown) {
     if ((error as any)?.status === 404) {
       triggerNotFound()
@@ -206,26 +237,47 @@ const fetchScreenData = async () => {
   }
 }
 
-const onSort = (field: MaybeArray<PlayableListSortField>, order: SortOrder) => {
-  lsSet('artist-sort-field', field)
-  lsSet('artist-sort-order', order)
-}
-
 onScreenActivated('Artist', () => fetchScreenData())
 onRouteChanged(route => route.name === 'artists.show' && fetchScreenData())
+
+watch(
+  () => artist.value?.description,
+  () => (infoEmpty.value = false),
+)
 
 const requestContextMenu = (event: MouseEvent) =>
   openContextMenu<'ARTIST'>(ArtistContextMenu, event, {
     artist: artist.value!,
   })
 
-eventBus.on('SONGS_UPDATED', result => {
-  // After songs are updated, check if the current artist still exists.
-  // If not, redirect to the artist index screen.
-  if (result.removed.artist_ids.includes(artist.value!.id)) {
+const leaveIfArtistRemoved = (result: SongUpdateResult) => {
+  if (artist.value && result.removed.artist_ids.includes(artist.value.id)) {
     go(url('artists.index'))
   }
-})
+}
+
+const onArtistMerged = (source: Artist, target: Artist) => {
+  if (artist.value?.id === source.id) {
+    go(url('artists.show', { id: target.id }))
+    return
+  }
+
+  void fetchScreenData()
+}
+
+const refreshScreenData = () => void fetchScreenData()
+
+eventBus
+  .on('SONGS_UPDATED', leaveIfArtistRemoved)
+  .on('ARTIST_MERGED', onArtistMerged)
+  .on('ALBUM_MERGED', refreshScreenData)
+
+onBeforeUnmount(() =>
+  eventBus
+    .off('SONGS_UPDATED', leaveIfArtistRemoved)
+    .off('ARTIST_MERGED', onArtistMerged)
+    .off('ALBUM_MERGED', refreshScreenData),
+)
 </script>
 
 <style lang="postcss" scoped>

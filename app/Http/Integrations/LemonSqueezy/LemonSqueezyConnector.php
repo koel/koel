@@ -13,6 +13,6 @@ class LemonSqueezyConnector extends Connector
 
     public function resolveBaseUrl(): string
     {
-        return 'https://api.lemonsqueezy.com/v1/';
+        return 'https://licenses.koel.dev/v1/';
     }
 }

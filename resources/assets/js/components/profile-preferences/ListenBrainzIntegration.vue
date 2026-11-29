@@ -1,9 +1,11 @@
 <template>
-  <section>
-    <h3 class="text-2xl mb-2 flex items-center gap-2">
-      <img :src="listenBrainzLogo" alt="" height="20" width="20" />
-      ListenBrainz
-    </h3>
+  <SettingGroup>
+    <template #title>
+      <span class="inline-flex items-center gap-2">
+        <img :src="listenBrainzLogo" alt="" height="20" width="20" />
+        ListenBrainz
+      </span>
+    </template>
 
     <div v-if="connected" data-testid="listenbrainz-connected">
       <p>Your ListenBrainz account is connected. {{ appName }} will submit your listens as you play.</p>
@@ -35,10 +37,10 @@
             required
           />
         </div>
-        <Btn type="submit">Connect</Btn>
+        <Btn :disabled="loading" type="submit">Connect</Btn>
       </div>
     </form>
-  </section>
+  </SettingGroup>
 </template>
 
 <script lang="ts" setup>
@@ -53,6 +55,7 @@ import { useMessageToaster } from '@/composables/useMessageToaster'
 
 import Btn from '@/components/ui/form/Btn.vue'
 import PasswordField from '@/components/ui/form/PasswordField.vue'
+import SettingGroup from '@/components/screens/settings/SettingGroup.vue'
 
 const { currentUser } = useAuthorization()
 const { name: appName } = useBranding()
@@ -60,16 +63,17 @@ const { toastSuccess } = useMessageToaster()
 
 const connected = computed(() => Boolean(currentUser.value.preferences.listenbrainz_token))
 
-const { data, handleSubmit } = useForm<{ token: string }>({
+const { data, loading, handleSubmit } = useForm<{ token: string }>({
   initialValues: { token: '' },
+  toast: {
+    loading: 'Connecting…',
+    success: 'ListenBrainz account connected.',
+  },
   onSubmit: async ({ token }) => {
     await http.post('listenbrainz/token', { token })
     return token
   },
-  onSuccess: (token: string) => {
-    currentUser.value.preferences.listenbrainz_token = token
-    toastSuccess('ListenBrainz account connected.')
-  },
+  onSuccess: (token: string) => (currentUser.value.preferences.listenbrainz_token = token),
 })
 
 const disconnect = async () => {

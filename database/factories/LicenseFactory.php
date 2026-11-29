@@ -19,7 +19,7 @@ class LicenseFactory extends Factory
             'hash' => Str::random(32),
             'instance' => LicenseInstance::make(id: Str::uuid()->toString(), name: 'Koel Plus', createdAt: now()),
             'meta' => LicenseMeta::make(
-                customerId: fake()->numberBetween(1, 1000),
+                customerId: fake()->uuid(),
                 customerName: fake()->name(),
                 customerEmail: fake()->email(),
             ),

@@ -1,7 +1,6 @@
 import type { ZipWriter } from '@zip.js/zip.js'
 import { reactive } from 'vue'
 import { authService } from '@/services/authService'
-import { eventBus } from '@/utils/eventBus'
 
 export class ZipTooLargeError extends Error {}
 export class ZipUnsupportedError extends Error {}
@@ -92,8 +91,9 @@ const getFileSize = (playable: Playable) => (playable.type === 'songs' ? (playab
 export const getTotalBytes = (playables: Playable[]) =>
   playables.reduce((total, playable) => total + getFileSize(playable), 0)
 
-const getDownloadUrl = (playable: Playable) =>
-  `${window.KOEL.base_url}download/songs?songs[]=${playable.id}&t=${authService.getAudioToken()}`
+const hasKnownFileSize = (playable: Playable) => playable.type === 'songs' && playable.file_size != null
+
+const getDownloadUrl = (playable: Playable) => `${window.KOEL.base_url}download/songs?songs[]=${playable.id}`
 
 const countBytesInto = (onBytes: (count: number) => void) =>
   new TransformStream<Uint8Array, Uint8Array>({
@@ -109,12 +109,16 @@ export const zipDownloadService = {
     archiveName: '',
     bytesDone: 0,
     bytesTotal: 0,
+    itemsDone: 0,
+    itemsTotal: 0,
+    allSizesKnown: true,
     error: '',
     fileUrl: null as string | null,
   }),
 
   abortController: null as AbortController | null,
   building: Promise.resolve(),
+  releaseArchive: null as Closure | null,
 
   isSupported: () => typeof navigator.storage?.getDirectory === 'function',
 
@@ -145,6 +149,9 @@ export const zipDownloadService = {
       archiveName: `${toSafeFileName(archiveName)}.zip`,
       bytesDone: 0,
       bytesTotal: getTotalBytes(playables),
+      itemsDone: 0,
+      itemsTotal: playables.length,
+      allSizesKnown: playables.every(hasKnownFileSize),
       error: '',
     })
 
@@ -188,7 +195,8 @@ export const zipDownloadService = {
       this.state.fileUrl = URL.createObjectURL(await handle.getFile())
       this.state.status = 'ready'
       const archiveDirectory = directory
-      this.save(() => this.removeArchive(archiveDirectory, archiveFileName))
+      this.releaseArchive = () => this.removeArchive(archiveDirectory, archiveFileName)
+      this.save()
     } catch (error: unknown) {
       writeAborter.abort()
       await writing.catch(() => {})
@@ -228,7 +236,10 @@ export const zipDownloadService = {
     signal: AbortSignal,
   ) {
     try {
-      const response = await fetch(getDownloadUrl(playable), { signal })
+      const response = await fetch(getDownloadUrl(playable), {
+        headers: { Authorization: `Bearer ${authService.getApiToken()}` },
+        signal,
+      })
 
       if (!response.ok || !response.body) {
         throw new Error(`the server answered ${response.status}`)
@@ -239,6 +250,8 @@ export const zipDownloadService = {
         response.body.pipeThrough(countBytesInto(count => (this.state.bytesDone += count))),
         { level: 0, signal },
       )
+
+      this.state.itemsDone++
     } catch (error: unknown) {
       if (signal.aborted) {
         throw error
@@ -255,22 +268,15 @@ export const zipDownloadService = {
     return quota === undefined ? Number.POSITIVE_INFINITY : quota - usage
   },
 
-  save(releaseArchive: Closure = () => {}) {
+  save() {
     if (!this.state.fileUrl) {
       return
     }
 
-    const fileUrl = this.state.fileUrl
-    Object.assign(document.createElement('a'), { href: fileUrl, download: this.state.archiveName }).click()
-
-    this.state.fileUrl = null
-    this.state.status = 'idle'
-    eventBus.emit('DOWNLOAD_ARCHIVE_SAVED')
-
-    window.setTimeout(() => {
-      URL.revokeObjectURL(fileUrl)
-      releaseArchive()
-    }, ARCHIVE_RETENTION_MS)
+    Object.assign(document.createElement('a'), {
+      href: this.state.fileUrl,
+      download: this.state.archiveName,
+    }).click()
   },
 
   cancel() {
@@ -278,8 +284,15 @@ export const zipDownloadService = {
   },
 
   dismiss() {
-    if (this.state.fileUrl) {
-      URL.revokeObjectURL(this.state.fileUrl)
+    const { fileUrl } = this.state
+    const releaseArchive = this.releaseArchive
+    this.releaseArchive = null
+
+    if (fileUrl) {
+      window.setTimeout(() => {
+        URL.revokeObjectURL(fileUrl)
+        releaseArchive?.()
+      }, ARCHIVE_RETENTION_MS)
     }
 
     Object.assign(this.state, {
@@ -288,6 +301,8 @@ export const zipDownloadService = {
       error: '',
       bytesDone: 0,
       bytesTotal: 0,
+      itemsDone: 0,
+      itemsTotal: 0,
     })
   },
 }

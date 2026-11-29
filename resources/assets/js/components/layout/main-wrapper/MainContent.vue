@@ -1,5 +1,5 @@
 <template>
-  <section id="mainContent" class="flex-1 relative overflow-hidden">
+  <section id="mainContent" class="flex-1 relative overflow-hidden" tabindex="-1">
     <!--
       Most of the views are render-expensive and have their own UI states (viewport/scroll position), e.g. the playable
       lists), so we use v-show.
@@ -29,10 +29,9 @@
     <AlbumScreen v-if="screen === 'Album'" />
     <ArtistScreen v-if="screen === 'Artist'" />
     <SettingsScreen v-if="screen === 'Settings'" />
-    <ProfileScreen v-if="screen === 'Profile'" />
+    <StatisticsScreen v-if="screen === 'Statistics'" />
     <PodcastScreen v-if="screen === 'Podcast'" />
     <EpisodeScreen v-if="screen === 'Episode'" />
-    <UserListScreen v-if="screen === 'Users'" />
     <YouTubeScreen v-if="useYouTube" v-show="screen === 'YouTube'" />
     <NotFoundScreen v-if="screen === '404'" />
     <AcceptPlaylistCollaborationInvite v-if="screen === 'Playlist.Collaborate'" />
@@ -76,7 +75,6 @@ const NotFoundScreen = defineAsyncComponent(() => import('@/components/screens/N
 const PlaylistScreen = defineAsyncComponent(() => import('@/components/screens/PlaylistScreen.vue'))
 const PodcastListScreen = defineAsyncComponent(() => import('@/components/screens/PodcastListScreen.vue'))
 const PodcastScreen = defineAsyncComponent(() => import('@/components/screens/PodcastScreen.vue'))
-const ProfileScreen = defineAsyncComponent(() => import('@/components/screens/ProfileScreen.vue'))
 // QueueScreen and OfflineSongsScreen must NOT be lazy-loaded, so they work offline.
 import QueueScreen from '@/components/screens/QueueScreen.vue'
 import OfflineSongsScreen from '@/components/screens/OfflineSongsScreen.vue'
@@ -88,8 +86,8 @@ const SearchSongResultsScreen = defineAsyncComponent(
 )
 const SettingsScreen = defineAsyncComponent(() => import('@/components/screens/SettingsScreen.vue'))
 const UploadScreen = defineAsyncComponent(() => import('@/components/screens/UploadScreen.vue'))
-const UserListScreen = defineAsyncComponent(() => import('@/components/screens/UserListScreen.vue'))
 const VisualizerScreen = defineAsyncComponent(() => import('@/components/screens/VisualizerScreen.vue'))
+const StatisticsScreen = defineAsyncComponent(() => import('@/components/screens/StatisticsScreen.vue'))
 const YouTubeScreen = defineAsyncComponent(() => import('@/components/screens/YouTubeScreen.vue'))
 
 const addedScreens = applyFilters<Partial<Record<ScreenName, Component>>>(Filter.SCREENS, {})

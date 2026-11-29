@@ -3,12 +3,9 @@
 namespace App\Http\Controllers\API\Upload;
 
 use App\Attributes\DisabledInDemo;
-use App\Exceptions\DuplicateSongUploadException;
-use App\Exceptions\SongUploadFailedException;
 use App\Facades\Dispatcher;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\API\Upload\CompletePresignedUploadRequest;
-use App\Http\Resources\DuplicateUploadResource;
 use App\Jobs\HandlePresignedSongUploadJob;
 use App\Models\Song;
 use App\Models\User;
@@ -20,7 +17,6 @@ use App\Services\SongStorages\SongStorage;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Foundation\Bus\PendingDispatch;
 use Illuminate\Http\Response;
-use Symfony\Component\HttpFoundation\File\UploadedFile;
 
 #[DisabledInDemo]
 class CompletePresignedUploadController extends Controller
@@ -53,35 +49,23 @@ class CompletePresignedUploadController extends Controller
         );
 
         abort_if(
-            $storage->sizeOfUpload($request->key) > UploadedFile::getMaxFilesize(),
+            $storage->sizeOfUpload($request->key) > config('koel.upload.presigned_max_size'),
             Response::HTTP_REQUEST_ENTITY_TOO_LARGE,
             'The uploaded file is too large.',
         );
 
-        $processingLock = HandlePresignedSongUploadJob::makeProcessingLock($location);
+        $storage->moveUploadOutOfPending($request->key);
 
-        abort_unless($processingLock->get(), Response::HTTP_CONFLICT, 'This upload is already being processed.');
+        /** @var Song|PendingDispatch $dispatchedResult */
+        $dispatchedResult = Dispatcher::dispatch(new HandlePresignedSongUploadJob($location, $request->key, $user));
 
-        try {
-            $storage->moveUploadOutOfPending($request->key);
-
-            /** @var Song|PendingDispatch $dispatchedResult */
-            $dispatchedResult = Dispatcher::dispatch(
-                new HandlePresignedSongUploadJob($location, $request->key, $user, $processingLock->owner()),
-            );
-
-            if ($dispatchedResult instanceof Song) {
-                $song = $songRepository->getOne($dispatchedResult->id);
-                $album = $albumRepository->getOne($song->album_id);
-
-                return SongUploadResponse::make(song: $song, album: $album)->toResponse();
-            }
-
+        if (!$dispatchedResult instanceof Song) {
             return response()->noContent(Response::HTTP_ACCEPTED);
-        } catch (DuplicateSongUploadException $e) {
-            return response()->json(new DuplicateUploadResource($e->duplicateUpload), Response::HTTP_CONFLICT);
-        } catch (SongUploadFailedException $e) {
-            abort(Response::HTTP_BAD_REQUEST, $e->getMessage());
         }
+
+        $song = $songRepository->getOne($dispatchedResult->id);
+        $album = $albumRepository->getOne($song->album_id);
+
+        return SongUploadResponse::make(song: $song, album: $album)->toResponse();
     }
 }

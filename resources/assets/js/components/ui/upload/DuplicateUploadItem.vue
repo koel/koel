@@ -12,11 +12,13 @@
     >
       Uploaded {{ uploadedAgo }}
     </time>
-    <Btn class="h-full px-4!" icon-only title="Keep" unrounded variant="success" @click="keep">
+    <Btn :disabled="keeping" class="h-full px-4!" icon-only unrounded variant="success" @click="keep">
       <Icon :icon="faCheck" />
+      <span class="sr-only">Keep</span>
     </Btn>
-    <Btn class="h-full px-4!" icon-only title="Discard" unrounded variant="destructive" @click="confirmDiscard">
+    <Btn class="h-full px-4!" icon-only unrounded variant="destructive" @click="confirmDiscard">
       <Icon :icon="faTrashCan" />
+      <span class="sr-only">Discard</span>
     </Btn>
   </article>
 </template>
@@ -24,6 +26,7 @@
 <script setup lang="ts">
 import { faCheck, faTrashCan } from '@fortawesome/free-solid-svg-icons'
 import { useTimeAgo } from '@vueuse/core'
+import { ref } from 'vue'
 import { useDialogBox } from '@/composables/useDialogBox'
 import { uploadService } from '@/services/uploadService'
 
@@ -38,7 +41,17 @@ const uploadedAgo = useTimeAgo(uploadedAt)
 
 const { showConfirmDialog } = useDialogBox()
 
-const keep = () => uploadService.keepDuplicate(props.upload.id)
+const keeping = ref(false)
+
+const keep = async () => {
+  keeping.value = true
+
+  try {
+    await uploadService.keepDuplicate(props.upload.id)
+  } finally {
+    keeping.value = false
+  }
+}
 
 const confirmDiscard = async () => {
   if (await showConfirmDialog('Discard this duplicate upload?')) {

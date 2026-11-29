@@ -8,6 +8,7 @@ import { commonStore } from '@/stores/commonStore'
 import { playableStore } from '@/stores/playableStore'
 import { eventBus } from '@/utils/eventBus'
 import { logger } from '@/utils/logger'
+import { UploadTracker } from '@/services/uploadTracker'
 
 const HTTP_ACCEPTED = 202
 
@@ -17,6 +18,15 @@ const MAX_ATTEMPTS = 3
 const RETRY_DELAY_MS = 2000
 const TRANSIENT_FAILURE_STATUSES = [502, 503, 504]
 const UNFINISHED_STATUSES: UploadStatus[] = ['Ready', 'Uploading', 'Retrying']
+const FAILED_STATUSES: UploadStatus[] = ['Errored', 'Canceled']
+
+const RESET_CHANGES: Partial<UploadFile> = {
+  status: 'Ready',
+  progress: 0,
+  uploadKey: undefined,
+  message: undefined,
+  attempts: 0,
+}
 
 interface PresignedUpload {
   key: string
@@ -34,6 +44,11 @@ export interface UploadResult {
 export interface UploadFailure {
   upload_key: string
   message: string
+}
+
+export interface UploadDuplication {
+  upload_key: string
+  duplicate: DuplicateUpload
 }
 
 export type UploadStatus =
@@ -69,9 +84,10 @@ export interface DuplicateUpload {
 
 export const uploadService = {
   state: reactive({
-    files: [] as UploadFile[],
     duplicatedSongs: [] as DuplicateUpload[],
   }),
+
+  tracker: new UploadTracker(),
 
   leavingIsGuarded: false,
 
@@ -81,12 +97,12 @@ export const uploadService = {
 
   queue(file: UploadFile | UploadFile[]) {
     this.ensureLeavingIsGuarded()
-    this.state.files = this.state.files.concat(file)
+    this.tracker.add(Array<UploadFile>().concat(file))
     this.proceed()
   },
 
-  getUnfinishedFiles() {
-    return this.state.files.filter(({ status }) => UNFINISHED_STATUSES.includes(status))
+  countUnfinishedFiles() {
+    return this.tracker.count(UNFINISHED_STATUSES)
   },
 
   ensureLeavingIsGuarded() {
@@ -97,7 +113,7 @@ export const uploadService = {
     this.leavingIsGuarded = true
 
     window.addEventListener('beforeunload', event => {
-      if (this.getUnfinishedFiles().length) {
+      if (this.countUnfinishedFiles()) {
         event.preventDefault()
       }
     })
@@ -105,7 +121,7 @@ export const uploadService = {
 
   remove(file: UploadFile) {
     this.abortHandles.delete(file.id)
-    this.state.files = this.state.files.filter(f => f !== file)
+    this.tracker.remove(file)
     this.proceed()
   },
 
@@ -115,7 +131,7 @@ export const uploadService = {
   },
 
   proceed() {
-    const remainingSlots = this.parallelUploadLimit - this.getUploadingFiles().length
+    const remainingSlots = this.parallelUploadLimit - this.countUploadingFiles()
 
     if (remainingSlots <= 0) {
       return
@@ -127,24 +143,20 @@ export const uploadService = {
     }
   },
 
-  getUploadingFiles() {
-    return this.state.files.filter(({ status }) => status === 'Uploading')
+  countUploadingFiles() {
+    return this.tracker.count(['Uploading'])
   },
 
   getUploadCandidate() {
-    return this.state.files.find(({ status }) => status === 'Ready')
+    return this.tracker.getFirstReadyFile()
   },
 
   async upload(file: UploadFile) {
-    if (file.status === 'Uploading') {
-      return
-    }
+    const attempts = (file.attempts ?? 0) + 1
 
-    file.progress = 0
-    file.status = 'Uploading'
-    file.attempts = (file.attempts ?? 0) + 1
+    this.tracker.update(file, { progress: 0, status: 'Uploading', attempts })
 
-    const trackProgress = (e: ProgressEvent) => (file.progress = (e.loaded * 100) / e.total)
+    const trackProgress = (e: ProgressEvent) => this.tracker.update(file, { progress: (e.loaded * 100) / e.total })
 
     let response: UploadResponse<UploadResult | null>
 
@@ -154,8 +166,7 @@ export const uploadService = {
         : await this.uploadDirectlyToServer(file, trackProgress)
     } catch (error: unknown) {
       if (error instanceof DOMException && error.name === 'AbortError') {
-        file.status = 'Canceled'
-        file.message = 'Canceled'
+        this.tracker.update(file, { status: 'Canceled', message: 'Canceled' })
         this.proceed()
         return
       }
@@ -167,28 +178,27 @@ export const uploadService = {
         data?: unknown
       }
 
-      if (this.isTransientFailure(err) && file.attempts < MAX_ATTEMPTS) {
+      if (this.isTransientFailure(err) && attempts < MAX_ATTEMPTS) {
         this.slowDown()
         this.retryLater(file)
         this.proceed()
         return
       }
 
-      file.status = 'Errored'
+      this.tracker.update(file, { status: 'Errored' })
 
       const responseData = err.data
       const isObjectResponse = responseData !== null && typeof responseData === 'object'
 
       if (err.status === 409 && isObjectResponse) {
-        this.state.duplicatedSongs.push(responseData as DuplicateUpload)
-        this.remove(file)
+        this.markAsDuplicate(file, responseData as DuplicateUpload)
         return
       }
 
       const message =
         isObjectResponse && 'message' in responseData ? (responseData as { message?: unknown }).message : undefined
 
-      file.message = typeof message === 'string' && message ? message : 'Server error'
+      this.tracker.update(file, { message: typeof message === 'string' && message ? message : 'Server error' })
 
       this.proceed() // upload the next file
 
@@ -199,10 +209,10 @@ export const uploadService = {
 
     if (response.status === HTTP_ACCEPTED && file.uploadKey) {
       if (file.status === 'Uploading') {
-        file.status = 'Processing'
+        this.tracker.update(file, { status: 'Processing' })
       }
     } else {
-      file.status = 'Uploaded'
+      this.tracker.update(file, { status: 'Uploaded' })
       response.data && this.handleUploadResult(response.data, file)
     }
 
@@ -227,7 +237,7 @@ export const uploadService = {
     })
     this.abortHandles.set(file.id, presigning.abort)
     const { data: presigned } = await presigning.promise
-    file.uploadKey = presigned.key
+    this.tracker.update(file, { uploadKey: presigned.key })
 
     const sending = putToStorageWithProgress(presigned.url, file.file, presigned.headers, onProgress)
     this.abortHandles.set(file.id, sending.abort)
@@ -269,13 +279,12 @@ export const uploadService = {
     failure.status === undefined || TRANSIENT_FAILURE_STATUSES.includes(failure.status),
 
   retryLater(file: UploadFile) {
-    file.status = 'Retrying'
-    file.progress = 0
+    this.tracker.update(file, { status: 'Retrying', progress: 0 })
 
     window.setTimeout(
       () => {
         if (file.status === 'Retrying') {
-          file.status = 'Ready'
+          this.tracker.update(file, { status: 'Ready' })
           this.proceed()
         }
       },
@@ -295,14 +304,14 @@ export const uploadService = {
     playableStore.syncWithVault(result.song)
     playableStore.invalidateAlbumAndArtistSongCaches(result.song)
     albumStore.syncWithVault(result.album)
-    commonStore.state.song_length += 1
+    commonStore.state.song_count += 1
+    commonStore.state.song_length += result.song.length
     eventBus.emit('SONG_UPLOADED', result.song)
 
     const file = uploadedFile ?? this.findByUploadKey(result.upload_key)
 
     if (file) {
-      file.status = 'Uploaded'
-      file.song = result.song
+      this.tracker.update(file, { status: 'Uploaded', song: result.song })
     }
   },
 
@@ -310,14 +319,26 @@ export const uploadService = {
     const file = this.findByUploadKey(failure.upload_key)
 
     if (file) {
-      file.status = 'Errored'
-      file.message = failure.message
+      this.tracker.update(file, { status: 'Errored', message: failure.message })
       this.proceed()
     }
   },
 
+  handleUploadDuplication(duplication: UploadDuplication) {
+    const file = this.findByUploadKey(duplication.upload_key)
+
+    if (file) {
+      this.markAsDuplicate(file, duplication.duplicate)
+    }
+  },
+
+  markAsDuplicate(file: UploadFile, duplicate: DuplicateUpload) {
+    this.state.duplicatedSongs.push(duplicate)
+    this.remove(file)
+  },
+
   findByUploadKey(key?: string | null) {
-    return key ? this.state.files.find(file => file.uploadKey === key) : undefined
+    return key ? this.tracker.findByUploadKey(key) : undefined
   },
 
   retry(file: UploadFile) {
@@ -327,20 +348,21 @@ export const uploadService = {
   },
 
   retryAll() {
-    this.state.files.filter(({ status }) => status === 'Errored' || status === 'Canceled').forEach(this.resetFile)
+    this.tracker.updateMany(this.tracker.getFilesWithStatus(FAILED_STATUSES), RESET_CHANGES)
 
     this.proceed()
   },
 
-  resetFile: (file: UploadFile) => {
-    file.status = 'Ready'
-    file.progress = 0
-    file.uploadKey = undefined
-    file.message = undefined
-    file.attempts = 0
+  resetFile(file: UploadFile) {
+    this.tracker.update(file, RESET_CHANGES)
   },
 
   removeFailed() {
-    this.state.files = this.state.files.filter(({ status }) => status !== 'Errored' && status !== 'Canceled')
+    this.tracker.removeWithStatus(FAILED_STATUSES)
+  },
+
+  stopAll() {
+    this.tracker.getFilesWithStatus(['Uploading']).forEach(file => this.abort(file))
+    this.tracker.removeWithStatus(UNFINISHED_STATUSES)
   },
 }

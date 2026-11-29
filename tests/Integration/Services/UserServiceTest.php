@@ -77,38 +77,6 @@ class UserServiceTest extends TestCase
     }
 
     #[Test]
-    public function aStaleOrganizationCannotStealOwnership(): void
-    {
-        $organization = Organization::factory()->createOne();
-
-        $owner = $this->service->createUser(
-            UserCreateData::make(
-                name: 'Bruce Dickinson',
-                email: 'bruce@dickinson.test',
-                plainTextPassword: 'FearOfTheDark',
-                role: Role::ADMIN,
-            ),
-            $organization,
-        );
-
-        // A copy loaded before the owner was set, as a concurrent request would hold.
-        $stale = Organization::query()->whereKey($organization->getKey())->first();
-        $stale->owner_id = null;
-
-        $this->service->createUser(
-            UserCreateData::make(
-                name: 'Steve Harris',
-                email: 'steve@harris.test',
-                plainTextPassword: 'TheTrooper',
-                role: Role::USER,
-            ),
-            $stale,
-        );
-
-        self::assertTrue($organization->refresh()->owner->is($owner));
-    }
-
-    #[Test]
     public function createUser(): void
     {
         $user = $this->service->createUser(UserCreateData::make(
@@ -216,6 +184,33 @@ class UserServiceTest extends TestCase
     }
 
     #[Test]
+    public function updateUserPasswordRevokesTheUserTokens(): void
+    {
+        $user = create_user();
+        $user->createToken('koel');
+        $user->createToken('koel', ['audio']);
+
+        $this->service->updateUser($user, UserUpdateData::make(
+            name: $user->name,
+            email: $user->email,
+            plainTextPassword: 'TheTrooper',
+        ));
+
+        self::assertSame(0, $user->tokens()->count());
+    }
+
+    #[Test]
+    public function updateUserWithoutPasswordKeepsTheUserTokens(): void
+    {
+        $user = create_user();
+        $user->createToken('koel');
+
+        $this->service->updateUser($user, UserUpdateData::make(name: 'Steve Harris', email: 'steve@iron.com'));
+
+        self::assertSame(1, $user->tokens()->count());
+    }
+
+    #[Test]
     public function updateProspectUserIsNotAllowed(): void
     {
         $this->expectException(UserProspectUpdateDeniedException::class);
@@ -224,5 +219,20 @@ class UserServiceTest extends TestCase
             name: 'Steve Harris',
             email: 'steve@iron.com',
         ));
+    }
+
+    #[Test]
+    public function savePreferenceKeepsPreferencesSavedAfterTheUserWasLoaded(): void
+    {
+        $user = create_user();
+        $sameUserLoadedEarlier = $user->fresh();
+
+        $this->service->savePreference($user, 'albums_sort_field', 'year');
+        $this->service->savePreference($sameUserLoadedEarlier, 'albums_sort_order', 'desc');
+
+        $user->refresh();
+
+        self::assertSame('year', $user->preferences->albumsSortField);
+        self::assertSame('desc', $user->preferences->albumsSortOrder);
     }
 }

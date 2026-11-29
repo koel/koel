@@ -71,10 +71,26 @@ class S3CompatibleStorageTest extends PlusTestCase
         $reference = UploadReference::make(
             location: 's3://koel/123__random__song.mp3', // 'koel' is the bucket name
             localPath: '/tmp/random/song.mp3',
+            originalFileName: 'song.mp3',
         );
 
         $this->service->undoUpload($reference);
         Storage::disk('s3')->assertMissing('123__random__song.mp3');
+    }
+
+    #[Test]
+    public function getLocalPath(): void
+    {
+        Ulid::freeze('random');
+        $this->freezeTime();
+
+        $presignedUrl = $this->service->getPresignedUrl('123__random__song.mp3');
+        $expectedLocalPath = artifact_path('tmp/random_123__random__song.mp3');
+
+        File::expects('ensureDirectoryExists')->with(dirname($expectedLocalPath));
+        File::expects('copy')->with($presignedUrl, $expectedLocalPath);
+
+        self::assertSame($expectedLocalPath, $this->service->getLocalPath('s3://koel/123__random__song.mp3'));
     }
 
     #[Test]
@@ -209,5 +225,13 @@ class S3CompatibleStorageTest extends PlusTestCase
         $url = $this->service->getPresignedUrl(Str::after($reference->location, 's3://koel/'));
 
         self::assertStringContainsString(Str::after($reference->location, 's3://koel/'), $url);
+    }
+
+    #[Test]
+    public function getFileSize(): void
+    {
+        Storage::disk('s3')->put('song.mp3', 'fake content');
+
+        self::assertSame(12, $this->service->getFileSize('song.mp3'));
     }
 }

@@ -1,5 +1,5 @@
 <template>
-  <SidebarSection>
+  <SidebarSection v-if="visibleItems.length">
     <template #header>
       <SidebarSectionHeader>Manage</SidebarSectionHeader>
     </template>
@@ -10,6 +10,7 @@
         :key="item.route"
         :href="url(item.route)"
         :active="isCurrentScreen(...item.screens)"
+        :disabled-reason="item.disabledReason"
       >
         <template #icon>
           <Icon :icon="item.busy ? faSpinner : item.icon" :spin="item.busy" fixed-width />
@@ -24,11 +25,12 @@
 
 <script lang="ts" setup>
 import { computed } from 'vue'
-import { faSpinner, faTools, faUpload, faUsers } from '@fortawesome/free-solid-svg-icons'
+import { faSpinner, faTools, faUpload } from '@fortawesome/free-solid-svg-icons'
 import type { IconDefinition } from '@fortawesome/fontawesome-svg-core'
 import type { RouteName } from '@/config/routes'
 import { useRouter } from '@/composables/useRouter'
 import { usePolicies } from '@/composables/usePolicies'
+import { useUpload } from '@/composables/useUpload'
 import { uploadService } from '@/services/uploadService'
 import { Filter } from '@/config/hooks'
 import { applyFilters } from '@/hooks'
@@ -45,10 +47,12 @@ export interface ManageSidebarItem {
   visible: () => boolean
   badge?: () => string | null
   isBusy?: () => boolean
+  disabledReason?: () => string | null
 }
 
 const { url, isCurrentScreen } = useRouter()
 const { currentUserCan } = usePolicies()
+const { allowsUpload } = useUpload()
 
 const items = computed(() =>
   applyFilters<ManageSidebarItem[]>(Filter.MANAGE_SIDEBAR_ITEMS, [
@@ -57,22 +61,15 @@ const items = computed(() =>
       icon: faTools,
       route: 'settings',
       screens: ['Settings'],
-      visible: () => currentUserCan.manageSettings(),
+      visible: () => currentUserCan.manageSettings() || currentUserCan.manageUsers(),
     },
     {
       label: 'Upload',
       icon: faUpload,
       route: 'upload',
       screens: ['Upload'],
-      visible: () => currentUserCan.uploadSongs(),
-      isBusy: () => uploadService.getUnfinishedFiles().length > 0,
-    },
-    {
-      label: 'Users',
-      icon: faUsers,
-      route: 'users.index',
-      screens: ['Users', 'Profile'],
-      visible: () => currentUserCan.manageUsers(),
+      visible: () => allowsUpload.value,
+      isBusy: () => uploadService.countUnfinishedFiles() > 0,
     },
   ]),
 )
@@ -80,6 +77,11 @@ const items = computed(() =>
 const visibleItems = computed(() =>
   items.value
     .filter(item => item.visible())
-    .map(item => ({ ...item, badgeLabel: item.badge?.() ?? null, busy: item.isBusy?.() ?? false })),
+    .map(item => ({
+      ...item,
+      badgeLabel: item.badge?.() ?? null,
+      busy: item.isBusy?.() ?? false,
+      disabledReason: item.disabledReason?.() ?? null,
+    })),
 )
 </script>

@@ -3,6 +3,7 @@ import { createHarness } from '@/__tests__/TestHarness'
 import { downloadService } from './downloadService'
 import { zipDownloadService } from '@/services/zipDownloadService'
 import { playableStore } from '@/stores/playableStore'
+import { signedUrlService } from '@/services/signedUrlService'
 
 describe('downloadService', () => {
   const h = createHarness()
@@ -16,6 +17,17 @@ describe('downloadService', () => {
 
     expect(zipMock).not.toHaveBeenCalled()
     expect(triggerMock).toHaveBeenCalledWith(song)
+  })
+
+  it('downloads a single playable through a signed URL', async () => {
+    const song = h.factory('song').make()
+    const fetchMock = h.mock(signedUrlService, 'fetch').mockResolvedValue('http://test/download/songs?signature=s')
+    const clickMock = h.mock(HTMLAnchorElement.prototype, 'click')
+
+    await downloadService.trigger(song)
+
+    expect(fetchMock).toHaveBeenCalledWith(`songs/${song.id}/download-url`)
+    expect(clickMock).toHaveBeenCalled()
   })
 
   it('zips multiple playables', async () => {
@@ -47,6 +59,28 @@ describe('downloadService', () => {
     await downloadService.fromAlbum(album)
 
     expect(zipMock).toHaveBeenCalledWith(songs, album.name, 'track')
+  })
+
+  it('zips songs of several albums', async () => {
+    const zipMock = h.mock(zipDownloadService, 'start')
+    const albums = h.factory('album').make(2)
+    const songs = h.factory('song').make(3)
+    h.mock(playableStore, 'fetchSongsForAlbums').mockResolvedValue(songs)
+
+    await downloadService.fromAlbums(albums)
+
+    expect(zipMock).toHaveBeenCalledWith(songs, 'koel-download', 'none')
+  })
+
+  it('zips songs of several artists', async () => {
+    const zipMock = h.mock(zipDownloadService, 'start')
+    const artists = h.factory('artist').make(2)
+    const songs = h.factory('song').make(3)
+    h.mock(playableStore, 'fetchSongsForArtists').mockResolvedValue(songs)
+
+    await downloadService.fromArtists(artists)
+
+    expect(zipMock).toHaveBeenCalledWith(songs, 'koel-download', 'none')
   })
 
   it('zips a playlist numbered by position', async () => {

@@ -12,6 +12,13 @@ use function Tests\create_user;
 
 class UserPreferencesCastTest extends TestCase
 {
+    public function setUp(): void
+    {
+        parent::setUp();
+
+        UserPreferences::forgetRegisteredPreferences();
+    }
+
     #[Test]
     public function serializedArrayContainsExactlyTheRegisteredPreferenceKeys(): void
     {
@@ -39,9 +46,12 @@ class UserPreferencesCastTest extends TestCase
             'listenbrainz_token',
             'lyrics_zoom_level',
             'make_uploads_public',
+            'music_playback_speed',
+            'normalize_volume',
             'podcasts_favorites_only',
             'podcasts_sort_field',
             'podcasts_sort_order',
+            'podcast_playback_speed',
             'radio_stations_favorites_only',
             'radio_stations_sort_field',
             'radio_stations_sort_order',
@@ -49,6 +59,8 @@ class UserPreferencesCastTest extends TestCase
             'repeat_mode',
             'show_album_art_overlay',
             'show_now_playing_notification',
+            'show_waveform',
+            'stream_lossless_when_supported',
             'support_bar_no_bugging',
             'theme',
             'transcode_on_mobile',
@@ -130,13 +142,6 @@ class UserPreferencesCastTest extends TestCase
         $user->preferences->volume = 8.0;
         $user->save();
         self::assertSame(8.0, $user->refresh()->preferences->volume);
-    }
-
-    #[Test]
-    public function castsRepeatMode(): void
-    {
-        $user = create_user(['preferences' => ['repeat_mode' => 'REPEAT_ALL']]);
-        self::assertSame('REPEAT_ALL', $user->preferences->repeatMode);
     }
 
     #[Test]

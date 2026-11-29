@@ -17,6 +17,7 @@ class SongResource extends JsonResource
         'type',
         'id',
         'title',
+        'title_sort',
         'lyrics',
         'album_id',
         'album_name',
@@ -25,11 +26,13 @@ class SongResource extends JsonResource
         'album_artist_id',
         'album_artist_name',
         'album_cover',
+        'album_small_cover',
         'length',
         'liked',
         'rating',
         'play_count',
         'track',
+        'track_label',
         'genre',
         'year',
         'disc',
@@ -95,6 +98,16 @@ class SongResource extends JsonResource
         return $this;
     }
 
+    /** @return array<string, mixed> */
+    private function resolvePlusAttributes(bool $embedding): array
+    {
+        return [
+            'loudness' => $this->song->analysis?->loudness,
+            'true_peak' => $this->song->analysis?->true_peak,
+            'hidden' => $this->unless($embedding, (bool) $this->song->hidden),
+        ];
+    }
+
     /** @inheritDoc */
     public function toArray(Request $request): array
     {
@@ -108,6 +121,7 @@ class SongResource extends JsonResource
             'type' => Str::plural($this->song->type->value),
             'id' => $this->song->id,
             'title' => $this->song->title,
+            'title_sort' => $this->song->title_sort,
             'lyrics' => $this->unless($embedding, $this->song->lyrics),
             'album_id' => $this->unless($embedding, $this->song->album_id),
             'album_name' => $this->song->album_name,
@@ -116,27 +130,22 @@ class SongResource extends JsonResource
             'album_artist_id' => $this->unless($embedding, $this->song->album_artist?->id),
             'album_artist_name' => $this->unless($embedding, $this->song->album_artist?->name),
             'album_cover' => image_storage_url($this->song->album?->cover),
+            'album_small_cover' => image_storage_url($this->song->album?->small_cover ?: $this->song->album?->cover),
             'length' => $this->song->length,
             'liked' => $this->unless($embedding, $this->song->favorite), // backwards compatibility
             'favorite' => $this->unless($embedding, $this->song->favorite),
             'rating' => $this->unless($embedding, fn () => (int) ($this->song->rating ?? 0)),
             'play_count' => $this->unless($embedding, (int) $this->song->play_count),
             'track' => $this->song->track,
+            'track_label' => $this->song->track_label,
             'disc' => $this->unless($embedding, $this->song->disc),
             'genre' => $this->unless($embedding, $this->song->genre),
             'year' => $this->unless($embedding, $this->song->year),
             'is_public' => $this->unless($embedding, $this->song->is_public),
             'created_at' => $this->unless($embedding, $this->song->created_at),
             'mbid' => $this->when($musicBrainzEnabled && !$embedding, $this->song->mbid),
-            'embed_stream_url' => $this->when($embedding, fn () => URL::temporarySignedRoute(
-                'embeds.stream',
-                now()->addDay(),
-                [
-                    'song' => $this->song->id,
-                    'embed' => $request->route('embed')->id, // @phpstan-ignore-line
-                    'options' => $request->route('options'),
-                ],
-            )),
+            $this->mergeWhen($isPlus, fn (): array => $this->resolvePlusAttributes($embedding)),
+            $this->mergeWhen($embedding, fn (): array => $this->resolveEmbedPlaybackAttributes($request)),
         ];
 
         if ($this->song->isEpisode()) {
@@ -157,5 +166,17 @@ class SongResource extends JsonResource
         }
 
         return $data;
+    }
+
+    /** @return array<string, mixed> */
+    private function resolveEmbedPlaybackAttributes(Request $request): array
+    {
+        return [
+            'embed_stream_url' => URL::temporarySignedRoute('embeds.stream', now()->addDay(), [
+                'song' => $this->song->id,
+                'embed' => $request->route('embed')->id, // @phpstan-ignore-line
+                'options' => $request->route('options'),
+            ]),
+        ];
     }
 }

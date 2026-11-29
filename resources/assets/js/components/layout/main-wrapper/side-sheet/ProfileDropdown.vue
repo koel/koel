@@ -1,7 +1,7 @@
 <template>
   <div ref="containerEl" class="relative flex items-center">
     <button
-      class="rounded-full cursor-pointer active:scale-95 h-[42px] aspect-square"
+      class="rounded-full cursor-pointer active:scale-95 size-[42px]"
       data-testid="profile-dropdown-trigger"
       type="button"
       @click="open = !open"
@@ -56,7 +56,7 @@ const openAbout = () => openModal<'ABOUT_KOEL'>(AboutKoelModal)
 
 const items = computed(() =>
   applyFilters<ContextMenuAction[]>(Filter.PROFILE_MENU_ITEMS, [
-    { id: 'profile', label: () => 'Profile & Preferences', action: () => go(url('profile')) },
+    { id: 'profile', label: () => 'Settings', action: () => go(url('settings')) },
     { id: 'logout', label: () => 'Log Out', action: () => eventBus.emit('LOG_OUT') },
     {
       id: 'about',

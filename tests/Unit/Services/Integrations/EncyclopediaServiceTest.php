@@ -2,6 +2,9 @@
 
 namespace Tests\Unit\Services\Integrations;
 
+use App\Exceptions\MusicBrainzBusyException;
+use App\Jobs\FetchAlbumInformationJob;
+use App\Jobs\FetchArtistInformationJob;
 use App\Models\Album;
 use App\Models\Artist;
 use App\Services\Contracts\Encyclopedia;
@@ -10,10 +13,12 @@ use App\Services\Integrations\CoverArtArchiveService;
 use App\Services\Integrations\EncyclopediaService;
 use App\Services\Integrations\LastfmService;
 use App\Services\Integrations\MbidService;
+use App\Services\Integrations\MusicBrainzRateLimiter;
 use App\Services\Integrations\SpotifyService;
 use App\Services\Integrations\WikidataService;
 use App\Values\Album\AlbumInformation;
 use App\Values\Artist\ArtistInformation;
+use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Cache;
 use Mockery;
 use Mockery\MockInterface;
@@ -56,6 +61,7 @@ class EncyclopediaServiceTest extends TestCase
             $this->coverArtArchiveService,
             $this->wikidataService,
             $this->mbidService,
+            new MusicBrainzRateLimiter('redis'),
         );
 
         $this->spotifyConfig = config('koel.services.spotify');
@@ -76,8 +82,27 @@ class EncyclopediaServiceTest extends TestCase
 
         $this->encyclopedia->expects('getAlbumInformation')->with($album)->andReturn($info);
 
-        self::assertSame($info, $this->encyclopediaService->getAlbumInformation($album));
+        self::assertEquals(
+            $info->withCover(image_storage_url($album->cover)),
+            $this->encyclopediaService->getAlbumInformation($album),
+        );
         self::assertNotNull(cache()->get(cache_key('album information', $album->name, $album->artist->name)));
+    }
+
+    #[Test]
+    public function getAlbumInformationKeepsTheAlbumsOwnCover(): void
+    {
+        $album = Album::factory()->createOne(['cover' => 'own-cover.jpg']);
+
+        $this->encyclopedia
+            ->expects('getAlbumInformation')
+            ->with($album)
+            ->andReturn(AlbumInformation::make(cover: 'https://wiki.example.com/album-cover.jpg'));
+
+        self::assertSame(
+            image_storage_url('own-cover.jpg'),
+            $this->encyclopediaService->getAlbumInformation($album)->cover,
+        );
     }
 
     #[Test]
@@ -149,8 +174,27 @@ class EncyclopediaServiceTest extends TestCase
 
         $this->encyclopedia->expects('getArtistInformation')->with($artist)->andReturn($info);
 
-        self::assertSame($info, $this->encyclopediaService->getArtistInformation($artist));
+        self::assertEquals(
+            $info->withImage(image_storage_url($artist->image)),
+            $this->encyclopediaService->getArtistInformation($artist),
+        );
         self::assertNotNull(cache()->get(cache_key('artist information', $artist->name)));
+    }
+
+    #[Test]
+    public function getArtistInformationKeepsTheArtistsOwnImage(): void
+    {
+        $artist = Artist::factory()->createOne(['image' => 'own-image.jpg']);
+
+        $this->encyclopedia
+            ->expects('getArtistInformation')
+            ->with($artist)
+            ->andReturn(ArtistInformation::make(image: 'https://wiki.example.com/artist-image.jpg'));
+
+        self::assertSame(
+            image_storage_url('own-image.jpg'),
+            $this->encyclopediaService->getArtistInformation($artist)->image,
+        );
     }
 
     #[Test]
@@ -199,7 +243,10 @@ class EncyclopediaServiceTest extends TestCase
 
         $this->encyclopedia->expects('getAlbumInformation')->with($album)->andReturn($info);
 
-        self::assertSame($info, $this->encyclopediaService->getAlbumInformation($album));
+        self::assertEquals(
+            $info->withCover(image_storage_url($album->cover)),
+            $this->encyclopediaService->getAlbumInformation($album),
+        );
     }
 
     #[Test]
@@ -212,7 +259,10 @@ class EncyclopediaServiceTest extends TestCase
 
         $this->encyclopedia->expects('getArtistInformation')->with($artist)->andReturn($info);
 
-        self::assertSame($info, $this->encyclopediaService->getArtistInformation($artist));
+        self::assertEquals(
+            $info->withImage(image_storage_url($artist->image)),
+            $this->encyclopediaService->getArtistInformation($artist),
+        );
     }
 
     #[Test]
@@ -258,5 +308,114 @@ class EncyclopediaServiceTest extends TestCase
             ->with('https://commons.wikimedia.org/wiki/Special:FilePath/AC%20DC.jpg?width=640');
 
         $this->encyclopediaService->getArtistInformation($artist);
+    }
+
+    #[Test]
+    public function retryAnAlbumNotFoundInTheEncyclopediaTheNextDay(): void
+    {
+        $album = Album::factory()->createOne(['cover' => 'existing.jpg']);
+
+        $this->encyclopedia->expects('getAlbumInformation')->twice()->andReturn(null);
+
+        $this->encyclopediaService->getAlbumInformation($album);
+        $this->travel(2)->days();
+        $this->encyclopediaService->getAlbumInformation($album);
+    }
+
+    #[Test]
+    public function keepAnAlbumFoundInTheEncyclopediaForAWeek(): void
+    {
+        $album = Album::factory()->createOne(['cover' => 'existing.jpg']);
+
+        $this->encyclopedia
+            ->expects('getAlbumInformation')
+            ->once()
+            ->andReturn(AlbumInformation::make(url: 'https://www.last.fm/music/Cher/Believe'));
+
+        $this->encyclopediaService->getAlbumInformation($album);
+        $this->travel(2)->days();
+        $this->encyclopediaService->getAlbumInformation($album);
+    }
+
+    #[Test]
+    public function forgetCachedAlbumInformation(): void
+    {
+        $album = Album::factory()->createOne(['cover' => 'existing.jpg']);
+
+        $this->encyclopedia->expects('getAlbumInformation')->with($album)->twice()->andReturn(AlbumInformation::make());
+
+        $this->encyclopediaService->getAlbumInformation($album);
+        $this->encyclopediaService->forgetAlbumInformation($album);
+        $this->encyclopediaService->getAlbumInformation($album);
+    }
+
+    #[Test]
+    public function forgetCachedArtistInformation(): void
+    {
+        $artist = Artist::factory()->createOne(['image' => 'existing.jpg']);
+
+        $this->encyclopedia
+            ->expects('getArtistInformation')
+            ->with($artist)
+            ->twice()
+            ->andReturn(ArtistInformation::make());
+
+        $this->encyclopediaService->getArtistInformation($artist);
+        $this->encyclopediaService->forgetArtistInformation($artist);
+        $this->encyclopediaService->getArtistInformation($artist);
+    }
+
+    #[Test]
+    public function leaveABusyAlbumLookupUncachedAndFillItInLater(): void
+    {
+        Bus::fake();
+        $album = Album::factory()->createOne();
+        $this->encyclopedia->expects('getAlbumInformation')->twice()->andThrow(MusicBrainzBusyException::create());
+
+        self::assertEquals(
+            AlbumInformation::make(cover: image_storage_url($album->cover)),
+            $this->encyclopediaService->getAlbumInformation($album),
+        );
+        $this->encyclopediaService->getAlbumInformation($album);
+
+        Bus::assertDispatched(FetchAlbumInformationJob::class);
+    }
+
+    #[Test]
+    public function leaveABusyArtistLookupUncachedAndFillItInLater(): void
+    {
+        Bus::fake();
+        $artist = Artist::factory()->createOne();
+        $this->encyclopedia->expects('getArtistInformation')->twice()->andThrow(MusicBrainzBusyException::create());
+
+        self::assertEquals(
+            ArtistInformation::make(image: image_storage_url($artist->image)),
+            $this->encyclopediaService->getArtistInformation($artist),
+        );
+        $this->encyclopediaService->getArtistInformation($artist);
+
+        Bus::assertDispatched(FetchArtistInformationJob::class);
+    }
+
+    #[Test]
+    public function queueNothingForABusyLookupWithoutAQueue(): void
+    {
+        Bus::fake();
+        $album = Album::factory()->createOne();
+        $this->encyclopedia->expects('getAlbumInformation')->andThrow(MusicBrainzBusyException::create());
+
+        $encyclopediaService = new EncyclopediaService(
+            $this->encyclopedia,
+            $this->imageStorage,
+            $this->spotifyService,
+            $this->coverArtArchiveService,
+            $this->wikidataService,
+            $this->mbidService,
+            new MusicBrainzRateLimiter('sync'),
+        );
+
+        $encyclopediaService->getAlbumInformation($album);
+
+        Bus::assertNothingDispatched();
     }
 }

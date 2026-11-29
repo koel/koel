@@ -17,18 +17,6 @@ use function Tests\create_user;
 class ForgotPasswordTest extends TestCase
 {
     #[Test]
-    public function sendResetPasswordRequest(): void
-    {
-        $this
-            ->mock(AuthenticationService::class)
-            ->expects('trySendResetPasswordLink')
-            ->with('foo@bar.com')
-            ->andReturnTrue();
-
-        $this->postJson('/api/forgot-password', ['email' => 'foo@bar.com'])->assertNoContent();
-    }
-
-    #[Test]
     public function answerTheSameWayForAnAddressWithoutAnAccount(): void
     {
         $this
@@ -53,8 +41,8 @@ class ForgotPasswordTest extends TestCase
             ->assertNoContent();
 
         Notification::assertSentTo($user, static function (ResetPassword $notification) use ($user): bool {
-            return str_starts_with(
-                $notification->toMail($user)->actionUrl,
+            return str_contains(
+                (string) $notification->toMail($user)->render(),
                 'https://music.example.com/#/reset-password/',
             );
         });

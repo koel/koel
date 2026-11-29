@@ -21,7 +21,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon $created_at
  * @property Carbon $updated_at
  *
- * @property-read Collection<User>|array<array-key, User> $users
+ * @property-read Collection<int, User>|array<array-key, User> $users
  *
  * @method static OrganizationFactory factory(...$parameters)
  */
@@ -49,18 +49,18 @@ class Organization extends Model
         return $this->belongsTo(User::class, 'owner_id');
     }
 
+    public function ownedBy(User $user): bool
+    {
+        return $this->owner_id === $user->id;
+    }
+
     public function claimOwnership(User $user): void
     {
-        $claimed = static::query()
-            ->whereKey($this->getKey())
-            ->whereNull('owner_id')
-            ->update([
-                'owner_id' => $user->getKey(),
-            ]);
-
-        if ($claimed) {
-            $this->owner()->associate($user);
-            $this->syncOriginalAttribute('owner_id');
+        if ($this->owner_id) {
+            return;
         }
+
+        $this->owner()->associate($user);
+        $this->save();
     }
 }

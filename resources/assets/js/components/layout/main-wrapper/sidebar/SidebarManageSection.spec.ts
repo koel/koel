@@ -3,6 +3,7 @@ import { faTools } from '@fortawesome/free-solid-svg-icons'
 import { screen } from '@testing-library/vue'
 import { createHarness } from '@/__tests__/TestHarness'
 import { uploadService } from '@/services/uploadService'
+import { UploadTracker } from '@/services/uploadTracker'
 import { Filter } from '@/config/hooks'
 import { addFilter, removeFilter } from '@/hooks'
 import Component, { type ManageSidebarItem } from './SidebarManageSection.vue'
@@ -13,15 +14,24 @@ describe('sidebarManageSection.vue', () => {
   it('shows all menu items if current user is an admin', () => {
     h.actingAsAdmin().render(Component)
     screen.getByText('Settings')
-    screen.getByText('Users')
     screen.getByText('Upload')
+  })
+
+  it('shows Settings to someone who can only manage users', () => {
+    const manager = h
+      .factory('user')
+      .state('current')
+      .make({ abilities: ['manage users'] }) as CurrentUser
+    h.actingAsUser(manager).render(Component)
+
+    screen.getByText('Settings')
   })
 
   it('shows nothing if current user is not an admin', () => {
     h.actingAsUser().render(Component)
+    expect(screen.queryByText('Manage')).toBeNull()
     expect(screen.queryByText('Settings')).toBeNull()
     expect(screen.queryByText('Upload')).toBeNull()
-    expect(screen.queryByText('Users')).toBeNull()
   })
 
   it('shows only the upload menu item if current user is a Plus user', () => {
@@ -29,7 +39,6 @@ describe('sidebarManageSection.vue', () => {
       h.render(Component)
       screen.getByText('Upload')
       expect(screen.queryByText('Settings')).toBeNull()
-      expect(screen.queryByText('Users')).toBeNull()
     })
   })
 
@@ -53,12 +62,11 @@ describe('sidebarManageSection.vue', () => {
     ['Uploading', 1],
     ['Uploaded', 0],
   ] as const)('spins the upload icon only while files are uploading (%s)', (status, spinnerCount) => {
-    uploadService.state.files = [{ id: '1', file: new File([], 'song.mp3'), status, name: 'song.mp3', progress: 0 }]
+    uploadService.tracker = new UploadTracker()
+    uploadService.tracker.add([{ id: '1', file: new File([], 'song.mp3'), status, name: 'song.mp3', progress: 0 }])
 
     const { container } = h.actingAsAdmin().render(Component)
 
     expect(container.querySelectorAll('[spin="true"]')).toHaveLength(spinnerCount)
-
-    uploadService.state.files = []
   })
 })

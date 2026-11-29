@@ -50,23 +50,35 @@ class LastfmService implements Encyclopedia, Scrobbler
 
     public function getArtistInformation(Artist $artist): ?ArtistInformation
     {
-        if ($artist->is_unknown || $artist->is_various) {
+        if (!$artist->is_standard) {
             return null;
         }
 
         return rescue_if(static::enabled(), function () use ($artist): ?ArtistInformation {
-            return $this->connector->send(new GetArtistInfoRequest($artist))->dto();
+            $stored = Cache::store('encyclopedia')->remember(
+                cache_key('lastfm artist information', $artist->name),
+                now()->addMonth(),
+                fn (): ?array => $this->connector->send(new GetArtistInfoRequest($artist))->dto()?->toArray(),
+            );
+
+            return $stored ? ArtistInformation::make(...$stored) : null;
         });
     }
 
     public function getAlbumInformation(Album $album): ?AlbumInformation
     {
-        if ($album->is_unknown || $album->artist->is_unknown) {
+        if (!$album->is_identifiable) {
             return null;
         }
 
         return rescue_if(static::enabled(), function () use ($album): ?AlbumInformation {
-            return $this->connector->send(new GetAlbumInfoRequest($album))->dto();
+            $stored = Cache::store('encyclopedia')->remember(
+                cache_key('lastfm album information', $album->name, $album->artist->name),
+                now()->addMonth(),
+                fn (): ?array => $this->connector->send(new GetAlbumInfoRequest($album))->dto()?->toArray(),
+            );
+
+            return $stored ? AlbumInformation::make(...$stored) : null;
         });
     }
 

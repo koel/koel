@@ -1,13 +1,19 @@
 import { screen } from '@testing-library/vue'
+import type { Mock } from 'vite-plus/test'
 import { describe, expect, it, vi } from 'vite-plus/test'
 import { createHarness } from '@/__tests__/TestHarness'
 import { playableStore } from '@/stores/playableStore'
+import { assertOpenContextMenu } from '@/__tests__/assertions'
+import { useContextMenu } from '@/composables/useContextMenu'
+import PlayableContextMenu from '@/components/playable/PlayableContextMenu.vue'
 
 const isCachedMock = vi.fn().mockReturnValue(false)
 const isCachingMock = vi.fn().mockReturnValue(false)
 const hasCachingErrorMock = vi.fn().mockReturnValue(false)
 const getCachingErrorMock = vi.fn().mockReturnValue(undefined)
 const playMock = vi.fn()
+
+vi.mock('@/composables/useContextMenu')
 
 vi.mock('@/services/playbackManager', () => ({
   playback: () => ({ play: playMock, pause: vi.fn(), resume: vi.fn() }),
@@ -61,6 +67,23 @@ describe('playableCard.vue', () => {
     screen.getByText('03:15')
   })
 
+  it('opens the context menu from the more actions button', async () => {
+    const { openContextMenu } = useContextMenu()
+    const { props } = renderCard()
+
+    await h.user.click(screen.getByRole('button', { name: 'More actions' }))
+
+    await assertOpenContextMenu(openContextMenu as Mock, PlayableContextMenu, { playables: [props.playable] })
+  })
+
+  it('does not play the song when the more actions button is double-clicked', async () => {
+    renderCard()
+
+    await h.user.dblClick(screen.getByRole('button', { name: 'More actions' }))
+
+    expect(playMock).not.toHaveBeenCalled()
+  })
+
   it('highlights the playing song', () => {
     renderCard({ playback_state: 'Playing' })
     expect(screen.getByTestId('song-card').classList).toContain('playing')
@@ -71,34 +94,23 @@ describe('playableCard.vue', () => {
     expect(screen.getByTestId('song-card').classList).not.toContain('playing')
   })
 
-  it('is draggable', () => {
-    renderCard()
-    expect(screen.getByTestId('song-card').getAttribute('draggable')).toBe('true')
-  })
-
   it('shows offline mark for cached songs', () => {
     isCachedMock.mockReturnValue(true)
     renderCard()
-    screen.getByTitle('Available offline')
+    screen.getByText('Available offline')
   })
 
   it('does not show offline mark for non-cached songs', () => {
     renderCard()
-    expect(screen.queryByTitle('Available offline')).toBeNull()
-  })
-
-  it('shows spinner when caching offline', () => {
-    isCachingMock.mockReturnValue(true)
-    renderCard()
-    screen.getByTitle('Caching for offline playback')
+    expect(screen.queryByText('Available offline')).toBeNull()
   })
 
   it('shows spinner instead of offline mark when caching', () => {
     isCachingMock.mockReturnValue(true)
     isCachedMock.mockReturnValue(true)
     renderCard()
-    screen.getByTitle('Caching for offline playback')
-    expect(screen.queryByTitle('Available offline')).toBeNull()
+    screen.getByText('Caching for offline playback')
+    expect(screen.queryByText('Available offline')).toBeNull()
   })
 
   it('toggles favorite state when the Favorite button is clicked', async () => {
@@ -139,6 +151,6 @@ describe('playableCard.vue', () => {
     hasCachingErrorMock.mockReturnValue(true)
     getCachingErrorMock.mockReturnValue('Network error')
     renderCard()
-    screen.getByTitle('Error: Network error')
+    screen.getByText('Error: Network error')
   })
 })

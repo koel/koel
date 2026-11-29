@@ -147,7 +147,6 @@ class TestHarness {
       short_key: '****-XXXX',
       customer_name: 'John Doe',
       customer_email: 'Koel Plus',
-      product_id: 'koel-plus',
     }
 
     await cb()
@@ -157,7 +156,6 @@ class TestHarness {
       short_key: '',
       customer_name: '',
       customer_email: '',
-      product_id: '',
     }
 
     return this

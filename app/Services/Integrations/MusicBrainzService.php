@@ -2,6 +2,7 @@
 
 namespace App\Services\Integrations;
 
+use App\Exceptions\MusicBrainzBusyException;
 use App\Models\Album;
 use App\Models\Artist;
 use App\Pipelines\Encyclopedia\GetAlbumTracksUsingMbid;
@@ -15,7 +16,9 @@ use App\Pipelines\Encyclopedia\GetWikipediaPageTitleUsingWikidataId;
 use App\Services\Contracts\Encyclopedia;
 use App\Values\Album\AlbumInformation;
 use App\Values\Artist\ArtistInformation;
+use Closure;
 use Illuminate\Support\Facades\Pipeline;
+use Throwable;
 
 class MusicBrainzService implements Encyclopedia
 {
@@ -31,11 +34,15 @@ class MusicBrainzService implements Encyclopedia
 
     public function getArtistInformation(Artist $artist): ?ArtistInformation
     {
-        if ($artist->is_unknown || $artist->is_various) {
+        if (!$artist->is_standard) {
             return null;
         }
 
-        return rescue_if(static::enabled(), static function () use ($artist) {
+        if (!static::enabled()) {
+            return null;
+        }
+
+        return self::rescueUnlessMusicBrainzIsBusy(static function () use ($artist): ?ArtistInformation {
             /** @var string|null $mbid */
             $mbid = $artist->mbid ?: Pipeline::send($artist->name)->through([GetMbidForArtist::class])->thenReturn();
 
@@ -71,11 +78,15 @@ class MusicBrainzService implements Encyclopedia
 
     public function getAlbumInformation(Album $album): ?AlbumInformation
     {
-        if ($album->is_unknown || $album->artist->is_unknown) {
+        if (!$album->is_identifiable) {
             return null;
         }
 
-        return rescue_if(static::enabled(), static function () use ($album): ?AlbumInformation {
+        if (!static::enabled()) {
+            return null;
+        }
+
+        return self::rescueUnlessMusicBrainzIsBusy(static function () use ($album): ?AlbumInformation {
             // MusicBrainz has the concept of a "release" and a "release group".
             // A release is a specific version of an album, which contains the actual tracks.
             // A release group is a collection of releases (e.g. different formats or editions or markets
@@ -103,5 +114,28 @@ class MusicBrainzService implements Encyclopedia
                     $tracks,
                 );
         });
+    }
+
+    /**
+     * A lookup refused for lack of a free request slot is not a failure: the caller retries it later.
+     *
+     * @template TResult
+     *
+     * @param Closure(): TResult $callback
+     * @param (Closure(): TResult)|null $fallback
+     *
+     * @return TResult|null
+     */
+    public static function rescueUnlessMusicBrainzIsBusy(Closure $callback, ?Closure $fallback = null): mixed
+    {
+        return rescue(
+            $callback,
+            static function (Throwable $e) use ($fallback): mixed {
+                throw_if($e instanceof MusicBrainzBusyException, $e);
+
+                return $fallback ? $fallback() : null;
+            },
+            report: static fn (Throwable $e): bool => !$e instanceof MusicBrainzBusyException,
+        );
     }
 }
