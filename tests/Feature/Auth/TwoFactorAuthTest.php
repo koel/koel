@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Services\Auth\Support\NullQrCodeProvider;
 use App\Services\Auth\TwoFactorAuthenticator;
 use Illuminate\Support\Facades\Hash;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use RobThree\Auth\TwoFactorAuth;
 use Tests\TestCase;
@@ -217,5 +218,27 @@ class TwoFactorAuthTest extends TestCase
         $service->confirm($user, $service->generateRecoveryCodes());
 
         return $user->refresh();
+    }
+
+    /** @return array<string, array{string}> */
+    public static function provideTwoFactorSetupEndpoints(): array
+    {
+        return [
+            'enroll' => ['api/me/two-factor'],
+            'confirm' => ['api/me/two-factor/confirm'],
+            'regenerate recovery codes' => ['api/me/two-factor/recovery-codes'],
+        ];
+    }
+
+    #[Test]
+    #[DataProvider('provideTwoFactorSetupEndpoints')]
+    public function twoFactorSetupIsDisabledInDemo(string $endpoint): void
+    {
+        config(['koel.misc.demo' => true]);
+        $user = create_user();
+
+        $this->postAs($endpoint, ['code' => '123456'], $user)->assertForbidden();
+
+        self::assertNull($user->refresh()->two_factor_secret);
     }
 }

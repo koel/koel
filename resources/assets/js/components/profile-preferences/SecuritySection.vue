@@ -11,10 +11,21 @@
 </template>
 
 <script lang="ts" setup>
+import { computed } from 'vue'
+import { useAuthorization } from '@/composables/useAuthorization'
+
 import ChangePasswordForm from '@/components/profile-preferences/ChangePasswordForm.vue'
 import TwoFactorAuthSettings from '@/components/auth/two-factor/TwoFactorAuthSettings.vue'
 import PasskeySettings from '@/components/auth/passkey/PasskeySettings.vue'
 import OtherSessions from '@/components/auth/OtherSessions.vue'
 
-const subsections = [ChangePasswordForm, TwoFactorAuthSettings, PasskeySettings, OtherSessions]
+const { currentUser } = useAuthorization()
+
+const subsections = computed(() => {
+  if (!window.KOEL.is_demo) {
+    return [ChangePasswordForm, TwoFactorAuthSettings, PasskeySettings, OtherSessions]
+  }
+
+  return currentUser.value.two_factor ? [ChangePasswordForm, TwoFactorAuthSettings] : [ChangePasswordForm]
+})
 </script>
