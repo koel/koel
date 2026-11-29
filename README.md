@@ -4,6 +4,9 @@
 
 ## Intro
 
+> [!TIP]
+> **Don't want to run a server?** [Koel in the cloud](https://onkoel.com) takes care of the nitty-gritty for you: no server to pay for or patch, no Docker, no command line, and new features and fixes arrive on their own. Just upload your music and press play. Try it free for 14 days.
+
 **Koel** (also stylized as **koel**, with a lowercase k) is a free, open-source music streaming solution
 that turns your personal collection into a sleek, web-based listening experience.
 
