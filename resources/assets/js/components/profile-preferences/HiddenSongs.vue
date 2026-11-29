@@ -1,6 +1,5 @@
 <template>
   <SettingGroup>
-    <template #title>Hidden Songs</template>
     <template #subtitle>Hidden songs are left out of shuffles, suggestions, and smart playlists.</template>
 
     <p v-if="loading" class="text-k-fg-50">Loading…</p>

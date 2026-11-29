@@ -58,7 +58,6 @@ Koel allows you to set a couple of preferences:
 * Whether to stream lossless files as-is if supported
 * <PlusBadge /> Whether to set your uploaded music as public by default
 * <PlusBadge /> Whether to include public media (songs, albums, and artists) from other users in your library and search results
-* <PlusBadge /> The songs you've [hidden](./web-interface#hiding-songs), each with an Unhide button
 
 These preferences are saved immediately upon change and synced across all of your devices.
 
@@ -66,6 +65,10 @@ These preferences are saved immediately upon change and synced across all of you
 
 If you have songs [cached for offline playback](./offline-playback), this section displays your current storage usage
 with a progress bar showing used vs. available space. You can clear all cached songs at once by clicking the "Clear All" button.
+
+## Hidden Songs <PlusBadge />
+
+The songs you've [hidden](./web-interface#hiding-songs), each with an Unhide button.
 
 ## Service Integrations
 
