@@ -2,29 +2,22 @@
 
 namespace App\Services;
 
-use Illuminate\Container\Attributes\Config;
 use Illuminate\Support\Facades\File;
-use Illuminate\Support\Str;
 
 class PwaManifestService
 {
     private const string PLACEHOLDER_HOST = 'https://your.koel.host';
 
-    public function __construct(
-        #[Config('app.url')]
-        private readonly string $appUrl,
-    ) {}
-
     /** @return array<mixed> */
     public function getAppManifest(): array
     {
-        return $this->buildManifest((string) koel_branding('name'), $this->rootUrl());
+        return $this->buildManifest((string) koel_branding('name'), base_url());
     }
 
     /** @return array<mixed> */
     public function getRemoteManifest(): array
     {
-        return $this->buildManifest(koel_branding('name') . ' Remote Controller', $this->rootUrl() . 'remote');
+        return $this->buildManifest(koel_branding('name') . ' Remote Controller', base_url() . 'remote');
     }
 
     public function removeUncustomizedLegacyFiles(): void
@@ -36,11 +29,6 @@ class PwaManifestService
                 File::delete($path);
             }
         }
-    }
-
-    private function rootUrl(): string
-    {
-        return Str::finish($this->appUrl, '/');
     }
 
     /** @return array<mixed> */
