@@ -45,7 +45,6 @@ class InitialDataTest extends TestCase
                 'short_key',
                 'customer_name',
                 'customer_email',
-                'product_id',
             ],
             'supports_batch_downloading',
         ]);

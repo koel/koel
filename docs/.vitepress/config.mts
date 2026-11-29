@@ -10,7 +10,8 @@ export default defineConfig({
       'script',
       {
         defer: 'defer',
-        src: 'https://app.lemonsqueezy.com/js/lemon.js',
+        'data-auto-init': '',
+        src: 'https://cdn.jsdelivr.net/npm/@polar-sh/checkout@0.6.0/dist/embed.global.js',
       },
     ],
     ['link', { rel: 'icon', href: '/favicon.png', type: 'image/x-png' }],

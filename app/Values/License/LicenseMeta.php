@@ -12,12 +12,12 @@ use Illuminate\Contracts\Support\Jsonable;
 final readonly class LicenseMeta implements Arrayable, Jsonable
 {
     private function __construct(
-        public int $customerId,
+        public string $customerId,
         public string $customerName,
         public string $customerEmail,
     ) {}
 
-    public static function make(int $customerId, string $customerName, string $customerEmail): self
+    public static function make(string $customerId, string $customerName, string $customerEmail): self
     {
         return new self($customerId, $customerName, $customerEmail);
     }
@@ -25,7 +25,7 @@ final readonly class LicenseMeta implements Arrayable, Jsonable
     public static function fromJson(object $json): self
     {
         return new self(
-            customerId: $json->customer_id,
+            customerId: (string) $json->customer_id,
             customerName: $json->customer_name,
             customerEmail: $json->customer_email,
         );

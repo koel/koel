@@ -148,16 +148,9 @@ interface Window {
   RUNNING_UNIT_TESTS?: boolean
 
   readonly MediaMetadata: Constructable<Record<string, any>>
-  createLemonSqueezy?: () => Closure
 
   documentPictureInPicture?: {
     requestWindow: (options?: { width?: number; height?: number }) => Promise<Window>
-  }
-
-  LemonSqueezy?: {
-    Url: {
-      Open: (url: string) => void
-    }
   }
 }
 

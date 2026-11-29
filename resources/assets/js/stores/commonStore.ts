@@ -21,7 +21,6 @@ const initialState = {
     short_key: null as string | null,
     customer_name: null as string | null,
     customer_email: null as string | null,
-    product_id: '' as string | null,
   },
   latest_version: '',
   media_path_set: false,
