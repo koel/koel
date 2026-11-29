@@ -53,6 +53,7 @@ export default defineConfig({
       { text: 'Home', link: 'https://koel.dev' },
       { text: 'Getting Started', link: '/guide/getting-started' },
       { text: 'Koel Plus', link: '/plus/what-is-koel-plus' },
+      { text: 'Cloud', link: 'https://onkoel.com' },
     ],
 
     sidebar: [

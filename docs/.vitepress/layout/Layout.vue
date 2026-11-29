@@ -1,5 +1,8 @@
 <template>
   <BaseLayout>
+    <template #layout-top>
+      <CloudBanner />
+    </template>
     <template #aside-outline-after>
       <nav class="aside-outline-after">
       <Sponsors />
@@ -10,6 +13,7 @@
 
 <script setup>
 import DefaultTheme from 'vitepress/theme'
+import CloudBanner from '../components/CloudBanner.vue'
 import Sponsors from '../components/Sponsors.vue'
 
 const { Layout: BaseLayout } = DefaultTheme
