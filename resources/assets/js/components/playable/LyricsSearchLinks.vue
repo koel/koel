@@ -40,7 +40,6 @@ const toAzLyricsSlug = (name: string) =>
   name
     .normalize('NFD')
     .toLowerCase()
-    .replace(/^the\s+/, '')
     .replace(/[^a-z0-9]/g, '')
 
 const services: Record<string, { name: string; logo: string; url: (names: SongNames) => string }> = {
@@ -49,7 +48,7 @@ const services: Record<string, { name: string; logo: string; url: (names: SongNa
     name: 'AZLyrics',
     logo: azlyricsLogo,
     url: ({ artist, title }) =>
-      `https://www.azlyrics.com/lyrics/${toAzLyricsSlug(artist)}/${toAzLyricsSlug(title)}.html`,
+      `https://www.azlyrics.com/lyrics/${toAzLyricsSlug(artist.replace(/^the\s+/i, ''))}/${toAzLyricsSlug(title)}.html`,
   },
   musixmatch: {
     name: 'Musixmatch',

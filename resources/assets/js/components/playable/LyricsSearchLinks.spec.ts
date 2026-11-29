@@ -23,10 +23,10 @@ describe('lyricsSearchLinks.vue', () => {
 
   it('links to the AZLyrics song page the way AZLyrics names it', () => {
     commonStore.state.lyrics_services = ['azlyrics']
-    renderComponent("Sweet Child O' Mine", 'The Beyoncé Roses')
+    renderComponent("The Sweet Child O' Mine", 'The Beyoncé Roses')
 
     expect(screen.getByRole('link').getAttribute('href')).toBe(
-      'https://www.azlyrics.com/lyrics/beyonceroses/sweetchildomine.html',
+      'https://www.azlyrics.com/lyrics/beyonceroses/thesweetchildomine.html',
     )
   })
 
