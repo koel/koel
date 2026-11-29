@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\Acl\Role;
+use Illuminate\Support\Str;
 
 return [
     'storage_driver' => env('STORAGE_DRIVER', 'local') ?: 'local',
@@ -215,10 +216,13 @@ return [
     ],
 
     'lyrics' => [
-        'services' => array_values(array_filter(array_map(
-            trim(...),
-            explode(',', (string) env('LYRICS_SERVICES', 'genius,azlyrics,musixmatch,lrclib')),
-        ))),
+        'services' => Str::of(env('LYRICS_SERVICES', 'genius,azlyrics,musixmatch,lrclib'))
+            ->lower()
+            ->remove(' ')
+            ->explode(',')
+            ->filter()
+            ->values()
+            ->all(),
     ],
 
     /*
