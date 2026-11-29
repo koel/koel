@@ -20,10 +20,8 @@ class PwaManifestTest extends TestCase
     #[Test]
     public function servesAppManifest(): void
     {
-        config(['app.url' => 'https://music.example.com']);
-
         $this
-            ->get('manifest.json')
+            ->get('https://music.example.com/manifest.json')
             ->assertOk()
             ->assertHeader('Content-Type', 'application/manifest+json')
             ->assertJsonPath('name', 'Koel')
@@ -36,10 +34,8 @@ class PwaManifestTest extends TestCase
     #[Test]
     public function servesRemoteManifest(): void
     {
-        config(['app.url' => 'https://music.example.com']);
-
         $this
-            ->get('manifest-remote.json')
+            ->get('https://music.example.com/manifest-remote.json')
             ->assertOk()
             ->assertHeader('Content-Type', 'application/manifest+json')
             ->assertJsonPath('name', 'Koel Remote Controller')
@@ -49,10 +45,13 @@ class PwaManifestTest extends TestCase
     #[Test]
     public function startUrlHonorsSubdirectoryInstallation(): void
     {
-        config(['app.url' => 'https://example.com/koel']);
+        $this->withServerVariables(['SCRIPT_NAME' => '/koel/index.php', 'SCRIPT_FILENAME' => public_path('index.php')]);
 
-        $this->get('manifest.json')->assertJsonPath('start_url', 'https://example.com/koel/');
-        $this->get('manifest-remote.json')->assertJsonPath('start_url', 'https://example.com/koel/remote');
+        $this->get('https://example.com/koel/manifest.json')->assertJsonPath('start_url', 'https://example.com/koel/');
+        $this->get('https://example.com/koel/manifest-remote.json')->assertJsonPath(
+            'start_url',
+            'https://example.com/koel/remote',
+        );
     }
 
     #[Test]
