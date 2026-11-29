@@ -7,8 +7,8 @@ import Component from './LyricsSearchLinks.vue'
 describe('lyricsSearchLinks.vue', () => {
   const h = createHarness()
 
-  const renderComponent = (title = 'Feast for the Vain', artistName = 'Crimson Vigil') =>
-    h.render(Component, { props: { title, artistName } })
+  const renderComponent = (title = 'Feast for the Vain', artist = 'Crimson Vigil') =>
+    h.render(Component, { props: { title, artist } })
 
   it('links to the search page of each enabled service', () => {
     commonStore.state.lyrics_services = ['genius', 'lrclib', 'unknown']

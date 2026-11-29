@@ -134,7 +134,7 @@
           aria-labelledby="editSongTabLyrics"
           class="flex-1 flex flex-col gap-3"
         >
-          <LyricsSearchLinks :artist-name="data.artist_name ?? ''" :title="data.title ?? ''" />
+          <LyricsSearchLinks :artist="data.artist_name ?? ''" :title="data.title ?? ''" />
           <TextArea
             v-model="data.lyrics"
             v-koel-focus

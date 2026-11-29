@@ -30,11 +30,11 @@ import lrclibLogo from '@/../img/logos/lrclib.svg'
 
 import Btn from '@/components/ui/form/Btn.vue'
 
-const props = defineProps<{ title: string; artistName: string }>()
+const props = defineProps<{ title: string; artist: string }>()
 
-type SongNames = { artistName: string; title: string }
+type SongNames = { artist: string; title: string }
 
-const searchQuery = ({ artistName, title }: SongNames) => encodeURIComponent(`${artistName} ${title}`.trim())
+const searchQuery = ({ artist, title }: SongNames) => encodeURIComponent(`${artist} ${title}`.trim())
 
 const toAzLyricsSlug = (name: string) =>
   name
@@ -48,8 +48,8 @@ const services: Record<string, { name: string; logo: string; url: (names: SongNa
   azlyrics: {
     name: 'AZLyrics',
     logo: azlyricsLogo,
-    url: ({ artistName, title }) =>
-      `https://www.azlyrics.com/lyrics/${toAzLyricsSlug(artistName)}/${toAzLyricsSlug(title)}.html`,
+    url: ({ artist, title }) =>
+      `https://www.azlyrics.com/lyrics/${toAzLyricsSlug(artist)}/${toAzLyricsSlug(title)}.html`,
   },
   musixmatch: {
     name: 'Musixmatch',
@@ -68,7 +68,7 @@ const links = computed(() => {
     return []
   }
 
-  const names = { artistName: props.artistName.trim(), title }
+  const names = { artist: props.artist.trim(), title }
 
   return enabledServiceIds.value
     .filter(id => id in services)
