@@ -58,6 +58,15 @@ describe('podcastScreen.vue', () => {
     }
   }
 
+  it('shows episode skeletons while the podcast loads', async () => {
+    h.mock(podcastStore, 'resolve').mockReturnValue(new Promise(() => {}))
+    h.mock(episodeStore, 'fetchEpisodesInPodcast').mockReturnValue(new Promise(() => {}))
+    h.visit(`podcasts/${h.factory('podcast').make().id}`)
+    h.render(Component)
+
+    await waitFor(() => expect(screen.getAllByRole('article')).toHaveLength(5))
+  })
+
   it('renders', async () => {
     await renderComponent()
 

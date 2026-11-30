@@ -32,7 +32,7 @@
 
     <PlayableListSkeleton v-if="loading" class="-m-6" role="status" aria-busy="true" aria-label="Loading" />
     <PlayableList
-      v-if="playables.length"
+      v-else-if="playables.length"
       ref="playableList"
       class="-m-6"
       @reorder="onReorder"

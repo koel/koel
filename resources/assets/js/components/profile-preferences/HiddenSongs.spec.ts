@@ -10,6 +10,13 @@ describe('hiddenSongs.vue', () => {
 
   beforeAll(async () => await import('@/components/playable/playable-list/PlayableList.vue'))
 
+  it('shows a skeleton while the hidden songs load', () => {
+    h.mock(playableStore, 'fetchHiddenSongs').mockReturnValue(new Promise(() => {}))
+    h.render(Component)
+
+    screen.getByRole('status', { name: 'Loading' })
+  })
+
   it('says so when no songs are hidden', async () => {
     h.mock(playableStore, 'fetchHiddenSongs').mockResolvedValue([])
     h.render(Component)

@@ -4,7 +4,7 @@
       Hidden songs are left out of shuffles, suggestions, and smart playlists. Right-click songs to unhide them.
     </p>
 
-    <p v-if="loading" class="text-k-fg-50">Loading…</p>
+    <PlayableListSkeleton v-if="loading" class="-mx-6" role="status" aria-busy="true" aria-label="Loading" />
     <p v-else-if="!playables.length" class="text-k-fg-50">You haven’t hidden any songs.</p>
     <PlayableList v-else ref="playableList" class="flex-1 min-h-0 -mx-6" @press:enter="onPressEnter" />
   </div>
@@ -15,6 +15,8 @@ import { computed, onMounted, ref } from 'vue'
 import { playableStore } from '@/stores/playableStore'
 import { useErrorHandler } from '@/composables/useErrorHandler'
 import { usePlayableList } from '@/composables/usePlayableList'
+
+import PlayableListSkeleton from '@/components/playable/playable-list/PlayableListSkeleton.vue'
 
 const fetchedSongs = ref<Song[]>([])
 const loading = ref(true)
