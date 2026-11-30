@@ -61,20 +61,11 @@ export const moveItemsInList = <T>(list: T[], items: T | T[], target: T, placeme
 
   const subset = arrayify(items)
 
-  const isTargetAdjacent =
-    placement === 'before'
-      ? list.indexOf(subset[subset.length - 1]) + 1 === list.indexOf(target)
-      : list.indexOf(subset[0]) - 1 === list.indexOf(target)
-
-  if (isTargetAdjacent) {
-    return list
-  }
-
   const updatedList = list.filter(item => !subset.includes(item))
   const targetIndex = updatedList.indexOf(target)
   updatedList.splice(placement === 'before' ? targetIndex : targetIndex + 1, 0, ...subset)
 
-  return updatedList
+  return updatedList.every((item, index) => item === list[index]) ? list : updatedList
 }
 
 export const gravatar = async (email: string, size = 192) => {

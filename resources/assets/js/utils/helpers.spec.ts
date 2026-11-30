@@ -1,7 +1,16 @@
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import { defineComponent, h } from 'vue'
 import { render, screen } from '@testing-library/vue'
-import { arrayify, defineAsyncComponent, flattenParams, gravatar, hasVisibleText, limitBy, use } from './helpers'
+import {
+  arrayify,
+  defineAsyncComponent,
+  flattenParams,
+  gravatar,
+  hasVisibleText,
+  limitBy,
+  moveItemsInList,
+  use,
+} from './helpers'
 
 describe('helpers utils', () => {
   describe('gravatar()', () => {
@@ -66,6 +75,33 @@ describe('helpers utils', () => {
     [0, 1, []],
   ])('takes %d elements from %d position', (count, position, result) => {
     expect(limitBy(['a', 'b', 'c', 'd'], count, position)).toEqual(result)
+  })
+
+  describe('moveItemsInList', () => {
+    const list = ['a', 'b', 'c', 'd', 'e']
+
+    it.each([
+      [['c'], 'a', 'before', ['c', 'a', 'b', 'd', 'e']],
+      [['a'], 'c', 'after', ['b', 'c', 'a', 'd', 'e']],
+      [['b', 'c'], 'e', 'after', ['a', 'd', 'e', 'b', 'c']],
+      [['a', 'c'], 'd', 'before', ['b', 'a', 'c', 'd', 'e']],
+      [['b', 'd'], 'a', 'after', ['a', 'b', 'd', 'c', 'e']],
+    ] as const)('moves %j %s %s', (items, target, placement, expected) => {
+      expect(moveItemsInList(list, [...items], target, placement)).toEqual(expected)
+    })
+
+    it.each([
+      [['b'], 'c', 'before'],
+      [['c'], 'b', 'after'],
+      [['b', 'c'], 'd', 'before'],
+      [['c', 'd'], 'b', 'after'],
+    ] as const)('leaves the list intact when moving %j %s %s', (items, target, placement) => {
+      expect(moveItemsInList(list, [...items], target, placement)).toBe(list)
+    })
+
+    it('throws if the target is not in the list', () => {
+      expect(() => moveItemsInList(list, 'a', 'z', 'before')).toThrow('Target not found in list')
+    })
   })
 
   describe('flattenParams', () => {
