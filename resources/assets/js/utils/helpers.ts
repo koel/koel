@@ -65,9 +65,6 @@ export const moveItemsInList = <T>(list: T[], items: T | T[], target: T, placeme
   const targetIndex = updatedList.indexOf(target)
   updatedList.splice(placement === 'before' ? targetIndex : targetIndex + 1, 0, ...subset)
 
-  // Dropping the items where they already are (e.g., right next to the target) is a no-op.
-  // Note that this can't be decided by looking at the neighbors of the first/last item only,
-  // because a non-contiguous selection has other items sitting in between.
   return updatedList.every((item, index) => item === list[index]) ? list : updatedList
 }
 

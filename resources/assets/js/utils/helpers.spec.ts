@@ -84,9 +84,7 @@ describe('helpers utils', () => {
       [['c'], 'a', 'before', ['c', 'a', 'b', 'd', 'e']],
       [['a'], 'c', 'after', ['b', 'c', 'a', 'd', 'e']],
       [['b', 'c'], 'e', 'after', ['a', 'd', 'e', 'b', 'c']],
-      // a non-contiguous selection dropped next to the item that follows its last item
       [['a', 'c'], 'd', 'before', ['b', 'a', 'c', 'd', 'e']],
-      // a non-contiguous selection dropped next to the item that precedes its first item
       [['b', 'd'], 'a', 'after', ['a', 'b', 'd', 'c', 'e']],
     ] as const)('moves %j %s %s', (items, target, placement, expected) => {
       expect(moveItemsInList(list, [...items], target, placement)).toEqual(expected)
