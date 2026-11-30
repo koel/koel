@@ -26,8 +26,7 @@
     </template>
 
     <PlayableListSkeleton v-if="loading" class="-m-6" role="status" aria-busy="true" aria-label="Loading" />
-
-    <PlayableList v-if="playables.length" ref="playableList" class="-m-6" @press:enter="onPressEnter" />
+    <PlayableList v-else-if="playables.length" ref="playableList" class="-m-6" @press:enter="onPressEnter" />
 
     <ScreenEmptyState v-else>
       <template #icon>

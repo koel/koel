@@ -37,6 +37,17 @@ describe('favoritesScreen.vue', () => {
     })
   })
 
+  it('shows only the skeleton while loading', async () => {
+    playableStore.state.favorites = []
+    h.mock(playableStore, 'fetchFavorites').mockReturnValue(new Promise(() => {}))
+
+    h.render(Component)
+    h.visit('/favorites')
+
+    await screen.findByRole('status', { name: 'Loading' })
+    expect(screen.queryByTestId('screen-empty-state')).toBeNull()
+  })
+
   it('shows empty state', async () => {
     await renderComponent([])
 

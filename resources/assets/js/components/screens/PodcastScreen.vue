@@ -57,7 +57,7 @@
     </template>
 
     <div class="-m-6 flex flex-col flex-1 min-h-0 overflow-hidden divide-y divide-k-fg-10">
-      <template v-if="loading && !episodes && !podcast">
+      <template v-if="loading && !podcast">
         <EpisodeItemSkeleton v-for="i in 5" :key="i" />
       </template>
       <VirtualScroller

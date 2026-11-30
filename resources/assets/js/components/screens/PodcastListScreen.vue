@@ -38,7 +38,7 @@
 
     <ScreenHeaderScrollBox v-else class="-m-6 flex-1">
       <div class="p-6 space-y-3">
-        <div v-if="loading" role="status" aria-busy="true" aria-label="Loading" class="contents">
+        <div v-if="loading" role="status" aria-busy="true" aria-label="Loading" class="space-y-3">
           <PodcastItemSkeleton v-for="i in 5" :key="i" />
         </div>
         <template v-else>

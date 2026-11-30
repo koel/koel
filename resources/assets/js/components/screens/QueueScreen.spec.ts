@@ -52,6 +52,17 @@ describe('queueScreen.vue', () => {
     })
   })
 
+  it('shows only the skeleton while fetching random songs', async () => {
+    commonStore.state.song_count = 300
+    h.mock(queueStore, 'fetchRandom').mockReturnValue(new Promise(() => {}))
+
+    renderComponent()
+    await h.user.click(screen.getByRole('button', { name: 'playing some random songs' }))
+
+    await screen.findByRole('status', { name: 'Loading' })
+    expect(screen.queryByTestId('screen-empty-state')).toBeNull()
+  })
+
   it('shuffles all', async () => {
     h.createAudioPlayer()
 

@@ -31,6 +31,17 @@ describe('recentlyPlayedScreen.vue', () => {
     expect(screen.queryByTestId('screen-empty-state')).toBeNull()
   })
 
+  it('shows only the skeleton while loading', async () => {
+    recentlyPlayedStore.state.playables = []
+    h.mock(recentlyPlayedStore, 'fetch').mockReturnValue(new Promise(() => {}))
+
+    h.render(Component)
+    h.visit('/recently-played')
+
+    await screen.findByRole('status', { name: 'Loading' })
+    expect(screen.queryByTestId('screen-empty-state')).toBeNull()
+  })
+
   it('displays the empty state', async () => {
     await renderComponent()
 
