@@ -1,5 +1,5 @@
 ---
-description: Requirements, installation methods (pre-compiled, source, Docker, Railway), configuration, running with FrankenPHP (binary + systemd), upgrading, and downgrading Koel.
+description: Requirements, installation methods (pre-compiled, source, Docker, Weeny Cloud, Railway), configuration, running with FrankenPHP (binary + systemd), upgrading, and downgrading Koel.
 ---
 
 # Getting Started
@@ -100,6 +100,12 @@ To deploy Koel with PostgreSQL on [Railway](https://railway.com), use this commu
 This is not an official Koel offering — please report template issues to the maintainers at
 [osbytes/template-koel](https://github.com/osbytes/template-koel). After the first deploy, change the default admin
 password immediately (`admin@koel.dev` / `KoelIsCool`).
+
+### Using Weeny Cloud (community)
+
+The Weeny Cloud recipe runs Koel and PostgreSQL on your server with a private HTTPS route. It creates an initial password and keeps the music library and database on persistent storage.
+
+[![Deploy on Weeny Cloud](https://weeny.cloud/deploy-on-weeny-cloud.svg)](https://weeny.cloud/deploy/koel)
 
 ## Configuration
 
