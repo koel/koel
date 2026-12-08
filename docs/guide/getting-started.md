@@ -105,7 +105,7 @@ password immediately (`admin@koel.dev` / `KoelIsCool`).
 
 To deploy Koel with PostgreSQL on [Weeny Cloud](https://weeny.cloud), use this community-maintained template:
 
-[![Deploy on Weeny Cloud](https://weeny.cloud/deploy-on-weeny-cloud.svg)](https://weeny.cloud/deploy/koel)
+[![Deploy on Weeny Cloud](/deploy-on-weeny-cloud.svg)](https://weeny.cloud/deploy/koel)
 
 This template is maintained by Weeny Cloud. After the first deploy, follow the
 [setup guide](https://weeny.cloud/recipes/koel) to retrieve your initial password and add your music library.
