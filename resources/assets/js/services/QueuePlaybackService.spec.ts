@@ -278,18 +278,28 @@ describe('playbackService', () => {
     commonStore.state.uses_last_fm = true
     userStore.state.current.preferences.lastfm_session_key = 'foo'
     userStore.state.current.preferences.listenbrainz_token = undefined
+    userStore.state.current.preferences.sonosphere_token = undefined
   }
 
   const connectToListenBrainz = () => {
     commonStore.state.uses_last_fm = false
     userStore.state.current.preferences.lastfm_session_key = undefined
     userStore.state.current.preferences.listenbrainz_token = 'token'
+    userStore.state.current.preferences.sonosphere_token = undefined
+  }
+
+  const connectToSonosphere = () => {
+    commonStore.state.uses_last_fm = false
+    userStore.state.current.preferences.lastfm_session_key = undefined
+    userStore.state.current.preferences.listenbrainz_token = undefined
+    userStore.state.current.preferences.sonosphere_token = 'token'
   }
 
   const disconnectScrobblers = () => {
     commonStore.state.uses_last_fm = false
     userStore.state.current.preferences.lastfm_session_key = undefined
     userStore.state.current.preferences.listenbrainz_token = undefined
+    userStore.state.current.preferences.sonosphere_token = undefined
   }
 
   const playTo = (currentTime: number, duration: number, song?: Playable) => {
@@ -320,6 +330,12 @@ describe('playbackService', () => {
 
   it('scrobbles when connected to ListenBrainz only', () => {
     connectToListenBrainz()
+
+    expect(playTo(100, 200)).toHaveBeenCalledOnce()
+  })
+
+  it('scrobbles when connected to Sonosphere only', () => {
+    connectToSonosphere()
 
     expect(playTo(100, 200)).toHaveBeenCalledOnce()
   })

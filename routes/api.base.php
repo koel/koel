@@ -100,6 +100,7 @@ use App\Http\Controllers\API\Settings\UpdateMediaPathController;
 use App\Http\Controllers\API\Settings\UpdateYouTubeSettingsController;
 use App\Http\Controllers\API\SongController;
 use App\Http\Controllers\API\SongSearchController;
+use App\Http\Controllers\API\SonosphereTokenController;
 use App\Http\Controllers\API\ThemeController;
 use App\Http\Controllers\API\ToggleLikeSongController;
 use App\Http\Controllers\API\UnhideSongsController;
@@ -305,6 +306,10 @@ Route::prefix('api')
             // ListenBrainz-related routes
             Route::post('listenbrainz/token', [ListenBrainzTokenController::class, 'store']);
             Route::delete('listenbrainz/token', [ListenBrainzTokenController::class, 'destroy']);
+
+            // Sonosphere-related routes
+            Route::post('sonosphere/token', [SonosphereTokenController::class, 'store']);
+            Route::delete('sonosphere/token', [SonosphereTokenController::class, 'destroy']);
 
             Route::get('youtube/search/song/{song}', SearchYouTubeController::class);
 
