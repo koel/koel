@@ -158,6 +158,9 @@ return [
         'listenbrainz' => [
             'endpoint' => env('LISTENBRAINZ_API_ENDPOINT', 'https://api.listenbrainz.org'),
         ],
+        'sonosphere' => [
+            'endpoint' => 'https://sonosphere.fm',
+        ],
         'spotify' => [
             'client_id' => env('SPOTIFY_CLIENT_ID'),
             'client_secret' => env('SPOTIFY_CLIENT_SECRET'),

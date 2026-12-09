@@ -72,7 +72,7 @@ The songs you've [hidden](./web-interface#hiding-songs), each with an Unhide but
 
 ## Service Integrations
 
-Connect your own [Last.fm](../service-integrations#last-fm) or [ListenBrainz](../service-integrations#listenbrainz) account here, so Koel can submit what you listen to. You can disconnect them at any time.
+Connect your own [Last.fm](../service-integrations#last-fm), [ListenBrainz](../service-integrations#listenbrainz), or [Sonosphere](../service-integrations#sonosphere) account here, so Koel can submit what you listen to. You can disconnect them at any time.
 
 ## Subsonic API Key
 

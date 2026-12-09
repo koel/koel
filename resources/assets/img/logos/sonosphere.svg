@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40">
+  <g transform="rotate(-22 20 20)" fill="none" stroke="none" stroke-width="3.6">
+    <defs>
+      <linearGradient id="planet-shade" gradientUnits="userSpaceOnUse" x1="1.5" y1="0" x2="38.5" y2="0">
+        <stop offset="0" stop-color="#ffcf34" />
+        <stop offset=".25" stop-color="#e3b532" />
+        <stop offset=".5" stop-color="#cca035" />
+        <stop offset=".75" stop-color="#e3b532" />
+        <stop offset="1" stop-color="#ffcf34" />
+      </linearGradient>
+      <mask id="planet-behind" maskUnits="userSpaceOnUse" x="-2" y="0" width="44" height="40">
+        <rect x="-2" width="44" height="40" fill="white" />
+        <circle cx="20" cy="20" r="12.2" fill="black" />
+      </mask>
+      <mask id="planet-gap" maskUnits="userSpaceOnUse" x="0" y="0" width="40" height="40">
+        <rect width="40" height="40" fill="white" />
+        <path d="M1.5 20A18.5 7 0 0 0 38.5 20" stroke="black" stroke-width="6" />
+      </mask>
+    </defs>
+    <path d="M1.5 20A18.5 7 0 0 1 38.5 20" stroke="url(#planet-shade)" mask="url(#planet-behind)" />
+    <g mask="url(#planet-gap)">
+      <circle cx="20" cy="20" r="11" fill="#ffcf34" />
+    </g>
+    <path d="M1.5 20A18.5 7 0 0 0 38.5 20" stroke="#ffcf34" />
+  </g>
+</svg>
