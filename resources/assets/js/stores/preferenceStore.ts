@@ -91,7 +91,9 @@ const preferenceStore = {
     Object.keys(this.state).forEach(key => {
       Object.defineProperty(this, key, {
         get: (): any => this.get(key),
-        set: (value: any): void => this.set(key, value),
+        set: (value: any): void => {
+          this.set(key, value)
+        },
         configurable: true,
       })
     })
