@@ -19,7 +19,7 @@ const inputTypes: SmartPlaylistInputTypes = {
   number: [is, isNot, isGreaterThan, isLessThan, isBetween],
   date: [is, isNot, inLast, notInLast, isBetween],
   rating: [is, isNot, isGreaterThan, isLessThan, isBetween],
-  boolean: [is],
+  boolean: [is, isNot],
   playlist: [isIn, isNotIn],
 }
 

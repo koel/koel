@@ -28,6 +28,14 @@ describe('smartPlaylistRuleInput', () => {
     screen.getByRole('radiogroup')
   })
 
+  it('resets a rating to zero stars when its value is cleared', async () => {
+    const { emitted, rerender } = renderComponent('rating', 3)
+
+    await rerender({ type: 'rating', modelValue: '' })
+
+    expect(emitted()['update:modelValue']).toEqual([[0]])
+  })
+
   it('starts a favorite rule at yes', () => {
     const { emitted } = renderComponent('boolean', '')
 

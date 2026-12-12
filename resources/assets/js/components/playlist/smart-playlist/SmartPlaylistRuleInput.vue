@@ -41,8 +41,8 @@ const defaultValueFor = (type: keyof typeof inputTypes) => {
 }
 
 watch(
-  toRef(props, 'type'),
-  type => {
+  [toRef(props, 'type'), value],
+  ([type]) => {
     if (value.value === '' || value.value === undefined) {
       value.value = defaultValueFor(type)
     }

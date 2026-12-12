@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vite-plus/test'
 import { screen, waitFor } from '@testing-library/vue'
 import { createHarness } from '@/__tests__/TestHarness'
 import models from '@/config/smart-playlist/models'
+import { playlistStore } from '@/stores/playlistStore'
 import Component from './SmartPlaylistRule.vue'
 
 describe('smartPlaylistRule', () => {
@@ -51,6 +52,19 @@ describe('smartPlaylistRule', () => {
     screen.getByRole('option', { name: 'Title' })
     screen.getByRole('option', { name: 'Album' })
     screen.getByRole('option', { name: 'Artist' })
+  })
+
+  it('offers the playlist model only when there are standard playlists', async () => {
+    playlistStore.state.playlists = [h.factory('playlist').state('smart').make()]
+    const { unmount } = renderComponent()
+
+    expect(screen.queryByRole('option', { name: 'Playlist' })).toBeNull()
+
+    unmount()
+    playlistStore.state.playlists = [h.factory('playlist').make()]
+    renderComponent()
+
+    screen.getByRole('option', { name: 'Playlist' })
   })
 
   it('shows text operators for a text model', () => {

@@ -243,6 +243,10 @@ const fetchDetails = async (refresh = false) => {
   }
 }
 
+let displayedSelectionOrder: Playlist['order'] = null
+
+const defaultSortField = () => (playlist.value!.is_smart && !playlist.value!.order ? 'title' : 'position')
+
 const onReorder = (target: Playable, placement: Placement) => {
   playlistStore.moveItemsInPlaylist(playlist.value!, selectedPlayables.value, target, placement)
 }
@@ -276,12 +280,26 @@ watch(playlistId, async id => {
   listConfig.reorderable = currentState.sortField === 'position' && !playlist.value.is_smart
   listConfig.collaborative = playlist.value.is_collaborative
   listConfig.hasCustomOrderSort = !playlist.value.is_smart || Boolean(playlist.value.order)
+  displayedSelectionOrder = playlist.value.order
 
-  currentState.sortField ??= playlist.value.is_smart && !playlist.value.order ? 'title' : 'position'
+  currentState.sortField ??= defaultSortField()
   currentState.sortOrder ??= 'asc'
 
   sort(currentState.sortField, currentState.sortOrder)
 })
+
+const onPlaylistUpdated = async () => {
+  await fetchDetails()
+
+  if (playlist.value!.order === displayedSelectionOrder) {
+    return
+  }
+
+  displayedSelectionOrder = playlist.value!.order
+  listConfig.hasCustomOrderSort = Boolean(playlist.value!.order)
+
+  sort(defaultSortField(), 'asc')
+}
 
 onScreenActivated('Playlist', () => {
   const id = getRouteParam('id')!
@@ -299,8 +317,8 @@ const requestContextMenu = (event: MouseEvent) =>
   })
 
 eventBus
-  .on('PLAYLIST_UPDATED', async ({ id }) => id === playlistId.value && (await fetchDetails()))
-  .on('PLAYLIST_COLLABORATOR_REMOVED', async ({ id }) => id === playlistId.value && (await fetchDetails()))
+  .on('PLAYLIST_UPDATED', async ({ id }) => id === playlistId.value && (await onPlaylistUpdated()))
+  .on('PLAYLIST_COLLABORATOR_REMOVED', async ({ id }) => id === playlistId.value && (await onPlaylistUpdated()))
   .on('PLAYLIST_CONTENT_REMOVED', async ({ id }) => {
     if (id === playlistId.value) {
       allPlayables.value = playlist.value!.playables!

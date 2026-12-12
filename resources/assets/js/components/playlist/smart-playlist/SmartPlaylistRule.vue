@@ -2,7 +2,7 @@
   <FormRow>
     <div class="w-full flex gap-2 relative">
       <SelectBox v-model="selectedModel" name="model[]">
-        <option v-for="m in models" :key="m.name" :value="m">{{ m.label }}</option>
+        <option v-for="m in selectableModels" :key="m.name" :value="m">{{ m.label }}</option>
       </SelectBox>
 
       <SelectBox v-model="selectedOperator" class="flex-1 max-w-44" name="operator[]">
@@ -41,6 +41,7 @@ import { faMinus } from '@fortawesome/free-solid-svg-icons'
 import { computed, ref, watch } from 'vue'
 import models from '@/config/smart-playlist/models'
 import inputTypes from '@/config/smart-playlist/inputTypes'
+import { playlistStore } from '@/stores/playlistStore'
 
 import FormRow from '@/components/ui/form/FormRow.vue'
 import SelectBox from '@/components/ui/form/SelectBox.vue'
@@ -63,6 +64,10 @@ const findModel = (name: SmartPlaylistModel['name']) => {
 
   return model
 }
+
+const hasStandardPlaylists = computed(() => playlistStore.state.playlists.some(playlist => !playlist.is_smart))
+
+const selectableModels = computed(() => models.filter(model => model.type !== 'playlist' || hasStandardPlaylists.value))
 
 const selectedModel = ref<SmartPlaylistModel>(findModel(props.rule.model.name))
 const availableOperators = computed<SmartPlaylistOperator[]>(() => inputTypes[selectedModel.value.type])

@@ -8,6 +8,7 @@ import { playableStore } from '@/stores/playableStore'
 import Router from '@/router'
 import type { Events } from '@/config/events'
 import { useContextMenu } from '@/composables/useContextMenu'
+import { useLocalStorage } from '@/composables/useLocalStorage'
 import { assertOpenContextMenu } from '@/__tests__/assertions'
 import PlaylistContextMenu from '@/components/playlist/PlaylistContextMenu.vue'
 import Component from './PlaylistScreen.vue'
@@ -57,6 +58,19 @@ describe('playlistScreen.vue', () => {
 
     await waitFor(() => expect(fetchSongsMock).toHaveBeenLastCalledWith(playlist, true))
     expect(fetchSongsMock).toHaveBeenCalledTimes(2)
+  })
+
+  it('switches to the selection order once a smart playlist gets one', async () => {
+    const { playlist, fetchSongsMock } = await renderComponent([], h.factory('playlist').state('smart').make())
+    const { get } = useLocalStorage()
+
+    await waitFor(() => expect(get(`playlist-${playlist.id}-sort-field`)).toBe('title'))
+
+    fetchSongsMock.mockResolvedValueOnce([])
+    playlist.order = 'most_played'
+    eventBus.emit('PLAYLIST_UPDATED', playlist)
+
+    await waitFor(() => expect(get(`playlist-${playlist.id}-sort-field`)).toBe('position'))
   })
 
   it('says when a smart playlist shows only its first matches', async () => {
