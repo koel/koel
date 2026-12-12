@@ -41,6 +41,7 @@ final class SmartPlaylistRule implements Arrayable
 
         $model = SmartPlaylistModel::from($config['model']);
 
+        Assert::true($model->supportsOperator($operator));
         Assert::isArray($config['value']);
         Assert::count($config['value'], $operator->takesTwoValues() ? 2 : 1);
 
@@ -53,6 +54,13 @@ final class SmartPlaylistRule implements Arrayable
     {
         if ($operator->takesDayCount()) {
             Assert::integerish($value);
+        } elseif ($model === SmartPlaylistModel::RATING) {
+            Assert::integerish($value);
+            Assert::range((int) $value, 0, 5);
+        } elseif ($model === SmartPlaylistModel::FAVORITE) {
+            Assert::boolean($value);
+        } elseif ($model === SmartPlaylistModel::PLAYLIST) {
+            Assert::uuid($value);
         } elseif ($model->isDate()) {
             Assert::true(Carbon::canBeCreatedFromFormat((string) $value, 'Y-m-d'));
         } elseif ($model->isNumeric()) {

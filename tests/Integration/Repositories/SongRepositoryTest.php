@@ -105,6 +105,23 @@ class SongRepositoryTest extends TestCase
     }
 
     #[Test]
+    public function getSmartPlaylistStatsStopsAtTheTimeLimit(): void
+    {
+        $user = create_user();
+        $playlist = Playlist::factory()->smart()->createOne(['smart_limit' => 5, 'smart_limit_unit' => 'minutes']);
+        Song::factory()->createMany([
+            ['artist_name' => 'foo', 'title' => 'A', 'length' => 120],
+            ['artist_name' => 'foo', 'title' => 'B', 'length' => 120],
+            ['artist_name' => 'foo', 'title' => 'C', 'length' => 120],
+        ]);
+
+        self::assertSame(
+            ['count' => 2, 'length' => 240.0],
+            $this->songRepository->getSmartPlaylistStats($playlist, $user),
+        );
+    }
+
+    #[Test]
     public function getSmartPlaylistStatsCountsNoMoreSongsThanThePlaylistReturns(): void
     {
         $user = create_user();

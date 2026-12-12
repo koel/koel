@@ -5,7 +5,7 @@
     </header>
 
     <main class="flex flex-col">
-      <SmartPlaylistFormTabs v-model:rule-groups="ruleGroups">
+      <SmartPlaylistFormTabs v-model:rule-groups="ruleGroups" v-model:limit="data.limit" v-model:order="data.order">
         <PlaylistDetailsFields
           class="flex-1"
           v-model:name="data.name"
@@ -47,7 +47,12 @@ const ruleGroups = ref<SmartPlaylistRuleGroup[]>(structuredClone(toRaw(playlist.
 const close = () => emit('close')
 
 const { data, loading, handleSubmit, maybeClose } = useForm<UpdatePlaylistData>({
-  initialValues: { ...pick(playlist, 'name', 'folder_id', 'description', 'cover'), folder_name: null },
+  initialValues: {
+    ...pick(playlist, 'name', 'folder_id', 'description', 'cover'),
+    folder_name: null,
+    limit: playlist.limit ? { ...playlist.limit } : null,
+    order: playlist.order ?? 'title',
+  },
   isPristine: (original, current) => isEqual(original, current) && isEqual(ruleGroups.value, playlist.rules),
   toast: {
     loading: 'Saving playlist…',

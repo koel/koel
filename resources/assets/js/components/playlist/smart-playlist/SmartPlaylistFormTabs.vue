@@ -50,6 +50,8 @@
             Group
           </Btn>
         </div>
+
+        <SmartPlaylistSelectionFields v-model:limit="limit" v-model:order="order" class="mt-5" />
       </TabPanel>
     </TabPanelContainer>
   </Tabs>
@@ -65,8 +67,11 @@ import TabList from '@/components/ui/tabs/TabList.vue'
 import TabPanel from '@/components/ui/tabs/TabPanel.vue'
 import TabPanelContainer from '@/components/ui/tabs/TabPanelContainer.vue'
 import Tabs from '@/components/ui/tabs/Tabs.vue'
+import SmartPlaylistSelectionFields from '@/components/playlist/smart-playlist/SmartPlaylistSelectionFields.vue'
 
 const ruleGroups = defineModel<SmartPlaylistRuleGroup[]>('ruleGroups', { required: true })
+const limit = defineModel<SmartPlaylistLimit | null | undefined>('limit')
+const order = defineModel<SmartPlaylistOrder | null | undefined>('order')
 
 const id = useId()
 const detailsTabId = `${id}-details-tab`

@@ -4,6 +4,8 @@ namespace App\Repositories;
 
 use App\Builders\SongBuilder;
 use App\Enums\PlayableType;
+use App\Enums\SmartPlaylistLimitUnit;
+use App\Enums\SmartPlaylistOrder;
 use App\Exceptions\NonSmartPlaylistException;
 use App\Facades\License;
 use App\Models\Album;
@@ -18,9 +20,11 @@ use App\Models\User;
 use App\Providers\MacroProvider;
 use App\Repositories\Contracts\PaginationStrategy;
 use App\Repositories\Contracts\ScoutableRepository;
+use App\Values\SmartPlaylist\SmartPlaylistLimit;
 use App\Values\SmartPlaylist\SmartPlaylistQueryModifier as QueryModifier;
 use App\Values\SmartPlaylist\SmartPlaylistRule as Rule;
 use App\Values\SmartPlaylist\SmartPlaylistRuleGroup as RuleGroup;
+use App\Values\SmartPlaylist\SmartPlaylistUserScopedRules as UserScopedRules;
 use Illuminate\Contracts\Pagination\CursorPaginator;
 use Illuminate\Contracts\Pagination\Paginator;
 use Illuminate\Database\Eloquent\Builder;
@@ -409,15 +413,15 @@ class SongRepository extends Repository implements ScoutableRepository
     {
         throw_unless($playlist->is_smart, NonSmartPlaylistException::create($playlist));
 
-        $query = Song::query(type: PlayableType::SONG, user: $scopedUser ?? $this->auth->user())
-            ->withUserContext()
-            ->whereNotHidden();
+        $user = $scopedUser ?? $this->auth->user();
 
-        return self::limitToSmartPlaylistRules($query, $playlist)
-            ->orderBy('songs.title_sort')
-            ->orderBy('songs.id')
-            ->limit(self::LIST_SIZE_LIMIT)
-            ->get();
+        $query = Song::query(type: PlayableType::SONG, user: $user)->withUserContext()->whereNotHidden();
+
+        return self::takeWithinTimeLimit(
+            self::selectSmartPlaylistSongs($query, $playlist, $user)->get(),
+            $playlist->smart_playlist_limit,
+            static fn (Song $song): float => (float) $song->length,
+        );
     }
 
     /**
@@ -429,34 +433,107 @@ class SongRepository extends Repository implements ScoutableRepository
     {
         throw_unless($playlist->is_smart, NonSmartPlaylistException::create($playlist));
 
-        $matchingSongs = self::limitToSmartPlaylistRules(
-            Song::query(type: PlayableType::SONG, user: $user)
-                ->withUserContext(includeFavoriteStatus: false)
-                ->whereNotHidden(),
-            $playlist,
-        )
-            ->select('songs.length')
-            ->orderBy('songs.title_sort')
-            ->orderBy('songs.id')
-            ->limit(self::LIST_SIZE_LIMIT);
+        $query = Song::query(type: PlayableType::SONG, user: $user)
+            ->withUserContext(includeFavoriteStatus: false)
+            ->whereNotHidden();
 
-        $stats = DB::query()
-            ->fromSub($matchingSongs, 'matching_songs')
-            ->selectRaw('COUNT(*) as song_count, COALESCE(SUM(length), 0) as total_length')
-            ->first();
+        $lengths = self::takeWithinTimeLimit(
+            self::selectSmartPlaylistSongs($query, $playlist, $user)
+                ->select('songs.length')
+                ->toBase()
+                ->pluck('length')
+                ->map(floatval(...)),
+            $playlist->smart_playlist_limit,
+            static fn (float $length): float => $length,
+        );
 
         return [
-            'count' => (int) $stats->song_count,
-            'length' => (float) $stats->total_length,
+            'count' => $lengths->count(),
+            'length' => (float) $lengths->sum(),
         ];
     }
 
-    private static function limitToSmartPlaylistRules(SongBuilder $query, Playlist $playlist): SongBuilder
+    private static function selectSmartPlaylistSongs(SongBuilder $query, Playlist $playlist, User $user): SongBuilder
     {
-        return $query->where(static function (SongBuilder $anyGroupQuery) use ($playlist): void {
-            $playlist->rule_groups->each(static function (RuleGroup $group) use ($anyGroupQuery): void {
-                $anyGroupQuery->orWhere(static function (SongBuilder $groupQuery) use ($group): void {
-                    $group->rules->each(static fn (Rule $rule) => QueryModifier::applyRule($rule, $groupQuery));
+        $limit = $playlist->smart_playlist_limit;
+
+        return self::orderSmartPlaylistSongs(
+            self::limitToSmartPlaylistRules($query, $playlist, $user),
+            $playlist->smart_order ?? SmartPlaylistOrder::TITLE,
+            $user,
+        )
+            ->limit(
+                $limit?->unit === SmartPlaylistLimitUnit::SONGS
+                    ? min($limit->value, self::LIST_SIZE_LIMIT)
+                    : self::LIST_SIZE_LIMIT,
+            );
+    }
+
+    private static function orderSmartPlaylistSongs(
+        SongBuilder $query,
+        SmartPlaylistOrder $order,
+        User $user,
+    ): SongBuilder {
+        if ($order === SmartPlaylistOrder::RANDOM) {
+            return $query->inRandomOrder();
+        }
+
+        match ($order) {
+            SmartPlaylistOrder::MOST_PLAYED => $query->orderByRaw('COALESCE(interactions.play_count, 0) DESC'),
+            SmartPlaylistOrder::LEAST_PLAYED => $query->orderByRaw('COALESCE(interactions.play_count, 0) ASC'),
+            SmartPlaylistOrder::RECENTLY_ADDED => $query->orderByDesc('songs.created_at'),
+            SmartPlaylistOrder::RECENTLY_PLAYED => $query
+                ->orderByRaw('interactions.last_played_at IS NULL')
+                ->orderByDesc('interactions.last_played_at'),
+            SmartPlaylistOrder::LEAST_RECENTLY_PLAYED => $query
+                ->orderByRaw('interactions.last_played_at IS NOT NULL')
+                ->orderBy('interactions.last_played_at'),
+            SmartPlaylistOrder::HIGHEST_RATED => $query->orderByRaw(UserScopedRules::ratingColumn($user) . ' DESC'),
+            SmartPlaylistOrder::TITLE => $query,
+        };
+
+        return $query->orderBy('songs.title_sort')->orderBy('songs.id');
+    }
+
+    /**
+     * Keep songs from the start of the list until the next one would run past the time limit.
+     *
+     * @template TItem
+     * @template TCollection of SupportCollection<array-key, TItem>
+     *
+     * @param TCollection $items
+     * @param callable(TItem): float $lengthOf
+     *
+     * @return TCollection
+     */
+    private static function takeWithinTimeLimit(
+        SupportCollection $items,
+        ?SmartPlaylistLimit $limit,
+        callable $lengthOf,
+    ): SupportCollection {
+        $seconds = $limit?->toSeconds();
+
+        if ($seconds === null) {
+            return $items;
+        }
+
+        $totalLength = 0.0;
+
+        return $items->takeWhile(static function (mixed $item) use (&$totalLength, $seconds, $lengthOf): bool {
+            $totalLength += $lengthOf($item);
+
+            return $totalLength <= $seconds;
+        });
+    }
+
+    private static function limitToSmartPlaylistRules(SongBuilder $query, Playlist $playlist, User $user): SongBuilder
+    {
+        return $query->where(static function (SongBuilder $anyGroupQuery) use ($playlist, $user): void {
+            $playlist->rule_groups->each(static function (RuleGroup $group) use ($anyGroupQuery, $user): void {
+                $anyGroupQuery->orWhere(static function (SongBuilder $groupQuery) use ($group, $user): void {
+                    $group->rules->each(static fn (Rule $rule) => $rule->model->isScopedToUser()
+                        ? UserScopedRules::apply($rule, $groupQuery, $user)
+                        : QueryModifier::applyRule($rule, $groupQuery));
                 });
             });
         });

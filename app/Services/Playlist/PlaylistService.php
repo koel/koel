@@ -42,6 +42,7 @@ class PlaylistService
                 'name' => $data->name,
                 'description' => $data->description,
                 'rules' => $data->ruleGroups,
+                ...$data->smartPlaylistSelectionAttributes(),
                 'cover' => $cover,
             ]);
 
@@ -79,6 +80,7 @@ class PlaylistService
             'name' => $dto->name,
             'description' => $dto->description,
             'rules' => $dto->ruleGroups,
+            ...$dto->smartPlaylistSelectionAttributes(),
         ], 'cover');
 
         $playlist->update($data);

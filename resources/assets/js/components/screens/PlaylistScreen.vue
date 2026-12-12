@@ -186,7 +186,7 @@ watch(filterKeywords, keywords => {
 })
 
 const sort = (field: MaybeArray<PlayableListSortField> | null, order: SortOrder) => {
-  listConfig.reorderable = field === 'position'
+  listConfig.reorderable = field === 'position' && !playlist.value?.is_smart
 
   currentState.sortField = field
   currentState.sortOrder = order
@@ -273,11 +273,11 @@ watch(playlistId, async id => {
 
   await fetchDetails(playlist.value.is_smart)
 
-  listConfig.reorderable = currentState.sortField === 'position'
+  listConfig.reorderable = currentState.sortField === 'position' && !playlist.value.is_smart
   listConfig.collaborative = playlist.value.is_collaborative
-  listConfig.hasCustomOrderSort = !playlist.value.is_smart
+  listConfig.hasCustomOrderSort = !playlist.value.is_smart || Boolean(playlist.value.order)
 
-  currentState.sortField ??= playlist.value?.is_smart ? 'title' : 'position'
+  currentState.sortField ??= playlist.value.is_smart && !playlist.value.order ? 'title' : 'position'
   currentState.sortOrder ??= 'asc'
 
   sort(currentState.sortField, currentState.sortOrder)

@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Enums\SmartPlaylistLimitUnit;
+use App\Enums\SmartPlaylistOrder;
 use App\Helpers\Ulid;
 use App\Http\Resources\PlaylistResource;
 use App\Models\Embed;
@@ -286,6 +288,107 @@ class PlaylistTest extends TestCase
         self::assertNull($playlistFolderService->getFolderForPlaylist($playlist));
         self::assertTrue($rule->equals($playlist->rule_groups[0]->rules[0]));
         self::assertNotNull($playlist->cover);
+    }
+
+    #[Test]
+    public function creatingSmartPlaylistWithLimitAndOrder(): void
+    {
+        $this
+            ->postAs('api/playlists', [
+                'name' => 'Top 25',
+                'rules' => [
+                    [
+                        'id' => '2a4548cd-c67f-44d4-8fec-34ff75c8a026',
+                        'rules' => [
+                            SmartPlaylistRule::make([
+                                'model' => 'artist.name',
+                                'operator' => 'is',
+                                'value' => ['Bob Dylan'],
+                            ])->toArray(),
+                        ],
+                    ],
+                ],
+                'limit' => ['value' => 25, 'unit' => 'songs'],
+                'order' => 'most_played',
+            ])
+            ->assertJsonPath('limit', ['value' => 25, 'unit' => 'songs'])
+            ->assertJsonPath('order', 'most_played');
+
+        $playlist = Playlist::query()->latest()->first();
+
+        self::assertSame(25, $playlist->smart_limit);
+        self::assertSame(SmartPlaylistLimitUnit::SONGS, $playlist->smart_limit_unit);
+        self::assertSame(SmartPlaylistOrder::MOST_PLAYED, $playlist->smart_order);
+    }
+
+    #[Test]
+    public function creatingStandardPlaylistIgnoresLimitAndOrder(): void
+    {
+        $this->postAs('api/playlists', [
+            'name' => 'Foo',
+            'limit' => ['value' => 25, 'unit' => 'songs'],
+            'order' => 'random',
+        ])->assertSuccessful();
+
+        $playlist = Playlist::query()->latest()->first();
+
+        self::assertNull($playlist->smart_limit);
+        self::assertNull($playlist->smart_order);
+    }
+
+    #[Test]
+    public function updatingSmartPlaylistWithoutLimitAndOrderKeepsThem(): void
+    {
+        $playlist = Playlist::factory()
+            ->smart()
+            ->createOne([
+                'smart_limit' => 2,
+                'smart_limit_unit' => 'hours',
+                'smart_order' => 'random',
+            ]);
+
+        $this->putAs(
+            "api/playlists/{$playlist->id}",
+            [
+                'name' => 'Renamed',
+                'rules' => $playlist->rules->toArray(),
+            ],
+            $playlist->owner,
+        )->assertSuccessful();
+
+        $playlist->refresh();
+
+        self::assertSame(2, $playlist->smart_limit);
+        self::assertSame(SmartPlaylistOrder::RANDOM, $playlist->smart_order);
+    }
+
+    #[Test]
+    public function updatingSmartPlaylistClearsLimitAndOrder(): void
+    {
+        $playlist = Playlist::factory()
+            ->smart()
+            ->createOne([
+                'smart_limit' => 2,
+                'smart_limit_unit' => 'hours',
+                'smart_order' => 'random',
+            ]);
+
+        $this->putAs(
+            "api/playlists/{$playlist->id}",
+            [
+                'name' => 'Renamed',
+                'rules' => $playlist->rules->toArray(),
+                'limit' => null,
+                'order' => null,
+            ],
+            $playlist->owner,
+        )->assertSuccessful();
+
+        $playlist->refresh();
+
+        self::assertNull($playlist->smart_limit);
+        self::assertNull($playlist->smart_limit_unit);
+        self::assertNull($playlist->smart_order);
     }
 
     #[Test]
