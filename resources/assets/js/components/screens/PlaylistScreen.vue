@@ -289,14 +289,16 @@ watch(playlistId, async id => {
 })
 
 const onPlaylistUpdated = async () => {
+  const updatedPlaylist = playlist.value!
+
   await fetchDetails()
 
-  if (playlist.value!.order === displayedSelectionOrder) {
+  if (updatedPlaylist !== playlist.value || updatedPlaylist.order === displayedSelectionOrder) {
     return
   }
 
-  displayedSelectionOrder = playlist.value!.order
-  listConfig.hasCustomOrderSort = Boolean(playlist.value!.order)
+  displayedSelectionOrder = updatedPlaylist.order
+  listConfig.hasCustomOrderSort = Boolean(updatedPlaylist.order)
 
   sort(defaultSortField(), 'asc')
 }
