@@ -18,12 +18,16 @@ interface CreatePlaylistRequestData {
   folder_id: PlaylistFolder['id'] | null
   folder_name?: string | null
   rules?: SmartPlaylistRuleGroup[]
+  limit?: SmartPlaylistLimit | null
+  order?: SmartPlaylistOrder | null
 }
 
 export type CreatePlaylistData = Pick<Playlist, 'name' | 'description' | 'folder_id' | 'cover'> & {
   folder_name?: string | null
   songs?: Playable['id'][]
   rules?: SmartPlaylistRuleGroup[]
+  limit?: SmartPlaylistLimit | null
+  order?: SmartPlaylistOrder | null
 }
 
 export interface UpdatePlaylistData {
@@ -33,6 +37,8 @@ export interface UpdatePlaylistData {
   folder_name?: string | null
   cover?: string | null
   rules?: SmartPlaylistRuleGroup[]
+  limit?: SmartPlaylistLimit | null
+  order?: SmartPlaylistOrder | null
 }
 
 export const playlistStore = {
@@ -84,7 +90,7 @@ export const playlistStore = {
 
   async store(data: CreatePlaylistData, songs: Playable[] = []) {
     const requestData: CreatePlaylistRequestData = {
-      ...pick(data, 'name', 'description', 'folder_id', 'folder_name', 'cover'),
+      ...pick(data, 'name', 'description', 'folder_id', 'folder_name', 'cover', 'limit', 'order'),
       songs: songs.map(song => song.id),
     }
 

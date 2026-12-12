@@ -25,6 +25,21 @@ const models: SmartPlaylistModel[] = [
     label: 'Year',
   },
   {
+    name: 'rating',
+    type: 'rating',
+    label: 'Rating',
+  },
+  {
+    name: 'favorite',
+    type: 'boolean',
+    label: 'Favorite',
+  },
+  {
+    name: 'playlist',
+    type: 'playlist',
+    label: 'Playlist',
+  },
+  {
     name: 'interactions.play_count',
     type: 'number',
     label: 'Play Count',

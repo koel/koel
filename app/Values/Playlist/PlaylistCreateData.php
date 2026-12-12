@@ -2,8 +2,11 @@
 
 namespace App\Values\Playlist;
 
+use App\Enums\SmartPlaylistLimitUnit;
+use App\Enums\SmartPlaylistOrder;
 use App\Exceptions\PlaylistBothSongsAndRulesProvidedException;
 use App\Values\SmartPlaylist\SmartPlaylistRuleGroupCollection;
+use App\Values\SmartPlaylist\SmartPlaylistSelection;
 use Illuminate\Contracts\Support\Arrayable;
 
 final readonly class PlaylistCreateData implements Arrayable
@@ -19,6 +22,7 @@ final readonly class PlaylistCreateData implements Arrayable
         public ?string $cover,
         public array $playableIds,
         public ?SmartPlaylistRuleGroupCollection $ruleGroups,
+        public ?SmartPlaylistSelection $selection,
     ) {
         throw_if($this->ruleGroups && $this->playableIds, PlaylistBothSongsAndRulesProvidedException::class);
     }
@@ -31,6 +35,7 @@ final readonly class PlaylistCreateData implements Arrayable
         ?string $cover = null,
         array $playableIds = [],
         ?SmartPlaylistRuleGroupCollection $ruleGroups = null,
+        ?SmartPlaylistSelection $selection = null,
     ): self {
         return new self(
             name: $name,
@@ -40,7 +45,16 @@ final readonly class PlaylistCreateData implements Arrayable
             cover: $cover,
             playableIds: $playableIds,
             ruleGroups: $ruleGroups,
+            selection: $selection,
         );
+    }
+
+    /** @return array{smart_limit: ?int, smart_limit_unit: ?SmartPlaylistLimitUnit, smart_order: ?SmartPlaylistOrder} */
+    public function smartPlaylistSelectionAttributes(): array
+    {
+        $selection = $this->ruleGroups ? $this->selection : null;
+
+        return ($selection ?? SmartPlaylistSelection::make())->toPlaylistAttributes();
     }
 
     /** @inheritdoc */
@@ -53,6 +67,7 @@ final readonly class PlaylistCreateData implements Arrayable
             'cover' => $this->cover,
             'playable_ids' => $this->playableIds,
             'rule_groups' => $this->ruleGroups,
+            'selection' => $this->selection,
         ];
     }
 }

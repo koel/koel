@@ -8,10 +8,13 @@ enum SmartPlaylistModel: string
     case ARTIST_NAME = 'artist.name';
     case DATE_ADDED = 'created_at';
     case DATE_MODIFIED = 'updated_at';
+    case FAVORITE = 'favorite';
     case GENRE = 'genre';
     case LAST_PLAYED = 'interactions.last_played_at';
     case LENGTH = 'length';
     case PLAY_COUNT = 'interactions.play_count';
+    case PLAYLIST = 'playlist';
+    case RATING = 'rating';
     case TITLE = 'title';
     case USER_ID = 'interactions.user_id';
     case YEAR = 'year';
@@ -39,7 +42,7 @@ enum SmartPlaylistModel: string
 
     public function isNumeric(): bool
     {
-        return in_array($this, [self::LENGTH, self::PLAY_COUNT, self::YEAR], true);
+        return in_array($this, [self::LENGTH, self::PLAY_COUNT, self::RATING, self::YEAR], true);
     }
 
     public function isDate(): bool
@@ -54,6 +57,37 @@ enum SmartPlaylistModel: string
     public function requiresRawQuery(): bool
     {
         return $this === self::PLAY_COUNT;
+    }
+
+    /**
+     * Whether matching a song depends on the current user's own data (their ratings, favorites, and playlists).
+     */
+    public function isScopedToUser(): bool
+    {
+        return in_array($this, [self::FAVORITE, self::PLAYLIST, self::RATING], true);
+    }
+
+    public function supportsOperator(SmartPlaylistOperator $operator): bool
+    {
+        return match ($this) {
+            self::FAVORITE, self::PLAYLIST => in_array(
+                $operator,
+                [SmartPlaylistOperator::IS, SmartPlaylistOperator::IS_NOT],
+                true,
+            ),
+            self::RATING => in_array(
+                $operator,
+                [
+                    SmartPlaylistOperator::IS,
+                    SmartPlaylistOperator::IS_NOT,
+                    SmartPlaylistOperator::IS_GREATER_THAN,
+                    SmartPlaylistOperator::IS_LESS_THAN,
+                    SmartPlaylistOperator::IS_BETWEEN,
+                ],
+                true,
+            ),
+            default => true,
+        };
     }
 
     public function getManyToManyRelation(): ?string

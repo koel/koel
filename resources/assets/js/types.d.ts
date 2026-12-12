@@ -360,7 +360,10 @@ interface SmartPlaylistModel {
     | 'interactions.last_played_at'
     | 'genre'
     | 'year'
-  type: 'text' | 'number' | 'date'
+    | 'rating'
+    | 'favorite'
+    | 'playlist'
+  type: 'text' | 'number' | 'date' | 'rating' | 'boolean' | 'playlist'
   label: string
   unit?: 'seconds' | 'days'
 }
@@ -400,6 +403,21 @@ interface SerializedSmartPlaylistRule {
 
 type SmartPlaylistInputTypes = Record<SmartPlaylistModel['type'], SmartPlaylistOperator[]>
 
+interface SmartPlaylistLimit {
+  value: number
+  unit: 'songs' | 'minutes' | 'hours'
+}
+
+type SmartPlaylistOrder =
+  | 'random'
+  | 'most_played'
+  | 'least_played'
+  | 'recently_added'
+  | 'recently_played'
+  | 'least_recently_played'
+  | 'highest_rated'
+  | 'title'
+
 interface UserFavorites {
   type: 'favorites'
   owner_name: User['name']
@@ -437,6 +455,8 @@ interface Playlist {
   is_smart: boolean
   is_collaborative: boolean
   rules: SmartPlaylistRuleGroup[]
+  limit: SmartPlaylistLimit | null
+  order: SmartPlaylistOrder | null
   cover: string | null
   playables?: Playable[]
   permissions: {

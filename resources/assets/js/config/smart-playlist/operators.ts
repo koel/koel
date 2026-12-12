@@ -8,6 +8,16 @@ export const isNot: SmartPlaylistOperator = {
   label: 'is not',
 }
 
+export const isIn: SmartPlaylistOperator = {
+  operator: 'is',
+  label: 'is in',
+}
+
+export const isNotIn: SmartPlaylistOperator = {
+  operator: 'isNot',
+  label: 'is not in',
+}
+
 export const contains: SmartPlaylistOperator = {
   operator: 'contains',
   label: 'contains',

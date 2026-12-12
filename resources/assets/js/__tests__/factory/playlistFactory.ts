@@ -10,6 +10,8 @@ export default (): Playlist => ({
   name: faker.word.words(2),
   is_smart: false,
   rules: [],
+  limit: null,
+  order: null,
   is_collaborative: false,
   cover: faker.image.url(),
   permissions: {

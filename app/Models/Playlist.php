@@ -3,10 +3,13 @@
 namespace App\Models;
 
 use App\Casts\SmartPlaylistRulesCast;
+use App\Enums\SmartPlaylistLimitUnit;
+use App\Enums\SmartPlaylistOrder;
 use App\Models\Concerns\Playlists\ManagesCollaborators;
 use App\Models\Concerns\Playlists\ManagesPlayables;
 use App\Models\Song as Playable;
 use App\Observers\PlaylistObserver;
+use App\Values\SmartPlaylist\SmartPlaylistLimit;
 use App\Values\SmartPlaylist\SmartPlaylistRuleGroupCollection;
 use Carbon\Carbon;
 use Database\Factories\PlaylistFactory;
@@ -34,6 +37,10 @@ use OwenIt\Auditing\Contracts\Auditable as AuditableContract;
  * @property User $owner
  * @property ?SmartPlaylistRuleGroupCollection $rule_groups
  * @property ?SmartPlaylistRuleGroupCollection $rules
+ * @property ?int $smart_limit
+ * @property ?SmartPlaylistLimitUnit $smart_limit_unit
+ * @property ?SmartPlaylistOrder $smart_order
+ * @property-read ?SmartPlaylistLimit $smart_playlist_limit
  * @property Carbon $created_at
  * @property EloquentCollection<array-key, Playable> $playables
  * @property EloquentCollection<array-key, User> $users
@@ -61,6 +68,9 @@ class Playlist extends Model implements AuditableContract
     {
         return [
             'rules' => SmartPlaylistRulesCast::class,
+            'smart_limit' => 'int',
+            'smart_limit_unit' => SmartPlaylistLimitUnit::class,
+            'smart_order' => SmartPlaylistOrder::class,
         ];
     }
 
@@ -109,6 +119,13 @@ class Playlist extends Model implements AuditableContract
     {
         // aliasing the attribute to avoid confusion
         return Attribute::get(fn () => $this->rules);
+    }
+
+    protected function smartPlaylistLimit(): Attribute
+    {
+        return Attribute::get(fn (): ?SmartPlaylistLimit => $this->smart_limit && $this->smart_limit_unit
+            ? SmartPlaylistLimit::make($this->smart_limit, $this->smart_limit_unit)
+            : null);
     }
 
     public function ownedBy(User $user): bool

@@ -3,6 +3,7 @@
 namespace App\Http\Requests\API\Playlist;
 
 use App\Http\Requests\API\Playlist\Concerns\ValidatesPlaylistFolder;
+use App\Http\Requests\API\Playlist\Concerns\ValidatesSmartPlaylistLimitAndOrder;
 use App\Http\Requests\API\Request;
 use App\Rules\AllPlayablesAreAccessibleBy;
 use App\Rules\ValidImageData;
@@ -18,12 +19,15 @@ use Illuminate\Validation\Rule;
  * @property-read ?string $folder_name
  * @property-read ?string $description
  * @property-read array $rules
+ * @property-read ?array{value: int|string, unit: string} $limit
+ * @property-read ?string $order
  * @property-read string $name
  * @property-read ?string $cover
  */
 class PlaylistStoreRequest extends Request
 {
     use ValidatesPlaylistFolder;
+    use ValidatesSmartPlaylistLimitAndOrder;
 
     /** @inheritdoc */
     public function rules(): array
@@ -34,6 +38,7 @@ class PlaylistStoreRequest extends Request
             'description' => [Rule::string(), Rule::sometimes(), Rule::nullable()], // backward compatibility for mobile apps
             'rules' => [Rule::array(), Rule::nullable(), new ValidSmartPlaylistRulePayload()],
             ...$this->playlistFolderRules(),
+            ...$this->smartPlaylistLimitAndOrderRules(),
             'cover' => [Rule::sometimes(), Rule::nullable(), new ValidImageData()],
         ];
     }
@@ -48,6 +53,7 @@ class PlaylistStoreRequest extends Request
             cover: $this->cover,
             playableIds: Arr::wrap($this->songs),
             ruleGroups: $this->rules ? SmartPlaylistRuleGroupCollection::create(Arr::wrap($this->rules)) : null,
+            selection: $this->smartPlaylistSelection(),
         );
     }
 }

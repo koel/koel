@@ -5,8 +5,11 @@ namespace Tests\Integration\Services\Playlist;
 use App\Helpers\Uuid;
 use App\Models\Album;
 use App\Models\Artist;
+use App\Models\Favorite;
 use App\Models\Genre;
 use App\Models\Interaction;
+use App\Models\Playlist;
+use App\Models\Rating;
 use App\Models\Song;
 use App\Models\User;
 use App\Services\Playlist\SmartPlaylistService;
@@ -669,6 +672,187 @@ class SmartPlaylistServiceTest extends TestCase
             'isBetween',
             ['2026-10-01', '2026-10-05'],
         ));
+    }
+
+    #[Test]
+    public function countUnratedSongsAsRatedZero(): void
+    {
+        $owner = create_user();
+        $lowlyRated = Song::factory()->createOne();
+        $unrated = Song::factory()->createOne();
+        $highlyRated = Song::factory()->createOne();
+
+        Rating::factory()->for($owner)->for($lowlyRated, 'rateable')->createOne(['rating' => 2]);
+        Rating::factory()->for($owner)->for($highlyRated, 'rateable')->createOne(['rating' => 4]);
+        Rating::factory()->for(create_user())->for($unrated, 'rateable')->createOne(['rating' => 5]);
+
+        $this->assertMatchesAgainstRules(
+            Collection::make([$lowlyRated, $unrated]),
+            self::makeSingleRuleGroups('rating', 'isLessThan', [3]),
+            $owner,
+        );
+    }
+
+    #[Test]
+    public function matchOnlyTheOwnersFavorites(): void
+    {
+        $owner = create_user();
+        $favorite = Song::factory()->createOne();
+        $someoneElsesFavorite = Song::factory()->createOne();
+
+        Favorite::factory()->for($owner)->createOne(['favoriteable_id' => $favorite->id]);
+        Favorite::factory()->for(create_user())->createOne(['favoriteable_id' => $someoneElsesFavorite->id]);
+
+        $this->assertMatchesAgainstRules(
+            Collection::make([$favorite]),
+            self::makeSingleRuleGroups('favorite', 'is', [true]),
+            $owner,
+        );
+    }
+
+    #[Test]
+    public function matchSongsThatAreNotFavorites(): void
+    {
+        $owner = create_user();
+        $favorite = Song::factory()->createOne();
+        $notFavorite = Song::factory()->createOne();
+
+        Favorite::factory()->for($owner)->createOne(['favoriteable_id' => $favorite->id]);
+
+        $this->assertMatchesAgainstRules(
+            Collection::make([$notFavorite]),
+            self::makeSingleRuleGroups('favorite', 'is', [false]),
+            $owner,
+        );
+    }
+
+    #[Test]
+    public function matchSongsInOneOfTheOwnersPlaylists(): void
+    {
+        $owner = create_user();
+        [$inPlaylist, $notInPlaylist] = Song::factory()->createMany(2);
+        $playlist = create_playlist();
+        $playlist->users()->detach();
+        $playlist->users()->attach($owner, ['role' => 'owner']);
+        $playlist->addPlayables($inPlaylist, $owner);
+
+        $this->assertMatchesAgainstRules(Collection::make([$inPlaylist]), self::makeSingleRuleGroups('playlist', 'is', [
+            $playlist->id,
+        ]), $owner);
+
+        $this->assertMatchesAgainstRules(
+            Collection::make([$notInPlaylist]),
+            self::makeSingleRuleGroups('playlist', 'isNot', [$playlist->id]),
+            $owner,
+        );
+    }
+
+    #[Test]
+    public function ignoreSongsInSomeoneElsesPlaylist(): void
+    {
+        $owner = create_user();
+        $song = Song::factory()->createOne();
+        $someoneElsesPlaylist = create_playlist();
+        $someoneElsesPlaylist->addPlayables($song, $someoneElsesPlaylist->owner);
+
+        $this->assertMatchesAgainstRules(Collection::make(), self::makeSingleRuleGroups('playlist', 'is', [
+            $someoneElsesPlaylist->id,
+        ]), $owner);
+    }
+
+    /** @return array<string, array{string, array<string>}> */
+    public static function provideOrders(): array
+    {
+        return [
+            'most played' => ['most_played', ['often', 'sometimes', 'never']],
+            'least played' => ['least_played', ['never', 'sometimes', 'often']],
+            'recently added' => ['recently_added', ['never', 'sometimes', 'often']],
+            'recently played' => ['recently_played', ['sometimes', 'often', 'never']],
+            'least recently played' => ['least_recently_played', ['never', 'often', 'sometimes']],
+            'highest rated' => ['highest_rated', ['sometimes', 'often', 'never']],
+            'title' => ['title', ['never', 'often', 'sometimes']],
+        ];
+    }
+
+    #[Test]
+    #[DataProvider('provideOrders')]
+    public function orderSongsBy(string $order, array $expectedTitles): void
+    {
+        $owner = create_user();
+        $often = Song::factory()->createOne(['title' => 'often', 'created_at' => now()->subDays(3)]);
+        $sometimes = Song::factory()->createOne(['title' => 'sometimes', 'created_at' => now()->subDays(2)]);
+        Song::factory()->createOne(['title' => 'never', 'created_at' => now()->subDay()]);
+
+        Interaction::factory()
+            ->for($owner)
+            ->for($often)
+            ->createOne([
+                'play_count' => 10,
+                'last_played_at' => now()->subDays(2),
+            ]);
+
+        Interaction::factory()
+            ->for($owner)
+            ->for($sometimes)
+            ->createOne([
+                'play_count' => 2,
+                'last_played_at' => now()->subDay(),
+            ]);
+
+        Rating::factory()->for($owner)->for($often, 'rateable')->createOne(['rating' => 3]);
+        Rating::factory()->for($owner)->for($sometimes, 'rateable')->createOne(['rating' => 5]);
+
+        $playlist = self::createOwnedSmartPlaylist($owner, ['smart_order' => $order]);
+
+        self::assertSame($expectedTitles, $this->service->getSongs($playlist, $owner)->pluck('title')->all());
+    }
+
+    #[Test]
+    public function limitToTheFirstSongsInTheChosenOrder(): void
+    {
+        $owner = create_user();
+        Song::factory()->createMany([['title' => 'C'], ['title' => 'A'], ['title' => 'B']]);
+
+        $playlist = self::createOwnedSmartPlaylist($owner, [
+            'smart_limit' => 2,
+            'smart_limit_unit' => 'songs',
+            'smart_order' => 'title',
+        ]);
+
+        self::assertSame(['A', 'B'], $this->service->getSongs($playlist, $owner)->pluck('title')->all());
+    }
+
+    #[Test]
+    public function stopBeforeTheSongThatWouldRunPastTheTimeLimit(): void
+    {
+        $owner = create_user();
+        Song::factory()->createMany([
+            ['title' => 'A', 'length' => 1500],
+            ['title' => 'B', 'length' => 1500],
+            ['title' => 'C', 'length' => 1500],
+        ]);
+
+        $playlist = self::createOwnedSmartPlaylist($owner, [
+            'smart_limit' => 1,
+            'smart_limit_unit' => 'hours',
+            'smart_order' => 'title',
+        ]);
+
+        self::assertSame(['A', 'B'], $this->service->getSongs($playlist, $owner)->pluck('title')->all());
+    }
+
+    /** @param array<string, mixed> $attributes */
+    private static function createOwnedSmartPlaylist(User $owner, array $attributes): Playlist
+    {
+        $playlist = create_playlist([
+            'rules' => self::makeSingleRuleGroups('length', 'isGreaterThan', [0]),
+            ...$attributes,
+        ]);
+
+        $playlist->users()->detach();
+        $playlist->users()->attach($owner, ['role' => 'owner']);
+
+        return $playlist->refresh();
     }
 
     /** @return array<array-key, mixed> */

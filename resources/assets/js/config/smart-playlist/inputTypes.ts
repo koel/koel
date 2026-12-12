@@ -6,8 +6,10 @@ import {
   is,
   isBetween,
   isGreaterThan,
+  isIn,
   isLessThan,
   isNot,
+  isNotIn,
   notContain,
   notInLast,
 } from '@/config/smart-playlist/operators'
@@ -16,6 +18,9 @@ const inputTypes: SmartPlaylistInputTypes = {
   text: [is, isNot, contains, notContain, beginsWith, endsWith],
   number: [is, isNot, isGreaterThan, isLessThan, isBetween],
   date: [is, isNot, inLast, notInLast, isBetween],
+  rating: [is, isNot, isGreaterThan, isLessThan, isBetween],
+  boolean: [is, isNot],
+  playlist: [isIn, isNotIn],
 }
 
 export default inputTypes

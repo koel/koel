@@ -186,7 +186,7 @@ watch(filterKeywords, keywords => {
 })
 
 const sort = (field: MaybeArray<PlayableListSortField> | null, order: SortOrder) => {
-  listConfig.reorderable = field === 'position'
+  listConfig.reorderable = field === 'position' && !playlist.value?.is_smart
 
   currentState.sortField = field
   currentState.sortOrder = order
@@ -243,6 +243,10 @@ const fetchDetails = async (refresh = false) => {
   }
 }
 
+let displayedSelectionOrder: Playlist['order'] = null
+
+const defaultSortField = () => (playlist.value!.is_smart && !playlist.value!.order ? 'title' : 'position')
+
 const onReorder = (target: Playable, placement: Placement) => {
   playlistStore.moveItemsInPlaylist(playlist.value!, selectedPlayables.value, target, placement)
 }
@@ -273,15 +277,31 @@ watch(playlistId, async id => {
 
   await fetchDetails(playlist.value.is_smart)
 
-  listConfig.reorderable = currentState.sortField === 'position'
+  listConfig.reorderable = currentState.sortField === 'position' && !playlist.value.is_smart
   listConfig.collaborative = playlist.value.is_collaborative
-  listConfig.hasCustomOrderSort = !playlist.value.is_smart
+  listConfig.hasCustomOrderSort = !playlist.value.is_smart || Boolean(playlist.value.order)
+  displayedSelectionOrder = playlist.value.order
 
-  currentState.sortField ??= playlist.value?.is_smart ? 'title' : 'position'
+  currentState.sortField ??= defaultSortField()
   currentState.sortOrder ??= 'asc'
 
   sort(currentState.sortField, currentState.sortOrder)
 })
+
+const onPlaylistUpdated = async () => {
+  const updatedPlaylist = playlist.value!
+
+  await fetchDetails()
+
+  if (updatedPlaylist !== playlist.value || updatedPlaylist.order === displayedSelectionOrder) {
+    return
+  }
+
+  displayedSelectionOrder = updatedPlaylist.order
+  listConfig.hasCustomOrderSort = Boolean(updatedPlaylist.order)
+
+  sort(defaultSortField(), 'asc')
+}
 
 onScreenActivated('Playlist', () => {
   const id = getRouteParam('id')!
@@ -299,8 +319,8 @@ const requestContextMenu = (event: MouseEvent) =>
   })
 
 eventBus
-  .on('PLAYLIST_UPDATED', async ({ id }) => id === playlistId.value && (await fetchDetails()))
-  .on('PLAYLIST_COLLABORATOR_REMOVED', async ({ id }) => id === playlistId.value && (await fetchDetails()))
+  .on('PLAYLIST_UPDATED', async ({ id }) => id === playlistId.value && (await onPlaylistUpdated()))
+  .on('PLAYLIST_COLLABORATOR_REMOVED', async ({ id }) => id === playlistId.value && (await onPlaylistUpdated()))
   .on('PLAYLIST_CONTENT_REMOVED', async ({ id }) => {
     if (id === playlistId.value) {
       allPlayables.value = playlist.value!.playables!

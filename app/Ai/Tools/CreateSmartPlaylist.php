@@ -83,11 +83,16 @@ class CreateSmartPlaylist implements Tool
             return [
                 'id' => Uuid::generate(),
                 'rules' => array_map(static function (array $rule): array {
+                    $model = $rule['model'] ?? '';
+                    $values = (array) ($rule['value'] ?? []);
+
                     return [
                         'id' => Uuid::generate(),
-                        'model' => $rule['model'] ?? '',
+                        'model' => $model,
                         'operator' => $rule['operator'] ?? 'is',
-                        'value' => (array) ($rule['value'] ?? []),
+                        'value' => $model === SmartPlaylistModel::FAVORITE->value
+                            ? self::castToBooleans($values)
+                            : $values,
                     ];
                 }, $group['rules'] ?? []),
             ];
@@ -134,5 +139,20 @@ class CreateSmartPlaylist implements Tool
         ];
 
         return sprintf('Smart playlist "%s" created successfully.', $playlist->name);
+    }
+
+    /**
+     * @param array<mixed> $values
+     *
+     * @return array<mixed>
+     */
+    private static function castToBooleans(array $values): array
+    {
+        return array_map(
+            static fn (mixed $value): mixed => (
+                filter_var($value, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE) ?? $value
+            ),
+            $values,
+        );
     }
 }

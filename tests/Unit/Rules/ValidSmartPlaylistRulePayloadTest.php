@@ -45,6 +45,81 @@ class ValidSmartPlaylistRulePayloadTest extends TestCase
                     ],
                 ],
             ],
+            'rating above five stars' => [
+                [
+                    [
+                        'id' => '2a4548cd-c67f-44d4-8fec-34ff75c8a026',
+                        'rules' => [
+                            [
+                                'id' => 'f5fcc10f-eb6a-40f6-baf9-db573de088f8',
+                                'model' => 'rating',
+                                'operator' => 'is',
+                                'value' => [6],
+                            ],
+                        ],
+                    ],
+                ],
+            ],
+            'rating with a text operator' => [
+                [
+                    [
+                        'id' => '2a4548cd-c67f-44d4-8fec-34ff75c8a026',
+                        'rules' => [
+                            [
+                                'id' => 'f5fcc10f-eb6a-40f6-baf9-db573de088f8',
+                                'model' => 'rating',
+                                'operator' => 'contains',
+                                'value' => [3],
+                            ],
+                        ],
+                    ],
+                ],
+            ],
+            'favorite that is not a boolean' => [
+                [
+                    [
+                        'id' => '2a4548cd-c67f-44d4-8fec-34ff75c8a026',
+                        'rules' => [
+                            [
+                                'id' => 'f5fcc10f-eb6a-40f6-baf9-db573de088f8',
+                                'model' => 'favorite',
+                                'operator' => 'is',
+                                'value' => ['yes'],
+                            ],
+                        ],
+                    ],
+                ],
+            ],
+            'favorite with a range operator' => [
+                [
+                    [
+                        'id' => '2a4548cd-c67f-44d4-8fec-34ff75c8a026',
+                        'rules' => [
+                            [
+                                'id' => 'f5fcc10f-eb6a-40f6-baf9-db573de088f8',
+                                'model' => 'favorite',
+                                'operator' => 'isBetween',
+                                'value' => [true, false],
+                            ],
+                        ],
+                    ],
+                ],
+            ],
+            'playlist that is not an ID' => [
+                [
+                    [
+                        'id' => '2a4548cd-c67f-44d4-8fec-34ff75c8a026',
+                        'rules' => [
+                            [
+                                'id' => 'f5fcc10f-eb6a-40f6-baf9-db573de088f8',
+                                'model' => 'playlist',
+                                'operator' => 'is',
+                                'value' => ['Road Trip'],
+                            ],
+                        ],
+                    ],
+                ],
+            ],
             'values are not an array' => [
                 [
                     [
