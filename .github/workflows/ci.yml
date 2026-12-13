@@ -16,6 +16,9 @@ jobs:
     go:
         name: Go
         runs-on: ubuntu-latest
+        defaults:
+            run:
+                shell: bash
         services:
             postgres:
                 image: postgres:18-alpine
@@ -70,16 +73,16 @@ jobs:
               run: go run honnef.co/go/tools/cmd/staticcheck@v0.8.2 ./...
 
             - name: Test on SQLite
-              run: go test ./...
+              run: go test ./... | grep -v 'no test files'
 
             - name: Test on MariaDB
-              run: go test ./...
+              run: go test ./... | grep -v 'no test files'
               env:
                   TEST_DB_CONNECTION: mariadb
                   TEST_DATABASE_URL: mariadb://root:password@127.0.0.1:3306/koel_test
 
             - name: Test on PostgreSQL
-              run: go test ./...
+              run: go test ./... | grep -v 'no test files'
               env:
                   TEST_DB_CONNECTION: pgsql
                   TEST_DATABASE_URL: postgres://postgres:password@127.0.0.1:5432/koel_test
