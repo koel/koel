@@ -31,9 +31,9 @@ class SongUpdateRequest extends Request
                 ? (string) $this->input('data.album_artist_name')
                 : null,
             track: (int) $this->input('data.track'),
-            disc: (int) $this->input('data.disc'),
+            disc: $this->filled('data.disc') ? (int) $this->input('data.disc') : null,
             genre: $this->input('data.genre'),
-            year: (int) $this->input('data.year'),
+            year: $this->filled('data.year') ? (int) $this->input('data.year') : null,
             lyrics: $this->input('data.lyrics'),
         );
     }
