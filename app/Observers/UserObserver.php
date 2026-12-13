@@ -4,6 +4,7 @@ namespace App\Observers;
 
 use App\Helpers\Uuid;
 use App\Models\User;
+use App\Services\FavoriteService;
 use App\Services\Image\ModelImageObserver;
 use App\Services\LibraryManager;
 use App\Services\Playlist\PlaylistService;
@@ -23,6 +24,7 @@ class UserObserver
         private readonly PlaylistService $playlistService,
         private readonly RadioService $radioService,
         private readonly PodcastService $podcastService,
+        private readonly FavoriteService $favoriteService,
     ) {
         $this->avatarObserver = ModelImageObserver::make('avatar');
     }
@@ -48,6 +50,7 @@ class UserObserver
         $this->playlistService->deletePlaylistsByUser($user);
         $this->radioService->deleteRadioStationsByUser($user);
         $this->podcastService->unsubscribeUserFromAllPodcasts($user);
+        $this->favoriteService->deleteFavoritesByUser($user);
     }
 
     public function deleted(User $user): void
