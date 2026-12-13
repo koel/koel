@@ -29,6 +29,7 @@ This is Koel ported to Go on the `go.laravel.com` framework. PHP Koel (koel/koel
 - Vulnerabilities: `go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...`, after changing a dependency (CI runs it weekly and on dependency changes)
 - Test: `go test ./...` (one test: `go test ./tests/unit -run TestName`)
 - Tests use in-memory SQLite. To run them on MariaDB or PostgreSQL, as CI does, set `TEST_DB_CONNECTION` (`mariadb`, `pgsql`) and `TEST_DATABASE_URL` to a database the user may create copies of. They never read `DATABASE_URL` from `.env`. Use throwaway databases only.
+- Don't use `InsertReturning`, `DeleteReturning`, or `SharedLock` with `SkipLocked` or `NoWait`: MySQL rejects them, and CI doesn't run on MySQL.
 - Run app commands: `go run . <command>` (e.g. `go run . migrate`, `go run . list`)
 
 ## Conventions
