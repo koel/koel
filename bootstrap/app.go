@@ -13,6 +13,8 @@ import (
 	"app/console"
 	"app/database/migrations"
 	"app/database/schema"
+	"app/jobs"
+	"app/listeners"
 	"app/models"
 	"app/resources"
 	"app/routes"
@@ -40,7 +42,9 @@ func Options() laravel.Options {
 		Schema:     schema.Dumps,
 		Morphs:     models.All,
 
-		Commands: console.All,
+		Commands:  console.All,
+		Listeners: listeners.All,
+		Jobs:      jobs.All,
 	}
 }
 

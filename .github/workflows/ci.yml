@@ -49,7 +49,7 @@ jobs:
                   go-version-file: go.mod
 
             - name: Install database clients
-              run: sudo apt-get update && sudo apt-get install -y sqlite3 mariadb-client postgresql-client
+              run: sudo apt-get update && sudo apt-get install -y sqlite3 mariadb-client postgresql-client ffmpeg
 
             - name: Check formatting
               run: test -z "$(gofmt -l .)" || { gofmt -l .; exit 1; }

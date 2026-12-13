@@ -15,6 +15,7 @@ import (
 	"app/http/handlers/passwordresets"
 	"app/http/handlers/passwords"
 	"app/http/handlers/sessions"
+	"app/http/handlers/settings"
 	"app/http/handlers/songs"
 	"app/http/handlers/twofactor"
 	"app/http/handlers/twofactorchallenges"
@@ -41,6 +42,7 @@ func API(route *routing.Router, cfg *config.Config) {
 		route.Get("/songs", songs.Index).Name("songs.index")
 		route.Get("/albums/{album}", albums.Show).Name("albums.show")
 		route.Get("/artists/{artist}/albums", artistalbums.Index).Name("artists.albums.index")
+		route.Put("/settings/media-path", settings.UpdateMediaPath)
 
 		route.Delete("/me/two-factor", twofactor.Destroy)
 		route.Get("/me/passkeys/confirmation-options", passkeys.ConfirmationOptions)

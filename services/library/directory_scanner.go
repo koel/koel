@@ -1,0 +1,176 @@
+package library
+
+import (
+	"context"
+	"errors"
+	"io/fs"
+	"path/filepath"
+	"slices"
+	"strings"
+	"sync"
+
+	"go.laravel.com/event"
+	"go.laravel.com/task"
+
+	"app/enums"
+	"app/events"
+	"app/repositories"
+	"app/services"
+)
+
+var acceptedAudioExtensions = []string{
+	"mp3", "mp4", "m4a", "aac", "ogg", "opus", "flac", "fla", "amr", "ac3", "dts", "ra", "rm", "wma", "au", "wav",
+	"aif", "aiff", "aifc", "mka", "webm", "ape", "tta", "wv", "wvc", "ofr", "ofs", "shn", "lpac", "dsf", "dff", "spx",
+	"dss", "aa", "vqf", "mpc", "mp+", "voc",
+}
+
+// Scan scans the files jobs at a time, telling onProgress of each, then removes the songs whose files it didn't find.
+func Scan(
+	ctx context.Context,
+	paths []string,
+	config ScanConfiguration,
+	jobs int,
+	onProgress func(ScanResult),
+) (ScanSummary, error) {
+	recorder, err := StartScan(ctx)
+	if err != nil {
+		return ScanSummary{}, err
+	}
+	defer deleteScannedFiles(context.WithoutCancel(ctx), recorder.ScanID)
+
+	results := make(chan ScanResult)
+	scanned := make(chan error, 1)
+
+	go func() {
+		_, err := task.Map(ctx, paths, max(jobs, 1), func(ctx context.Context, path string) (struct{}, error) {
+			results <- HandleFile(ctx, path, config)
+
+			return struct{}{}, nil
+		})
+		close(results)
+		scanned <- err
+	}()
+
+	var recordErr error
+	for result := range results {
+		onProgress(result)
+		if recordErr == nil {
+			recordErr = recorder.Record(ctx, result)
+		}
+	}
+
+	if err := <-scanned; err != nil {
+		return ScanSummary{}, err
+	}
+
+	if recordErr != nil {
+		return ScanSummary{}, recordErr
+	}
+
+	summary, err := recorder.Finish(ctx)
+	if err != nil {
+		return ScanSummary{}, err
+	}
+
+	return summary, event.Dispatch(ctx, events.MediaScanCompleted{
+		ScanID:         summary.ScanID,
+		SuccessCount:   summary.SuccessCount,
+		SkippedCount:   summary.SkippedCount,
+		ErrorCount:     summary.ErrorCount,
+		OrganizationID: config.Owner.OrganizationID,
+	})
+}
+
+// ScanMediaFolder scans the whole media folder, as Settings starts it: the songs belong to the owner and are public.
+// onProgress hears how many of how many files are scanned.
+func ScanMediaFolder(ctx context.Context, mediaPath string, config ScanConfiguration, onProgress func(scanned, total int)) (ScanSummary, error) {
+	paths, err := GatherFiles(ctx, mediaPath)
+	if err != nil {
+		return ScanSummary{}, err
+	}
+
+	scanned := 0
+
+	return Scan(ctx, paths, config, services.From(ctx).Koel.ScanJobs, func(ScanResult) {
+		scanned++
+		onProgress(scanned, len(paths))
+	})
+}
+
+// GatherFiles finds the audio files under the directory by extension, following links and skipping unreadable
+// folders.
+func GatherFiles(ctx context.Context, directory string) ([]string, error) {
+	var paths []string
+	var found sync.Mutex
+
+	err := walkMediaTree(directory, services.From(ctx).Koel.IgnoresDotFiles, func(path string, mode fs.FileMode) {
+		if !mode.IsRegular() || !HasAcceptedExtension(path) {
+			return
+		}
+
+		found.Lock()
+		paths = append(paths, path)
+		found.Unlock()
+	})
+	if err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return nil, err
+	}
+
+	slices.Sort(paths)
+
+	return paths, nil
+}
+
+func HasAcceptedExtension(path string) bool {
+	extension := strings.ToLower(strings.TrimPrefix(filepath.Ext(path), "."))
+
+	return slices.Contains(acceptedAudioExtensions, extension)
+}
+
+func isDotFile(name string) bool {
+	return strings.HasPrefix(name, ".")
+}
+
+// HandleFile scans one file. An upload waiting for its owner to keep or discard it is left alone, and so is a file
+// that hasn't changed, unless the scan is forced.
+func HandleFile(ctx context.Context, path string, config ScanConfiguration) ScanResult {
+	result, err := handleFile(ctx, path, config)
+	if err != nil {
+		return ScanResult{Path: path, Type: enums.ScanError, Error: err.Error()}
+	}
+
+	return result
+}
+
+func handleFile(ctx context.Context, path string, config ScanConfiguration) (ScanResult, error) {
+	skipped := ScanResult{Path: path, Type: enums.ScanSkipped}
+
+	if strings.Contains(path, "__KOEL_UPLOADS_") {
+		waiting, err := repositories.DuplicateUploadExistsAt(ctx, path)
+		if waiting || err != nil {
+			return skipped, err
+		}
+	}
+
+	if !config.Force {
+		storedMtime, err := repositories.FindSongMtimeByPath(ctx, path)
+		if err != nil {
+			return ScanResult{}, err
+		}
+
+		if mtime, err := LastModified(path); err == nil && storedMtime != nil && *storedMtime == mtime {
+			return skipped, nil
+		}
+	}
+
+	info, err := ReadFile(path)
+	if err != nil {
+		return ScanResult{}, err
+	}
+
+	if _, err := CreateOrUpdateSongFromScan(ctx, info, config); err != nil {
+		return ScanResult{}, err
+	}
+
+	return ScanResult{Path: info.Path, Type: enums.ScanSuccess}, nil
+}

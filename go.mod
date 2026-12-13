@@ -3,17 +3,26 @@ module app
 go 1.27.5
 
 require (
+	github.com/anthonynsimon/bild v0.17.1
+	github.com/charlievieth/fastwalk v1.0.14
 	github.com/coreos/go-oidc/v3 v3.22.0
+	github.com/fsnotify/fsnotify v1.10.1
 	github.com/fxamacker/cbor/v2 v2.10.0
+	github.com/gen2brain/gav1d v0.4.1
 	github.com/go-sql-driver/mysql v1.10.1
 	github.com/go-webauthn/webauthn v0.18.2
 	github.com/google/uuid v1.6.0
+	github.com/kolesa-team/go-webp/v2 v2.1.0
+	github.com/maruel/natural v1.3.2
 	github.com/pquerna/otp v1.5.0
 	github.com/wneessen/go-mail v0.8.2
+	github.com/zeebo/xxh3 v1.2.0
 	go.laravel.com v0.3.0
 	go.senan.xyz/taglib v0.15.1
+	golang.org/x/image v0.49.0
 	golang.org/x/net v0.62.0
 	golang.org/x/oauth2 v0.36.0
+	golang.org/x/text v0.45.0
 )
 
 require (
@@ -59,9 +68,8 @@ require (
 	go.uber.org/atomic v1.12.0 // indirect
 	golang.org/x/crypto v0.59.0 // indirect
 	golang.org/x/sync v0.25.0 // indirect
-	golang.org/x/sys v0.50.0 // indirect
+	golang.org/x/sys v0.51.0 // indirect
 	golang.org/x/term v0.48.0 // indirect
-	golang.org/x/text v0.44.0 // indirect
 	google.golang.org/genproto/googleapis/api v0.0.0-20260928230214-8a89bd6388cc // indirect
 	google.golang.org/genproto/googleapis/rpc v0.0.0-20260928230214-8a89bd6388cc // indirect
 	google.golang.org/grpc v1.83.2 // indirect

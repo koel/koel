@@ -5,4 +5,7 @@ import laravel "go.laravel.com"
 
 var All = []laravel.Command{
 	&Scan{},
+	&Watch{},
+	&CollectTags{},
+	&ExtractFolders{},
 }

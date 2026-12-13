@@ -1,0 +1,272 @@
+package library
+
+import (
+	"context"
+	"slices"
+	"strings"
+
+	"github.com/maruel/natural"
+	"go.laravel.com/model"
+
+	"app/enums"
+	"app/models"
+	"app/repositories"
+	"app/support"
+)
+
+// CreateOrUpdateSongFromScan writes what the file says to its song. An existing song keeps the tags the scan
+// ignores, its owner and its visibility.
+func CreateOrUpdateSongFromScan(ctx context.Context, info ScanInformation, config ScanConfiguration) (models.Song, error) {
+	existing, err := repositories.FindSongByPath(ctx, info.Path)
+	if err != nil {
+		return models.Song{}, err
+	}
+
+	if existing != nil && existing.Mtime == info.Mtime && !config.Force {
+		return *existing, nil
+	}
+
+	keeps := func(tag enums.ScanTag) bool { return existing != nil && config.IgnoresTag(tag) }
+	libraryOwnerID := config.Owner.ID
+	if existing != nil && existing.OwnerID != nil {
+		libraryOwnerID = *existing.OwnerID
+	}
+
+	artistName, albumArtistName, albumName := info.ArtistName, info.AlbumArtistName, info.AlbumName
+	if keeps(enums.TagArtist) {
+		artistName = artistNameOf(existing.Artist)
+	}
+
+	if keeps(enums.TagAlbumArtist) {
+		albumArtistName = ""
+		if existing.Album != nil {
+			albumArtistName = artistNameOf(existing.Album.Artist)
+		}
+	}
+
+	if keeps(enums.TagAlbum) {
+		albumName = ""
+		if existing.Album != nil {
+			albumName = existing.Album.Name()
+		}
+	}
+
+	artist, err := GetOrCreateArtist(ctx, libraryOwnerID, strings.TrimSpace(artistName))
+	if err != nil {
+		return models.Song{}, err
+	}
+
+	albumArtist := artist
+	if albumArtistName != "" {
+		if albumArtist, err = GetOrCreateArtist(ctx, libraryOwnerID, strings.TrimSpace(albumArtistName)); err != nil {
+			return models.Song{}, err
+		}
+	}
+
+	album, err := GetOrCreateAlbum(ctx, albumArtist, albumName)
+	if err != nil {
+		return models.Song{}, err
+	}
+
+	if err := fillMBIDs(ctx, info, keeps, &artist, &albumArtist, &album); err != nil {
+		return models.Song{}, err
+	}
+
+	if !config.IgnoresTag(enums.TagCover) {
+		if err := setMissingAlbumCoverFromScan(ctx, &album, info); err != nil {
+			return models.Song{}, err
+		}
+	}
+
+	values := scannedSongValues(info, keeps, existing)
+	values["album_id"] = album.ID
+	values["artist_id"] = artist.ID
+	values["album_name"] = album.Name()
+	values["artist_name"] = artist.Name()
+	_, updatesTrack := values["track"]
+
+	song, err := writeScannedSong(ctx, existing, values, info, config)
+	if err != nil {
+		return models.Song{}, err
+	}
+
+	if !keeps(enums.TagGenre) && genresChanged(existing, info.Genre) {
+		if err := syncGenres(ctx, &song, info.Genre); err != nil {
+			return models.Song{}, err
+		}
+	}
+
+	if song.TrackLabel != nil && updatesTrack {
+		if err := numberLabeledTracksInLabelOrder(ctx, album.ID, song.Disc); err != nil {
+			return models.Song{}, err
+		}
+	}
+
+	if album.Year == nil && song.Year != nil {
+		if err := model.Update(ctx, &album, map[string]any{"year": *song.Year}); err != nil {
+			return models.Song{}, err
+		}
+	}
+
+	if config.ExtractsFolderStructure {
+		if err := MaybeCreateFolderStructureForSong(ctx, &song); err != nil {
+			return models.Song{}, err
+		}
+	}
+
+	return song, nil
+}
+
+func artistNameOf(artist *models.Artist) string {
+	if artist == nil {
+		return ""
+	}
+
+	return artist.Name()
+}
+
+func fillMBIDs(
+	ctx context.Context,
+	info ScanInformation,
+	keeps func(enums.ScanTag) bool,
+	artist, albumArtist *models.Artist,
+	album *models.Album,
+) error {
+	if !keeps(enums.TagArtist) {
+		if err := setArtistMBIDIfMissing(ctx, artist, info.ArtistMBID); err != nil {
+			return err
+		}
+	}
+
+	if !keeps(enums.TagAlbumArtist) {
+		if err := setArtistMBIDIfMissing(ctx, albumArtist, info.AlbumArtistMBID); err != nil {
+			return err
+		}
+	}
+
+	if keeps(enums.TagAlbum) {
+		return nil
+	}
+
+	return setAlbumMBIDIfMissing(ctx, album, info.AlbumMBID)
+}
+
+func scannedSongValues(info ScanInformation, keeps func(enums.ScanTag) bool, existing *models.Song) map[string]any {
+	titleForSort := info.Title
+	if keeps(enums.TagTitle) {
+		titleForSort = existing.Title()
+	}
+
+	titleSort := support.SortTitle(titleForSort)
+	if info.TitleSort != nil {
+		titleSort = *info.TitleSort
+	}
+
+	all := []struct {
+		tag    enums.ScanTag
+		column string
+		value  any
+	}{
+		{enums.TagTitle, "title", info.Title},
+		{enums.TagTitleSort, "title_sort", titleSort},
+		{enums.TagMBID, "mbid", info.MBID},
+		{enums.TagTrack, "track", info.Track},
+		{enums.TagDisc, "disc", info.Disc},
+		{enums.TagYear, "year", info.Year},
+		{enums.TagLyrics, "lyrics", info.Lyrics},
+		{enums.TagLength, "length", info.Length},
+		{enums.TagPath, "path", info.Path},
+		{enums.TagHash, "hash", info.Hash},
+		{enums.TagMtime, "mtime", info.Mtime},
+		{enums.TagMimeType, "mime_type", info.MimeType},
+		{enums.TagFileSize, "file_size", info.FileSize},
+	}
+
+	values := map[string]any{}
+	for _, field := range all {
+		if !keeps(field.tag) {
+			values[field.column] = field.value
+		}
+	}
+
+	if !keeps(enums.TagTrack) && !keeps(enums.TagTrackLabel) {
+		values["track_label"] = info.TrackLabel
+	}
+
+	return values
+}
+
+func writeScannedSong(
+	ctx context.Context,
+	existing *models.Song,
+	values map[string]any,
+	info ScanInformation,
+	config ScanConfiguration,
+) (models.Song, error) {
+	if existing != nil {
+		song := *existing
+
+		return song, model.Update(ctx, &song, values)
+	}
+
+	song := models.Song{
+		StoredTitle:  info.Title,
+		TitleSort:    values["title_sort"].(string),
+		StoredLyrics: info.Lyrics,
+		Length:       info.Length,
+		Path:         info.Path,
+		Mtime:        info.Mtime,
+		MimeType:     &info.MimeType,
+		OwnerID:      &config.Owner.ID,
+		IsPublic:     config.MakesPublic,
+		Track:        &info.Track,
+		TrackLabel:   info.TrackLabel,
+		Disc:         info.Disc,
+		Year:         info.Year,
+		MBID:         info.MBID,
+		FileSize:     &info.FileSize,
+		Hash:         &info.Hash,
+		ArtistID:     new(values["artist_id"].(string)),
+		ArtistName:   new(values["artist_name"].(string)),
+		AlbumID:      new(values["album_id"].(string)),
+		AlbumName:    new(values["album_name"].(string)),
+	}
+
+	return song, model.Create(ctx, &song)
+}
+
+func genresChanged(existing *models.Song, genres string) bool {
+	if existing == nil {
+		return strings.TrimSpace(genres) != ""
+	}
+
+	return !existing.GenreEqualsTo(genres)
+}
+
+// numberLabeledTracksInLabelOrder makes "A1", "A2", "B1" tracks 1, 2 and 3.
+func numberLabeledTracksInLabelOrder(ctx context.Context, albumID string, disc int64) error {
+	tracks, err := repositories.GetLabeledTracksOnDisc(ctx, albumID, disc)
+	if err != nil {
+		return err
+	}
+
+	slices.SortStableFunc(tracks, func(first, second models.Song) int {
+		firstLabel, secondLabel := strings.ToLower(*first.TrackLabel), strings.ToLower(*second.TrackLabel)
+		switch {
+		case natural.Less(firstLabel, secondLabel):
+			return -1
+		case natural.Less(secondLabel, firstLabel):
+			return 1
+		default:
+			return 0
+		}
+	})
+
+	for i := range tracks {
+		if err := model.Update(ctx, &tracks[i], map[string]any{"track": int64(i + 1)}); err != nil {
+			return err
+		}
+	}
+
+	return nil
+}

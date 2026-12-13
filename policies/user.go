@@ -71,3 +71,9 @@ func managesUser(target *models.User) auth.Ability[models.User] {
 		return denyUnless(role.CanManage(targetRole), err)
 	}
 }
+
+func UpdateSettings() auth.Ability[models.User] {
+	return func(ctx context.Context, user *models.User) error {
+		return denyUnless(hasPermission(ctx, user, enums.ManageSettings))
+	}
+}

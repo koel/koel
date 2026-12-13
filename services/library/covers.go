@@ -1,0 +1,193 @@
+package library
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+	"regexp"
+	"time"
+
+	laravel "go.laravel.com"
+	"go.laravel.com/cache"
+	"go.laravel.com/model"
+
+	"app/models"
+	"app/repositories"
+	"app/services/images"
+	"app/support"
+)
+
+const (
+	coverLockTime      = 30 * time.Second
+	directoryCoverTime = 24 * time.Hour
+	thumbnailWidth     = 48
+	thumbnailBlur      = 10
+	smallCoverWidth    = 144
+)
+
+var coverFileName = regexp.MustCompile(`(?i)(cov|fold)er\.(jpe?g|gif|png|webp|avif)$`)
+
+// TrySetAlbumCoverFromSongFile gives the album the song file's embedded picture, else a cover or folder image beside
+// the file.
+func TrySetAlbumCoverFromSongFile(ctx context.Context, album *models.Album, embeddedCover []byte, songPath string) error {
+	if len(embeddedCover) == 0 {
+		return TrySetAlbumCoverFromDirectory(ctx, album, filepath.Dir(songPath))
+	}
+
+	if _, err := StoreAlbumCover(ctx, album, embeddedCover); err != nil {
+		laravel.Report(ctx, err)
+	}
+
+	return nil
+}
+
+func TrySetAlbumCoverFromDirectory(ctx context.Context, album *models.Album, directory string) error {
+	key := support.CacheKey(directory, "cover")
+
+	cover, err := findCachedCoverInDirectory(ctx, key, directory)
+	if err != nil {
+		return err
+	}
+
+	if cover != "" && !isFile(cover) {
+		if err := cache.Forget(ctx, key); err != nil {
+			return err
+		}
+
+		if cover, err = findCachedCoverInDirectory(ctx, key, directory); err != nil {
+			return err
+		}
+	}
+
+	if cover == "" {
+		return nil
+	}
+
+	image, err := os.ReadFile(cover)
+	if err != nil {
+		return err
+	}
+
+	if images.IsImage(image) {
+		_, err = StoreAlbumCover(ctx, album, image)
+	}
+
+	return err
+}
+
+func findCachedCoverInDirectory(ctx context.Context, key, directory string) (string, error) {
+	return cache.Remember(ctx, key, directoryCoverTime, func(context.Context) (string, error) {
+		entries, err := os.ReadDir(directory)
+		if err != nil {
+			return "", nil
+		}
+
+		for _, entry := range entries {
+			path := filepath.Join(directory, entry.Name())
+			if coverFileName.MatchString(entry.Name()) && isFile(path) {
+				return path, nil
+			}
+		}
+
+		return "", nil
+	})
+}
+
+func isFile(path string) bool {
+	stat, err := os.Stat(path)
+
+	return err == nil && stat.Mode().IsRegular()
+}
+
+func StoreAlbumCover(ctx context.Context, album *models.Album, image []byte) (string, error) {
+	fileName, err := images.StoreBytes(ctx, image, images.DefaultWritingConfig, "")
+	if err != nil {
+		return "", err
+	}
+
+	return fileName, model.Update(ctx, album, map[string]any{"cover": fileName})
+}
+
+// setMissingAlbumCoverFromScan locks the album, so parallel scans of its songs store one cover.
+func setMissingAlbumCoverFromScan(ctx context.Context, album *models.Album, info ScanInformation) error {
+	hasCover, err := images.Exists(ctx, album.Cover)
+	if hasCover || err != nil {
+		return err
+	}
+
+	lock := cache.Lock("album:cover:"+album.ID, coverLockTime)
+
+	return lock.BlockRun(ctx, coverLockTime, func(ctx context.Context) error {
+		stored, err := repositories.FindAlbum(ctx, album.ID)
+		if err != nil {
+			return err
+		}
+
+		if stored != nil {
+			album.Cover = stored.Cover
+			album.SmallCover = stored.SmallCover
+		}
+
+		hasCover, err := images.Exists(ctx, album.Cover)
+		if hasCover || err != nil {
+			return err
+		}
+
+		return TrySetAlbumCoverFromSongFile(ctx, album, info.Cover, info.Path)
+	})
+}
+
+var ErrMissingCover = errors.New("the album's cover is missing from storage")
+
+func GenerateAlbumThumbnail(ctx context.Context, album models.Album) error {
+	if album.Cover == nil || *album.Cover == "" {
+		return nil
+	}
+
+	cover, err := storedCover(ctx, *album.Cover)
+	if err != nil {
+		return err
+	}
+
+	config := images.DefaultWritingConfig
+	config.MaxWidth = thumbnailWidth
+	config.Blur = thumbnailBlur
+	_, err = images.StoreBytes(ctx, cover, config, images.ThumbnailFileName(*album.Cover))
+
+	return err
+}
+
+func GenerateAlbumSmallCover(ctx context.Context, album *models.Album) error {
+	if album.Cover == nil || *album.Cover == "" {
+		return nil
+	}
+
+	cover, err := storedCover(ctx, *album.Cover)
+	if err != nil {
+		return err
+	}
+
+	config := images.DefaultWritingConfig
+	config.MaxWidth = smallCoverWidth
+	smallCover, err := images.StoreBytes(ctx, cover, config, "")
+	if err != nil {
+		return err
+	}
+
+	return model.Update(ctx, album, map[string]any{"small_cover": smallCover})
+}
+
+func storedCover(ctx context.Context, fileName string) ([]byte, error) {
+	cover, err := images.Get(ctx, fileName)
+	if err != nil {
+		return nil, err
+	}
+
+	if cover == nil {
+		return nil, fmt.Errorf("%w: %s", ErrMissingCover, fileName)
+	}
+
+	return cover, nil
+}

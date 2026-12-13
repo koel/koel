@@ -75,6 +75,8 @@ type Genre struct {
 	ID       int64  `json:"id"`
 	PublicID string `json:"public_id"`
 	Name     string `json:"name"`
+
+	Songs []Song `json:"songs,omitzero" model:"belongs_to_many"`
 }
 
 // SongAnalysis is the loudness Koel Plus measures for each song, without its waveform.

@@ -4,6 +4,8 @@ import (
 	"context"
 	"html"
 	"time"
+
+	"go.laravel.com/db"
 )
 
 const UnknownAlbumName = "Unknown Album"
@@ -37,6 +39,28 @@ func (album *Album) Creating(context.Context) error {
 	ensureULID(&album.ID)
 
 	return nil
+}
+
+// Updating drops the small cover along with a replaced cover, unless a new one comes with it.
+func (album *Album) Updating(_ context.Context, changes db.Values) error {
+	cover, changesCover := changes["cover"]
+	_, changesSmallCover := changes["small_cover"]
+	if changesCover && !changesSmallCover && !sameText(cover, album.Cover) {
+		changes["small_cover"] = nil
+	}
+
+	return nil
+}
+
+func sameText(value any, current *string) bool {
+	switch value := value.(type) {
+	case string:
+		return current != nil && *current == value
+	case *string:
+		return value == current || value != nil && current != nil && *value == *current
+	default:
+		return value == nil && current == nil
+	}
 }
 
 // Name decodes the HTML entities tags sometimes arrive with.
