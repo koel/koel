@@ -211,3 +211,26 @@ func TestGatheringFollowsLinksToCanonicalPathsWithoutLooping(t *testing.T) {
 		t.Errorf("gathered %v", paths)
 	}
 }
+
+func TestLabeledTracksAreNumberedInLabelOrder(t *testing.T) {
+	client := tests.New(t)
+	config := scanConfig(admin(client))
+
+	for _, label := range []string{"B1", "A10", "A2"} {
+		info := library.ScanInformation{
+			Title:      label,
+			ArtistName: "Koel",
+			AlbumName:  "Vinyl",
+			TrackLabel: &label,
+			Disc:       1,
+			Path:       filepath.Join(t.TempDir(), label+".mp3"),
+		}
+		if _, err := library.CreateOrUpdateSongFromScan(client.Context(), info, config); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	client.AssertDatabaseHas("songs", db.Values{"title": "A2", "track": 1})
+	client.AssertDatabaseHas("songs", db.Values{"title": "A10", "track": 2})
+	client.AssertDatabaseHas("songs", db.Values{"title": "B1", "track": 3})
+}

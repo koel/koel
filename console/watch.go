@@ -43,23 +43,15 @@ func (watch *Watch) Run(ctx context.Context, c *console.Console) error {
 		return console.Exit(invalid)
 	}
 
-	mediaPath, err := library.MediaPath(ctx)
+	mediaPath, err := findMediaPathToWatch(ctx, c)
 	if err != nil {
 		return err
-	}
-
-	if mediaPath == "" {
-		c.Error("Media path hasn't been configured. Run koel:scan to set it up.")
-
-		return console.Exit(invalid)
 	}
 
 	owner, err := resolveOwner(ctx, c, watch.owner.id)
 	if err != nil {
 		return err
 	}
-
-	config := library.ScanConfiguration{Owner: owner, MakesPublic: !watch.private, ExtractsFolderStructure: true}
 
 	watcher, err := library.NewWatcher(watchQuietPeriod, koel.IgnoresDotFiles)
 	if err != nil {
@@ -78,16 +70,42 @@ func (watch *Watch) Run(ctx context.Context, c *console.Console) error {
 
 	c.Infof("Watching %s for changes. Press Ctrl+C to stop.", mediaPath)
 
-	changes := make(chan []library.WatchEvent)
-	go func() {
-		_ = watcher.Run(ctx, func(events []library.WatchEvent) {
-			select {
-			case changes <- events:
-			case <-ctx.Done():
-			}
-		})
-	}()
+	folder := &watchedMediaFolder{
+		watcher:         watcher,
+		mediaPath:       mediaPath,
+		watchedPath:     watchedPath,
+		ignoresDotFiles: koel.IgnoresDotFiles,
+		config:          library.ScanConfiguration{Owner: owner, MakesPublic: !watch.private, ExtractsFolderStructure: true},
+	}
 
+	return folder.keepLibraryInStep(ctx, c)
+}
+
+func findMediaPathToWatch(ctx context.Context, c *console.Console) (string, error) {
+	mediaPath, err := library.MediaPath(ctx)
+	if err != nil {
+		return "", err
+	}
+
+	if mediaPath == "" {
+		c.Error("Media path hasn't been configured. Run koel:scan to set it up.")
+
+		return "", console.Exit(invalid)
+	}
+
+	return mediaPath, nil
+}
+
+type watchedMediaFolder struct {
+	watcher         *library.Watcher
+	mediaPath       string
+	watchedPath     string
+	ignoresDotFiles bool
+	config          library.ScanConfiguration
+}
+
+func (folder *watchedMediaFolder) keepLibraryInStep(ctx context.Context, c *console.Console) error {
+	changes := folder.streamChanges(ctx)
 	mediaPathCheck := time.NewTicker(mediaPathCheckInterval)
 	defer mediaPathCheck.Stop()
 
@@ -96,35 +114,61 @@ func (watch *Watch) Run(ctx context.Context, c *console.Console) error {
 		case <-ctx.Done():
 			return nil
 		case <-mediaPathCheck.C:
-			configuredPath, err := library.MediaPath(ctx)
-			if err != nil {
+			if err := folder.followMediaPathSetting(ctx, c); err != nil {
 				return err
 			}
-
-			if configuredPath == "" || configuredPath == mediaPath {
-				continue
-			}
-
-			newWatchedPath, err := filepath.EvalSymlinks(configuredPath)
-			if err != nil {
-				slog.WarnContext(ctx, "The new media path can't be watched.", "error", err)
-
-				continue
-			}
-
-			watcher.UnwatchAll()
-			if err := watcher.Watch(newWatchedPath); err != nil {
-				return err
-			}
-
-			mediaPath, watchedPath = configuredPath, newWatchedPath
-			c.Infof("The media path changed. Watching %s now.", mediaPath)
 		case events := <-changes:
-			for _, record := range library.WatchRecords(events, mediaPath, watchedPath, koel.IgnoresDotFiles) {
-				if err := library.ScanWatchRecord(ctx, record, config); err != nil {
-					slog.ErrorContext(ctx, "Failed to apply a media folder change.", "path", record.Path, "error", err)
-				}
+			folder.applyChanges(ctx, events)
+		}
+	}
+}
+
+func (folder *watchedMediaFolder) streamChanges(ctx context.Context) <-chan []library.WatchEvent {
+	changes := make(chan []library.WatchEvent)
+	go func() {
+		_ = folder.watcher.Run(ctx, func(events []library.WatchEvent) {
+			select {
+			case changes <- events:
+			case <-ctx.Done():
 			}
+		})
+	}()
+
+	return changes
+}
+
+func (folder *watchedMediaFolder) followMediaPathSetting(ctx context.Context, c *console.Console) error {
+	configuredPath, err := library.MediaPath(ctx)
+	if err != nil {
+		return err
+	}
+
+	if configuredPath == "" || configuredPath == folder.mediaPath {
+		return nil
+	}
+
+	newWatchedPath, err := filepath.EvalSymlinks(configuredPath)
+	if err != nil {
+		slog.WarnContext(ctx, "The new media path can't be watched.", "error", err)
+
+		return nil
+	}
+
+	folder.watcher.UnwatchAll()
+	if err := folder.watcher.Watch(newWatchedPath); err != nil {
+		return err
+	}
+
+	folder.mediaPath, folder.watchedPath = configuredPath, newWatchedPath
+	c.Infof("The media path changed. Watching %s now.", folder.mediaPath)
+
+	return nil
+}
+
+func (folder *watchedMediaFolder) applyChanges(ctx context.Context, events []library.WatchEvent) {
+	for _, record := range library.WatchRecords(events, folder.mediaPath, folder.watchedPath, folder.ignoresDotFiles) {
+		if err := library.ScanWatchRecord(ctx, record, folder.config); err != nil {
+			slog.ErrorContext(ctx, "Failed to apply a media folder change.", "path", record.Path, "error", err)
 		}
 	}
 }

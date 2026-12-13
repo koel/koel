@@ -6,6 +6,8 @@ import (
 	"path/filepath"
 	"testing"
 	"time"
+
+	"github.com/fsnotify/fsnotify"
 )
 
 const testQuietPeriod = 200 * time.Millisecond
@@ -32,6 +34,12 @@ func watching(t *testing.T, root string) <-chan []WatchEvent {
 	if err := watcher.Watch(root); err != nil {
 		t.Fatal(err)
 	}
+
+	return runWatcher(t, watcher)
+}
+
+func runWatcher(t *testing.T, watcher *Watcher) <-chan []WatchEvent {
+	t.Helper()
 
 	ctx, cancel := context.WithCancel(context.Background())
 	batches := make(chan []WatchEvent, 16)
@@ -139,5 +147,22 @@ func TestWatchingAFileWatchesNothing(t *testing.T) {
 
 	if err := watcher.Watch(song); err != nil {
 		t.Errorf("watching a file failed: %v", err)
+	}
+}
+
+func TestLosingTrackOfChangesAsksForARescan(t *testing.T) {
+	watcher, err := NewWatcher(testQuietPeriod, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	failures := make(chan error)
+	watcher.notifier.Errors = failures
+	batches := runWatcher(t, watcher)
+
+	failures <- fsnotify.ErrEventOverflow
+
+	events := waitForPath(t, batches, "")
+	if len(events) != 1 || !events[0].Rescan {
+		t.Errorf("the events are %+v", events)
 	}
 }

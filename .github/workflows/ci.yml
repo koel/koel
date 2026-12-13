@@ -72,6 +72,9 @@ jobs:
             - name: Lint
               run: go run honnef.co/go/tools/cmd/staticcheck@v0.8.2 ./...
 
+            - name: Check function complexity
+              run: go run github.com/mgechev/revive@v1.17.1 -config revive.toml -set_exit_status ./...
+
             - name: Test on SQLite
               run: go test ./... | grep -v 'no test files'
 

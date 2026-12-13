@@ -27,55 +27,10 @@ func CreateOrUpdateSongFromScan(ctx context.Context, info ScanInformation, confi
 	}
 
 	keeps := func(tag enums.ScanTag) bool { return existing != nil && config.IgnoresTag(tag) }
-	libraryOwnerID := config.Owner.ID
-	if existing != nil && existing.OwnerID != nil {
-		libraryOwnerID = *existing.OwnerID
-	}
 
-	artistName, albumArtistName, albumName := info.ArtistName, info.AlbumArtistName, info.AlbumName
-	if keeps(enums.TagArtist) {
-		artistName = artistNameOf(existing.Artist)
-	}
-
-	if keeps(enums.TagAlbumArtist) {
-		albumArtistName = ""
-		if existing.Album != nil {
-			albumArtistName = artistNameOf(existing.Album.Artist)
-		}
-	}
-
-	if keeps(enums.TagAlbum) {
-		albumName = ""
-		if existing.Album != nil {
-			albumName = existing.Album.Name()
-		}
-	}
-
-	artist, err := GetOrCreateArtist(ctx, libraryOwnerID, strings.TrimSpace(artistName))
+	artist, album, err := writeScannedArtistAndAlbum(ctx, existing, info, config, keeps)
 	if err != nil {
 		return models.Song{}, err
-	}
-
-	albumArtist := artist
-	if albumArtistName != "" {
-		if albumArtist, err = GetOrCreateArtist(ctx, libraryOwnerID, strings.TrimSpace(albumArtistName)); err != nil {
-			return models.Song{}, err
-		}
-	}
-
-	album, err := GetOrCreateAlbum(ctx, albumArtist, albumName)
-	if err != nil {
-		return models.Song{}, err
-	}
-
-	if err := fillMBIDs(ctx, info, keeps, &artist, &albumArtist, &album); err != nil {
-		return models.Song{}, err
-	}
-
-	if !config.IgnoresTag(enums.TagCover) {
-		if err := setMissingAlbumCoverFromScan(ctx, &album, info); err != nil {
-			return models.Song{}, err
-		}
 	}
 
 	values := scannedSongValues(info, keeps, existing)
@@ -102,10 +57,8 @@ func CreateOrUpdateSongFromScan(ctx context.Context, info ScanInformation, confi
 		}
 	}
 
-	if album.Year == nil && song.Year != nil {
-		if err := model.Update(ctx, &album, map[string]any{"year": *song.Year}); err != nil {
-			return models.Song{}, err
-		}
+	if err := setAlbumYearIfMissing(ctx, &album, song.Year); err != nil {
+		return models.Song{}, err
 	}
 
 	if config.ExtractsFolderStructure {
@@ -115,6 +68,81 @@ func CreateOrUpdateSongFromScan(ctx context.Context, info ScanInformation, confi
 	}
 
 	return song, nil
+}
+
+func writeScannedArtistAndAlbum(
+	ctx context.Context,
+	existing *models.Song,
+	info ScanInformation,
+	config ScanConfiguration,
+	keeps func(enums.ScanTag) bool,
+) (models.Artist, models.Album, error) {
+	ownerID := libraryOwnerID(existing, config)
+	artistName, albumArtistName, albumName := resolveArtistAndAlbumNames(info, keeps, existing)
+
+	artist, err := GetOrCreateArtist(ctx, ownerID, strings.TrimSpace(artistName))
+	if err != nil {
+		return models.Artist{}, models.Album{}, err
+	}
+
+	albumArtist := artist
+	if albumArtistName != "" {
+		if albumArtist, err = GetOrCreateArtist(ctx, ownerID, strings.TrimSpace(albumArtistName)); err != nil {
+			return models.Artist{}, models.Album{}, err
+		}
+	}
+
+	album, err := GetOrCreateAlbum(ctx, albumArtist, albumName)
+	if err != nil {
+		return models.Artist{}, models.Album{}, err
+	}
+
+	if err := fillMBIDs(ctx, info, keeps, &artist, &albumArtist, &album); err != nil {
+		return models.Artist{}, models.Album{}, err
+	}
+
+	if !config.IgnoresTag(enums.TagCover) {
+		if err := setMissingAlbumCoverFromScan(ctx, &album, info); err != nil {
+			return models.Artist{}, models.Album{}, err
+		}
+	}
+
+	return artist, album, nil
+}
+
+func libraryOwnerID(existing *models.Song, config ScanConfiguration) int64 {
+	if existing != nil && existing.OwnerID != nil {
+		return *existing.OwnerID
+	}
+
+	return config.Owner.ID
+}
+
+func resolveArtistAndAlbumNames(
+	info ScanInformation,
+	keeps func(enums.ScanTag) bool,
+	existing *models.Song,
+) (artistName, albumArtistName, albumName string) {
+	artistName, albumArtistName, albumName = info.ArtistName, info.AlbumArtistName, info.AlbumName
+	if keeps(enums.TagArtist) {
+		artistName = artistNameOf(existing.Artist)
+	}
+
+	if keeps(enums.TagAlbumArtist) {
+		albumArtistName = ""
+		if existing.Album != nil {
+			albumArtistName = artistNameOf(existing.Album.Artist)
+		}
+	}
+
+	if keeps(enums.TagAlbum) {
+		albumName = ""
+		if existing.Album != nil {
+			albumName = existing.Album.Name()
+		}
+	}
+
+	return artistName, albumArtistName, albumName
 }
 
 func artistNameOf(artist *models.Artist) string {
@@ -241,6 +269,14 @@ func genresChanged(existing *models.Song, genres string) bool {
 	}
 
 	return !existing.GenreEqualsTo(genres)
+}
+
+func setAlbumYearIfMissing(ctx context.Context, album *models.Album, year *int64) error {
+	if album.Year != nil || year == nil {
+		return nil
+	}
+
+	return model.Update(ctx, album, map[string]any{"year": *year})
 }
 
 // numberLabeledTracksInLabelOrder makes "A1", "A2", "B1" tracks 1, 2 and 3.

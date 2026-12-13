@@ -1,0 +1,2 @@
+[rule.cognitive-complexity]
+arguments = [20]

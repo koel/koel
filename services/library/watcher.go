@@ -29,6 +29,8 @@ type pendingChange struct {
 	lastSeen time.Time
 }
 
+type pendingChanges map[string]*pendingChange
+
 func NewWatcher(quietPeriod time.Duration, ignoresDotFiles bool) (*Watcher, error) {
 	notifier, err := fsnotify.NewWatcher()
 	if err != nil {
@@ -88,21 +90,9 @@ func (watcher *Watcher) UnwatchAll() {
 
 // Run hands the paths that have been quiet for the quiet period to handle, until ctx ends.
 func (watcher *Watcher) Run(ctx context.Context, handle func([]WatchEvent)) error {
-	pending := map[string]*pendingChange{}
+	pending := pendingChanges{}
 	ticker := time.NewTicker(watcher.quietPeriod / 2)
 	defer ticker.Stop()
-
-	note := func(path string, op fsnotify.Op, rescan bool) {
-		change, seen := pending[path]
-		if !seen {
-			change = &pendingChange{}
-			pending[path] = change
-		}
-
-		change.op |= op
-		change.rescan = change.rescan || rescan
-		change.lastSeen = time.Now()
-	}
 
 	for {
 		select {
@@ -113,39 +103,58 @@ func (watcher *Watcher) Run(ctx context.Context, handle func([]WatchEvent)) erro
 				return nil
 			}
 
-			if change.Has(fsnotify.Create) && !(watcher.ignoresDotFiles && isDotFile(filepath.Base(change.Name))) {
-				if err := watcher.Watch(change.Name); err != nil && !errors.Is(err, fs.ErrNotExist) {
-					slog.WarnContext(ctx, "A new media folder can't be watched.", "path", change.Name, "error", err)
-				}
-			}
-
-			note(change.Name, change.Op, false)
+			watcher.watchCreatedFolder(ctx, change)
+			pending.note(change.Name, change.Op, false)
 		case err, open := <-watcher.notifier.Errors:
 			if !open {
 				return nil
 			}
 
-			if !errors.Is(err, fsnotify.ErrEventOverflow) {
+			if errors.Is(err, fsnotify.ErrEventOverflow) {
+				pending.note("", 0, true)
+			} else {
 				slog.WarnContext(ctx, "The media folder watcher reported an error.", "error", err)
-
-				continue
 			}
-
-			note("", 0, true)
 		case now := <-ticker.C:
-			var batch []WatchEvent
-			for path, change := range pending {
-				if now.Sub(change.lastSeen) < watcher.quietPeriod {
-					continue
-				}
-
-				batch = append(batch, WatchEvent{Path: path, Op: change.op, Rescan: change.rescan})
-				delete(pending, path)
-			}
-
-			if len(batch) > 0 {
+			if batch := pending.takeQuietChanges(now, watcher.quietPeriod); len(batch) > 0 {
 				handle(batch)
 			}
 		}
 	}
+}
+
+func (watcher *Watcher) watchCreatedFolder(ctx context.Context, change fsnotify.Event) {
+	if !change.Has(fsnotify.Create) || watcher.ignoresDotFiles && isDotFile(filepath.Base(change.Name)) {
+		return
+	}
+
+	if err := watcher.Watch(change.Name); err != nil && !errors.Is(err, fs.ErrNotExist) {
+		slog.WarnContext(ctx, "A new media folder can't be watched.", "path", change.Name, "error", err)
+	}
+}
+
+func (pending pendingChanges) note(path string, op fsnotify.Op, rescan bool) {
+	change, seen := pending[path]
+	if !seen {
+		change = &pendingChange{}
+		pending[path] = change
+	}
+
+	change.op |= op
+	change.rescan = change.rescan || rescan
+	change.lastSeen = time.Now()
+}
+
+func (pending pendingChanges) takeQuietChanges(now time.Time, quietPeriod time.Duration) []WatchEvent {
+	var batch []WatchEvent
+	for path, change := range pending {
+		if now.Sub(change.lastSeen) < quietPeriod {
+			continue
+		}
+
+		batch = append(batch, WatchEvent{Path: path, Op: change.op, Rescan: change.rescan})
+		delete(pending, path)
+	}
+
+	return batch
 }

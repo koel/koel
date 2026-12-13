@@ -28,15 +28,9 @@ func walkMediaTree(root string, ignoresDotFiles bool, visit func(path string, mo
 			return nil
 		}
 
-		mode := entry.Type()
-		isLink := mode&fs.ModeSymlink != 0
-		if isLink {
-			info, err := fastwalk.StatDirEntry(path, entry)
-			if err != nil {
-				return nil
-			}
-
-			mode = info.Mode().Type()
+		mode, err := resolveEntryMode(path, entry)
+		if err != nil {
+			return nil
 		}
 
 		if path != root && ignoresDotFiles && isDotFile(entry.Name()) {
@@ -47,21 +41,45 @@ func walkMediaTree(root string, ignoresDotFiles bool, visit func(path string, mo
 			return nil
 		}
 
-		_, inLinkedDirectory := linkedDirectories.Load(filepath.Dir(path))
-		if isLink || inLinkedDirectory {
-			if mode.IsDir() {
-				linkedDirectories.Store(path, true)
-			}
-
-			if path, err = canonicalPath(path); err != nil {
-				return nil
-			}
+		resolvedPath, err := resolveEntryPath(path, entry, mode, &linkedDirectories)
+		if err != nil {
+			return nil
 		}
 
-		visit(path, mode)
+		visit(resolvedPath, mode)
 
 		return nil
 	})
+}
+
+func isLink(entry fs.DirEntry) bool {
+	return entry.Type()&fs.ModeSymlink != 0
+}
+
+func resolveEntryMode(path string, entry fs.DirEntry) (fs.FileMode, error) {
+	if !isLink(entry) {
+		return entry.Type(), nil
+	}
+
+	info, err := fastwalk.StatDirEntry(path, entry)
+	if err != nil {
+		return 0, err
+	}
+
+	return info.Mode().Type(), nil
+}
+
+func resolveEntryPath(path string, entry fs.DirEntry, mode fs.FileMode, linkedDirectories *sync.Map) (string, error) {
+	_, inLinkedDirectory := linkedDirectories.Load(filepath.Dir(path))
+	if !isLink(entry) && !inLinkedDirectory {
+		return path, nil
+	}
+
+	if mode.IsDir() {
+		linkedDirectories.Store(path, true)
+	}
+
+	return canonicalPath(path)
 }
 
 func canonicalPath(path string) (string, error) {
