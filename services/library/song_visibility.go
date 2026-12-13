@@ -13,7 +13,7 @@ import (
 )
 
 func PublicizeSongs(ctx context.Context, songs []models.Song) error {
-	if err := setSongsPublic(ctx, idsOf(songs), true); err != nil {
+	if err := setColumn[models.Song](ctx, idsOf(songs), "is_public", true); err != nil {
 		return err
 	}
 
@@ -29,7 +29,7 @@ func PrivatizeSongs(ctx context.Context, songs []models.Song) ([]string, error) 
 	}
 
 	ids = slices.DeleteFunc(ids, func(id string) bool { return slices.Contains(shared, id) })
-	if err := setSongsPublic(ctx, ids, false); err != nil {
+	if err := setColumn[models.Song](ctx, ids, "is_public", false); err != nil {
 		return nil, err
 	}
 
@@ -52,17 +52,6 @@ func PublicizePlaylistSongsOf(ctx context.Context, playlist models.Playlist, own
 	}
 
 	return MarkChanged(ctx)
-}
-
-func setSongsPublic(ctx context.Context, ids []string, public bool) error {
-	for chunk := range slices.Chunk(ids, idsPerQuery) {
-		_, err := model.Query[models.Song]().WhereIn("id", chunk).Update(ctx, db.Values{"is_public": public})
-		if err != nil {
-			return err
-		}
-	}
-
-	return nil
 }
 
 // hidingAttempts is for MariaDB, which deadlocks when requests hide the same songs at once.

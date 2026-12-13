@@ -4,7 +4,9 @@ package repositories
 import (
 	"context"
 	"slices"
+	"time"
 
+	"go.laravel.com/db"
 	"go.laravel.com/model"
 
 	"app/enums"
@@ -25,7 +27,7 @@ func FindUserByEmail(ctx context.Context, email string) (*models.User, error) {
 }
 
 func GetUserByPublicID(ctx context.Context, publicID string) (models.User, error) {
-	return model.Query[models.User]().WhereEq("public_id", publicID).First(ctx)
+	return orModelNotFound(model.Query[models.User]().WhereEq("public_id", publicID).First(ctx))
 }
 
 // FindUserBySSO finds the user by the SSO account first, then by the email address.
@@ -43,17 +45,9 @@ func FindUserBySSO(ctx context.Context, provider, ssoID, email string) (*models.
 
 // GetUserRole is the user's one role. A user without exactly one known role is a plain user.
 func GetUserRole(ctx context.Context, user models.User) (enums.Role, error) {
-	names, err := model.Related[models.Role](&user, "roles").Pluck[string](ctx, "name")
-	if err != nil || len(names) != 1 {
-		return enums.RoleUser, err
-	}
+	roles, err := model.Related[models.Role](&user, "roles").Get(ctx)
 
-	role, err := enums.ParseRole(names[0])
-	if err != nil {
-		return enums.RoleUser, nil
-	}
-
-	return role, nil
+	return models.SoleRole(roles), err
 }
 
 // UserHasPermission reports whether the user holds the permission directly or through a role.
@@ -86,6 +80,40 @@ func GetPermissionsThroughRoles(ctx context.Context, user models.User) ([]string
 	slices.Sort(names)
 
 	return slices.Compact(names), nil
+}
+
+// GetUsersInOrganization loads each user's roles.
+func GetUsersInOrganization(ctx context.Context, organizationID string) ([]models.User, error) {
+	return model.Query[models.User]().WhereEq("organization_id", organizationID).With("roles").OrderBy("id").Get(ctx)
+}
+
+// FindProspectByToken finds no one once the invitation has expired.
+func FindProspectByToken(ctx context.Context, token string, invitedSince time.Time) (*models.User, error) {
+	return optional(model.Query[models.User]().
+		WhereEq("invitation_token", token).
+		WhereGe("invited_at", invitedSince).
+		First(ctx))
+}
+
+func GetProspectsInvitedBefore(ctx context.Context, invitedBefore time.Time) ([]models.User, error) {
+	return model.Query[models.User]().
+		WhereNotNull("invitation_token").
+		WhereLt("invited_at", invitedBefore).
+		Get(ctx)
+}
+
+// GetUsersOfEmailDomainInactiveSince is the users with an address of the domain who signed up before then and have
+// played nothing since.
+func GetUsersOfEmailDomainInactiveSince(ctx context.Context, domain string, since time.Time) ([]models.User, error) {
+	played := db.Table("interactions").
+		WhereColumn("interactions.user_id", "=", "users.id").
+		WhereGe("interactions.last_played_at", since)
+
+	return model.Query[models.User]().
+		WhereLe("created_at", since).
+		WhereLike("email", "%@"+domain, false).
+		WhereNotExists(played).
+		Get(ctx)
 }
 
 func GetOrganizationIDsOfUsers(ctx context.Context, userIDs []int64) ([]string, error) {

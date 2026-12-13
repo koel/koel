@@ -13,7 +13,7 @@ type InitialDataResource struct {
 	Settings                 any                      `json:"settings"`
 	Playlists                []PlaylistResource       `json:"playlists"`
 	PlaylistFolders          []PlaylistFolderResource `json:"playlist_folders"`
-	CurrentUser              CurrentUserResource      `json:"current_user"`
+	CurrentUser              UserResource             `json:"current_user"`
 	AssignableRoles          []RoleResource           `json:"assignable_roles"`
 	UsesMusicBrainz          bool                     `json:"uses_musicbrainz"`
 	UsesLastFM               bool                     `json:"uses_last_fm"`
@@ -72,7 +72,6 @@ func InitialData(view View) InitialDataResource {
 		UsesMusicBrainz:          koel.UsesMusicBrainz,
 		UsesLastFM:               koel.UsesLastFM(),
 		UsesSpotify:              koel.UsesSpotify(),
-		UsesYouTube:              koel.YouTubeAPIKey != "",
 		UsesITunes:               koel.UsesITunes,
 		UsesTicketmaster:         isPlus && koel.TicketmasterAPIKey != "",
 		AllowsDownload:           koel.AllowsDownload,

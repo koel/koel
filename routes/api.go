@@ -8,16 +8,21 @@ import (
 	"go.laravel.com/routing"
 	"go.laravel.com/web"
 
+	"app/http/handlers/acceptedinvitations"
 	"app/http/handlers/albums"
 	"app/http/handlers/albumsongs"
 	"app/http/handlers/albumthumbnails"
 	"app/http/handlers/artistalbums"
 	"app/http/handlers/artists"
 	"app/http/handlers/artistsongs"
+	"app/http/handlers/emailchanges"
+	"app/http/handlers/equalizerpresets"
 	"app/http/handlers/genres"
 	"app/http/handlers/genresongs"
 	"app/http/handlers/hiddensongs"
 	"app/http/handlers/initialdata"
+	"app/http/handlers/invitations"
+	"app/http/handlers/licenses"
 	"app/http/handlers/onetimetokens"
 	"app/http/handlers/othersessions"
 	"app/http/handlers/overview"
@@ -29,6 +34,8 @@ import (
 	"app/http/handlers/playlistfolders"
 	"app/http/handlers/playlists"
 	"app/http/handlers/playlistsongs"
+	"app/http/handlers/preferences"
+	"app/http/handlers/profile"
 	"app/http/handlers/queuesongs"
 	"app/http/handlers/sessions"
 	"app/http/handlers/settings"
@@ -38,8 +45,11 @@ import (
 	"app/http/handlers/songs"
 	"app/http/handlers/songvisibility"
 	"app/http/handlers/songwaveforms"
+	"app/http/handlers/subsonicapikeys"
+	"app/http/handlers/themes"
 	"app/http/handlers/twofactor"
 	"app/http/handlers/twofactorchallenges"
+	"app/http/handlers/users"
 	"app/http/middleware"
 )
 
@@ -51,6 +61,10 @@ func API(route *routing.Router, cfg *config.Config) {
 		route.Get("/me/passkey-login-options", passkeys.LoginOptions)
 		route.Post("/me/passkey-login", passkeys.Login)
 		route.Delete("/me", sessions.Destroy)
+
+		route.Get("/invitations", invitations.Show)
+		route.Post("/invitations/accept", acceptedinvitations.Store)
+		route.Post("/email-change/confirm/{user}", emailchanges.Confirm)
 
 		route.Middleware(middleware.DisabledInDemoForGuests(http.StatusForbidden)).Group(func(route *routing.Router) {
 			route.Post("/forgot-password", passwordresets.Create)
@@ -67,8 +81,14 @@ func API(route *routing.Router, cfg *config.Config) {
 		songRoutes(route)
 		albumAndArtistRoutes(route)
 		playlistRoutes(route)
+		userRoutes(route)
+		settingsRoutes(route)
 
-		route.Put("/settings/media-path", settings.UpdateMediaPath)
+		route.Get("/me", profile.Show)
+		route.Patch("/me/preferences", preferences.Update)
+		route.Post("/me/equalizer-presets", equalizerpresets.Store)
+		route.Delete("/me/equalizer-presets/{preset}", equalizerpresets.Destroy)
+		route.Post("/me/subsonic-api-key/regenerate", subsonicapikeys.Store)
 
 		route.Delete("/me/two-factor", twofactor.Destroy)
 		route.Get("/me/passkeys/confirmation-options", passkeys.ConfirmationOptions)
@@ -86,6 +106,7 @@ func API(route *routing.Router, cfg *config.Config) {
 
 		route.Middleware(middleware.DisabledInDemo(http.StatusNoContent)).Group(func(route *routing.Router) {
 			route.Put("/me/password", passwords.Update)
+			route.Put("/me", profile.Update).Limits(images)
 		})
 	})
 }
@@ -176,4 +197,30 @@ func playlistRoutes(route *routing.Router) {
 	})
 	route.Post("/playlist-folders/{playlist_folder}/playlists", playlistfolderplaylists.Store)
 	route.Delete("/playlist-folders/{playlist_folder}/playlists", playlistfolderplaylists.Destroy)
+}
+
+func userRoutes(route *routing.Router) {
+	route.Post("/invitations", invitations.Store)
+	route.Delete("/invitations", invitations.Destroy)
+
+	for _, path := range []string{"/user", "/users"} {
+		route.Get(path, users.Index)
+		route.Post(path, users.Store)
+		route.Put(path+"/{user}", users.Update)
+		route.Patch(path+"/{user}", users.Update)
+		route.Delete(path+"/{user}", users.Destroy)
+	}
+}
+
+func settingsRoutes(route *routing.Router) {
+	route.Put("/settings/media-path", settings.UpdateMediaPath)
+	route.Put("/settings/youtube", settings.UpdateYouTube)
+	route.Post("/licenses/activate", licenses.Activate)
+
+	route.Middleware(middleware.RequiresPlus(http.StatusNotFound)).Group(func(route *routing.Router) {
+		route.Put("/settings/branding", settings.UpdateBranding).Limits(images)
+		route.Get("/themes", themes.Index)
+		route.Post("/themes", themes.Store).Limits(images)
+		route.Delete("/themes/{theme}", themes.Destroy)
+	})
 }

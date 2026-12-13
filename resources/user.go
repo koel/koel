@@ -11,71 +11,143 @@ import (
 
 	"app/enums"
 	"app/models"
+	"app/policies"
 	"app/repositories"
+	"app/services"
 	"app/values"
 )
 
-// CurrentUserResource is the user to themselves, with their preferences and sign-in details.
-type CurrentUserResource struct {
-	Type           string                 `json:"type"`
-	ID             *string                `json:"id"`
-	Name           string                 `json:"name"`
-	Email          string                 `json:"email"`
-	Avatar         string                 `json:"avatar"`
-	Preferences    values.UserPreferences `json:"preferences"`
-	IsProspect     bool                   `json:"is_prospect"`
-	SSOProvider    *string                `json:"sso_provider"`
-	SSOID          *string                `json:"sso_id"`
-	IsAdmin        bool                   `json:"is_admin"`
-	Role           enums.Role             `json:"role"`
-	Abilities      []string               `json:"abilities"`
-	SubsonicAPIKey *string                `json:"subsonic_api_key"`
-	TwoFactor      bool                   `json:"two_factor"`
-	HasPassword    bool                   `json:"has_password"`
-	OrganizationID string                 `json:"organization_id"`
-	Permissions    Permissions            `json:"permissions"`
+// UserResource is a user as others see them, with details of their own only for the viewer.
+type UserResource struct {
+	Type        string      `json:"type"`
+	ID          *string     `json:"id"`
+	Name        string      `json:"name"`
+	Email       string      `json:"email"`
+	Avatar      string      `json:"avatar"`
+	IsProspect  bool        `json:"is_prospect"`
+	SSOProvider *string     `json:"sso_provider"`
+	SSOID       *string     `json:"sso_id"`
+	IsAdmin     bool        `json:"is_admin"`
+	Role        enums.Role  `json:"role"`
+	Permissions Permissions `json:"permissions"`
+	*CurrentUserDetails
 }
 
-// CurrentUser shows no permissions, as nobody manages their own account through the users screen.
-func CurrentUser(ctx context.Context, view View) (CurrentUserResource, error) {
-	user := view.Viewer.User
+// CurrentUserDetails are the user's preferences, abilities and sign-in details.
+type CurrentUserDetails struct {
+	Preferences    PreferencesResource `json:"preferences"`
+	Abilities      []string            `json:"abilities"`
+	SubsonicAPIKey *string             `json:"subsonic_api_key"`
+	TwoFactor      bool                `json:"two_factor"`
+	HasPassword    bool                `json:"has_password"`
+	OrganizationID string              `json:"organization_id"`
+}
 
+type PreferencesResource struct {
+	values.UserPreferences
+	Custom map[string]any `json:",embed"`
+}
+
+// CurrentUser is the viewer as they are now, which may be later than the view. Nobody manages their own account through the users screen, so it shows no permissions.
+func CurrentUser(ctx context.Context, user models.User, view View) (UserResource, error) {
 	role, err := repositories.GetUserRole(ctx, user)
 	if err != nil {
-		return CurrentUserResource{}, err
+		return UserResource{}, err
 	}
 
+	return userWithRole(ctx, user, role, false, view)
+}
+
+// Users shows users loaded with their roles.
+func Users(ctx context.Context, users []models.User, view View) ([]UserResource, error) {
+	rights, err := policies.UserRightsOf(ctx, view.Viewer.User)
+	if err != nil {
+		return nil, err
+	}
+
+	shown := make([]UserResource, len(users))
+	for i, user := range users {
+		role := models.SoleRole(user.Roles)
+		if shown[i], err = userWithRole(ctx, user, role, rights.Manages(user, role), view); err != nil {
+			return nil, err
+		}
+	}
+
+	return shown, nil
+}
+
+func userWithRole(ctx context.Context, user models.User, role enums.Role, isManaged bool, view View) (UserResource, error) {
+	resource := UserResource{
+		Type:        "users",
+		ID:          user.PublicID,
+		Name:        user.Name,
+		Email:       user.Email,
+		Avatar:      view.avatarURL(user),
+		IsProspect:  user.IsProspect(),
+		SSOProvider: user.SSOProvider,
+		SSOID:       user.SSOID,
+		IsAdmin:     role == enums.RoleAdmin,
+		Role:        role,
+		Permissions: Permissions{Edit: isManaged, Delete: isManaged},
+	}
+	if user.ID != view.Viewer.ID {
+		return resource, nil
+	}
+
+	details, err := currentUserDetails(ctx, user, view)
+	resource.CurrentUserDetails = &details
+
+	return resource, err
+}
+
+func currentUserDetails(ctx context.Context, user models.User, view View) (CurrentUserDetails, error) {
 	abilities, err := repositories.GetPermissionsThroughRoles(ctx, user)
 	if err != nil {
-		return CurrentUserResource{}, err
+		return CurrentUserDetails{}, err
 	}
 
 	preferences := user.Preferences(view.koel.DefaultTranscodeQuality())
 	preferences.LastFMSessionKey = decrypted(ctx, preferences.LastFMSessionKey)
 	preferences.ListenBrainzToken = decrypted(ctx, preferences.ListenBrainzToken)
 
-	resource := CurrentUserResource{
-		Type:           "users",
-		ID:             user.PublicID,
-		Name:           user.Name,
-		Email:          user.Email,
-		Avatar:         view.avatarURL(user),
-		Preferences:    preferences,
-		IsProspect:     user.IsProspect(),
-		SSOProvider:    user.SSOProvider,
-		SSOID:          user.SSOID,
-		IsAdmin:        role == enums.RoleAdmin,
-		Role:           role,
+	details := CurrentUserDetails{
+		Preferences: PreferencesResource{
+			UserPreferences: preferences,
+			Custom:          user.CustomPreferences(services.From(ctx).CustomPreferences),
+		},
 		Abilities:      abilities,
 		TwoFactor:      user.HasTwoFactorEnabled(),
 		HasPassword:    user.Password != nil,
 		OrganizationID: user.OrganizationID,
 	}
 	if user.SubsonicAPIKey != nil {
-		resource.SubsonicAPIKey = &user.SubsonicAPIKey.Value
+		details.SubsonicAPIKey = &user.SubsonicAPIKey.Value
 	}
 
-	return resource, nil
+	return details, nil
+}
+
+// UserProspectResource is someone invited who hasn't accepted yet.
+type UserProspectResource struct {
+	Type       string     `json:"type"`
+	ID         *string    `json:"id"`
+	Name       string     `json:"name"`
+	Email      string     `json:"email"`
+	Avatar     string     `json:"avatar"`
+	Role       enums.Role `json:"role"`
+	IsProspect bool       `json:"is_prospect"`
+}
+
+func UserProspect(prospect models.User, role enums.Role, view View) UserProspectResource {
+	return UserProspectResource{
+		Type:       "users",
+		ID:         prospect.PublicID,
+		Name:       prospect.Name,
+		Email:      prospect.Email,
+		Avatar:     view.avatarURL(prospect),
+		Role:       role,
+		IsProspect: prospect.IsProspect(),
+	}
 }
 
 func decrypted(ctx context.Context, secret *string) *string {
@@ -115,16 +187,18 @@ type RoleResource struct {
 	Description string     `json:"description"`
 }
 
-func Role(role enums.Role) RoleResource {
+func roleResource(role enums.Role, isPlus bool) RoleResource {
 	return RoleResource{
 		ID:          role,
 		Label:       role.Label(),
 		Level:       role.Level(),
 		IsDefault:   role.IsDefault(),
-		Description: role.Description(false),
+		Description: role.Description(isPlus),
 	}
 }
 
-func Roles(roles []enums.Role) []RoleResource {
-	return mapTo(roles, Role)
+func AssignableRoles(role enums.Role, isPlus bool) []RoleResource {
+	return mapTo(role.Assignable(isPlus), func(assignable enums.Role) RoleResource {
+		return roleResource(assignable, isPlus)
+	})
 }

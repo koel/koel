@@ -3,7 +3,6 @@ package mails
 
 import (
 	"context"
-	"encoding/json/v2"
 	"time"
 
 	laravel "go.laravel.com"
@@ -11,8 +10,7 @@ import (
 	"go.laravel.com/mail"
 
 	"app/models"
-	"app/repositories"
-	"app/services"
+	"app/services/settings"
 )
 
 // ResetLinkLifetime is how long the framework's password broker keeps a reset link working.
@@ -52,35 +50,52 @@ func (m TwoFactorDisabled) Build() mail.Message {
 	return mail.Message{Subject: "Two-factor authentication was turned off", View: "mails.two-factor-disabled", Data: m}
 }
 
+type ConfirmEmailChange struct {
+	Branded
+	NewEmail string
+	URL      string
+}
+
+func (m ConfirmEmailChange) Build() mail.Message {
+	return mail.Message{Subject: "Confirm your new email address", View: "mails.confirm-email-change", Data: m}
+}
+
+type EmailChangeRequested struct {
+	Branded
+	NewEmail string
+}
+
+func (m EmailChangeRequested) Build() mail.Message {
+	return mail.Message{Subject: "Your email address is being changed", View: "mails.email-change-requested", Data: m}
+}
+
+type EmailChanged struct {
+	Branded
+	PreviousEmail string
+	NewEmail      string
+}
+
+func (m EmailChanged) Build() mail.Message {
+	return mail.Message{Subject: "Your email address was changed", View: "mails.email-changed", Data: m}
+}
+
+// UserInvite greets no one by name, as Koel doesn't know the invitee's yet.
+type UserInvite struct {
+	Branded
+	InviterName string
+	URL         string
+}
+
+func (m UserInvite) Build() mail.Message {
+	return mail.Message{Subject: "Invitation to join " + m.Brand, View: "mails.user-invite", Data: m}
+}
+
 // BrandedFor greets the user under the name of their organization's brand on Koel Plus, and the app's name
 // otherwise.
 func BrandedFor(ctx context.Context, user models.User) (Branded, error) {
-	brand, err := brandName(ctx, user.OrganizationID)
+	branding, err := settings.BrandingOf(ctx, user.OrganizationID)
 
-	return Branded{UserName: user.Name, Brand: brand}, err
-}
-
-func brandName(ctx context.Context, organizationID string) (string, error) {
-	appName := config.From(ctx).App.Name
-
-	plus, err := services.IsPlus(ctx)
-	if !plus || err != nil {
-		return appName, err
-	}
-
-	setting, err := repositories.FindOrganizationSetting(ctx, "branding", organizationID)
-	if setting == nil || err != nil {
-		return appName, err
-	}
-
-	var branding struct {
-		Name string `json:"name"`
-	}
-	if json.Unmarshal(setting.Value.V, &branding) != nil || branding.Name == "" {
-		return appName, nil
-	}
-
-	return branding.Name, nil
+	return Branded{UserName: user.Name, Brand: branding.Name}, err
 }
 
 // NotifyPasswordChanged, like the other notices, doesn't fail the change it tells about: a notice that can't go out
@@ -95,6 +110,18 @@ func NotifyTwoFactorEnabled(ctx context.Context, user models.User) {
 
 func NotifyTwoFactorDisabled(ctx context.Context, user models.User) {
 	sendNotice(ctx, user, func(branded Branded) mail.Mailable { return TwoFactorDisabled{branded} })
+}
+
+// NotifyEmailChanged tells both the previous address and the new one.
+func NotifyEmailChanged(ctx context.Context, user models.User, previousEmail string) {
+	notice := func(branded Branded) mail.Mailable {
+		return EmailChanged{Branded: branded, PreviousEmail: previousEmail, NewEmail: user.Email}
+	}
+
+	previous := user
+	previous.Email = previousEmail
+	sendNotice(ctx, previous, notice)
+	sendNotice(ctx, user, notice)
 }
 
 // MailerConfigured reports whether mail actually goes out: the log mailer only writes to the log.

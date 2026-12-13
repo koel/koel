@@ -15,6 +15,21 @@ const (
 var (
 	transcodeQualities = []int64{64, 96, 128, 192, 256, 320}
 	playbackSpeeds     = []float64{0.75, 1, 1.25, 1.5, 1.75, 2}
+
+	viewModes = []string{"grid", "thumbnails", "table", "list"}
+
+	preferenceChoices = map[string][]string{
+		"repeat_mode":               {"NO_REPEAT", "REPEAT_ALL", "REPEAT_ONE"},
+		"albums_view_mode":          viewModes,
+		"artists_view_mode":         viewModes,
+		"radio_stations_view_mode":  viewModes,
+		"albums_sort_field":         {"name", "artist_name", "year", "created_at", "length", "rating", "favorite"},
+		"artists_sort_field":        {"name", "created_at", "rating", "favorite"},
+		"genres_sort_field":         {"name", "song_count"},
+		"podcasts_sort_field":       {"title", "last_played_at", "subscribed_at", "author"},
+		"radio_stations_sort_field": {"name", "created_at", "favorite"},
+		"active_extra_panel_tab":    {"Lyrics", "Artist", "Album", "YouTube"},
+	}
 )
 
 type EqualizerPreset struct {
@@ -79,17 +94,17 @@ func ParseUserPreferences(stored map[string]jsontext.Value, defaultTranscodeQual
 
 	return UserPreferences{
 		Volume:                      preferences.float("volume", 7),
-		RepeatMode:                  preferences.choice("repeat_mode", "NO_REPEAT", "REPEAT_ALL", "REPEAT_ONE"),
+		RepeatMode:                  preferences.choice("repeat_mode"),
 		CurrentEqualizerPreset:      preferences.currentEqualizerPreset(),
 		EqualizerPresets:            preferences.savedEqualizerPresets(),
 		AlbumsViewMode:              preferences.viewMode("albums_view_mode"),
 		ArtistsViewMode:             preferences.viewMode("artists_view_mode"),
 		RadioStationsViewMode:       preferences.viewMode("radio_stations_view_mode"),
-		AlbumsSortField:             preferences.choice("albums_sort_field", "name", "artist_name", "year", "created_at", "length", "rating", "favorite"),
-		ArtistsSortField:            preferences.choice("artists_sort_field", "name", "created_at", "rating", "favorite"),
-		GenresSortField:             preferences.choice("genres_sort_field", "name", "song_count"),
-		PodcastsSortField:           preferences.choice("podcasts_sort_field", "title", "last_played_at", "subscribed_at", "author"),
-		RadioStationsSortField:      preferences.choice("radio_stations_sort_field", "name", "created_at", "favorite"),
+		AlbumsSortField:             preferences.choice("albums_sort_field"),
+		ArtistsSortField:            preferences.choice("artists_sort_field"),
+		GenresSortField:             preferences.choice("genres_sort_field"),
+		PodcastsSortField:           preferences.choice("podcasts_sort_field"),
+		RadioStationsSortField:      preferences.choice("radio_stations_sort_field"),
 		AlbumsSortOrder:             preferences.sortOrder("albums_sort_order"),
 		ArtistsSortOrder:            preferences.sortOrder("artists_sort_order"),
 		GenresSortOrder:             preferences.sortOrder("genres_sort_order"),
@@ -165,21 +180,22 @@ func (preferences storedPreferences) text(key string) *string {
 	return &text
 }
 
-// choice is the stored value when it's the default or one of the others.
-func (preferences storedPreferences) choice(key, fallback string, others ...string) string {
-	if text, ok := preferences[key].(string); ok && slices.Contains(others, text) {
+// choice is the stored value when it's one of the preference's choices, or else the first of them.
+func (preferences storedPreferences) choice(key string) string {
+	choices := preferenceChoices[key]
+	if text, ok := preferences[key].(string); ok && slices.Contains(choices, text) {
 		return text
 	}
 
-	return fallback
+	return choices[0]
 }
 
 func (preferences storedPreferences) viewMode(key string) string {
-	if mode := preferences.choice(key, "grid", "table", "list"); mode == "grid" {
-		return mode
+	if mode := preferences.choice(key); mode == "table" || mode == "list" {
+		return "table"
 	}
 
-	return "table"
+	return "grid"
 }
 
 func (preferences storedPreferences) sortOrder(key string) string {
@@ -220,11 +236,12 @@ func (preferences storedPreferences) transcodeQuality(fallback int) int64 {
 }
 
 func (preferences storedPreferences) extraPanelTab() *string {
-	if tab := preferences.choice("active_extra_panel_tab", "", "Lyrics", "Artist", "Album", "YouTube"); tab != "" {
-		return &tab
+	tab := preferences.text("active_extra_panel_tab")
+	if tab == nil || !slices.Contains(preferenceChoices["active_extra_panel_tab"], *tab) {
+		return nil
 	}
 
-	return nil
+	return tab
 }
 
 func (preferences storedPreferences) homeBlocksOrder() []string {

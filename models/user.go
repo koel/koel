@@ -2,10 +2,14 @@ package models
 
 import (
 	"context"
+	"crypto/hmac"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json/jsontext"
 	"strconv"
 	"time"
 
+	"go.laravel.com/config"
 	"go.laravel.com/crypt"
 	"go.laravel.com/mail"
 	"go.laravel.com/str"
@@ -52,16 +56,47 @@ func (User) MorphName() string { return `App\Models\User` }
 
 func (*User) tokenable() {}
 
-func (user *User) Creating(context.Context) error {
+func (user *User) Creating(ctx context.Context) error {
 	if user.PublicID == nil {
 		user.PublicID = new(str.UUID())
+	}
+
+	if user.SubsonicAPIKey == nil {
+		key := NewSubsonicAPIKey(ctx)
+		user.SubsonicAPIKey, user.SubsonicAPIKeyHash = &key.Encrypted, &key.Hash
 	}
 
 	return nil
 }
 
+// SubsonicAPIKey is what a user logs in to Subsonic clients with. The hash finds the user of a key.
+type SubsonicAPIKey struct {
+	Encrypted crypt.Encrypted[string]
+	Hash      string
+}
+
+func NewSubsonicAPIKey(ctx context.Context) SubsonicAPIKey {
+	key := str.UUID()
+	mac := hmac.New(sha256.New, []byte(config.From(ctx).App.Key))
+	mac.Write([]byte(key))
+
+	return SubsonicAPIKey{Encrypted: crypt.NewEncrypted(key), Hash: hex.EncodeToString(mac.Sum(nil))}
+}
+
 func (user User) IsProspect() bool {
 	return user.InvitationToken != nil && *user.InvitationToken != ""
+}
+
+// ReverseProxyProvider is the sso_provider of users a reverse proxy logs in.
+const ReverseProxyProvider = "Reverse Proxy"
+
+// IsManagedBySSO reports whether the user's email address is the SSO provider's to change.
+func (user User) IsManagedBySSO() bool {
+	return user.SSOProvider != nil && *user.SSOProvider != ""
+}
+
+func (user User) IsLoggedInByProxy() bool {
+	return user.SSOProvider != nil && *user.SSOProvider == ReverseProxyProvider
 }
 
 func (user User) HasTwoFactorEnabled() bool {
@@ -100,13 +135,22 @@ func (user User) HasPassword() bool {
 	return user.AuthPassword() != ""
 }
 
-// Preferences are the user's preferences, with transcodes at the default quality unless the user picked one.
-func (user User) Preferences(defaultTranscodeQuality int) values.UserPreferences {
+func (user User) storedPreferences() values.StoredPreferences {
 	if user.StoredPreferences == nil {
-		return values.ParseUserPreferences(nil, defaultTranscodeQuality)
+		return nil
 	}
 
-	return values.ParseUserPreferences(user.StoredPreferences.V, defaultTranscodeQuality)
+	return user.StoredPreferences.V
+}
+
+// CustomPreferences are the user's values of the custom preferences.
+func (user User) CustomPreferences(custom values.CustomPreferences) map[string]any {
+	return custom.ValuesIn(user.storedPreferences())
+}
+
+// Preferences are the user's preferences, with transcodes at the default quality unless the user picked one.
+func (user User) Preferences(defaultTranscodeQuality int) values.UserPreferences {
+	return values.ParseUserPreferences(user.storedPreferences(), defaultTranscodeQuality)
 }
 
 // IncludesPublicMedia reports whether the user's preferences show others' public songs, as they do unless turned off.

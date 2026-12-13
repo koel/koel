@@ -9,4 +9,12 @@ var All = []laravel.Command{
 	&CollectTags{},
 	&ExtractFolders{},
 	&CreateSongPreviews{},
+	&Init{},
+	&InstallScheduler{},
+	&ActivateLicense{},
+	&DeactivateLicense{},
+	&CheckLicenseStatus{},
+	&SetUserRole{},
+	&ChangePassword{},
+	&ShowSubsonicAPIKey{},
 }

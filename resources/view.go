@@ -42,6 +42,11 @@ func ViewOf(r *web.Request) (View, error) {
 	}, err
 }
 
+// GuestView shows what doesn't depend on a viewer to someone who isn't logged in.
+func GuestView(r *web.Request) View {
+	return View{koel: services.From(r).Koel, origin: r.Root()}
+}
+
 func (view View) imageURL(fileName *string) *string {
 	if fileName == nil || *fileName == "" {
 		return nil

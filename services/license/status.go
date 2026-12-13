@@ -1,0 +1,149 @@
+package license
+
+import (
+	"context"
+	"log/slog"
+	"net/http"
+	"sync/atomic"
+	"time"
+
+	laravel "go.laravel.com"
+	"go.laravel.com/cache"
+
+	"app/enums"
+	"app/models"
+)
+
+const (
+	statusCacheKey = "license-status"
+
+	settledStatusLifetime = 7 * 24 * time.Hour
+	unknownStatusLifetime = 15 * time.Minute
+)
+
+// Status is how the license stands. License is nil without one.
+type Status struct {
+	Kind    enums.LicenseStatus
+	License *models.License
+}
+
+// resolvedStatus keeps the status within a request, a command or a job.
+var resolvedStatus = laravel.Once(func(context.Context) (*atomic.Pointer[Status], error) {
+	return new(atomic.Pointer[Status]), nil
+})
+
+func forgetResolvedStatus(ctx context.Context) error {
+	resolved, err := resolvedStatus(ctx)
+	if err != nil {
+		return err
+	}
+	resolved.Store(nil)
+
+	return nil
+}
+
+// CurrentStatus is the status last cached, or else the license service's answer.
+func CurrentStatus(ctx context.Context) (Status, error) {
+	resolved, err := resolvedStatus(ctx)
+	if err != nil {
+		return Status{}, err
+	}
+
+	if status := resolved.Load(); status != nil {
+		return *status, nil
+	}
+
+	status, err := cachedOrFreshStatus(ctx)
+	if err != nil {
+		return Status{}, err
+	}
+
+	if status.Kind != enums.LicenseUnknown {
+		resolved.Store(&status)
+	}
+
+	return status, nil
+}
+
+func cachedOrFreshStatus(ctx context.Context) (Status, error) {
+	license, err := latest(ctx)
+	if license == nil || err != nil {
+		return Status{Kind: enums.NoLicense}, err
+	}
+
+	cached, _, err := cache.Get[string](ctx, statusCacheKey)
+	if err == nil {
+		switch kind := enums.LicenseStatus(cached); kind {
+		case enums.LicenseValid, enums.LicenseInvalid, enums.LicenseUnknown:
+			return Status{Kind: kind, License: license}, nil
+		}
+	}
+
+	return validate(ctx, *license)
+}
+
+// FreshStatus asks the license service whatever the cache says.
+func FreshStatus(ctx context.Context) (Status, error) {
+	license, err := latest(ctx)
+	if license == nil || err != nil {
+		return Status{Kind: enums.NoLicense}, err
+	}
+
+	return validate(ctx, *license)
+}
+
+// validate finishes even when the visitor leaves, or an abandoned request would turn Koel Plus off for a while.
+func validate(ctx context.Context, license models.License) (Status, error) {
+	ctx = context.WithoutCancel(ctx)
+
+	key, err := decryptKey(ctx, license.Key)
+	if err != nil {
+		return settle(ctx, enums.LicenseInvalid, license)
+	}
+
+	response, err := post(ctx, "validate", formOf(key, license))
+	if err != nil {
+		slog.ErrorContext(ctx, "The license service can't be reached.", "error", err)
+
+		return settle(ctx, enums.LicenseUnknown, license)
+	}
+
+	if response.Status == http.StatusBadRequest || response.Status == http.StatusNotFound {
+		return settle(ctx, enums.LicenseInvalid, license)
+	}
+
+	if response.Failed() {
+		slog.ErrorContext(ctx, "The license service failed to validate the license.", "status", response.Status)
+
+		return settle(ctx, enums.LicenseUnknown, license)
+	}
+
+	body, err := readAnswer(response)
+	if err != nil {
+		slog.ErrorContext(ctx, "The license service's answer can't be read.")
+
+		return Status{Kind: enums.LicenseUnknown, License: &license}, nil
+	}
+
+	saved, err := save(ctx, body)
+	if err != nil {
+		return Status{}, err
+	}
+
+	return settle(ctx, enums.LicenseValid, saved)
+}
+
+// settle caches the status. The service is expected back soon when it can't answer, so an unknown status is asked
+// for again before long.
+func settle(ctx context.Context, kind enums.LicenseStatus, license models.License) (Status, error) {
+	lifetime := settledStatusLifetime
+	if kind == enums.LicenseUnknown {
+		lifetime = unknownStatusLifetime
+	}
+
+	if err := cache.Put(ctx, statusCacheKey, string(kind), lifetime); err != nil {
+		return Status{}, err
+	}
+
+	return Status{Kind: kind, License: &license}, forgetResolvedStatus(ctx)
+}

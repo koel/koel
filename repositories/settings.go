@@ -22,3 +22,11 @@ func GetInstallSettings(ctx context.Context) ([]models.Setting, error) {
 func FindThemeOfUser(ctx context.Context, user models.User, id string) (*models.Theme, error) {
 	return optional(model.Query[models.Theme]().WhereEq("user_id", user.ID).WhereEq("id", id).First(ctx))
 }
+
+func GetThemesOfUser(ctx context.Context, user models.User) ([]models.Theme, error) {
+	return model.Query[models.Theme]().WhereEq("user_id", user.ID).OrderByDesc("created_at").OrderByDesc("id").Get(ctx)
+}
+
+func GetTheme(ctx context.Context, id string) (models.Theme, error) {
+	return orModelNotFound(model.Query[models.Theme]().Find(ctx, id))
+}

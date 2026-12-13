@@ -5,7 +5,6 @@ import (
 	"net/http"
 
 	"go.laravel.com/auth"
-	"go.laravel.com/db"
 	"go.laravel.com/web"
 
 	"app/models"
@@ -64,10 +63,6 @@ func audioUser(r *web.Request) (*models.User, error) {
 // userSignedFor turns away a user who is leaving.
 func userSignedFor(r *web.Request, publicID string) (*models.User, error) {
 	user, err := repositories.GetUserByPublicID(r, publicID)
-	if db.IsNotFound(err) {
-		return nil, web.Errorf(http.StatusNotFound, "No query results for model `User`.")
-	}
-
 	if err != nil {
 		return nil, err
 	}

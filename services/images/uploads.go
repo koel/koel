@@ -41,7 +41,7 @@ func StoreReplacement(ctx context.Context, source validation.Sometimes[*string])
 		return validation.Sometimes[string]{Present: true}
 	}
 
-	fileName, err := storeBase64(ctx, *source.Value)
+	fileName, err := StoreBase64(ctx, *source.Value, DefaultWritingConfig)
 	if err != nil {
 		laravel.Report(ctx, err)
 
@@ -51,11 +51,11 @@ func StoreReplacement(ctx context.Context, source validation.Sometimes[*string])
 	return validation.Sometimes[string]{Value: fileName, Present: true}
 }
 
-func storeBase64(ctx context.Context, source string) (string, error) {
+func StoreBase64(ctx context.Context, source string, config WritingConfig) (string, error) {
 	image, err := DecodeBase64(source)
 	if err != nil {
 		return "", err
 	}
 
-	return StoreBytes(ctx, image, DefaultWritingConfig, "")
+	return StoreBytes(ctx, image, config, "")
 }

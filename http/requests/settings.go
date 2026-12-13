@@ -1,5 +1,92 @@
 package requests
 
+import (
+	"go.laravel.com/validation"
+	"go.laravel.com/validation/rule"
+	"go.laravel.com/web"
+
+	"app/models"
+	"app/services/settings"
+	"app/services/themes"
+	"app/values"
+)
+
 type UpdateMediaPath struct {
 	Path *string `json:"path"`
+}
+
+type ActivateLicense struct {
+	Key string `json:"key"`
+}
+
+func (input *ActivateLicense) Rules() validation.Rules {
+	return validation.For(input, rule.Field(&input.Key, rule.Required))
+}
+
+type UpdateBranding struct {
+	Name  string  `json:"name"`
+	Logo  *string `json:"logo"`
+	Cover *string `json:"cover"`
+}
+
+// Rules check an image only when it isn't the one shown now.
+func (input *UpdateBranding) Rules(r *web.Request) (validation.Rules, error) {
+	current, err := settings.BrandingOf(r, r.User[models.User]().OrganizationID)
+
+	return validation.For(input,
+		rule.Field(&input.Name, rule.Required),
+		rule.Field(&input.Logo, rule.When(!isSameText(input.Logo, current.Logo), imageData)),
+		rule.Field(&input.Cover, rule.When(!isSameText(input.Cover, current.Cover), imageData)),
+	), err
+}
+
+func (input *UpdateBranding) Branding() settings.Branding {
+	return settings.Branding{Name: input.Name, Logo: input.Logo, Cover: input.Cover}
+}
+
+func isSameText(first, second *string) bool {
+	return first != nil && second != nil && *first == *second
+}
+
+type UpdateYouTubeSettings struct {
+	APIKey *string `json:"api_key"`
+}
+
+func (input *UpdateYouTubeSettings) Rules() validation.Rules {
+	return validation.For(input, rule.Field(&input.APIKey, rule.Max(500)))
+}
+
+type StoreTheme struct {
+	Name            string   `json:"name"`
+	FgColor         *string  `json:"fg_color"`
+	BgColor         *string  `json:"bg_color"`
+	BackgroundImage *string  `json:"bg_image"`
+	HighlightColor  *string  `json:"highlight_color"`
+	FontFamily      *string  `json:"font_family"`
+	FontSize        *float64 `json:"font_size"`
+}
+
+func (input *StoreTheme) Rules() validation.Rules {
+	return validation.For(input,
+		rule.Field(&input.Name, rule.Required, rule.Max(191)),
+		rule.Field(&input.BackgroundImage, imageData),
+	)
+}
+
+func (input *StoreTheme) Design() themes.Design {
+	design := themes.Design{
+		Name:            input.Name,
+		BackgroundImage: textOrEmpty(input.BackgroundImage),
+		Properties: values.ThemeProperties{
+			FgColor:        textOrEmpty(input.FgColor),
+			BgColor:        textOrEmpty(input.BgColor),
+			HighlightColor: textOrEmpty(input.HighlightColor),
+			FontFamily:     textOrEmpty(input.FontFamily),
+		},
+	}
+	if input.FontSize != nil {
+		design.Properties.FontSize = *input.FontSize
+	}
+
+	return design
 }

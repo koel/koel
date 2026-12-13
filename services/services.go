@@ -11,6 +11,8 @@ import (
 
 	koelconfig "app/config"
 	"app/services/license"
+	"app/services/terminal"
+	"app/values"
 )
 
 type Services struct {
@@ -26,6 +28,12 @@ type Services struct {
 	SFTP            koelconfig.SFTP
 	WebDAV          koelconfig.WebDAV
 	License         license.Service
+
+	// CustomPreferences are kept and shown next to Koel's own user preferences.
+	CustomPreferences values.CustomPreferences
+
+	// RunAgain repeats the running command in a new process without these environment variables.
+	RunAgain func(ctx context.Context, withoutVariables []string) error
 
 	OpenIDConnectProvider atomic.Pointer[oidc.Provider]
 }
@@ -44,6 +52,7 @@ func New(env *config.Env, app *laravel.App) Services {
 		SFTP:            koelconfig.SFTPFromEnv(env),
 		WebDAV:          koelconfig.WebDAVFromEnv(env),
 		License:         license.Stored{},
+		RunAgain:        terminal.RunAgain,
 	}
 }
 

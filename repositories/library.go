@@ -151,14 +151,28 @@ func FindFolderByHash(ctx context.Context, hash string) (*models.Folder, error) 
 }
 
 func FindFirstAdminInOrganization(ctx context.Context, organizationID string) (*models.User, error) {
-	return optional(model.Query[models.User]().
+	return optional(adminsInOrganization(organizationID).OrderBy("created_at").OrderBy("id").First(ctx))
+}
+
+// LockHeirOfUser finds the admin who inherits what the user leaves behind: the longest-serving other one in the
+// organization who accepted their invitation and isn't leaving too. The lock keeps them from leaving meanwhile.
+func LockHeirOfUser(ctx context.Context, user models.User) (*models.User, error) {
+	return optional(adminsInOrganization(user.OrganizationID).
+		WhereNe("id", user.ID).
+		WhereNull("deletion_requested_at").
+		WhereNull("invitation_token").
+		OrderBy("created_at").
+		OrderBy("id").
+		LockForUpdate().
+		First(ctx))
+}
+
+func adminsInOrganization(organizationID string) *model.Builder[models.User] {
+	return model.Query[models.User]().
 		WhereEq("organization_id", organizationID).
 		WhereHas("roles", func(roles *model.Builder[models.Role]) *model.Builder[models.Role] {
 			return roles.WhereEq("name", string(enums.RoleAdmin))
-		}).
-		OrderBy("created_at").
-		OrderBy("id").
-		First(ctx))
+		})
 }
 
 func FindInstallSetting(ctx context.Context, key string) (*models.Setting, error) {

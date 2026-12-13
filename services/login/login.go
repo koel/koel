@@ -26,6 +26,7 @@ import (
 	"app/models"
 	"app/repositories"
 	"app/services"
+	"app/services/emailchange"
 	"app/services/tokens"
 	"app/services/twofactor"
 	"app/support"
@@ -159,6 +160,10 @@ func ResetPassword(r *web.Request, email, password, token string) (bool, error) 
 		return false, err
 	}
 
+	if err := emailchange.Cancel(r, *user); err != nil {
+		return false, err
+	}
+
 	mails.NotifyPasswordChanged(r, *user)
 
 	return true, nil
@@ -171,6 +176,10 @@ func ChangePassword(ctx context.Context, user *models.User, password string) err
 	}
 
 	if err := model.Update(ctx, user, map[string]any{"password": hashed}); err != nil {
+		return err
+	}
+
+	if err := emailchange.Cancel(ctx, *user); err != nil {
 		return err
 	}
 

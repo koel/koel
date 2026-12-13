@@ -24,6 +24,14 @@ func GetPlaylistsOfViewer(ctx context.Context, viewer Viewer) ([]models.Playlist
 		Get(ctx)
 }
 
+func GetPlaylistsOwnedBy(ctx context.Context, user models.User) ([]models.Playlist, error) {
+	return model.Query[models.Playlist]().
+		WhereHas("owners", func(owners *model.Builder[models.PlaylistMember]) *model.Builder[models.PlaylistMember] {
+			return owners.WhereEq("users.id", user.ID)
+		}).
+		Get(ctx)
+}
+
 func CountAccessiblePlaylists(ctx context.Context, viewer Viewer, ids []string) (int, error) {
 	return model.Query[models.Playlist]().Scope(viewer.accessiblePlaylists).WhereIn("id", ids).Count(ctx)
 }

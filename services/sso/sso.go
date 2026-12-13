@@ -9,7 +9,6 @@ import (
 
 	"go.laravel.com/auth/social"
 	"go.laravel.com/date"
-	"go.laravel.com/db"
 	"go.laravel.com/model"
 
 	koelconfig "app/config"
@@ -17,15 +16,13 @@ import (
 	"app/models"
 	"app/repositories"
 	"app/services"
-	"app/services/license"
+	"app/services/users"
 )
 
 const (
 	Google        = "Google"
 	OpenIDConnect = "OpenID Connect"
-	ReverseProxy  = "Reverse Proxy"
-
-	defaultOrganizationSlug = "koel"
+	ReverseProxy  = models.ReverseProxyProvider
 )
 
 // User is someone a provider vouches for.
@@ -124,19 +121,7 @@ func CreateOrUpdateUser(ctx context.Context, ssoUser User, defaultRole enums.Rol
 		return *existing, linkAccount(ctx, existing, ssoUser)
 	}
 
-	plus, err := services.IsPlus(ctx)
-	if err != nil {
-		return models.User{}, err
-	}
-
-	if !defaultRole.IsAvailable(plus) {
-		return models.User{}, license.ErrPlusRequired
-	}
-
-	organization, _, err := model.FirstOrCreate[models.Organization](ctx,
-		map[string]any{"slug": defaultOrganizationSlug},
-		map[string]any{"name": "Koel"},
-	)
+	organization, err := users.DefaultOrganization(ctx)
 	if err != nil {
 		return models.User{}, err
 	}
@@ -150,31 +135,9 @@ func CreateOrUpdateUser(ctx context.Context, ssoUser User, defaultRole enums.Rol
 		OrganizationID: organization.ID,
 	}
 
-	return db.TransactionValue(ctx, func(ctx context.Context) (models.User, error) {
-		if err := model.Create(ctx, &user); err != nil {
-			return models.User{}, err
-		}
+	err = users.CreateWithRole(ctx, &user, defaultRole)
 
-		if _, err := model.Query[models.Organization]().
-			WhereEq("id", organization.ID).
-			WhereNull("owner_id").
-			Update(ctx, map[string]any{"owner_id": user.ID}); err != nil {
-			return models.User{}, err
-		}
-
-		return user, SyncRole(ctx, user, defaultRole)
-	})
-}
-
-func SyncRole(ctx context.Context, user models.User, role enums.Role) error {
-	stored, err := repositories.GetRoleByName(ctx, role)
-	if err != nil {
-		return err
-	}
-
-	_, err = model.Sync(ctx, &user, "roles", []int64{stored.ID})
-
-	return err
+	return user, err
 }
 
 // linkAccount accepts the invitation of a user who hadn't, and keeps a custom avatar over the provider's.

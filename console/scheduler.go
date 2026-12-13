@@ -1,0 +1,126 @@
+package console
+
+import (
+	"context"
+	"fmt"
+	"os"
+	"path/filepath"
+	"runtime"
+	"strings"
+
+	"go.laravel.com/config"
+	"go.laravel.com/console"
+	"go.laravel.com/process"
+)
+
+type InstallScheduler struct{}
+
+func (*InstallScheduler) Name() string        { return "koel:scheduler:install" }
+func (*InstallScheduler) Description() string { return "Install the scheduler for Koel" }
+
+func (*InstallScheduler) Run(ctx context.Context, c *console.Console) error {
+	if runtime.GOOS == "windows" {
+		c.Error("This command is only available on Linux systems.")
+
+		return console.Exit(1)
+	}
+
+	c.Info("Trying to install Koel scheduler…")
+
+	isNew, err := installScheduler(ctx)
+	if err != nil {
+		c.Errorf("Failed to install the scheduler: %s", err)
+
+		return console.Exit(1)
+	}
+
+	if isNew {
+		c.Info("Koel scheduler installed successfully.")
+	} else {
+		c.Info("Koel scheduler is already installed. Skipping…")
+	}
+
+	return nil
+}
+
+// installScheduler adds a crontab line that runs the schedule every minute, and returns false when there's one
+// already.
+func installScheduler(ctx context.Context) (bool, error) {
+	crontab, err := currentCrontab(ctx)
+	if err != nil {
+		return false, err
+	}
+
+	directory, err := filepath.Abs(config.From(ctx).App.BasePath)
+	if err != nil {
+		return false, err
+	}
+
+	executable, err := os.Executable()
+	if err != nil {
+		return false, err
+	}
+
+	if runsSchedule(crontab, executable) {
+		return false, nil
+	}
+
+	if crontab != "" && !strings.HasSuffix(crontab, "\n") {
+		crontab += "\n"
+	}
+
+	installed, err := process.Input(crontab+schedulerLine(directory, executable)).Run(ctx, "crontab", "-")
+	if err != nil {
+		return false, err
+	}
+
+	return true, installed.EnsureSuccessful()
+}
+
+// currentCrontab is empty only for a user without one. Any other failure must not lead to overwriting it.
+func currentCrontab(ctx context.Context) (string, error) {
+	listed, err := process.Env("LC_ALL", "C").Run(ctx, "crontab", "-l")
+	if err != nil {
+		return "", err
+	}
+
+	if listed.Failed() && isAboutMissingCrontab(listed.ErrorOutput) {
+		return "", nil
+	}
+
+	return listed.Output, listed.EnsureSuccessful()
+}
+
+// isAboutMissingCrontab also knows BusyBox, which fails to open the file.
+func isAboutMissingCrontab(message string) bool {
+	return strings.Contains(message, "no crontab for") ||
+		strings.Contains(message, "can't open") && strings.Contains(message, "No such file or directory")
+}
+
+// runsSchedule looks for a line of this Koel. One of PHP Koel or another Laravel app runs a schedule of its own.
+func runsSchedule(crontab, executable string) bool {
+	for line := range strings.Lines(crontab) {
+		isComment := strings.HasPrefix(strings.TrimSpace(line), "#")
+		isOfKoel := strings.Contains(line, executable+" schedule:run") ||
+			strings.Contains(line, quoteForCrontab(executable)+" schedule:run")
+
+		if !isComment && isOfKoel {
+			return true
+		}
+	}
+
+	return false
+}
+
+func schedulerLine(directory, executable string) string {
+	return fmt.Sprintf(
+		"* * * * * cd %s && %s schedule:run >> /dev/null 2>&1\n",
+		quoteForCrontab(directory),
+		quoteForCrontab(executable),
+	)
+}
+
+// quoteForCrontab quotes a path for the shell. Cron itself reads an unescaped % as a new line.
+func quoteForCrontab(path string) string {
+	return "'" + strings.NewReplacer("'", `'\''`, "%", `'\%'`).Replace(path) + "'"
+}

@@ -31,3 +31,10 @@ func SanitizeRichText(html string) *string {
 
 	return &sanitized
 }
+
+var quoteUnescaper = strings.NewReplacer("&#39;", "'", "&#34;", `"`)
+
+// StripMarkup leaves only text, with <, > and & escaped for HTML.
+func StripMarkup(html string) string {
+	return quoteUnescaper.Replace(plainTextPolicy.Sanitize(html))
+}

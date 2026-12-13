@@ -164,6 +164,22 @@ func Delete(ctx context.Context, playlist *models.Playlist) error {
 	return model.Delete(ctx, playlist)
 }
 
+// DeleteOwnedBy leaves the playlists the user only collaborates on.
+func DeleteOwnedBy(ctx context.Context, user models.User) error {
+	owned, err := repositories.GetPlaylistsOwnedBy(ctx, user)
+	if err != nil {
+		return err
+	}
+
+	for i := range owned {
+		if err := Delete(ctx, &owned[i]); err != nil {
+			return err
+		}
+	}
+
+	return nil
+}
+
 func folderFor(ctx context.Context, owner models.User, details Details) (*string, error) {
 	if details.FolderID != nil || details.FolderName == nil {
 		return details.FolderID, nil

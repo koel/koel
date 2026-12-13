@@ -3,7 +3,6 @@ package initialdata
 
 import (
 	"context"
-	"encoding/json/jsontext"
 
 	"go.laravel.com/auth"
 	"go.laravel.com/web"
@@ -14,6 +13,8 @@ import (
 	"app/resources"
 	"app/services/library"
 	"app/services/license"
+	"app/services/settings"
+	"app/services/version"
 	"app/values"
 )
 
@@ -41,23 +42,34 @@ func Show(r *web.Request) *web.Response {
 	return web.JSON(data)
 }
 
-// fillSettings shows the settings to whoever manages them.
-func fillSettings(ctx context.Context, _ resources.View, data *resources.InitialDataResource) error {
+// fillSettings shows the settings, and the latest release, to whoever manages them.
+func fillSettings(ctx context.Context, view resources.View, data *resources.InitialDataResource) error {
 	stored, err := repositories.GetInstallSettings(ctx)
 	if err != nil {
 		return err
 	}
 
-	settings := make(map[string]jsontext.Value, len(stored))
+	shown := make(map[string]any, len(stored)+1)
 	for _, setting := range stored {
-		settings[setting.Key] = setting.Value.V
+		shown[setting.Key] = setting.Value.V
+		if setting.Key == "media_path" {
+			data.MediaPathSet = values.IsTruthyJSON(setting.Value.V)
+		}
 	}
-	data.MediaPathSet = values.IsTruthyJSON(settings["media_path"])
+
+	youTube, err := settings.YouTubeOf(ctx, view.Viewer.OrganizationID)
+	if err != nil {
+		return err
+	}
+	data.UsesYouTube = youTube.Enabled
+	shown["youtube"] = map[string]bool{"has_api_key": youTube.HasAPIKey}
 
 	managesSettings, err := auth.Can(ctx, policies.UpdateSettings())
-	if managesSettings {
-		data.Settings = settings
+	if !managesSettings || err != nil {
+		return err
 	}
+	data.Settings = shown
+	data.LatestVersion, err = version.Latest(ctx)
 
 	return err
 }
@@ -77,13 +89,13 @@ func fillPlaylists(ctx context.Context, view resources.View, data *resources.Ini
 
 func fillUser(ctx context.Context, view resources.View, data *resources.InitialDataResource) error {
 	var err error
-	if data.CurrentUser, err = resources.CurrentUser(ctx, view); err != nil {
+	if data.CurrentUser, err = resources.CurrentUser(ctx, view.Viewer.User, view); err != nil {
 		return err
 	}
 
 	managesUsers, err := repositories.UserHasPermission(ctx, view.Viewer.User, enums.ManageUsers)
 	if managesUsers {
-		data.AssignableRoles = resources.Roles(data.CurrentUser.Role.Assignable(false))
+		data.AssignableRoles = resources.AssignableRoles(data.CurrentUser.Role, view.Viewer.IsPlus)
 	}
 
 	return err

@@ -38,3 +38,8 @@ type SongsDeleted struct {
 type PlaylistCollaboratorJoined struct {
 	PlaylistID string
 }
+
+// UserDeletionRequested says the user is signed out and their records are to go.
+type UserDeletionRequested struct {
+	User models.User
+}

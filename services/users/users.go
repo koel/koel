@@ -11,14 +11,22 @@ import (
 	"app/enums"
 	"app/models"
 	"app/repositories"
-	"app/services/sso"
+	"app/services"
+	"app/services/license"
 )
 
 const (
-	firstAdminName     = "Koel"
-	firstAdminEmail    = "admin@koel.dev"
-	firstAdminPassword = "KoelIsCool"
+	FirstAdminName     = "Koel"
+	FirstAdminEmail    = "admin@koel.dev"
+	FirstAdminPassword = "KoelIsCool"
 )
+
+type NewUser struct {
+	Name     string
+	Email    string
+	Password string
+	Role     enums.Role
+}
 
 // DefaultOrganization is the organization every user of a Koel installation belongs to.
 func DefaultOrganization(ctx context.Context) (models.Organization, error) {
@@ -38,42 +46,99 @@ func GetOrCreateFirstAdmin(ctx context.Context) (models.User, error) {
 	}
 
 	admin, err := repositories.FindFirstAdminInOrganization(ctx, organization.ID)
-	if admin != nil || err != nil {
-		return valueOf(admin), err
+	if err != nil {
+		return models.User{}, err
 	}
 
-	password, err := hash.Make(ctx, firstAdminPassword)
+	if admin != nil {
+		return *admin, nil
+	}
+
+	return Create(ctx, NewUser{
+		Name:     FirstAdminName,
+		Email:    FirstAdminEmail,
+		Password: FirstAdminPassword,
+		Role:     enums.RoleAdmin,
+	}, organization.ID)
+}
+
+func Create(ctx context.Context, details NewUser, organizationID string) (models.User, error) {
+	password, err := hash.Make(ctx, details.Password)
 	if err != nil {
 		return models.User{}, err
 	}
 
 	user := models.User{
-		Name:           firstAdminName,
-		Email:          firstAdminEmail,
+		Name:           details.Name,
+		Email:          details.Email,
 		Password:       &password,
-		OrganizationID: organization.ID,
+		OrganizationID: organizationID,
 	}
 
-	return db.TransactionValue(ctx, func(ctx context.Context) (models.User, error) {
-		if err := model.Create(ctx, &user); err != nil {
-			return models.User{}, err
+	err = CreateWithRole(ctx, &user, details.Role)
+
+	return user, err
+}
+
+// CreateWithRole makes the user the owner of their organization when no one is yet.
+func CreateWithRole(ctx context.Context, user *models.User, role enums.Role) error {
+	return db.Transaction(ctx, func(ctx context.Context) error {
+		if err := CreateMember(ctx, user, role); err != nil {
+			return err
 		}
 
-		if _, err := model.Query[models.Organization]().
-			WhereEq("id", organization.ID).
+		_, err := model.Query[models.Organization]().
+			WhereEq("id", user.OrganizationID).
 			WhereNull("owner_id").
-			Update(ctx, map[string]any{"owner_id": user.ID}); err != nil {
-			return models.User{}, err
-		}
+			Update(ctx, db.Values{"owner_id": user.ID})
 
-		return user, sso.SyncRole(ctx, user, enums.RoleAdmin)
+		return err
 	})
 }
 
-func valueOf(user *models.User) models.User {
-	if user == nil {
-		return models.User{}
+// CreateMember leaves the organization's ownership alone.
+func CreateMember(ctx context.Context, user *models.User, role enums.Role) error {
+	if err := requireAvailableRole(ctx, role); err != nil {
+		return err
 	}
 
-	return *user
+	return db.Transaction(ctx, func(ctx context.Context) error {
+		if err := model.Create(ctx, user); err != nil {
+			return err
+		}
+
+		return syncRole(ctx, *user, role)
+	})
+}
+
+func ChangeRole(ctx context.Context, user models.User, role enums.Role) error {
+	if err := requireAvailableRole(ctx, role); err != nil {
+		return err
+	}
+
+	return syncRole(ctx, user, role)
+}
+
+func requireAvailableRole(ctx context.Context, role enums.Role) error {
+	plus, err := services.IsPlus(ctx)
+	if err != nil {
+		return err
+	}
+
+	if !role.IsAvailable(plus) {
+		return license.ErrPlusRequired
+	}
+
+	return nil
+}
+
+func syncRole(ctx context.Context, user models.User, role enums.Role) error {
+	stored, err := repositories.GetRoleByName(ctx, role)
+	if err != nil {
+		return err
+	}
+
+	_, err = model.Sync(ctx, &user, "roles", []int64{stored.ID})
+
+	return err
 }

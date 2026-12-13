@@ -5,7 +5,9 @@ import (
 	"context"
 	"os"
 	"testing"
+	"time"
 
+	"go.laravel.com/cache"
 	"go.laravel.com/config"
 	"go.laravel.com/crypt"
 	"go.laravel.com/laraveltest"
@@ -13,7 +15,11 @@ import (
 	"app/bootstrap"
 	"app/database/factories"
 	"app/services"
+	"app/services/version"
 )
+
+// LatestVersion is the release GitHub has in tests, which never ask it.
+const LatestVersion = "v999.0.0"
 
 // New builds a test application on in-memory SQLite, or on the database TEST_DB_CONNECTION and TEST_DATABASE_URL
 // name.
@@ -40,7 +46,13 @@ func New(t testing.TB, with ...laraveltest.Option) *laraveltest.Client {
 		"WORKFLOW_STORE":        "memory",
 	})
 
-	return laraveltest.New(t, options, append([]laraveltest.Option{laraveltest.RefreshDatabase}, with...)...)
+	client := laraveltest.New(t, options, append([]laraveltest.Option{laraveltest.RefreshDatabase}, with...)...)
+
+	if err := cache.Put(client.Context(), version.LatestCacheKey, LatestVersion, time.Hour); err != nil {
+		t.Fatal(err)
+	}
+
+	return client
 }
 
 // LogIn sends the client's requests as a new user.

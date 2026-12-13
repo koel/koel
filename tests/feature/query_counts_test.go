@@ -7,6 +7,7 @@ import (
 	"go.laravel.com/laraveltest"
 
 	"app/database/factories"
+	"app/enums"
 	"app/models"
 	"app/services/library"
 	"app/tests"
@@ -25,6 +26,10 @@ func fillPlaylists(client *laraveltest.Client, user models.User, count int) {
 	client.CreateMany(count, factories.PlaylistOwnedBy(user))
 }
 
+func fillOrganization(client *laraveltest.Client, user models.User, count int) {
+	client.CreateMany(count, factories.UserWithRole(enums.RoleUser).State(factories.InOrganizationOf(user)))
+}
+
 func TestListsTakeNoQueryOfTheirOwnPerRecord(t *testing.T) {
 	for path, fill := range map[string]func(*laraveltest.Client, models.User, int){
 		"/api/songs":    fillLibrary,
@@ -34,6 +39,7 @@ func TestListsTakeNoQueryOfTheirOwnPerRecord(t *testing.T) {
 		"/api/overview": fillLibrary,
 		"/api/queue/fetch?order=asc&sort=title&limit=50": fillLibrary,
 		"/api/playlists": fillPlaylists,
+		"/api/users":     fillOrganization,
 	} {
 		t.Run(path, func(t *testing.T) {
 			assertNoQueryPerRecord(t, path, fill, false)
@@ -53,7 +59,7 @@ func assertNoQueryPerRecord(t *testing.T, path string, fill func(*laraveltest.Cl
 		client = tests.Plus(client)
 	}
 
-	user := client.Create(factories.User)
+	user := adminOf(client)
 	queriesWith := func(added int) int64 {
 		fill(client, user, added)
 		if err := library.MarkChanged(client.Context()); err != nil {

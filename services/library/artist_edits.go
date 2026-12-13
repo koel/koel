@@ -48,24 +48,7 @@ func EditArtist(ctx context.Context, artist *models.Artist, edit ArtistEdit) (*m
 // named like one of the target's merges into it.
 func MergeArtists(ctx context.Context, source, target models.Artist) error {
 	err := db.Transaction(ctx, func(ctx context.Context) error {
-		if err := mergeAlbumsNamedAlike(ctx, source, target); err != nil {
-			return err
-		}
-
-		changes := db.Values{"artist_id": target.ID, "artist_name": target.Name()}
-		if _, err := model.Related[models.Album](&source, "albums").Update(ctx, changes); err != nil {
-			return err
-		}
-
-		if _, err := model.Related[models.Song](&source, "songs").Update(ctx, changes); err != nil {
-			return err
-		}
-
-		if err := transferFavoritesAndRatings[models.Artist](ctx, source.ID, target.ID); err != nil {
-			return err
-		}
-
-		return model.Delete(ctx, &source)
+		return mergeArtist(ctx, source, target)
 	})
 	if err != nil {
 		return err
@@ -76,6 +59,27 @@ func MergeArtists(ctx context.Context, source, target models.Artist) error {
 	}
 
 	return announceLibraryChangeOfOwner(ctx, target.UserID)
+}
+
+func mergeArtist(ctx context.Context, source, target models.Artist) error {
+	if err := mergeAlbumsNamedAlike(ctx, source, target); err != nil {
+		return err
+	}
+
+	changes := db.Values{"artist_id": target.ID, "artist_name": target.Name()}
+	if _, err := model.Related[models.Album](&source, "albums").Update(ctx, changes); err != nil {
+		return err
+	}
+
+	if _, err := model.Related[models.Song](&source, "songs").Update(ctx, changes); err != nil {
+		return err
+	}
+
+	if err := transferFavoritesAndRatings[models.Artist](ctx, source.ID, target.ID); err != nil {
+		return err
+	}
+
+	return model.Delete(ctx, &source)
 }
 
 func mergeAlbumsNamedAlike(ctx context.Context, source, target models.Artist) error {

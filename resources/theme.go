@@ -52,3 +52,7 @@ func Theme(theme models.Theme, view View) ThemeResource {
 
 	return resource
 }
+
+func Themes(themes []models.Theme, view View) []ThemeResource {
+	return mapTo(themes, func(theme models.Theme) ThemeResource { return Theme(theme, view) })
+}

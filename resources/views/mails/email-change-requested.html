@@ -1,0 +1,14 @@
+{{template "mail::layout" .}}
+
+{{define "content"}}
+<p>Hey {{.UserName}},</p>
+<p>
+    Someone asked to change the email address of your {{.Brand}} account to {{.NewEmail}}.
+    Nothing changes until the new address is confirmed.
+</p>
+<p>If this wasn't you, change your password right away.</p>
+{{end}}
+
+{{define "header"}}{{template "mails.header" .}}{{end}}
+
+{{define "footer"}}{{template "mails.footer" .}}{{end}}

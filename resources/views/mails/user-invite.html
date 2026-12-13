@@ -1,0 +1,15 @@
+{{template "mail::layout" .}}
+
+{{define "content"}}
+<p>Hey hey,</p>
+<p>
+    {{.InviterName}} has invited you to join them on {{.Brand}}.
+    Click the button below to accept the invitation. The invitation expires in a week.
+</p>
+{{template "mail::button" (dict "Label" "Accept Invitation" "URL" .URL)}}
+<p>Enjoy!</p>
+{{end}}
+
+{{define "header"}}{{template "mails.header" .}}{{end}}
+
+{{define "footer"}}{{template "mails.footer" .}}{{end}}

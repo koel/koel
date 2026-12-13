@@ -10,26 +10,19 @@ import (
 	"strings"
 	"time"
 
-	"go.laravel.com/config"
 	"go.laravel.com/date"
 	"go.laravel.com/urls"
 
 	"app/enums"
 	"app/models"
 	"app/services"
+	"app/support"
 )
 
 const extraValidTime = 30 * time.Minute
 
 func relativeSigner(ctx context.Context) *urls.Generator {
-	app := config.From(ctx).App
-
-	return &urls.Generator{
-		Key:          app.Key,
-		PreviousKeys: app.PreviousKeys,
-		Ignore:       []string{"time"},
-		Now:          func() time.Time { return date.Now(ctx) },
-	}
+	return support.PathSigner(ctx, "time")
 }
 
 // SongPlayURL is valid for the song's length and half an hour more. A link to the transcode leaves the lossless

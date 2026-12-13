@@ -2,13 +2,13 @@ package enums
 
 import "time"
 
-type LicenseStatus int
+type LicenseStatus string
 
 const (
-	LicenseValid LicenseStatus = iota
-	LicenseInvalid
-	NoLicense
-	LicenseUnknown
+	LicenseValid   LicenseStatus = "valid"
+	LicenseInvalid LicenseStatus = "invalid"
+	LicenseUnknown LicenseStatus = "unknown"
+	NoLicense      LicenseStatus = "none"
 )
 
 // ListeningPeriod is how far back the listening statistics look.

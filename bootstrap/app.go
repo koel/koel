@@ -45,6 +45,7 @@ func Options() laravel.Options {
 		Commands:  console.All,
 		Listeners: listeners.All,
 		Jobs:      jobs.All,
+		Schedule:  console.Schedule,
 	}
 }
 

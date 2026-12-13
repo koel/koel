@@ -1,37 +1,28 @@
-// Package license tells whether the install runs Koel Plus.
+// Package license tells whether the install runs Koel Plus, and activates and deactivates its license. Licenses are
+// checked with licenses.koel.dev, which speaks Lemon Squeezy's license API and accepts Polar's keys too.
 package license
 
 import (
 	"context"
 
-	"go.laravel.com/cache"
+	"go.laravel.com/db"
 	"go.laravel.com/model"
 
+	"app/enums"
 	"app/models"
-)
-
-const (
-	StatusCacheKey = "license-status"
-	StatusValid    = "valid"
 )
 
 type Service interface {
 	IsPlus(ctx context.Context) (bool, error)
 }
 
-// Stored reads the status that the last check of the stored license left in the cache. Without a license, or with
-// no status cached, the install runs the community edition.
+// Stored follows the status of the stored license.
 type Stored struct{}
 
 func (Stored) IsPlus(ctx context.Context) (bool, error) {
-	hasLicense, err := model.Query[models.License]().Exists(ctx)
-	if !hasLicense || err != nil {
-		return false, err
-	}
+	status, err := CurrentStatus(ctx)
 
-	status, _, err := cache.Get[string](ctx, StatusCacheKey)
-
-	return status == StatusValid, err
+	return status.Kind == enums.LicenseValid, err
 }
 
 var ErrPlusRequired error = plusRequired{}
@@ -40,4 +31,26 @@ type plusRequired struct{}
 
 func (plusRequired) Error() string {
 	return "This feature is only available in Koel Plus."
+}
+
+// ActivationError is why the license service refused to activate or deactivate a key.
+type ActivationError struct{ message string }
+
+func (err *ActivationError) Error() string { return err.message }
+
+func Count(ctx context.Context) (int, error) {
+	return model.Query[models.License]().Count(ctx)
+}
+
+func latest(ctx context.Context) (*models.License, error) {
+	license, err := model.Query[models.License]().OrderByDesc("created_at").OrderByDesc("id").First(ctx)
+	if db.IsNotFound(err) {
+		return nil, nil
+	}
+
+	if err != nil {
+		return nil, err
+	}
+
+	return &license, nil
 }
