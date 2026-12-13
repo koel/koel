@@ -213,7 +213,7 @@ func (station RadioStation) IsFavorite() bool {
 	return len(station.Favorites) > 0
 }
 
-const listeningSessionIdleTime = 30 * time.Minute
+const ListeningSessionIdleTime = 30 * time.Minute
 
 // ListeningSession is a queue and a playback clock its members share. The position is an anchor: where playback was
 // at a moment of the server's clock, so each member works out where it is now.
@@ -245,7 +245,7 @@ func (session *ListeningSession) Creating(context.Context) error {
 
 // IsIdle reports whether nobody has played anything for half an hour.
 func (session ListeningSession) IsIdle(now time.Time) bool {
-	return !session.ActiveAt.After(now.Add(-listeningSessionIdleTime))
+	return !session.ActiveAt.After(now.Add(-ListeningSessionIdleTime))
 }
 
 // ListeningSessionSong is a song's place in a session's queue.

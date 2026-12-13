@@ -13,7 +13,7 @@ func TestSongsAreListedPageByPage(t *testing.T) {
 	album := client.Create(factories.Album)
 	client.CreateMany(51, factories.Song.For("album", album))
 
-	client.GetJSON("/api/songs").
+	tests.LogIn(client).GetJSON("/api/songs").
 		AssertOK().
 		AssertJSONCount("data", 50).
 		AssertJSONPath("total", 51).
@@ -29,7 +29,7 @@ func TestSongsAreListedPageByPage(t *testing.T) {
 		}).
 		AssertJSONMissingPath("data.0.path")
 
-	client.GetJSON("/api/songs?page=2").AssertOK().AssertJSONCount("data", 1)
+	tests.LogIn(client).GetJSON("/api/songs?page=2").AssertOK().AssertJSONCount("data", 1)
 }
 
 func TestSongsAreOrderedByTitle(t *testing.T) {
@@ -37,7 +37,7 @@ func TestSongsAreOrderedByTitle(t *testing.T) {
 	client.Create(factories.Song, func(song *models.Song) { song.StoredTitle = "Zebra" })
 	client.Create(factories.Song, func(song *models.Song) { song.StoredTitle = "Apple" })
 
-	client.GetJSON("/api/songs").
+	tests.LogIn(client).GetJSON("/api/songs").
 		AssertJSONPath("data.0.title", "Apple").
 		AssertJSONPath("data.1.title", "Zebra")
 }

@@ -15,7 +15,7 @@ func TestAnAlbumIsShownWithItsSongsInTrackOrder(t *testing.T) {
 	first := client.Create(factories.Song.For("album", album), func(song *models.Song) { song.Track = new(int64(1)) })
 	client.Create(factories.Song)
 
-	client.GetJSON("/api/albums/"+album.ID).
+	tests.LogIn(client).GetJSON("/api/albums/"+album.ID).
 		AssertOK().
 		AssertJSON(map[string]any{
 			"type":      "albums",
@@ -33,6 +33,6 @@ func TestAnAlbumIsShownWithItsSongsInTrackOrder(t *testing.T) {
 func TestAMissingAlbumIsNotFound(t *testing.T) {
 	client := tests.New(t)
 
-	client.GetJSON("/api/albums/01a2704a-9445-7d70-ba8e-4e568c2189e8").AssertNotFound()
-	client.GetJSON("/api/albums/not-a-uuid").AssertNotFound()
+	tests.LogIn(client).GetJSON("/api/albums/01a2704a-9445-7d70-ba8e-4e568c2189e8").AssertNotFound()
+	tests.LogIn(client).GetJSON("/api/albums/not-a-uuid").AssertNotFound()
 }

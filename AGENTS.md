@@ -7,12 +7,14 @@ This is Koel ported to Go on the `go.laravel.com` framework. PHP Koel (koel/koel
 - `main.go`, `bootstrap/` — the application's options: drivers, migrations, schema dumps, morphs, mailers, middleware and commands.
 - `config/` — Koel's settings, read from the same environment variables (and with the same defaults) as PHP Koel, and mapped onto the framework's configuration.
 - `routes/` — route definitions.
-- `http/handlers/` — request handlers, one package per resource. `http/requests/` — typed request inputs.
-- `resources/` — the JSON shapes handlers return.
+- `http/handlers/` — request handlers, one package per resource. `http/requests/` — typed request inputs. `http/middleware/` — request guards and other middleware.
+- `resources/` — the JSON shapes handlers return, and the HTML views in `resources/views/`.
+- `mails/` — mailables, with their views in `resources/views/mails/`.
 - `models/` — models, their relationships and their accessors. `enums/` — enums. `values/` — value types stored in JSON columns.
 - `repositories/` — queries that read models. Handlers and services read through them.
 - `services/` — domain logic, one package per domain (`services/library`, `services/mailers`, …). `services/services.go` builds the settings handlers and services share.
-- `policies/`, `jobs/`, `events/`, `listeners/` — added with the area that needs them.
+- `policies/` — abilities, as `auth.Ability[models.User]` functions.
+- `jobs/`, `events/`, `listeners/` — added with the area that needs them.
 - `console/` — console commands.
 - `database/migrations/`, `database/factories/`, `database/schema/` — migrations, one factory per model, and the schema dumps.
 - `support/` — small helpers with no better home.

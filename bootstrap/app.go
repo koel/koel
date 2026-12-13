@@ -7,12 +7,14 @@ import (
 	"go.laravel.com/db/postgres"
 	"go.laravel.com/db/sqlite"
 	"go.laravel.com/middleware"
+	"go.laravel.com/web"
 
 	koelconfig "app/config"
 	"app/console"
 	"app/database/migrations"
 	"app/database/schema"
 	"app/models"
+	"app/resources"
 	"app/routes"
 	"app/services"
 	"app/services/mailers"
@@ -21,9 +23,13 @@ import (
 func Options() laravel.Options {
 	return laravel.Options{
 		Routes: laravel.Routes{
+			Web:    routes.Web,
 			API:    routes.API,
 			Health: "/up",
 		},
+
+		Views:  resources.Views,
+		Errors: web.Errors{Render: renderUnauthenticated},
 
 		Configure: koelconfig.Configure,
 		Services:  laravel.BuildServices(services.New),

@@ -8,6 +8,7 @@ import (
 	"go.laravel.com/config"
 
 	koelconfig "app/config"
+	"app/services/license"
 )
 
 type Services struct {
@@ -22,6 +23,7 @@ type Services struct {
 	Dropbox         koelconfig.Dropbox
 	SFTP            koelconfig.SFTP
 	WebDAV          koelconfig.WebDAV
+	License         license.Service
 }
 
 func New(env *config.Env, app *laravel.App) Services {
@@ -37,9 +39,14 @@ func New(env *config.Env, app *laravel.App) Services {
 		Dropbox:         koelconfig.DropboxFromEnv(env),
 		SFTP:            koelconfig.SFTPFromEnv(env),
 		WebDAV:          koelconfig.WebDAVFromEnv(env),
+		License:         license.Stored{},
 	}
 }
 
 func From(ctx context.Context) *Services {
 	return laravel.ServicesOf[*Services](ctx)
+}
+
+func IsPlus(ctx context.Context) (bool, error) {
+	return From(ctx).License.IsPlus(ctx)
 }

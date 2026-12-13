@@ -15,7 +15,7 @@ func TestAnArtistsAlbumsAreListedByName(t *testing.T) {
 	client.Create(factories.Album.For("artist", artist), func(album *models.Album) { album.StoredName = "Aladdin" })
 	client.Create(factories.Album)
 
-	client.GetJSON("/api/artists/"+artist.ID+"/albums").
+	tests.LogIn(client).GetJSON("/api/artists/"+artist.ID+"/albums").
 		AssertOK().
 		AssertJSONCount("", 2).
 		AssertJSON([]any{
@@ -29,5 +29,5 @@ func TestAnArtistWithoutAlbumsHasAnEmptyList(t *testing.T) {
 	client := tests.New(t)
 	artist := client.Create(factories.Artist)
 
-	client.GetJSON("/api/artists/" + artist.ID + "/albums").AssertOK().AssertExactJSON([]any{})
+	tests.LogIn(client).GetJSON("/api/artists/" + artist.ID + "/albums").AssertOK().AssertExactJSON([]any{})
 }

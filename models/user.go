@@ -3,9 +3,12 @@ package models
 import (
 	"context"
 	"encoding/json/jsontext"
+	"encoding/json/v2"
+	"strconv"
 	"time"
 
 	"go.laravel.com/crypt"
+	"go.laravel.com/mail"
 	"go.laravel.com/str"
 
 	"app/values"
@@ -41,6 +44,9 @@ type User struct {
 	Playlists       []MemberPlaylist      `json:"playlists,omitzero" model:"belongs_to_many"`
 	PlaylistFolders []PlaylistFolder      `json:"playlist_folders,omitzero" model:"has_many"`
 	Tokens          []PersonalAccessToken `json:"tokens,omitzero" model:"morph_many,name=tokenable"`
+	Roles           []Role                `json:"roles,omitzero" model:"morph_to_many,name=model,table=model_has_roles,related_column=role_id"`
+	Permissions     []Permission          `json:"permissions,omitzero" model:"morph_to_many,name=model,table=model_has_permissions,related_column=permission_id"`
+	Passkeys        []Passkey             `json:"passkeys,omitzero" model:"has_many"`
 }
 
 func (User) MorphName() string { return `App\Models\User` }
@@ -65,4 +71,62 @@ func (user User) HasTwoFactorEnabled() bool {
 
 func (user User) IsPendingDeletion() bool {
 	return user.DeletionRequestedAt != nil
+}
+
+func (user User) AuthIdentifier() string {
+	return strconv.FormatInt(user.ID, 10)
+}
+
+func (user User) AuthPassword() string {
+	if user.Password == nil {
+		return ""
+	}
+
+	return *user.Password
+}
+
+func (user User) AuthRememberToken() string {
+	if user.RememberToken == nil {
+		return ""
+	}
+
+	return *user.RememberToken
+}
+
+func (user User) MailAddress() mail.Address {
+	return mail.Address{Name: user.Name, Email: user.Email}
+}
+
+func (user User) HasPassword() bool {
+	return user.AuthPassword() != ""
+}
+
+// IncludesPublicMedia reports whether the user's preferences show others' public songs, as they do unless turned off.
+func (user User) IncludesPublicMedia() bool {
+	if user.StoredPreferences == nil {
+		return true
+	}
+
+	stored, ok := user.StoredPreferences.V["include_public_media"]
+	if !ok {
+		return true
+	}
+
+	var value any
+	if json.Unmarshal(stored, &value) != nil {
+		return true
+	}
+
+	switch value := value.(type) {
+	case bool:
+		return value
+	case float64:
+		return value != 0
+	case string:
+		parsed, err := strconv.ParseBool(value)
+
+		return err != nil || parsed
+	default:
+		return true
+	}
 }

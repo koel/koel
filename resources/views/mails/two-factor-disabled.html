@@ -1,0 +1,11 @@
+{{template "mail::layout" .}}
+
+{{define "content"}}
+<p>Hey {{.UserName}},</p>
+<p>Two-factor authentication was turned off for your {{.Brand}} account.</p>
+<p>If this wasn't expected, change your password and turn two-factor authentication back on right away.</p>
+{{end}}
+
+{{define "header"}}{{template "mails.header" .}}{{end}}
+
+{{define "footer"}}{{template "mails.footer" .}}{{end}}

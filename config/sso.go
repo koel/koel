@@ -55,11 +55,15 @@ func (sso SSO) Providers() []string {
 		providers = append(providers, "Google")
 	}
 
-	if sso.OIDCIssuer != "" && sso.OIDCClientID != "" && sso.OIDCClientSecret != "" {
+	if sso.HasOpenIDConnect() {
 		providers = append(providers, "OpenID Connect")
 	}
 
 	return providers
+}
+
+func (sso SSO) HasOpenIDConnect() bool {
+	return sso.OIDCIssuer != "" && sso.OIDCClientID != "" && sso.OIDCClientSecret != ""
 }
 
 type Passkeys struct {
