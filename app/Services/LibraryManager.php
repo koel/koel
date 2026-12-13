@@ -12,6 +12,7 @@ use App\Repositories\AlbumRepository;
 use App\Repositories\ArtistRepository;
 use App\Repositories\SongRepository;
 use App\Repositories\UserRepository;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
@@ -87,9 +88,17 @@ class LibraryManager
         Song::query()->where('album_id', $album->id)->update(['album_id' => $heirsAlbum->id]);
     }
 
-    public function deleteLocalSongsMissingFromScan(string $scanId): int
+    /**
+     * Songs added or changed after the scan started, such as an upload made while it ran, are kept:
+     * the scan may have listed its files before they existed. Timestamps are whole seconds, so a
+     * song from the scan's first second counts as one of them.
+     */
+    public function deleteLocalSongsMissingFromScan(string $scanId, CarbonInterface $scanStartedAt): int
     {
-        $songsToDelete = Song::query()->storedLocally()->missingFromScan($scanId);
+        $songsToDelete = Song::query()
+            ->storedLocally()
+            ->missingFromScan($scanId)
+            ->where('songs.updated_at', '<', $scanStartedAt->copy()->startOfSecond());
 
         $songsToDelete->chunkById(
             500,

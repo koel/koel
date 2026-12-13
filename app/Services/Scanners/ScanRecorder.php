@@ -5,6 +5,7 @@ namespace App\Services\Scanners;
 use App\Enums\ScanResultType;
 use App\Values\Scanning\ScanResult;
 use App\Values\Scanning\ScanSummary;
+use Carbon\CarbonInterface;
 
 class ScanRecorder
 {
@@ -21,6 +22,7 @@ class ScanRecorder
     public function __construct(
         private readonly ScannedFileService $scannedFileService,
         public readonly string $scanId,
+        public readonly CarbonInterface $startedAt,
     ) {}
 
     public function record(ScanResult $result): void
@@ -42,6 +44,7 @@ class ScanRecorder
             successCount: $this->countsByType[ScanResultType::SUCCESS->value],
             skippedCount: $this->countsByType[ScanResultType::SKIPPED->value],
             errorCount: $this->countsByType[ScanResultType::ERROR->value],
+            startedAt: $this->startedAt,
         );
     }
 

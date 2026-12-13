@@ -21,7 +21,7 @@ class ScannedFileService
             ScannedFile::query()->whereIn('scan_id', $abandonedScanIds)->delete();
         }
 
-        return new ScanRecorder($this, Str::uuid()->toString());
+        return new ScanRecorder($this, Str::uuid()->toString(), now());
     }
 
     /** @param array<ScanResult> $results */
