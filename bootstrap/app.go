@@ -3,7 +3,6 @@ package bootstrap
 import (
 	laravel "go.laravel.com"
 	"go.laravel.com/db"
-	"go.laravel.com/db/mysql"
 	"go.laravel.com/db/postgres"
 	"go.laravel.com/db/sqlite"
 	"go.laravel.com/middleware"
@@ -38,7 +37,7 @@ func Options() laravel.Options {
 		Services:  laravel.BuildServices(services.New),
 		Register:  register,
 
-		Drivers:    []db.Driver{sqlite.Driver, mysql.Driver, postgres.Driver},
+		Drivers:    []db.Driver{sqlite.Driver, koelconfig.MySQLDriver, postgres.Driver},
 		Migrations: migrations.All,
 		Schema:     schema.Dumps,
 		Morphs:     models.All,

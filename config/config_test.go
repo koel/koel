@@ -10,7 +10,6 @@ import (
 
 	"go.laravel.com/config"
 	"go.laravel.com/db"
-	laravelmysql "go.laravel.com/db/mysql"
 )
 
 func TestKoelVariablesSpellOutAPostgresConnection(t *testing.T) {
@@ -30,6 +29,18 @@ func TestMariaDBIsToldApartFromMySQL(t *testing.T) {
 
 	if got := ConnectionURL("mysql", env); got != "mysql://forge:@127.0.0.1:3306/forge" {
 		t.Errorf("the MySQL connection is %s", got)
+	}
+}
+
+func TestAMySQLConnectionSpeaksSQLThatMariaDBAccepts(t *testing.T) {
+	connection, err := db.Open(db.Config{URL: ConnectionURL("mysql", config.NewEnv(nil))}, MySQLDriver)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer connection.Close()
+
+	if connection.Dialect() != db.MariaDB {
+		t.Errorf("the dialect is %s", connection.Dialect())
 	}
 }
 
@@ -159,7 +170,7 @@ func TestMySQLConnectsThroughTheSocketKoelNames(t *testing.T) {
 	}()
 
 	connectionURL := ConnectionURL("mysql", config.NewEnv(map[string]string{"DB_SOCKET": socket}))
-	pool, _, err := laravelmysql.Driver.Open(db.Config{URL: connectionURL})
+	pool, _, err := MySQLDriver.Open(db.Config{URL: connectionURL})
 	if err != nil {
 		t.Fatal(err)
 	}

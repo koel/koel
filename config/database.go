@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/tls"
 	"crypto/x509"
+	"database/sql"
 	"errors"
 	"net"
 	"net/url"
@@ -13,12 +14,28 @@ import (
 
 	"github.com/go-sql-driver/mysql"
 	"go.laravel.com/config"
+	"go.laravel.com/db"
+	laravelmysql "go.laravel.com/db/mysql"
 )
 
 const (
 	defaultConnection = "mysql"
 	mysqlCATLSConfig  = "koel-ca"
 )
+
+// MySQLDriver writes MariaDB's SQL to every server, since DB_CONNECTION=mysql may name either one. MySQL accepts it,
+// except for RETURNING, vectors, and shared locks with SKIP LOCKED or NOWAIT, so don't use those.
+var MySQLDriver db.Driver = mysqlDriver{laravelmysql.Driver}
+
+type mysqlDriver struct {
+	db.Driver
+}
+
+func (driver mysqlDriver) Open(cfg db.Config) (*sql.DB, db.Dialect, error) {
+	pool, _, err := driver.Driver.Open(cfg)
+
+	return pool, db.MariaDB, err
+}
 
 func configureDatabase(database *config.Database, env *config.Env) {
 	koelName := env.String("DB_CONNECTION", defaultConnection)
