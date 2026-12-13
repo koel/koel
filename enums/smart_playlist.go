@@ -84,6 +84,10 @@ func (operator SmartPlaylistOperator) IsKnown() bool {
 	return slices.Contains(smartPlaylistOperators, operator)
 }
 
+func (operator SmartPlaylistOperator) IsPartialMatch() bool {
+	return slices.Contains([]SmartPlaylistOperator{OperatorContains, OperatorNotContain, OperatorBeginsWith, OperatorEndsWith}, operator)
+}
+
 func (operator SmartPlaylistOperator) TakesTwoValues() bool {
 	return operator == OperatorIsBetween || operator == OperatorIsNotBetween
 }
@@ -132,3 +136,14 @@ const (
 	OrderHighestRated        SmartPlaylistOrder = "highest_rated"
 	OrderTitle               SmartPlaylistOrder = "title"
 )
+
+var SmartPlaylistOrders = []SmartPlaylistOrder{
+	OrderRandom,
+	OrderMostPlayed,
+	OrderLeastPlayed,
+	OrderRecentlyAdded,
+	OrderRecentlyPlayed,
+	OrderLeastRecentlyPlayed,
+	OrderHighestRated,
+	OrderTitle,
+}

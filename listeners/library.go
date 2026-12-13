@@ -48,6 +48,10 @@ func DeleteNonExistingRecordsPostScan(ctx context.Context, event events.MediaSca
 		return err
 	}
 
+	if err := library.MarkChanged(ctx); err != nil {
+		return err
+	}
+
 	return broadcasting.AnnounceLibraryChange(ctx, event.OrganizationID)
 }
 
@@ -61,6 +65,14 @@ func WriteScanLog(ctx context.Context, event events.MediaScanCompleted) error {
 
 func QueuePruneLibrary(events.LibraryChanged) jobs.PruneLibrary {
 	return jobs.PruneLibrary{}
+}
+
+func QueueDeletionOfSongFiles(event events.SongsDeleted) jobs.DeleteSongFiles {
+	return jobs.DeleteSongFiles{Files: event.Files, TranscodeFiles: event.TranscodeFiles}
+}
+
+func MarkLibraryChanged(ctx context.Context, _ events.LibraryChanged) error {
+	return library.MarkChanged(ctx)
 }
 
 func AnnounceLibraryChange(ctx context.Context, event events.LibraryChanged) error {
@@ -139,4 +151,20 @@ func DeleteReplacedArtistImage(ctx context.Context, event model.Updated[models.A
 
 func DeleteImageOfDeletedArtist(ctx context.Context, event model.Deleted[models.Artist]) error {
 	return images.DeleteReplaced(ctx, event.Model.Image, false)
+}
+
+func SyncRenamedAlbumToSongs(ctx context.Context, event model.Updated[models.Album]) error {
+	if _, renamed := event.Changed("name"); !renamed {
+		return nil
+	}
+
+	return library.CopyAlbumNameToSongs(ctx, event.Model)
+}
+
+func SyncRenamedArtistToSongsAndAlbums(ctx context.Context, event model.Updated[models.Artist]) error {
+	if _, renamed := event.Changed("name"); !renamed {
+		return nil
+	}
+
+	return library.CopyArtistNameToSongsAndAlbums(ctx, event.Model)
 }

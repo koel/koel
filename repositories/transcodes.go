@@ -16,3 +16,7 @@ func FindTranscode(ctx context.Context, songID string, bitRate int, isPreview bo
 		WhereEq("is_preview", isPreview).
 		First(ctx))
 }
+
+func GetTranscodesOfSongs(ctx context.Context, songIDs []string) ([]models.Transcode, error) {
+	return getByIDs(ctx, model.Query[models.Transcode](), "song_id", songIDs)
+}

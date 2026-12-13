@@ -2,6 +2,7 @@ package repositories
 
 import (
 	"context"
+	"slices"
 	"time"
 
 	"go.laravel.com/model"
@@ -9,65 +10,55 @@ import (
 	"app/models"
 )
 
-// IsSongAccessibleBy reports whether an episode's podcast has the user's subscription, or the song is the user's,
-// or another member of the user's organization made it public.
-func IsSongAccessibleBy(ctx context.Context, song models.Song, user models.User) (bool, error) {
-	if song.PodcastID != nil {
-		return IsSubscribedToPodcast(ctx, user, *song.PodcastID)
+// AreSongsAccessibleBy reports whether each episode's podcast has the user's subscription, and each song is the
+// user's, or another member of the user's organization made it public.
+func AreSongsAccessibleBy(ctx context.Context, songs []models.Song, user models.User) (bool, error) {
+	var podcastIDs []string
+	var otherOwnerIDs []int64
+	for _, song := range songs {
+		switch {
+		case song.PodcastID != nil:
+			podcastIDs = append(podcastIDs, *song.PodcastID)
+		case song.OwnerID == nil || !song.IsPublic && *song.OwnerID != user.ID:
+			return false, nil
+		case *song.OwnerID != user.ID:
+			otherOwnerIDs = append(otherOwnerIDs, *song.OwnerID)
+		}
 	}
 
-	if song.OwnerID == nil || !song.IsPublic && *song.OwnerID != user.ID {
-		return false, nil
+	subscribed, err := isSubscribedToPodcasts(ctx, user, podcastIDs)
+	if !subscribed || err != nil {
+		return false, err
 	}
 
-	if *song.OwnerID == user.ID {
-		return true, nil
-	}
-
-	return model.Query[models.User]().
-		WhereEq("id", *song.OwnerID).
+	slices.Sort(otherOwnerIDs)
+	otherOwnerIDs = slices.Compact(otherOwnerIDs)
+	members, err := model.Query[models.User]().
+		WhereIn("id", otherOwnerIDs).
 		WhereEq("organization_id", user.OrganizationID).
-		Exists(ctx)
+		Count(ctx)
+
+	return members == len(otherOwnerIDs), err
 }
 
-// IsAlbumAccessibleBy reports whether the album is the user's, or holds public songs of others in the user's
-// organization that the user includes.
-func IsAlbumAccessibleBy(ctx context.Context, album models.Album, user models.User, includesPublicMedia bool) (bool, error) {
-	if album.UserID == user.ID {
+// IsAlbumAccessibleBy reports whether the album is the viewer's, or holds public songs of others in the viewer's
+// organization that the viewer includes.
+func IsAlbumAccessibleBy(ctx context.Context, album models.Album, viewer Viewer) (bool, error) {
+	if album.BelongsToUser(viewer.User) {
 		return true, nil
 	}
 
-	if !includesPublicMedia {
-		return false, nil
-	}
-
-	return model.Query[models.Album]().
-		WhereEq("id", album.ID).
-		WhereHas("songs", sharedWith(user)).
-		Exists(ctx)
+	return model.Query[models.Album]().WhereEq("id", album.ID).Scope(viewer.accessibleAlbums).Exists(ctx)
 }
 
-// IsArtistAccessibleBy reports whether the artist is the user's, or has songs or albums with public songs of others
-// in the user's organization that the user includes.
-func IsArtistAccessibleBy(ctx context.Context, artist models.Artist, user models.User, includesPublicMedia bool) (bool, error) {
-	if artist.UserID == user.ID {
+// IsArtistAccessibleBy reports whether the artist is the viewer's, or has songs or albums with public songs of
+// others in the viewer's organization that the viewer includes.
+func IsArtistAccessibleBy(ctx context.Context, artist models.Artist, viewer Viewer) (bool, error) {
+	if artist.BelongsToUser(viewer.User) {
 		return true, nil
 	}
 
-	if !includesPublicMedia {
-		return false, nil
-	}
-
-	return model.Query[models.Artist]().
-		WhereEq("id", artist.ID).
-		WhereGroup(func(artists *model.Builder[models.Artist]) *model.Builder[models.Artist] {
-			return artists.
-				WhereHas("songs", sharedWith(user)).
-				OrWhereHas("albums", func(albums *model.Builder[models.Album]) *model.Builder[models.Album] {
-					return albums.WhereHas("songs", sharedWith(user))
-				})
-		}).
-		Exists(ctx)
+	return model.Query[models.Artist]().WhereEq("id", artist.ID).Scope(viewer.accessibleArtists).Exists(ctx)
 }
 
 func sharedWith(user models.User) func(*model.Builder[models.Song]) *model.Builder[models.Song] {
@@ -82,10 +73,18 @@ func sharedWith(user models.User) func(*model.Builder[models.Song]) *model.Build
 }
 
 func IsSubscribedToPodcast(ctx context.Context, user models.User, podcastID string) (bool, error) {
-	return model.Query[models.PodcastSubscription]().
+	return isSubscribedToPodcasts(ctx, user, []string{podcastID})
+}
+
+func isSubscribedToPodcasts(ctx context.Context, user models.User, podcastIDs []string) (bool, error) {
+	slices.Sort(podcastIDs)
+	podcastIDs = slices.Compact(podcastIDs)
+	subscriptions, err := model.Query[models.PodcastSubscription]().
 		WhereEq("user_id", user.ID).
-		WhereEq("podcast_id", podcastID).
-		Exists(ctx)
+		WhereIn("podcast_id", podcastIDs).
+		Count(ctx)
+
+	return subscriptions == len(podcastIDs), err
 }
 
 // IsSongQueuedForSessionMember reports whether a Listen Together session the user is a member of, and that isn't

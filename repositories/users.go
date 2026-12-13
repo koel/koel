@@ -3,6 +3,7 @@ package repositories
 
 import (
 	"context"
+	"slices"
 
 	"go.laravel.com/model"
 
@@ -67,6 +68,28 @@ func UserHasPermission(ctx context.Context, user models.User, permission enums.P
 			return permissions.WhereEq("name", string(permission))
 		}).
 		Exists(ctx)
+}
+
+// GetPermissionsThroughRoles is what the user's roles let them do, without permissions given to the user directly.
+func GetPermissionsThroughRoles(ctx context.Context, user models.User) ([]string, error) {
+	roles, err := model.Related[models.Role](&user, "roles").With("permissions").Get(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	names := []string{}
+	for _, role := range roles {
+		for _, permission := range role.Permissions {
+			names = append(names, permission.Name)
+		}
+	}
+	slices.Sort(names)
+
+	return slices.Compact(names), nil
+}
+
+func GetOrganizationIDsOfUsers(ctx context.Context, userIDs []int64) ([]string, error) {
+	return model.Query[models.User]().WhereIn("id", userIDs).Distinct().Pluck[string](ctx, "organization_id")
 }
 
 func GetRoleByName(ctx context.Context, role enums.Role) (models.Role, error) {

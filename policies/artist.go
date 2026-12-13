@@ -12,17 +12,12 @@ import (
 
 func AccessArtist(artist *models.Artist) auth.Ability[models.User] {
 	return func(ctx context.Context, user *models.User) error {
-		plus, err := isPlus(ctx)
-		if !plus || err != nil {
+		viewer, err := repositories.ViewerOf(ctx, *user)
+		if !viewer.IsPlus || err != nil {
 			return err
 		}
 
-		publicMedia, err := includesPublicMedia(ctx, user)
-		if err != nil {
-			return err
-		}
-
-		accessible, err := repositories.IsArtistAccessibleBy(ctx, *artist, *user, publicMedia)
+		accessible, err := repositories.IsArtistAccessibleBy(ctx, *artist, viewer)
 		if err != nil {
 			return err
 		}

@@ -6,19 +6,38 @@ import (
 	"go.laravel.com/config"
 	lmiddleware "go.laravel.com/middleware"
 	"go.laravel.com/routing"
+	"go.laravel.com/web"
 
 	"app/http/handlers/albums"
+	"app/http/handlers/albumsongs"
+	"app/http/handlers/albumthumbnails"
 	"app/http/handlers/artistalbums"
+	"app/http/handlers/artists"
+	"app/http/handlers/artistsongs"
+	"app/http/handlers/genres"
+	"app/http/handlers/genresongs"
+	"app/http/handlers/hiddensongs"
+	"app/http/handlers/initialdata"
 	"app/http/handlers/onetimetokens"
 	"app/http/handlers/othersessions"
+	"app/http/handlers/overview"
 	"app/http/handlers/passkeys"
 	"app/http/handlers/passwordresets"
 	"app/http/handlers/passwords"
+	"app/http/handlers/playlistcollaborators"
+	"app/http/handlers/playlistfolderplaylists"
+	"app/http/handlers/playlistfolders"
+	"app/http/handlers/playlists"
+	"app/http/handlers/playlistsongs"
+	"app/http/handlers/queuesongs"
 	"app/http/handlers/sessions"
 	"app/http/handlers/settings"
 	"app/http/handlers/songdownloadurls"
+	"app/http/handlers/songlists"
 	"app/http/handlers/songplayurls"
 	"app/http/handlers/songs"
+	"app/http/handlers/songvisibility"
+	"app/http/handlers/songwaveforms"
 	"app/http/handlers/twofactor"
 	"app/http/handlers/twofactorchallenges"
 	"app/http/middleware"
@@ -41,11 +60,14 @@ func API(route *routing.Router, cfg *config.Config) {
 
 	route.Middleware(middleware.APITokens).Group(func(route *routing.Router) {
 		route.Get("/one-time-token", onetimetokens.Show)
-		route.Get("/songs", songs.Index).Name("songs.index")
-		route.Get("/songs/{song}/play-url", songplayurls.Show)
-		route.Get("/songs/{song}/download-url", songdownloadurls.Show).Middleware(middleware.DownloadsAllowed)
-		route.Get("/albums/{album}", albums.Show).Name("albums.show")
-		route.Get("/artists/{artist}/albums", artistalbums.Index).Name("artists.albums.index")
+		route.Get("/data", initialdata.Show)
+		route.Get("/overview", overview.Index)
+		route.Get("/queue/fetch", queuesongs.Index)
+
+		songRoutes(route)
+		albumAndArtistRoutes(route)
+		playlistRoutes(route)
+
 		route.Put("/settings/media-path", settings.UpdateMediaPath)
 
 		route.Delete("/me/two-factor", twofactor.Destroy)
@@ -66,4 +88,92 @@ func API(route *routing.Router, cfg *config.Config) {
 			route.Put("/me/password", passwords.Update)
 		})
 	})
+}
+
+// songLists lifts the limit on fields for routes that take any number of song IDs. The limit on the body's size stays.
+var songLists = web.Limits{Fields: web.NoLimit}
+
+// images leaves room for a cover sent as base64 data, next to any number of song IDs.
+var images = web.Limits{Body: 50 << 20, Fields: web.NoLimit}
+
+func songRoutes(route *routing.Router) {
+	route.Get("/songs", songs.Index).Name("songs.index")
+	route.Put("/songs", songs.Update).Limits(songLists)
+	route.Delete("/songs", songs.Destroy).Limits(songLists)
+	route.Get("/songs/recently-played", songlists.RecentlyPlayed)
+	route.Get("/songs/favorite", songlists.Favorites)
+	route.Get("/songs/favorites", songlists.Favorites)
+	route.Post("/songs/by-ids", songlists.ByIDs).Limits(songLists)
+
+	route.Middleware(middleware.RequiresPlus(http.StatusNotFound)).Limits(songLists).Group(func(route *routing.Router) {
+		route.Get("/songs/hidden", hiddensongs.Index)
+		route.Post("/songs/hide", hiddensongs.Store)
+		route.Post("/songs/unhide", hiddensongs.Destroy)
+		route.Put("/songs/publicize", songvisibility.Publicize)
+		route.Put("/songs/privatize", songvisibility.Privatize)
+		route.Get("/songs/{song}/waveform", songwaveforms.Show).
+			Middleware(lmiddleware.CacheHeaders{Private: true, NoCache: true, ETag: true})
+	})
+
+	route.Get("/songs/{song}", songs.Show)
+	route.Get("/songs/{song}/play-url", songplayurls.Show)
+	route.Get("/songs/{song}/download-url", songdownloadurls.Show).Middleware(middleware.DownloadsAllowed)
+
+	route.Get("/genres", genres.Index)
+	route.Get("/genres/{genre}", genres.Show)
+	route.Get("/genres/{genre}/songs", genresongs.Index)
+	route.Get("/genres/{genre}/songs/queue", genresongs.Queue)
+}
+
+func albumAndArtistRoutes(route *routing.Router) {
+	route.Get("/albums/random", albums.Random)
+	route.Limits(images).Resource("albums", routing.Resource{
+		Index:  albums.Index,
+		Show:   albums.Show,
+		Update: albums.Update,
+	})
+	route.Get("/albums/{album}/songs", albumsongs.Index)
+	route.Get("/albums/{album}/thumbnail", albumthumbnails.Show)
+	route.Get("/album/{album}/thumbnail", albumthumbnails.Show)
+
+	route.Get("/artists/random", artists.Random)
+	route.Limits(images).Resource("artists", routing.Resource{
+		Index:  artists.Index,
+		Show:   artists.Show,
+		Update: artists.Update,
+	})
+	route.Get("/artists/{artist}/albums", artistalbums.Index).Name("artists.albums.index")
+	route.Get("/artists/{artist}/songs", artistsongs.Index)
+}
+
+func playlistRoutes(route *routing.Router) {
+	route.Limits(images).Resource("playlists", routing.Resource{
+		Index:   playlists.Index,
+		Store:   playlists.Store,
+		Update:  playlists.Update,
+		Destroy: playlists.Destroy,
+	})
+
+	route.Limits(songLists).Group(func(route *routing.Router) {
+		route.Get("/playlists/{playlist}/songs", playlistsongs.Index)
+		route.Post("/playlists/{playlist}/songs", playlistsongs.Store)
+		route.Delete("/playlists/{playlist}/songs", playlistsongs.Destroy)
+		route.Post("/playlists/{playlist}/songs/move", playlistsongs.Move)
+	})
+
+	route.Middleware(middleware.RequiresPlus(http.StatusNotFound)).Group(func(route *routing.Router) {
+		route.Post("/playlists/collaborators/accept", playlistcollaborators.Accept)
+		route.Post("/playlists/{playlist}/collaborators/invite", playlistcollaborators.Invite)
+		route.Get("/playlists/{playlist}/collaborators", playlistcollaborators.Index)
+		route.Delete("/playlists/{playlist}/collaborators", playlistcollaborators.Destroy)
+	})
+
+	route.Resource("playlist-folders", routing.Resource{
+		Index:   playlistfolders.Index,
+		Store:   playlistfolders.Store,
+		Update:  playlistfolders.Update,
+		Destroy: playlistfolders.Destroy,
+	})
+	route.Post("/playlist-folders/{playlist_folder}/playlists", playlistfolderplaylists.Store)
+	route.Delete("/playlist-folders/{playlist_folder}/playlists", playlistfolderplaylists.Destroy)
 }

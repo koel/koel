@@ -27,13 +27,13 @@ func TestManagingSongsTakesThePermissionInTheCommunityEditionAndOwnershipOnPlus(
 	user := client.Create(factories.UserWithRole(enums.RoleUser).State(factories.InOrganizationOf(admin)))
 	song := client.Create(factories.Song.State(factories.OwnedBy(user)))
 
-	if !allows(client, admin, policies.EditSong(&song)) || allows(client, user, policies.EditSong(&song)) {
+	if !allows(client, admin, policies.EditSongs([]models.Song{song})) || allows(client, user, policies.EditSongs([]models.Song{song})) {
 		t.Fatal("in the community edition, whoever manages songs edits them")
 	}
 
 	tests.Plus(client)
 
-	if allows(client, admin, policies.EditSong(&song)) || !allows(client, user, policies.EditSong(&song)) {
+	if allows(client, admin, policies.EditSongs([]models.Song{song})) || !allows(client, user, policies.EditSongs([]models.Song{song})) {
 		t.Fatal("on Koel Plus, only the owner edits a song")
 	}
 }

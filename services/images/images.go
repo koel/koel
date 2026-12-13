@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"image"
+	"image/color"
 	_ "image/gif"
 	_ "image/jpeg"
 	_ "image/png"
@@ -27,7 +28,13 @@ import (
 
 const disk = "images"
 
-var ErrEmptyImage = errors.New("the image encoded to nothing")
+// maxDecodedSize is how many bytes of memory a decoded image may take.
+const maxDecodedSize = 512 << 20
+
+var (
+	ErrEmptyImage    = errors.New("the image encoded to nothing")
+	ErrImageTooLarge = errors.New("the image has too many pixels")
+)
 
 // WritingConfig is how an image is written: its WebP quality, the widest it may be, and an optional blur.
 type WritingConfig struct {
@@ -132,7 +139,33 @@ func key(ctx context.Context, fileName string) string {
 	return directory + "/" + fileName
 }
 
+var progressiveJPEGMarker = []byte{0xFF, 0xC2}
+
+// decodedSize is about how much memory decoding takes. Go keeps every coefficient of a progressive JPEG until the
+// last scan.
+func decodedSize(source []byte, header image.Config, format string) int64 {
+	bytesPerPixel := int64(4)
+
+	switch {
+	case format == "jpeg" && bytes.Contains(source, progressiveJPEGMarker):
+		bytesPerPixel = 16
+	case header.ColorModel == color.RGBA64Model || header.ColorModel == color.NRGBA64Model:
+		bytesPerPixel = 8
+	}
+
+	return int64(header.Width) * int64(header.Height) * bytesPerPixel
+}
+
 func encode(source []byte, config WritingConfig) ([]byte, error) {
+	header, format, err := image.DecodeConfig(bytes.NewReader(source))
+	if err != nil {
+		return nil, err
+	}
+
+	if decodedSize(source, header, format) > maxDecodedSize {
+		return nil, ErrImageTooLarge
+	}
+
 	decoded, _, err := image.Decode(bytes.NewReader(source))
 	if err != nil {
 		return nil, err

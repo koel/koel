@@ -3,10 +3,7 @@ package models
 import (
 	"context"
 	"encoding/json/jsontext"
-	"encoding/json/v2"
-	"slices"
 	"strconv"
-	"strings"
 	"time"
 
 	"go.laravel.com/crypt"
@@ -103,69 +100,22 @@ func (user User) HasPassword() bool {
 	return user.AuthPassword() != ""
 }
 
-// IncludesPublicMedia reports whether the user's preferences show others' public songs, as they do unless turned off.
-func (user User) IncludesPublicMedia() bool {
+// Preferences are the user's preferences, with transcodes at the default quality unless the user picked one.
+func (user User) Preferences(defaultTranscodeQuality int) values.UserPreferences {
 	if user.StoredPreferences == nil {
-		return true
+		return values.ParseUserPreferences(nil, defaultTranscodeQuality)
 	}
 
-	stored, ok := user.StoredPreferences.V["include_public_media"]
-	if !ok {
-		return true
-	}
-
-	var value any
-	if json.Unmarshal(stored, &value) != nil {
-		return true
-	}
-
-	switch value := value.(type) {
-	case bool:
-		return value
-	case float64:
-		return value != 0
-	case string:
-		parsed, err := strconv.ParseBool(value)
-
-		return err != nil || parsed
-	default:
-		return true
-	}
+	return values.ParseUserPreferences(user.StoredPreferences.V, defaultTranscodeQuality)
 }
 
-var transcodeQualities = []int{64, 96, 128, 192, 256, 320}
-
-const fallbackTranscodeQuality = 128
+// IncludesPublicMedia reports whether the user's preferences show others' public songs, as they do unless turned off.
+func (user User) IncludesPublicMedia() bool {
+	return user.Preferences(0).IncludePublicMedia
+}
 
 // TranscodeQuality is the bit rate the user picked for transcodes, the default when they haven't picked one, or 128
 // for a pick Koel doesn't offer.
 func (user User) TranscodeQuality(defaultQuality int) int {
-	if user.StoredPreferences == nil {
-		return defaultQuality
-	}
-
-	stored, ok := user.StoredPreferences.V["transcode_quality"]
-	if !ok {
-		return defaultQuality
-	}
-
-	var value any
-	if json.Unmarshal(stored, &value) != nil || value == nil {
-		return defaultQuality
-	}
-
-	var quality int
-	switch value := value.(type) {
-	case float64:
-		quality = int(value)
-	case string:
-		parsed, _ := strconv.ParseFloat(strings.TrimSpace(value), 64)
-		quality = int(parsed)
-	}
-
-	if !slices.Contains(transcodeQualities, quality) {
-		return fallbackTranscodeQuality
-	}
-
-	return quality
+	return int(user.Preferences(defaultQuality).TranscodeQuality)
 }

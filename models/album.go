@@ -29,6 +29,8 @@ type Album struct {
 	Songs     []Song     `json:"songs,omitzero" model:"has_many"`
 	Favorites []Favorite `json:"favorites,omitzero" model:"morph_many,name=favoriteable"`
 	Ratings   []Rating   `json:"ratings,omitzero" model:"morph_many,name=rateable"`
+
+	SongsLength *float64 `json:"-" model:"sum=songs.length"`
 }
 
 func (*Album) favoriteable() {}
@@ -90,4 +92,13 @@ func (album Album) IsFavorite() bool {
 
 func (album Album) Rating() int64 {
 	return highestRating(album.Ratings)
+}
+
+// Length is the total length of the songs. It needs SongsLength loaded.
+func (album Album) Length() float64 {
+	if album.SongsLength == nil {
+		return 0
+	}
+
+	return *album.SongsLength
 }

@@ -3,6 +3,8 @@ package jobs
 
 var All = []any{
 	PruneLibrary{},
+	DeleteSongFiles{},
+	PublicizePlaylistSongs{},
 	GenerateAlbumThumbnail{},
 	GenerateAlbumSmallCover{},
 	ScanMediaFolder{},

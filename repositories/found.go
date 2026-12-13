@@ -1,6 +1,11 @@
 package repositories
 
-import "go.laravel.com/db"
+import (
+	"net/http"
+	"reflect"
+
+	"go.laravel.com/db"
+)
 
 // optional turns a missing row into nil.
 func optional[T any](found T, err error) (*T, error) {
@@ -12,4 +17,21 @@ func optional[T any](found T, err error) (*T, error) {
 	}
 
 	return &found, nil
+}
+
+// ModelNotFoundError names the model a query found no row of.
+type ModelNotFoundError struct{ model string }
+
+func (err *ModelNotFoundError) Error() string {
+	return "No query results for model `" + err.model + "`."
+}
+
+func (err *ModelNotFoundError) StatusCode() int { return http.StatusNotFound }
+
+func orModelNotFound[T any](found T, err error) (T, error) {
+	if db.IsNotFound(err) {
+		return found, &ModelNotFoundError{model: reflect.TypeFor[T]().Name()}
+	}
+
+	return found, err
 }

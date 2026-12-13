@@ -43,7 +43,7 @@ func ParseSmartPlaylistRuleGroups(stored []byte) ([]SmartPlaylistRuleGroup, bool
 				rule.ID = uuid.New().String()
 			}
 
-			if !rule.IsValid() {
+			if _, err := uuid.Parse(rule.ID); err != nil || !rule.IsValid() {
 				return nil, false
 			}
 		}
@@ -132,7 +132,7 @@ func numberOf(value jsontext.Value) (float64, bool) {
 		return 0, false
 	}
 
-	number, err := strconv.ParseFloat(text, 64)
+	number, err := strconv.ParseFloat(strings.TrimSpace(text), 64)
 
 	return number, err == nil
 }
@@ -167,4 +167,74 @@ func (limit SmartPlaylistLimit) Seconds() (float64, bool) {
 	default:
 		return 0, false
 	}
+}
+
+// NormalizedOperator turns "is" and "is not" on a date, which is stored as a time, into a range over the day.
+func (rule SmartPlaylistRule) NormalizedOperator() enums.SmartPlaylistOperator {
+	switch {
+	case rule.Model.IsDate() && rule.Operator == enums.OperatorIs:
+		return enums.OperatorIsBetween
+	case rule.Model.IsDate() && rule.Operator == enums.OperatorIsNot:
+		return enums.OperatorIsNotBetween
+	default:
+		return rule.Operator
+	}
+}
+
+// Comparands are the values NormalizedOperator compares with. A range of dates runs to the end of its last day.
+func (rule SmartPlaylistRule) Comparands(now time.Time) []any {
+	comparands := make([]any, len(rule.Value))
+	for i := range rule.Value {
+		comparands[i] = rule.comparand(i, now)
+	}
+
+	if !rule.Model.IsDate() || !rule.NormalizedOperator().TakesTwoValues() {
+		return comparands
+	}
+
+	if lastDay, ok := comparands[len(comparands)-1].(time.Time); ok {
+		return []any{comparands[0], lastDay.AddDate(0, 0, 1)}
+	}
+
+	return comparands
+}
+
+func (rule SmartPlaylistRule) comparand(index int, now time.Time) any {
+	number, isNumber := numberOf(rule.Value[index])
+	if rule.Operator.TakesDayCount() {
+		return now.UTC().Truncate(time.Second).AddDate(0, 0, -int(number))
+	}
+
+	text := rule.Text(index)
+
+	switch {
+	case rule.Model.IsText():
+		return text
+	case rule.Model.IsDate():
+		if day, err := time.Parse(time.DateOnly, text); err == nil {
+			return day
+		}
+
+		return text
+	case isNumber && number == math.Trunc(number):
+		return int64(number)
+	case isNumber:
+		return number
+	default:
+		return text
+	}
+}
+
+// Text is the value as text, whatever its JSON type.
+func (rule SmartPlaylistRule) Text(index int) string {
+	if text, ok := textOf(rule.Value[index]); ok {
+		return text
+	}
+
+	return string(rule.Value[index])
+}
+
+// Flag is the value of a rule that asks yes or no.
+func (rule SmartPlaylistRule) Flag() bool {
+	return rule.Value[0].Kind() == 't'
 }

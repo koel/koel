@@ -29,15 +29,6 @@ func managesSongs(ctx context.Context, user *models.User, isPlus bool) (bool, er
 	return hasPermission(ctx, user, enums.ManageSongs)
 }
 
-// includesPublicMedia reports whether the user sees others' public media. Guests always do.
-func includesPublicMedia(ctx context.Context, user *models.User) (bool, error) {
-	if user.IncludesPublicMedia() {
-		return true, nil
-	}
-
-	return isGuest(ctx, user)
-}
-
 func isPlus(ctx context.Context) (bool, error) {
 	return services.IsPlus(ctx)
 }

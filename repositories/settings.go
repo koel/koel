@@ -14,3 +14,11 @@ func FindOrganizationSetting(ctx context.Context, key, organizationID string) (*
 		WhereEq("organization_id", organizationID).
 		First(ctx))
 }
+
+func GetInstallSettings(ctx context.Context) ([]models.Setting, error) {
+	return model.Query[models.Setting]().WhereNull("organization_id").Get(ctx)
+}
+
+func FindThemeOfUser(ctx context.Context, user models.User, id string) (*models.Theme, error) {
+	return optional(model.Query[models.Theme]().WhereEq("user_id", user.ID).WhereEq("id", id).First(ctx))
+}

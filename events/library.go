@@ -1,7 +1,10 @@
 // Package events holds the events Koel dispatches.
 package events
 
-import "app/models"
+import (
+	"app/models"
+	"app/values"
+)
 
 // LibraryChanged says songs left the libraries of the organizations, so their albums, artists and open tabs may be
 // stale.
@@ -24,4 +27,14 @@ func (event MediaScanCompleted) HasValidFiles() bool {
 // SongScanned says a scan read a song's file, which stays on this machine.
 type SongScanned struct {
 	Song models.Song
+}
+
+// SongsDeleted says the records of the songs are gone, with the files they and their transcodes leave behind.
+type SongsDeleted struct {
+	Files          []values.StoredFile
+	TranscodeFiles []values.StoredFile
+}
+
+type PlaylistCollaboratorJoined struct {
+	PlaylistID string
 }

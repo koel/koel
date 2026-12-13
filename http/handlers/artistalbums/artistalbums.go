@@ -1,27 +1,34 @@
 package artistalbums
 
 import (
+	"go.laravel.com/model"
 	"go.laravel.com/web"
 
+	"app/models"
 	"app/repositories"
 	"app/resources"
 )
 
 func Index(r *web.Request) *web.Response {
-	artist, err := repositories.FindArtist(r, r.PathValue("artist"))
+	artist, err := model.FromRoute[models.Artist](r, "artist")
 	if err != nil {
 		return web.Fail(err)
 	}
 
-	albums, err := repositories.GetAlbumsOfArtist(r, artist)
+	view, err := resources.ViewOf(r)
 	if err != nil {
 		return web.Fail(err)
 	}
 
-	albumResources := make([]resources.AlbumResource, 0, len(albums))
-	for _, album := range albums {
-		albumResources = append(albumResources, resources.Album(album))
+	albums, err := repositories.GetAlbumsOfArtist(r, view.Viewer, artist)
+	if err != nil {
+		return web.Fail(err)
 	}
 
-	return web.JSON(albumResources)
+	data, err := resources.Albums(albums, view)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return web.JSON(data)
 }

@@ -11,17 +11,12 @@ import (
 
 func AccessAlbum(album *models.Album) auth.Ability[models.User] {
 	return func(ctx context.Context, user *models.User) error {
-		plus, err := isPlus(ctx)
-		if !plus || err != nil {
+		viewer, err := repositories.ViewerOf(ctx, *user)
+		if !viewer.IsPlus || err != nil {
 			return err
 		}
 
-		publicMedia, err := includesPublicMedia(ctx, user)
-		if err != nil {
-			return err
-		}
-
-		accessible, err := repositories.IsAlbumAccessibleBy(ctx, *album, *user, publicMedia)
+		accessible, err := repositories.IsAlbumAccessibleBy(ctx, *album, viewer)
 		if err != nil {
 			return err
 		}

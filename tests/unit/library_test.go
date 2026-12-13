@@ -2,6 +2,9 @@ package unit_test
 
 import (
 	"bytes"
+	"encoding/binary"
+	"errors"
+	"hash/crc32"
 	"image"
 	"image/color"
 	"image/png"
@@ -133,6 +136,37 @@ func TestAMissingOrEmptyCoverDeletesNothing(t *testing.T) {
 	}
 
 	client.Disk("images").AssertExists("cover.webp")
+}
+
+func TestAnImageWithTooManyPixelsIsRefused(t *testing.T) {
+	client := imagesClient(t)
+	header := pngOf(t, 1, 1)
+	binary.BigEndian.PutUint32(header[16:], 16_000)
+	binary.BigEndian.PutUint32(header[20:], 16_000)
+	binary.BigEndian.PutUint32(header[29:], crc32.ChecksumIEEE(header[12:29]))
+
+	if _, err := images.StoreBytes(client.Context(), header, images.DefaultWritingConfig, ""); !errors.Is(err, images.ErrImageTooLarge) {
+		t.Errorf("got the error %v", err)
+	}
+}
+
+func TestAProgressiveJPEGMayHaveFewerPixelsThanABaselineOne(t *testing.T) {
+	client := imagesClient(t)
+	const baseline, progressive = 0xC0, 0xC2
+	headerOf := func(frame byte) []byte {
+		return []byte{
+			0xFF, 0xD8,
+			0xFF, frame, 0, 17, 8, 0x1B, 0x58, 0x1B, 0x58, 3, 1, 0x11, 0, 2, 0x11, 0, 3, 0x11, 0,
+			0xFF, 0xDA, 0, 2,
+		}
+	}
+
+	for frame, isRefused := range map[byte]bool{baseline: false, progressive: true} {
+		_, err := images.StoreBytes(client.Context(), headerOf(frame), images.DefaultWritingConfig, "")
+		if errors.Is(err, images.ErrImageTooLarge) != isRefused {
+			t.Errorf("7000 pixels squared with the frame marker %X got the error %v", frame, err)
+		}
+	}
 }
 
 func TestAMissingImageReadsAsNothing(t *testing.T) {

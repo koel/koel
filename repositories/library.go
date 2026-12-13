@@ -122,6 +122,16 @@ func GetEmptyArtists(ctx context.Context) ([]models.Artist, error) {
 	return model.Query[models.Artist]().DoesntHave("songs").DoesntHave("albums").Get(ctx)
 }
 
+// GetEmptyAlbumsAmong is the albums among the IDs that no song is on.
+func GetEmptyAlbumsAmong(ctx context.Context, ids []string) ([]models.Album, error) {
+	return getByIDs(ctx, model.Query[models.Album]().DoesntHave("songs"), "id", ids)
+}
+
+// GetEmptyArtistsAmong is the artists among the IDs without any song or album.
+func GetEmptyArtistsAmong(ctx context.Context, ids []string) ([]models.Artist, error) {
+	return getByIDs(ctx, model.Query[models.Artist]().DoesntHave("songs").DoesntHave("albums"), "id", ids)
+}
+
 func GetEmptyGenres(ctx context.Context) ([]models.Genre, error) {
 	return model.Query[models.Genre]().DoesntHave("songs").Get(ctx)
 }

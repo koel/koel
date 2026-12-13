@@ -4,6 +4,7 @@ package songstorage
 import (
 	"context"
 	"fmt"
+	"os"
 
 	"app/enums"
 	"app/services"
@@ -17,6 +18,9 @@ type Storage interface {
 
 	// LocalFile is the song at the location as a file on this machine, and the function that cleans it up.
 	LocalFile(ctx context.Context, location string) (string, func(), error)
+
+	// Delete removes the song at the location, keeping a copy next to it when asked to back it up.
+	Delete(ctx context.Context, location string, backup bool) error
 }
 
 // For finds the storage of the type.
@@ -46,4 +50,12 @@ func (Local) PlayableSource(_ context.Context, location string) (values.StreamSo
 
 func (Local) LocalFile(_ context.Context, location string) (string, func(), error) {
 	return location, func() {}, nil
+}
+
+func (Local) Delete(_ context.Context, location string, backup bool) error {
+	if backup {
+		return os.Rename(location, location+".bak")
+	}
+
+	return os.Remove(location)
 }

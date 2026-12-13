@@ -32,7 +32,7 @@ type MemberPlaylist struct {
 type Playlist struct {
 	ID             string                        `json:"id" db:",uuid"`
 	Name           string                        `json:"name"`
-	Description    string                        `json:"description" db:",default"`
+	Description    string                        `json:"description"`
 	StoredRules    *string                       `json:"-" db:"rules"`
 	Cover          *string                       `json:"cover"`
 	SmartLimit     *int64                        `json:"smart_limit"`
@@ -45,6 +45,7 @@ type Playlist struct {
 	Users         []PlaylistMember `json:"users,omitzero" model:"belongs_to_many"`
 	Collaborators []PlaylistMember `json:"collaborators,omitzero" model:"belongs_to_many,scope=PlaylistCollaborator"`
 	Folders       []PlaylistFolder `json:"folders,omitzero" model:"belongs_to_many,table=playlist_playlist_folder,related_column=folder_id"`
+	Entries       []PlaylistEntry  `json:"entries,omitzero" model:"has_many"`
 }
 
 func (Playlist) OwnedByMember(q *model.Builder[Playlist]) *model.Builder[Playlist] {
@@ -98,6 +99,11 @@ func (playlist Playlist) Owner() (User, bool) {
 	}
 
 	return playlist.Owners[0].User, true
+}
+
+// Members are the owner and the collaborators.
+func (playlist Playlist) Members() []PlaylistMember {
+	return slices.Concat(playlist.Owners, playlist.Collaborators)
 }
 
 func (playlist Playlist) OwnedBy(user User) bool {

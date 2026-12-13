@@ -69,7 +69,11 @@ func (folder Folder) IsBrowsableBy(user User) bool {
 	return !ok || uploaderID == user.ID
 }
 
-const NoGenrePublicID = "no-genre"
+// NoGenrePublicID and NoGenreName stand for the songs without a genre.
+const (
+	NoGenrePublicID = "no-genre"
+	NoGenreName     = ""
+)
 
 type Genre struct {
 	ID       int64  `json:"id"`

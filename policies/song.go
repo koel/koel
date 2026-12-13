@@ -2,6 +2,7 @@ package policies
 
 import (
 	"context"
+	"slices"
 
 	"go.laravel.com/auth"
 	"go.laravel.com/date"
@@ -12,20 +13,19 @@ import (
 )
 
 func AccessSong(song *models.Song) auth.Ability[models.User] {
-	return func(ctx context.Context, user *models.User) error {
-		accessible, err := canAccessSong(ctx, user, song)
-		if err != nil {
-			return err
-		}
+	return AccessSongs([]models.Song{*song})
+}
 
-		return auth.Allow(accessible)
+func AccessSongs(songs []models.Song) auth.Ability[models.User] {
+	return func(ctx context.Context, user *models.User) error {
+		return denyUnless(canAccessSongs(ctx, user, songs))
 	}
 }
 
 // StreamSong lets members of a Listen Together session also play the songs queued in it.
 func StreamSong(song *models.Song) auth.Ability[models.User] {
 	return func(ctx context.Context, user *models.User) error {
-		accessible, err := canAccessSong(ctx, user, song)
+		accessible, err := canAccessSongs(ctx, user, []models.Song{*song})
 		if accessible || err != nil {
 			return err
 		}
@@ -43,14 +43,14 @@ func DownloadSong(song *models.Song) auth.Ability[models.User] {
 	return AccessSong(song)
 }
 
-func OwnSong(song *models.Song) auth.Ability[models.User] {
+func OwnSongs(songs []models.Song) auth.Ability[models.User] {
 	return func(_ context.Context, user *models.User) error {
-		return auth.Allow(song.BelongsToUser(*user))
+		return auth.Allow(ownsSongs(user, songs))
 	}
 }
 
-// EditSong lets anyone who manages songs edit them in the community edition, and only the owner on Koel Plus.
-func EditSong(song *models.Song) auth.Ability[models.User] {
+// EditSongs lets anyone who manages songs edit them in the community edition, and only the owner on Koel Plus.
+func EditSongs(songs []models.Song) auth.Ability[models.User] {
 	return func(ctx context.Context, user *models.User) error {
 		plus, err := isPlus(ctx)
 		if err != nil {
@@ -58,27 +58,26 @@ func EditSong(song *models.Song) auth.Ability[models.User] {
 		}
 
 		if plus {
-			return auth.Allow(song.BelongsToUser(*user))
+			return auth.Allow(ownsSongs(user, songs))
 		}
 
-		manages, err := hasPermission(ctx, user, enums.ManageSongs)
-		if err != nil {
-			return err
-		}
-
-		return auth.Allow(manages)
+		return denyUnless(hasPermission(ctx, user, enums.ManageSongs))
 	}
 }
 
-func DeleteSong(song *models.Song) auth.Ability[models.User] {
-	return EditSong(song)
+func DeleteSongs(songs []models.Song) auth.Ability[models.User] {
+	return EditSongs(songs)
 }
 
-func canAccessSong(ctx context.Context, user *models.User, song *models.Song) (bool, error) {
+func ownsSongs(user *models.User, songs []models.Song) bool {
+	return !slices.ContainsFunc(songs, func(song models.Song) bool { return !song.BelongsToUser(*user) })
+}
+
+func canAccessSongs(ctx context.Context, user *models.User, songs []models.Song) (bool, error) {
 	plus, err := isPlus(ctx)
 	if !plus || err != nil {
 		return !plus, err
 	}
 
-	return repositories.IsSongAccessibleBy(ctx, *song, *user)
+	return repositories.AreSongsAccessibleBy(ctx, songs, *user)
 }
