@@ -95,6 +95,38 @@ class SongServiceTest extends TestCase
     }
 
     #[Test]
+    public function fillTheCoverOfTheAlbumAnEditMovesASongInto(): void
+    {
+        $song = Song::factory()->createOne();
+        $previousAlbum = $song->album;
+
+        $this
+            ->mock(AlbumService::class)
+            ->expects('fillMissingCoverFromEditedSong')
+            ->withArgs(
+                static fn (Album $album, Song $edited, Album $previous) => (
+                    $album->name === 'New Album'
+                    && $edited->is($song)
+                    && $previous->is($previousAlbum)
+                ),
+            );
+
+        app(SongService::class)->updateSongs([$song->id], SongUpdateData::make(albumName: 'New Album'));
+    }
+
+    #[Test]
+    public function leaveTheCoverAloneWhenAnEditKeepsTheAlbum(): void
+    {
+        $artist = Artist::factory()->createOne();
+        $album = Album::factory()->for($artist)->for($artist->user)->createOne();
+        $song = Song::factory()->for($album)->for($artist)->createOne();
+
+        $this->mock(AlbumService::class)->expects('fillMissingCoverFromEditedSong')->never();
+
+        app(SongService::class)->updateSongs([$song->id], SongUpdateData::make(title: 'New Title'));
+    }
+
+    #[Test]
     public function updateSongWithArtistChanged(): void
     {
         $song = Song::factory()->createOne();
