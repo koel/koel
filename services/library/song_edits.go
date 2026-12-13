@@ -8,12 +8,14 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/event"
 	"go.laravel.com/model"
+	"go.laravel.com/search"
 
 	"app/enums"
 	"app/events"
 	"app/models"
 	"app/repositories"
 	"app/services/images"
+	"app/services/searchindex"
 )
 
 // SongEdit is what to change about songs. A nil or blank value keeps each song's own, except where a single song
@@ -89,7 +91,7 @@ func EditSongs(ctx context.Context, viewer repositories.Viewer, ids []string, ed
 
 	var result SongEditResult
 
-	err := db.Transaction(ctx, func(ctx context.Context) error {
+	err := db.Transaction(search.Muted(ctx), func(ctx context.Context) error {
 		songs, err := repositories.GetSongsWithEntities(ctx, ids)
 		if err != nil {
 			return err
@@ -110,9 +112,15 @@ func EditSongs(ctx context.Context, viewer repositories.Viewer, ids []string, ed
 			return err
 		}
 
-		result.Songs, err = repositories.GetSongsInOrder(ctx, viewer, ids)
+		if result.Songs, err = repositories.GetSongsInOrder(ctx, viewer, ids); err != nil {
+			return err
+		}
 
-		return err
+		if err := searchindex.SyncAfterCommit(ctx, result.RemovedAlbums, result.RemovedArtists); err != nil {
+			return err
+		}
+
+		return searchindex.SyncSongsAfterCommit(ctx, songs)
 	})
 	if err != nil {
 		return SongEditResult{}, err

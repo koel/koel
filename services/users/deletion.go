@@ -15,6 +15,7 @@ import (
 	"app/services"
 	"app/services/library"
 	"app/services/playlists"
+	"app/services/searchindex"
 	"app/services/tokens"
 )
 
@@ -76,7 +77,16 @@ func DeleteRecord(ctx context.Context, user models.User) error {
 			}
 		}
 
-		return model.Delete(ctx, &user)
+		library, err := repositories.GetLibraryDeletedAlongWithUser(ctx, user)
+		if err != nil {
+			return err
+		}
+
+		if err := model.Delete(ctx, &user); err != nil {
+			return err
+		}
+
+		return searchindex.SyncAfterCommit(ctx, library.Songs, library.Albums, library.Artists, library.RadioStations)
 	})
 }
 

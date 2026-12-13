@@ -104,7 +104,7 @@ func GetStandardArtists(ctx context.Context, viewer Viewer, ids []string) ([]Art
 	return withAlbumCovers(ctx, viewer, artists)
 }
 
-func getArtistsInOrder(ctx context.Context, viewer Viewer, ids []string) ([]ArtistWithCover, error) {
+func GetArtistsInOrder(ctx context.Context, viewer Viewer, ids []string) ([]ArtistWithCover, error) {
 	artists, err := getInOrder(ctx, viewer.artistsWithDetails(), ids, func(artist models.Artist) string { return artist.ID })
 	if err != nil {
 		return nil, err
@@ -119,7 +119,7 @@ func GetRandomArtists(ctx context.Context, viewer Viewer, limit int) ([]ArtistWi
 		return nil, err
 	}
 
-	return getArtistsInOrder(ctx, viewer, ids)
+	return GetArtistsInOrder(ctx, viewer, ids)
 }
 
 // GetMostPlayedArtists counts the viewer's plays of all the artist's songs.
@@ -135,7 +135,7 @@ func GetMostPlayedArtists(ctx context.Context, viewer Viewer, limit int) ([]Arti
 		return nil, err
 	}
 
-	return getArtistsInOrder(ctx, viewer, ids)
+	return GetArtistsInOrder(ctx, viewer, ids)
 }
 
 func GetRecentlyAddedArtists(ctx context.Context, viewer Viewer, limit int) ([]ArtistWithCover, error) {
@@ -144,7 +144,7 @@ func GetRecentlyAddedArtists(ctx context.Context, viewer Viewer, limit int) ([]A
 		return nil, err
 	}
 
-	return getArtistsInOrder(ctx, viewer, ids)
+	return GetArtistsInOrder(ctx, viewer, ids)
 }
 
 // FindOtherArtistWithName finds another artist by that name, ignoring case. On Koel Plus, only artists of the same
@@ -161,6 +161,10 @@ func FindOtherArtistWithName(ctx context.Context, artist models.Artist, name str
 
 func onlyStandardArtists(artists *model.Builder[models.Artist]) *model.Builder[models.Artist] {
 	return artists.WhereNotIn("name", []string{models.UnknownArtistName, models.VariousArtistName})
+}
+
+func CountArtistsOfViewer(ctx context.Context, viewer Viewer) (int, error) {
+	return viewer.albumArtists().Count(ctx)
 }
 
 // albumArtists is the viewer's standard artists who have albums.

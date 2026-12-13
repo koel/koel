@@ -6,8 +6,26 @@ import (
 	"strings"
 
 	"go.laravel.com/auth"
+	"go.laravel.com/db"
 	"go.laravel.com/web"
 )
+
+func renderError(r *web.Request, err error) *web.Response {
+	if res := renderMissingRow(r, err); res != nil {
+		return res
+	}
+
+	return renderUnauthenticated(r, err)
+}
+
+// renderMissingRow keeps the table's name out of the message, which debug mode shows otherwise.
+func renderMissingRow(r *web.Request, err error) *web.Response {
+	if _, isMissingRow := errors.AsType[*db.NotFoundError](err); !isMissingRow || web.StatusOf(err) != http.StatusNotFound || !r.ExpectsJSON() {
+		return nil
+	}
+
+	return web.JSON(map[string]string{"message": http.StatusText(http.StatusNotFound)}).WithStatus(http.StatusNotFound)
+}
 
 // renderUnauthenticated sends an app asking for JSON a 401 with an error, and a browser to the home page, which
 // shows the login form. Subsonic clients get their own answers.

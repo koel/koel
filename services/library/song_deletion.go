@@ -11,6 +11,7 @@ import (
 	"app/events"
 	"app/models"
 	"app/repositories"
+	"app/services/searchindex"
 	"app/values"
 )
 
@@ -114,7 +115,11 @@ func pruneAlbumsAndArtistsOfSongs(ctx context.Context, songs []models.Song) erro
 		return err
 	}
 
-	return deleteByIDs[models.Artist](ctx, model.Keys(artists))
+	if err := deleteByIDs[models.Artist](ctx, model.Keys(artists)); err != nil {
+		return err
+	}
+
+	return searchindex.SyncAfterCommit(ctx, albums, artists)
 }
 
 func pruneGenres(ctx context.Context) ([]models.Genre, error) {

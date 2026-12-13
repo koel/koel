@@ -50,3 +50,54 @@ func FindAlbumOfUserByArtistAndName(ctx context.Context, user models.User, artis
 		WhereEq("name", name).
 		First(ctx))
 }
+
+// LibraryIDs is rows that hold only their IDs.
+type LibraryIDs struct {
+	Songs         []models.Song
+	Albums        []models.Album
+	Artists       []models.Artist
+	RadioStations []models.RadioStation
+}
+
+// GetLibraryDeletedAlongWithUser is what the foreign keys delete once the user goes: their artists, albums, songs and
+// radio stations, and whatever belongs to those artists and albums.
+func GetLibraryDeletedAlongWithUser(ctx context.Context, user models.User) (LibraryIDs, error) {
+	artistsOfUser := func(artists *model.Builder[models.Artist]) *model.Builder[models.Artist] {
+		return artists.WhereEq("user_id", user.ID)
+	}
+	albumsOfUser := func(albums *model.Builder[models.Album]) *model.Builder[models.Album] {
+		return albums.WhereGroup(func(albums *model.Builder[models.Album]) *model.Builder[models.Album] {
+			return albums.WhereEq("user_id", user.ID).OrWhereHas("artist", artistsOfUser)
+		})
+	}
+
+	var library LibraryIDs
+	var err error
+
+	library.Songs, err = model.Query[models.Song]().
+		WhereEq("owner_id", user.ID).
+		OrWhereHas("artist", artistsOfUser).
+		OrWhereHas("album", albumsOfUser).
+		Select("id").
+		Get[models.Song](ctx)
+	if err != nil {
+		return library, err
+	}
+
+	library.Albums, err = model.Query[models.Album]().Scope(albumsOfUser).Select("id").Get[models.Album](ctx)
+	if err != nil {
+		return library, err
+	}
+
+	library.Artists, err = model.Query[models.Artist]().Scope(artistsOfUser).Select("id").Get[models.Artist](ctx)
+	if err != nil {
+		return library, err
+	}
+
+	library.RadioStations, err = model.Query[models.RadioStation]().
+		WhereEq("user_id", user.ID).
+		Select("id").
+		Get[models.RadioStation](ctx)
+
+	return library, err
+}

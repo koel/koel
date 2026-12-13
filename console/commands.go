@@ -9,6 +9,7 @@ var All = []laravel.Command{
 	&CollectTags{},
 	&ExtractFolders{},
 	&CreateSongPreviews{},
+	&ImportSearch{},
 	&Init{},
 	&InstallScheduler{},
 	&ActivateLicense{},

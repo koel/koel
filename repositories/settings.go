@@ -28,5 +28,5 @@ func GetThemesOfUser(ctx context.Context, user models.User) ([]models.Theme, err
 }
 
 func GetTheme(ctx context.Context, id string) (models.Theme, error) {
-	return orModelNotFound(model.Query[models.Theme]().Find(ctx, id))
+	return model.Query[models.Theme]().Find(ctx, id)
 }

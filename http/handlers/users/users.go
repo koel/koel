@@ -98,7 +98,7 @@ func Destroy(r *web.Request) *web.Response {
 }
 
 func managedUser(r *web.Request, ability func(*models.User) auth.Ability[models.User]) (models.User, error) {
-	user, err := repositories.GetUserByPublicID(r, r.PathValue("user"))
+	user, err := model.FromRouteBy[models.User](r, "user", "public_id")
 	if err != nil {
 		return user, err
 	}

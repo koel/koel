@@ -23,6 +23,8 @@ type View struct {
 
 	// managesSongs reports whether the viewer may edit every album and artist, which only the community edition allows.
 	managesSongs func() (bool, error)
+	// managesRadioStations reports whether the viewer may edit every radio station of their organization.
+	managesRadioStations func() (bool, error)
 }
 
 func ViewOf(r *web.Request) (View, error) {
@@ -38,6 +40,9 @@ func ViewOf(r *web.Request) (View, error) {
 			}
 
 			return repositories.UserHasPermission(r, viewer.User, enums.ManageSongs)
+		}),
+		managesRadioStations: sync.OnceValues(func() (bool, error) {
+			return repositories.UserHasPermission(r, viewer.User, enums.ManageRadioStations)
 		}),
 	}, err
 }

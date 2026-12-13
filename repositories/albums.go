@@ -92,7 +92,7 @@ func GetStandardAlbums(ctx context.Context, viewer Viewer, ids []string) ([]mode
 	return getByIDs(ctx, viewer.standardAlbums().Scope(viewer.withAlbumDetails), "id", ids)
 }
 
-func getAlbumsInOrder(ctx context.Context, viewer Viewer, ids []string) ([]models.Album, error) {
+func GetAlbumsInOrder(ctx context.Context, viewer Viewer, ids []string) ([]models.Album, error) {
 	return getInOrder(ctx, viewer.albumsWithDetails(), ids, func(album models.Album) string { return album.ID })
 }
 
@@ -122,7 +122,7 @@ func GetRandomAlbums(ctx context.Context, viewer Viewer, limit int) ([]models.Al
 	}
 	shuffle(ids)
 
-	return getAlbumsInOrder(ctx, viewer, ids)
+	return GetAlbumsInOrder(ctx, viewer, ids)
 }
 
 // GetMostPlayedAlbums counts the viewer's plays of all the songs on each album.
@@ -138,7 +138,7 @@ func GetMostPlayedAlbums(ctx context.Context, viewer Viewer, limit int) ([]model
 		return nil, err
 	}
 
-	return getAlbumsInOrder(ctx, viewer, ids)
+	return GetAlbumsInOrder(ctx, viewer, ids)
 }
 
 func (viewer Viewer) playCountsBySongColumn(column string) *db.Query {
@@ -157,7 +157,7 @@ func GetRecentlyAddedAlbums(ctx context.Context, viewer Viewer, limit int) ([]mo
 		return nil, err
 	}
 
-	return getAlbumsInOrder(ctx, viewer, ids)
+	return GetAlbumsInOrder(ctx, viewer, ids)
 }
 
 // GetAlbumsOfArtist is the artist's albums, and albums the artist appears on.
@@ -182,6 +182,10 @@ func FindAlbumOfArtistIgnoringCase(ctx context.Context, artistID, name, excluded
 		WhereRaw("LOWER(name) = LOWER(?)", name).
 		WhereNe("id", excludedID).
 		First(ctx))
+}
+
+func CountAlbumsOfViewer(ctx context.Context, viewer Viewer) (int, error) {
+	return viewer.standardAlbums().Count(ctx)
 }
 
 func (viewer Viewer) standardAlbums() *model.Builder[models.Album] {

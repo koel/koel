@@ -186,3 +186,25 @@ func TestFLACNeedsTranscodingUnlessTurnedOff(t *testing.T) {
 		t.Error("only formats browsers can't play should be transcoded")
 	}
 }
+
+func TestKoelSearchDriversPickAnEngine(t *testing.T) {
+	cases := []struct {
+		env    map[string]string
+		engine string
+	}{
+		{nil, Bleve},
+		{map[string]string{"SCOUT_DRIVER": "tntsearch"}, Bleve},
+		{map[string]string{"SCOUT_DRIVER": "database"}, "database"},
+		{map[string]string{"SCOUT_DRIVER": "algolia"}, Algolia},
+		{map[string]string{"SCOUT_DRIVER": "algolia", "SEARCH_ENGINE": "tantivy"}, Bleve},
+	}
+
+	for _, c := range cases {
+		var search config.Search
+		configureSearch(&search, config.NewEnv(c.env))
+
+		if search.Engine != c.engine {
+			t.Errorf("%v: the engine is %s", c.env, search.Engine)
+		}
+	}
+}

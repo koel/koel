@@ -19,6 +19,11 @@ func TestAMissingModelIsNamed(t *testing.T) {
 		client.GetJSON(path).AssertNotFound().AssertJSONPath("message", "No query results for model `"+modelName+"`.")
 	}
 
+	client.PutJSON("/api/songs/"+missing+"/rating", map[string]any{"rating": 5}).
+		AssertNotFound().
+		AssertJSONPath("message", "Not Found")
+	client.DeleteJSON("/api/users/"+missing, nil).AssertNotFound().AssertJSONPath("message", "Not Found")
+
 	client.PostJSON("/api/playlists/collaborators/accept", map[string]any{"token": missing}).
 		AssertNotFound().
 		AssertJSONPath("message", "No query results for model `PlaylistCollaborationToken`.")

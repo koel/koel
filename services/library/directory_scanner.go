@@ -11,6 +11,7 @@ import (
 
 	laravel "go.laravel.com"
 	"go.laravel.com/event"
+	"go.laravel.com/search"
 	"go.laravel.com/task"
 
 	"app/enums"
@@ -39,11 +40,14 @@ func Scan(
 	}
 	defer deleteScannedFiles(context.WithoutCancel(ctx), recorder.ScanID)
 
+	indexer := &scannedSongIndexer{}
+	defer indexer.flush(ctx)
+
 	results := make(chan ScanResult)
 	scanned := make(chan error, 1)
 
 	go func() {
-		_, err := task.Map(ctx, paths, max(jobs, 1), func(ctx context.Context, path string) (struct{}, error) {
+		_, err := task.Map(search.Muted(ctx), paths, max(jobs, 1), func(ctx context.Context, path string) (struct{}, error) {
 			results <- HandleFile(ctx, path, config)
 
 			return struct{}{}, nil
@@ -55,6 +59,7 @@ func Scan(
 	var recordErr error
 	for result := range results {
 		onProgress(result)
+		indexer.add(ctx, result)
 		if recordErr == nil {
 			recordErr = recorder.Record(ctx, result)
 		}
@@ -67,6 +72,8 @@ func Scan(
 	if recordErr != nil {
 		return ScanSummary{}, recordErr
 	}
+
+	indexer.flush(ctx)
 
 	summary, err := recorder.Finish(ctx)
 	if err != nil {

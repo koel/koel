@@ -271,6 +271,10 @@ func GetSongsByIDs(ctx context.Context, ids []string) ([]models.Song, error) {
 	return getByIDs(ctx, model.Query[models.Song](), "id", ids)
 }
 
+func GetSongsByPaths(ctx context.Context, paths []string) ([]models.Song, error) {
+	return getByIDs(ctx, model.Query[models.Song](), "path", paths)
+}
+
 // GetSongsWithEntities is the songs among the IDs with their artist, album, album artist and genres.
 func GetSongsWithEntities(ctx context.Context, ids []string) ([]models.Song, error) {
 	return getByIDs(ctx, model.Query[models.Song]().With("artist", "album.artist", "genres"), "id", ids)
@@ -294,10 +298,10 @@ func CountAccessibleSongs(ctx context.Context, viewer Viewer, ids []string) (int
 	return countByIDs(ctx, model.Query[models.Song]().Scope(viewer.accessibleSongs), ids)
 }
 
-func countByIDs(ctx context.Context, songs *model.Builder[models.Song], ids []string) (int, error) {
+func countByIDs[T any](ctx context.Context, rows *model.Builder[T], ids []string) (int, error) {
 	total := 0
 	for chunk := range slices.Chunk(ids, idsPerQuery) {
-		count, err := songs.WhereIn("id", chunk).Count(ctx)
+		count, err := rows.WhereIn("id", chunk).Count(ctx)
 		if err != nil {
 			return 0, err
 		}
@@ -336,6 +340,15 @@ func CountSongsOfViewer(ctx context.Context, viewer Viewer) (int, error) {
 
 func GetTotalSongLength(ctx context.Context, viewer Viewer) (float64, error) {
 	return viewer.songs().Sum[float64](ctx, "length")
+}
+
+// GetTotalSongFileSize is the bytes of every song a member of the viewer's organization owns.
+func GetTotalSongFileSize(ctx context.Context, viewer Viewer) (int64, error) {
+	members := func(users *model.Builder[models.User]) *model.Builder[models.User] {
+		return users.WhereEq("organization_id", viewer.OrganizationID)
+	}
+
+	return model.Query[models.Song]().WhereNull("podcast_id").WhereHas("owner", members).Sum[int64](ctx, "file_size")
 }
 
 // GetSongIDsInCollaborativePlaylists is the songs among the IDs that a collaborative playlist shares.

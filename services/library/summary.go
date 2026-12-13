@@ -39,6 +39,26 @@ func SongLength(ctx context.Context, viewer repositories.Viewer) (float64, error
 	return rememberSummary(ctx, viewer, "song length", repositories.GetTotalSongLength)
 }
 
+func AlbumCount(ctx context.Context, viewer repositories.Viewer) (int, error) {
+	return rememberSummary(ctx, viewer, "album count", repositories.CountAlbumsOfViewer)
+}
+
+func ArtistCount(ctx context.Context, viewer repositories.Viewer) (int, error) {
+	return rememberSummary(ctx, viewer, "artist count", repositories.CountArtistsOfViewer)
+}
+
+// SongFileSize is the bytes the songs of the viewer's whole organization take.
+func SongFileSize(ctx context.Context, viewer repositories.Viewer) (int64, error) {
+	return rememberSummary(ctx, viewer, "song file size", repositories.GetTotalSongFileSize)
+}
+
+// ChangedAt is when the library last changed, in microseconds, or 0 before its first change.
+func ChangedAt(ctx context.Context) (int64, error) {
+	changedAt, _, err := cache.Get[int64](ctx, changedAtKey)
+
+	return changedAt, err
+}
+
 // rememberSummary keeps what the viewer sees of the library for a day, or until the library changes.
 func rememberSummary[T any](
 	ctx context.Context,
@@ -46,7 +66,7 @@ func rememberSummary[T any](
 	name string,
 	compute func(context.Context, repositories.Viewer) (T, error),
 ) (T, error) {
-	changedAt, _, err := cache.Get[int64](ctx, changedAtKey)
+	changedAt, err := ChangedAt(ctx)
 	if err != nil {
 		return *new(T), err
 	}

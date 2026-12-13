@@ -6,3 +6,4 @@
 !/storage/app/private/.gitignore
 /storage/logs/*
 !/storage/logs/.gitignore
+/storage/search

@@ -16,3 +16,12 @@ var DownloadsAllowed = web.MiddlewareFunc(func(r *web.Request, next web.Next) *w
 
 	return next(r)
 })
+
+// PodcastsEnabled hides the routes when PODCASTS_ENABLED is off.
+var PodcastsEnabled = web.MiddlewareFunc(func(r *web.Request, next web.Next) *web.Response {
+	if !services.From(r).Koel.UsesPodcasts {
+		return web.Abort(http.StatusNotFound)
+	}
+
+	return next(r)
+})

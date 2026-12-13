@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"go.laravel.com/event"
+	"go.laravel.com/search"
 
 	"app/enums"
 	"app/events"
@@ -78,8 +79,11 @@ func scanDirectoryRecord(ctx context.Context, path string, config ScanConfigurat
 		return err
 	}
 
+	indexer := &scannedSongIndexer{}
+	defer indexer.flush(ctx)
+
 	for _, file := range files {
-		HandleFile(ctx, file, config)
+		indexer.add(ctx, HandleFile(search.Muted(ctx), file, config))
 	}
 
 	return nil

@@ -50,9 +50,15 @@ func changeEqualizerPresets(
 	user models.User,
 	change func(presets []values.EqualizerPreset) []values.EqualizerPreset,
 ) error {
+	return changeParsedPreferences(ctx, user, func(preferences *values.UserPreferences) {
+		preferences.EqualizerPresets = change(preferences.EqualizerPresets)
+	})
+}
+
+func changeParsedPreferences(ctx context.Context, user models.User, change func(preferences *values.UserPreferences)) error {
 	return changePreferences(ctx, user, func(stored values.StoredPreferences, transcodeQuality int) (values.StoredPreferences, error) {
 		preferences := values.ParseUserPreferences(stored, transcodeQuality)
-		preferences.EqualizerPresets = change(preferences.EqualizerPresets)
+		change(&preferences)
 
 		return preferences.StoredOver(stored)
 	})

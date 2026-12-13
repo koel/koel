@@ -41,6 +41,7 @@ func New(t testing.TB, with ...laraveltest.Option) *laraveltest.Client {
 		"MAIL_MAILER":           "log",
 		"OTEL_SDK_DISABLED":     "true",
 		"QUEUE_CONNECTION":      "sync",
+		"SEARCH_ENGINE":         "database",
 		"SESSION_DRIVER":        "memory",
 		"SMS_SENDER":            "log",
 		"WORKFLOW_STORE":        "memory",

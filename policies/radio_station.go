@@ -63,3 +63,9 @@ func denyUnless(allowed bool, err error) error {
 
 	return auth.Allow(allowed)
 }
+
+// CanEditAccessibleRadioStation is EditRadioStation for a station the user may access, which is always one of their
+// organization.
+func CanEditAccessibleRadioStation(user models.User, station models.RadioStation, managesRadioStations bool) bool {
+	return station.UserID == user.ID || managesRadioStations
+}

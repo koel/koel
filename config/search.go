@@ -6,7 +6,11 @@ import (
 	"go.laravel.com/config"
 )
 
-const Algolia = "algolia"
+const (
+	// Bleve is Koel's own search index.
+	Bleve   = "bleve"
+	Algolia = "algolia"
+)
 
 // Search holds the settings of the search engines the framework doesn't ship.
 type Search struct {
@@ -26,19 +30,19 @@ func SearchFromEnv(env *config.Env) Search {
 func configureSearch(search *config.Search, env *config.Env) {
 	if engine, ok := env.Lookup("SEARCH_ENGINE"); ok {
 		if strings.EqualFold(engine, "tantivy") {
-			search.Engine = "database"
+			search.Engine = Bleve
 		}
 
 		return
 	}
 
 	switch env.String("SCOUT_DRIVER", "tntsearch") {
+	case "tntsearch":
+		search.Engine = Bleve
 	case "meilisearch":
 		search.Engine = "meilisearch"
 	case Algolia:
 		search.Engine = Algolia
-	case "null":
-		search.Engine = "discard"
 	default:
 		search.Engine = "database"
 	}

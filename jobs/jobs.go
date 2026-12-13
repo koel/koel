@@ -10,5 +10,8 @@ var All = []any{
 	ScanMediaFolder{},
 	TranscodeSong{},
 	CreateSongPreview{},
+	Scrobble{},
+	UpdateNowPlaying{},
+	SyncLovesToLastFM{},
 	DeleteUser{},
 }

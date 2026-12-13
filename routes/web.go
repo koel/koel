@@ -7,11 +7,13 @@ import (
 	lmiddleware "go.laravel.com/middleware"
 	"go.laravel.com/routing"
 
+	"app/http/handlers/lastfmcallbacks"
 	"app/http/handlers/passwordresets"
 	"app/http/handlers/play"
 	"app/http/handlers/songdownloads"
 	"app/http/handlers/sso"
 	"app/http/middleware"
+	"app/services/lastfm"
 )
 
 func Web(route *routing.Router, cfg *config.Config) {
@@ -23,6 +25,8 @@ func Web(route *routing.Router, cfg *config.Config) {
 		})
 
 	route.Get("/reset-password/{token}", passwordresets.Show).Name("password.reset")
+
+	route.Get("/lastfm/callback", lastfmcallbacks.Show).Name(lastfm.CallbackRoute)
 
 	route.Get("/auth/{provider}/redirect", sso.Redirect)
 	route.Get("/auth/{provider}/callback", sso.Callback).Middleware(middleware.RequiresPlus(http.StatusNotFound))

@@ -11,6 +11,7 @@ import (
 	"app/repositories"
 	"app/services"
 	"app/services/images"
+	"app/services/searchindex"
 )
 
 type ArtistEdit struct {
@@ -79,7 +80,11 @@ func mergeArtist(ctx context.Context, source, target models.Artist) error {
 		return err
 	}
 
-	return model.Delete(ctx, &source)
+	if err := model.Delete(ctx, &source); err != nil {
+		return err
+	}
+
+	return syncSongsAndAlbumsOfArtist(ctx, target)
 }
 
 func mergeAlbumsNamedAlike(ctx context.Context, source, target models.Artist) error {
@@ -112,7 +117,16 @@ func CopyArtistNameToSongsAndAlbums(ctx context.Context, artist models.Artist) e
 		return err
 	}
 
-	_, err := model.Related[models.Album](&artist, "albums").Update(ctx, name)
+	if _, err := model.Related[models.Album](&artist, "albums").Update(ctx, name); err != nil {
+		return err
+	}
 
-	return err
+	return syncSongsAndAlbumsOfArtist(ctx, artist)
+}
+
+func syncSongsAndAlbumsOfArtist(ctx context.Context, artist models.Artist) error {
+	return searchindex.SyncAfterCommit(ctx,
+		model.Related[models.Song](&artist, "songs"),
+		model.Related[models.Album](&artist, "albums"),
+	)
 }

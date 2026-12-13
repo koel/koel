@@ -26,7 +26,7 @@ func ViewerOf(ctx context.Context, user models.User) (Viewer, error) {
 	}
 
 	viewer := Viewer{User: user, IsPlus: isPlus, IncludesPublicMedia: user.IncludesPublicMedia()}
-	if !isPlus || viewer.IncludesPublicMedia {
+	if viewer.IncludesPublicMedia {
 		return viewer, nil
 	}
 

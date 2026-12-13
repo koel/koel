@@ -10,39 +10,56 @@ import (
 
 	"app/http/handlers/acceptedinvitations"
 	"app/http/handlers/albums"
+	"app/http/handlers/albumsearches"
 	"app/http/handlers/albumsongs"
 	"app/http/handlers/albumthumbnails"
 	"app/http/handlers/artistalbums"
 	"app/http/handlers/artists"
+	"app/http/handlers/artistsearches"
 	"app/http/handlers/artistsongs"
 	"app/http/handlers/emailchanges"
 	"app/http/handlers/equalizerpresets"
+	"app/http/handlers/favoritemoves"
+	"app/http/handlers/favorites"
+	"app/http/handlers/favoritetoggles"
 	"app/http/handlers/genres"
 	"app/http/handlers/genresongs"
 	"app/http/handlers/hiddensongs"
 	"app/http/handlers/initialdata"
 	"app/http/handlers/invitations"
+	"app/http/handlers/lastfmconnections"
+	"app/http/handlers/librarystatistics"
 	"app/http/handlers/licenses"
+	"app/http/handlers/likes"
+	"app/http/handlers/listenbrainztokens"
+	"app/http/handlers/listeningstatistics"
 	"app/http/handlers/onetimetokens"
 	"app/http/handlers/othersessions"
 	"app/http/handlers/overview"
 	"app/http/handlers/passkeys"
 	"app/http/handlers/passwordresets"
 	"app/http/handlers/passwords"
+	"app/http/handlers/playbackstatuses"
 	"app/http/handlers/playlistcollaborators"
 	"app/http/handlers/playlistfolderplaylists"
 	"app/http/handlers/playlistfolders"
 	"app/http/handlers/playlists"
 	"app/http/handlers/playlistsongs"
+	"app/http/handlers/plays"
 	"app/http/handlers/preferences"
 	"app/http/handlers/profile"
 	"app/http/handlers/queuesongs"
+	"app/http/handlers/queuestates"
+	"app/http/handlers/ratings"
+	"app/http/handlers/scrobbles"
+	"app/http/handlers/searches"
 	"app/http/handlers/sessions"
 	"app/http/handlers/settings"
 	"app/http/handlers/songdownloadurls"
 	"app/http/handlers/songlists"
 	"app/http/handlers/songplayurls"
 	"app/http/handlers/songs"
+	"app/http/handlers/songsearches"
 	"app/http/handlers/songvisibility"
 	"app/http/handlers/songwaveforms"
 	"app/http/handlers/subsonicapikeys"
@@ -76,13 +93,23 @@ func API(route *routing.Router, cfg *config.Config) {
 		route.Get("/one-time-token", onetimetokens.Show)
 		route.Get("/data", initialdata.Show)
 		route.Get("/overview", overview.Index)
-		route.Get("/queue/fetch", queuesongs.Index)
+
+		route.Get("/me/library-statistics", librarystatistics.Index)
+		route.Get("/me/listening-statistics", listeningstatistics.Index)
 
 		songRoutes(route)
 		albumAndArtistRoutes(route)
 		playlistRoutes(route)
+		favoriteAndRatingRoutes(route)
+		playbackRoutes(route)
+		scrobblingRoutes(route)
 		userRoutes(route)
 		settingsRoutes(route)
+
+		route.Get("/search", searches.Index)
+		route.Get("/search/songs", songsearches.Index)
+		route.Get("/search/albums", albumsearches.Index)
+		route.Get("/search/artists", artistsearches.Index)
 
 		route.Get("/me", profile.Show)
 		route.Patch("/me/preferences", preferences.Update)
@@ -197,6 +224,42 @@ func playlistRoutes(route *routing.Router) {
 	})
 	route.Post("/playlist-folders/{playlist_folder}/playlists", playlistfolderplaylists.Store)
 	route.Delete("/playlist-folders/{playlist_folder}/playlists", playlistfolderplaylists.Destroy)
+}
+
+func favoriteAndRatingRoutes(route *routing.Router) {
+	route.Post("/favorites/toggle", favoritetoggles.Store)
+	route.Post("/interaction/like", favoritetoggles.Like)
+
+	route.Limits(songLists).Group(func(route *routing.Router) {
+		route.Post("/favorites", favorites.Store)
+		route.Delete("/favorites", favorites.Destroy)
+		route.Post("/favorites/move", favoritemoves.Store)
+		route.Post("/interaction/batch/like", likes.Store)
+		route.Post("/interaction/batch/unlike", likes.Destroy)
+	})
+
+	route.Put("/songs/{song}/rating", ratings.UpdateSong)
+	route.Put("/albums/{album}/rating", ratings.UpdateAlbum)
+	route.Put("/artists/{artist}/rating", ratings.UpdateArtist)
+	route.Put("/podcasts/{podcast}/rating", ratings.UpdatePodcast).Middleware(middleware.PodcastsEnabled)
+}
+
+func playbackRoutes(route *routing.Router) {
+	route.Get("/queue/fetch", queuesongs.Index)
+	route.Get("/queue/state", queuestates.Show)
+	route.Put("/queue/state", queuestates.Update).Limits(songLists)
+	route.Put("/queue/playback-status", playbackstatuses.Update)
+	route.Post("/interaction/play", plays.Store)
+}
+
+func scrobblingRoutes(route *routing.Router) {
+	route.Post("/songs/{song}/scrobble", scrobbles.Store)
+
+	route.Get("/lastfm/authorization-url", lastfmconnections.Create)
+	route.Post("/lastfm/session-key", lastfmconnections.Store)
+	route.Delete("/lastfm/disconnect", lastfmconnections.Destroy)
+	route.Post("/listenbrainz/token", listenbrainztokens.Store)
+	route.Delete("/listenbrainz/token", listenbrainztokens.Destroy)
 }
 
 func userRoutes(route *routing.Router) {

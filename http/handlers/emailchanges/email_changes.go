@@ -1,9 +1,10 @@
 package emailchanges
 
 import (
+	"go.laravel.com/model"
 	"go.laravel.com/web"
 
-	"app/repositories"
+	"app/models"
 	"app/services/emailchange"
 )
 
@@ -13,7 +14,7 @@ func Confirm(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	user, err := repositories.GetUserByPublicID(r, r.PathValue("user"))
+	user, err := model.FromRouteBy[models.User](r, "user", "public_id")
 	if err != nil {
 		return web.Fail(err)
 	}

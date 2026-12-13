@@ -79,7 +79,7 @@ type UpdateUser struct {
 }
 
 func (input *UpdateUser) Rules(r *web.Request) (validation.Rules, error) {
-	target, err := repositories.GetUserByPublicID(r, r.PathValue("user"))
+	target, err := model.FromRouteBy[models.User](r, "user", "public_id")
 
 	return validation.For(input,
 		rule.Field(&input.Name, rule.Required),

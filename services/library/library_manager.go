@@ -9,6 +9,7 @@ import (
 
 	"app/models"
 	"app/repositories"
+	"app/services/searchindex"
 )
 
 const idsPerQuery = 500
@@ -52,7 +53,11 @@ func Prune(ctx context.Context, dryRun bool) (PruneResult, error) {
 			return err
 		}
 
-		return deleteByIDs[models.Genre](ctx, model.Keys(result.Genres))
+		if err := deleteByIDs[models.Genre](ctx, model.Keys(result.Genres)); err != nil {
+			return err
+		}
+
+		return searchindex.SyncAfterCommit(ctx, result.Albums, result.Artists)
 	})
 
 	return result, err
@@ -89,5 +94,10 @@ func deleteSongs(ctx context.Context, ids []string) (int64, error) {
 		deleted += count
 	}
 
-	return deleted, nil
+	songs := make([]models.Song, len(ids))
+	for i, id := range ids {
+		songs[i].ID = id
+	}
+
+	return deleted, searchindex.SyncAfterCommit(ctx, songs)
 }

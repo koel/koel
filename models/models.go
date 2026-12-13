@@ -10,6 +10,9 @@ import (
 // All lists every model a polymorphic type column may name.
 var All = []any{Song{}, Album{}, Artist{}, Podcast{}, RadioStation{}, User{}}
 
+// Searchable are the models with a search index.
+var Searchable = []any{Song{}, Album{}, Artist{}, Podcast{}, RadioStation{}}
+
 func newULID() string {
 	return strings.ToLower(str.ULID())
 }

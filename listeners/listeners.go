@@ -22,6 +22,8 @@ var All = []laravel.Listener{
 	laravel.Listen(DeleteCoverOfDeletedPlaylist),
 	laravel.ListenQueued(QueuePublicizingOfPlaylistSongs),
 	laravel.Listen(QueueTranscodesOfScannedSong),
+	laravel.Listen(QueueNowPlayingUpdate),
+	laravel.Listen(QueueSyncOfLovesToLastFM),
 	laravel.ListenQueued(QueueDeletionOfUser),
 	laravel.Listen(DeleteReplacedAvatar),
 	laravel.Listen(DeleteAvatarOfDeletedUser),

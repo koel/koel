@@ -20,6 +20,7 @@ import (
 	"app/routes"
 	"app/services"
 	"app/services/mailers"
+	"app/services/searchindex"
 )
 
 func Options() laravel.Options {
@@ -31,7 +32,7 @@ func Options() laravel.Options {
 		},
 
 		Views:  resources.Views,
-		Errors: web.Errors{Render: renderUnauthenticated},
+		Errors: web.Errors{Render: renderError},
 
 		Configure: koelconfig.Configure,
 		Services:  laravel.BuildServices(services.New),
@@ -41,6 +42,9 @@ func Options() laravel.Options {
 		Migrations: migrations.All,
 		Schema:     schema.Dumps,
 		Morphs:     models.All,
+
+		Searchable: models.Searchable,
+		Ticks:      []laravel.Tick{searchindex.BuildMissingIndexes()},
 
 		Commands:  console.All,
 		Listeners: listeners.All,
@@ -53,6 +57,10 @@ func register(app *laravel.Registrar) error {
 	mail := koelconfig.MailFromEnv(app.Env())
 	app.Mailer(koelconfig.SMTP, mailers.NewSMTP(mail.SMTP))
 	app.Mailer(koelconfig.Sendmail, mailers.NewSendmail(mail.Sendmail))
+
+	settings := koelconfig.SearchFromEnv(app.Env())
+	app.SearchEngine(koelconfig.Bleve, searchindex.NewBleveFromConfig(app.Config().App, settings))
+	app.SearchEngine(koelconfig.Algolia, searchindex.NewAlgolia(settings))
 
 	koel := koelconfig.KoelFromEnv(app.Env())
 	app.Middleware(func(m *laravel.Middleware) {
