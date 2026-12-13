@@ -336,6 +336,7 @@ protected function isAccessible(User $user, ?string $path = null): bool
 - Write only the tests a change needs. Each test must be able to catch a regression no other test catches: one per branch or call site of ours, not one per way of reaching it.
 - Never test the framework. Declarative config (attributes, casts, `$with`, route and middleware registration, validation rule names) gets no test of its own unless our code computes it.
 - Never repeat coverage. If a unit test already asserts a call or a branch, don't add a feature test that proves the same thing through HTTP, and vice versa. Before adding a test, check what existing tests already cover.
+- **Never open a real network connection in a test** — no sockets (not even on `127.0.0.1`), no listener processes, no real HTTP requests. Put the call that touches the network behind an injectable class (e.g. `RadioStreamOpener` for `fopen()` on a URL) and mock it, or fake the HTTP client (`Http::fake()`, Saloon's `MockClient`). A real connection makes a test slow, flaky, and dependent on the machine it runs on.
 
 ## Model Factories
 - Use `createOne()` to create a single model and `createMany()` to create a collection. Never use `create()` directly, as its return type is ambiguous (single model or collection depending on arguments).

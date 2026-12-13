@@ -9,6 +9,7 @@ class RadioStreamConnector
 {
     public function __construct(
         private readonly Network $network,
+        private readonly RadioStreamOpener $opener,
     ) {}
 
     /**
@@ -57,19 +58,7 @@ class RadioStreamConnector
             'ssl' => $sslOptions,
         ]);
 
-        set_error_handler(static fn () => true);
-
-        try {
-            $stream = fopen($pinnedUrl, 'r', false, $context);
-
-            if ($stream !== false) {
-                return $stream;
-            }
-
-            return fopen($pinnedUrl, 'r', false, $plainContext);
-        } finally {
-            restore_error_handler();
-        }
+        return $this->opener->open($pinnedUrl, $context) ?: $this->opener->open($pinnedUrl, $plainContext);
     }
 
     private static function formatHostForUrl(string $ip): string
