@@ -1,0 +1,8 @@
+.DS_Store
+.env
+/koel
+/storage/database.sqlite*
+/storage/app/private/*
+!/storage/app/private/.gitignore
+/storage/logs/*
+!/storage/logs/.gitignore
