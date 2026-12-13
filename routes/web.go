@@ -4,14 +4,24 @@ import (
 	"net/http"
 
 	"go.laravel.com/config"
+	lmiddleware "go.laravel.com/middleware"
 	"go.laravel.com/routing"
 
 	"app/http/handlers/passwordresets"
+	"app/http/handlers/play"
+	"app/http/handlers/songdownloads"
 	"app/http/handlers/sso"
 	"app/http/middleware"
 )
 
 func Web(route *routing.Router, cfg *config.Config) {
+	route.Middleware(middleware.AudioTokens).
+		Without(lmiddleware.EncryptCookies{}, lmiddleware.StartSession{}, lmiddleware.ValidateCSRFToken{}).
+		Group(func(route *routing.Router) {
+			route.Get("/play/{song}/{transcode?}/{bit_rate?}", play.Show)
+			route.Get("/download/songs", songdownloads.Show).Middleware(middleware.DownloadsAllowed)
+		})
+
 	route.Get("/reset-password/{token}", passwordresets.Show).Name("password.reset")
 
 	route.Get("/auth/{provider}/redirect", sso.Redirect)

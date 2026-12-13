@@ -6,4 +6,6 @@ var All = []any{
 	GenerateAlbumThumbnail{},
 	GenerateAlbumSmallCover{},
 	ScanMediaFolder{},
+	TranscodeSong{},
+	CreateSongPreview{},
 }

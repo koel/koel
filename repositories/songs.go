@@ -16,3 +16,7 @@ func PaginateSongs(ctx context.Context, page pagination.Page) (*pagination.Pagin
 		OrderBy("id").
 		Paginate(ctx, page)
 }
+
+func FindSong(ctx context.Context, id string) (models.Song, error) {
+	return model.Query[models.Song]().Find(ctx, id)
+}

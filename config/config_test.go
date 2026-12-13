@@ -173,3 +173,16 @@ func TestMySQLConnectsThroughTheSocketKoelNames(t *testing.T) {
 		t.Error("nothing connected to the socket")
 	}
 }
+
+func TestFLACNeedsTranscodingUnlessTurnedOff(t *testing.T) {
+	transcodesFLAC := Streaming{TranscodesFLAC: true}
+	keepsFLAC := Streaming{}
+
+	if !transcodesFLAC.MimeTypeNeedsTranscoding("audio/flac") || keepsFLAC.MimeTypeNeedsTranscoding("audio/flac") {
+		t.Error("FLAC should be transcoded only when TRANSCODE_FLAC is on")
+	}
+
+	if !keepsFLAC.MimeTypeNeedsTranscoding("audio/amr") || keepsFLAC.MimeTypeNeedsTranscoding("audio/mpeg") {
+		t.Error("only formats browsers can't play should be transcoded")
+	}
+}

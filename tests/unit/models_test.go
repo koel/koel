@@ -13,6 +13,7 @@ import (
 	"app/models"
 	"app/support"
 	"app/tests"
+	"app/values"
 )
 
 func TestOnlyAlbumsOtherThanTheUnknownAlbumAreStandard(t *testing.T) {
@@ -189,5 +190,26 @@ func TestASettingIsReadBackAsItsJSON(t *testing.T) {
 
 	if string(setting.Value.V) != `{"enabled":true}` {
 		t.Errorf("the value is %s", setting.Value.V)
+	}
+}
+
+func TestTheTranscodeQualityIsAnOfferedPickOrTheDefault(t *testing.T) {
+	for stored, want := range map[string]int{
+		"":      192,
+		"null":  192,
+		"256":   256,
+		`"320"`: 320,
+		"100":   128,
+	} {
+		user := models.User{}
+		if stored != "" {
+			user.StoredPreferences = &values.Lenient[map[string]jsontext.Value]{V: map[string]jsontext.Value{
+				"transcode_quality": jsontext.Value(stored),
+			}}
+		}
+
+		if got := user.TranscodeQuality(192); got != want {
+			t.Errorf("a stored %q gives %d, not %d", stored, got, want)
+		}
 	}
 }

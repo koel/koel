@@ -4,7 +4,9 @@ import (
 	"context"
 	"encoding/json/jsontext"
 	"encoding/json/v2"
+	"slices"
 	"strconv"
+	"strings"
 	"time"
 
 	"go.laravel.com/crypt"
@@ -129,4 +131,41 @@ func (user User) IncludesPublicMedia() bool {
 	default:
 		return true
 	}
+}
+
+var transcodeQualities = []int{64, 96, 128, 192, 256, 320}
+
+const fallbackTranscodeQuality = 128
+
+// TranscodeQuality is the bit rate the user picked for transcodes, the default when they haven't picked one, or 128
+// for a pick Koel doesn't offer.
+func (user User) TranscodeQuality(defaultQuality int) int {
+	if user.StoredPreferences == nil {
+		return defaultQuality
+	}
+
+	stored, ok := user.StoredPreferences.V["transcode_quality"]
+	if !ok {
+		return defaultQuality
+	}
+
+	var value any
+	if json.Unmarshal(stored, &value) != nil || value == nil {
+		return defaultQuality
+	}
+
+	var quality int
+	switch value := value.(type) {
+	case float64:
+		quality = int(value)
+	case string:
+		parsed, _ := strconv.ParseFloat(strings.TrimSpace(value), 64)
+		quality = int(parsed)
+	}
+
+	if !slices.Contains(transcodeQualities, quality) {
+		return fallbackTranscodeQuality
+	}
+
+	return quality
 }

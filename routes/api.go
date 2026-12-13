@@ -16,6 +16,8 @@ import (
 	"app/http/handlers/passwords"
 	"app/http/handlers/sessions"
 	"app/http/handlers/settings"
+	"app/http/handlers/songdownloadurls"
+	"app/http/handlers/songplayurls"
 	"app/http/handlers/songs"
 	"app/http/handlers/twofactor"
 	"app/http/handlers/twofactorchallenges"
@@ -40,6 +42,8 @@ func API(route *routing.Router, cfg *config.Config) {
 	route.Middleware(middleware.APITokens).Group(func(route *routing.Router) {
 		route.Get("/one-time-token", onetimetokens.Show)
 		route.Get("/songs", songs.Index).Name("songs.index")
+		route.Get("/songs/{song}/play-url", songplayurls.Show)
+		route.Get("/songs/{song}/download-url", songdownloadurls.Show).Middleware(middleware.DownloadsAllowed)
 		route.Get("/albums/{album}", albums.Show).Name("albums.show")
 		route.Get("/artists/{artist}/albums", artistalbums.Index).Name("artists.albums.index")
 		route.Put("/settings/media-path", settings.UpdateMediaPath)

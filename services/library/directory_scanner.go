@@ -9,6 +9,7 @@ import (
 	"strings"
 	"sync"
 
+	laravel "go.laravel.com"
 	"go.laravel.com/event"
 	"go.laravel.com/task"
 
@@ -168,8 +169,13 @@ func handleFile(ctx context.Context, path string, config ScanConfiguration) (Sca
 		return ScanResult{}, err
 	}
 
-	if _, err := CreateOrUpdateSongFromScan(ctx, info, config); err != nil {
+	song, err := CreateOrUpdateSongFromScan(ctx, info, config)
+	if err != nil {
 		return ScanResult{}, err
+	}
+
+	if err := event.Dispatch(ctx, events.SongScanned{Song: song}); err != nil {
+		laravel.Report(ctx, err)
 	}
 
 	return ScanResult{Path: info.Path, Type: enums.ScanSuccess}, nil

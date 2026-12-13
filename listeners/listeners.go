@@ -14,4 +14,5 @@ var All = []laravel.Listener{
 	laravel.Listen(DeleteImagesOfDeletedAlbum),
 	laravel.Listen(DeleteReplacedArtistImage),
 	laravel.Listen(DeleteImageOfDeletedArtist),
+	laravel.Listen(QueueTranscodesOfScannedSong),
 }
