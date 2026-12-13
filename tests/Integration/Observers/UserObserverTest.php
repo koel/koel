@@ -7,6 +7,7 @@ use App\Facades\Dispatcher;
 use App\Jobs\DeleteSongFilesJob;
 use App\Models\Album;
 use App\Models\Artist;
+use App\Models\Favorite;
 use App\Models\Podcast;
 use App\Models\RadioStation;
 use App\Models\Song;
@@ -37,6 +38,18 @@ class UserObserverTest extends TestCase
         $owningAdmin->delete();
 
         self::assertTrue($scannedSong->refresh()->owner->is($otherAdmin));
+    }
+
+    #[Test]
+    public function deleteAUserWhoHasFavorites(): void
+    {
+        $user = create_user();
+        $favorite = Favorite::factory()->for($user)->createOne();
+
+        $user->delete();
+
+        self::assertModelMissing($favorite);
+        self::assertModelMissing($user);
     }
 
     #[Test]

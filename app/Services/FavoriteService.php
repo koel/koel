@@ -132,6 +132,11 @@ class FavoriteService
         });
     }
 
+    public function deleteFavoritesByUser(User $user): void
+    {
+        Favorite::query()->where('user_id', $user->id)->delete();
+    }
+
     /**
      * Move every user's favorite from one entity to another, dropping the ones a user already has on the target.
      */
