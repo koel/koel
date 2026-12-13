@@ -25,6 +25,7 @@ This is Koel ported to Go on the `go.laravel.com` framework. PHP Koel (koel/koel
 - Format: `gofmt -w .` (CI runs `gofmt -l .` and fails on any output)
 - Vet: `go vet ./...`
 - Lint: `staticcheck ./...` (CI pins the version in `.github/workflows/ci.yml`)
+- Vulnerabilities: `go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...`, after changing a dependency (CI runs it weekly and on dependency changes)
 - Test: `go test ./...` (one test: `go test ./tests/unit -run TestName`)
 - Tests use in-memory SQLite. To run them on MariaDB or PostgreSQL, as CI does, set `TEST_DB_CONNECTION` (`mariadb`, `pgsql`) and `TEST_DATABASE_URL` to a database the user may create copies of. They never read `DATABASE_URL` from `.env`. Use throwaway databases only.
 - Run app commands: `go run . <command>` (e.g. `go run . migrate`, `go run . list`)

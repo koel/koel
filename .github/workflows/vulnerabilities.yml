@@ -1,0 +1,26 @@
+name: Vulnerabilities
+
+on:
+    schedule:
+        - cron: '0 6 * * 1'
+    pull_request:
+        paths: [go.mod, go.sum, .github/workflows/vulnerabilities.yml]
+    workflow_dispatch:
+
+permissions:
+    contents: read
+
+jobs:
+    govulncheck:
+        name: govulncheck
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+            - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+              with:
+                  go-version-file: go.mod
+                  cache: false
+
+            - name: Check dependencies for known vulnerabilities
+              run: go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
