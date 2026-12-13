@@ -135,6 +135,14 @@ func TestAMissingOrEmptyCoverDeletesNothing(t *testing.T) {
 	client.Disk("images").AssertExists("cover.webp")
 }
 
+func TestAMissingImageReadsAsNothing(t *testing.T) {
+	client := imagesClient(t)
+
+	if contents, err := images.Get(client.Context(), "missing.webp"); contents != nil || err != nil {
+		t.Errorf("got %d bytes and the error %v", len(contents), err)
+	}
+}
+
 func TestAThumbnailKeepsTheImagesExtension(t *testing.T) {
 	client := imagesClient(t)
 	putImages(t, client, "cover.with.dots.png", "cover.with.dots_thumb.png")

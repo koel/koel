@@ -3,15 +3,18 @@ package mailers
 import (
 	"bufio"
 	"net"
-	"os"
-	"path/filepath"
+	"os/exec"
 	"regexp"
 	"slices"
 	"strings"
 	"testing"
 
 	gomail "github.com/wneessen/go-mail"
+	laravel "go.laravel.com"
+	frameworkconfig "go.laravel.com/config"
+	"go.laravel.com/laraveltest"
 	"go.laravel.com/mail"
+	"go.laravel.com/processtest"
 
 	"app/config"
 )
@@ -153,35 +156,48 @@ func TestSMTPSendsTheFrameworksMessageToEveryRecipient(t *testing.T) {
 	assertFrameworksMessage(t, email, session.message)
 }
 
-func TestSendmailGetsTheEnvelopeAndTheFrameworksMessage(t *testing.T) {
-	directory := t.TempDir()
-	output := filepath.Join(directory, "output")
-	program := filepath.Join(directory, "sendmail")
-	script := "#!/bin/sh\necho \"$@\" > " + output + "\ncat >> " + output + "\n"
-	if err := os.WriteFile(program, []byte(script), 0o755); err != nil {
-		t.Fatal(err)
-	}
-
-	email := emailToEveryone()
-	if err := NewSendmail(config.SendmailSettings{Program: program}).Send(t.Context(), email); err != nil {
-		t.Fatal(err)
-	}
-
-	written, err := os.ReadFile(output)
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	arguments, message, _ := strings.Cut(string(written), "\n")
-	if want := "-oi -f koel@example.com -- " + strings.Join(everyone, " "); arguments != want {
-		t.Errorf("the arguments are %q", arguments)
-	}
-
-	assertFrameworksMessage(t, email, message)
+func newClient(t *testing.T) *laraveltest.Client {
+	return laraveltest.New(t, laravel.Options{Env: frameworkconfig.NewEnv(nil)})
 }
 
-func TestAFailingSendmailIsAnError(t *testing.T) {
-	if err := NewSendmail(config.SendmailSettings{Program: "/usr/bin/false"}).Send(t.Context(), emailToEveryone()); err == nil {
-		t.Error("the send succeeded")
+func TestSendmailGetsTheEnvelopeAndTheFrameworksMessageWithoutATimeLimit(t *testing.T) {
+	client := newClient(t)
+	processes := processtest.New(client)
+
+	email := emailToEveryone()
+	if err := NewSendmail(config.SendmailSettings{Program: "/usr/sbin/sendmail"}).Send(client.Context(), email); err != nil {
+		t.Fatal(err)
+	}
+
+	processes.AssertRanTimes("/usr/sbin/sendmail -oi -f koel@example.com -- "+strings.Join(everyone, " "), 1)
+
+	command := processes.Ran()[0]
+	if command.Timeout != 0 {
+		t.Errorf("the timeout is %s", command.Timeout)
+	}
+
+	assertFrameworksMessage(t, email, command.Input)
+}
+
+func TestAFailingSendmailIsAnErrorThatNamesNoRecipient(t *testing.T) {
+	for name, answer := range map[string]processtest.Answer{
+		"a failed process":  processtest.Result{ExitCode: 1},
+		"a missing program": processtest.FailedToStart(exec.ErrNotFound),
+	} {
+		t.Run(name, func(t *testing.T) {
+			client := newClient(t)
+			processtest.New(client).Respond("/usr/sbin/sendmail *", answer)
+
+			err := NewSendmail(config.SendmailSettings{Program: "/usr/sbin/sendmail"}).Send(client.Context(), emailToEveryone())
+			if err == nil {
+				t.Fatal("the send succeeded")
+			}
+
+			for _, recipient := range everyone {
+				if strings.Contains(err.Error(), recipient) {
+					t.Errorf("the error names %s: %v", recipient, err)
+				}
+			}
+		})
 	}
 }

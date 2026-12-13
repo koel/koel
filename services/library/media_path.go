@@ -41,16 +41,12 @@ func UpdateMediaPath(ctx context.Context, path string) (string, error) {
 		return "", err
 	}
 
-	setting, err := repositories.FindInstallSetting(ctx, mediaPathKey)
-	if err != nil {
-		return "", err
-	}
+	_, _, err = model.UpdateOrCreate[models.Setting](ctx,
+		map[string]any{"key": mediaPathKey, "organization_id": nil},
+		map[string]any{"value": values.Lenient[jsontext.Value]{V: value}},
+	)
 
-	if setting != nil {
-		return path, model.Update(ctx, setting, map[string]any{"value": values.Lenient[jsontext.Value]{V: value}})
-	}
-
-	return path, model.Create(ctx, &models.Setting{Key: mediaPathKey, Value: values.Lenient[jsontext.Value]{V: value}})
+	return path, err
 }
 
 func canonicalizeMediaPath(path string) string {

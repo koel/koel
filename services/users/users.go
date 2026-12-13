@@ -4,6 +4,7 @@ package users
 import (
 	"context"
 
+	"go.laravel.com/db"
 	"go.laravel.com/hash"
 	"go.laravel.com/model"
 
@@ -52,18 +53,21 @@ func GetOrCreateFirstAdmin(ctx context.Context) (models.User, error) {
 		Password:       &password,
 		OrganizationID: organization.ID,
 	}
-	if err := model.Create(ctx, &user); err != nil {
-		return models.User{}, err
-	}
 
-	if _, err := model.Query[models.Organization]().
-		WhereEq("id", organization.ID).
-		WhereNull("owner_id").
-		Update(ctx, map[string]any{"owner_id": user.ID}); err != nil {
-		return models.User{}, err
-	}
+	return db.TransactionValue(ctx, func(ctx context.Context) (models.User, error) {
+		if err := model.Create(ctx, &user); err != nil {
+			return models.User{}, err
+		}
 
-	return user, sso.SyncRole(ctx, user, enums.RoleAdmin)
+		if _, err := model.Query[models.Organization]().
+			WhereEq("id", organization.ID).
+			WhereNull("owner_id").
+			Update(ctx, map[string]any{"owner_id": user.ID}); err != nil {
+			return models.User{}, err
+		}
+
+		return user, sso.SyncRole(ctx, user, enums.RoleAdmin)
+	})
 }
 
 func valueOf(user *models.User) models.User {

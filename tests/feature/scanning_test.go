@@ -240,6 +240,18 @@ func TestScanningAsksForTheMediaPathWhenInteractive(t *testing.T) {
 	}
 }
 
+func TestScanningRefusesAnUnreadableMediaPath(t *testing.T) {
+	client := tests.New(t)
+
+	client.Command("koel:scan", laraveltest.Answer("Absolute path to your media directory", tempFolder(t)+"/missing")).
+		AssertFailed().
+		AssertErrorOutputContains("The path does not exist or is not readable. Try again.")
+
+	if stored, _ := library.MediaPath(client.Context()); stored != "" {
+		t.Errorf("a media path %q was stored", stored)
+	}
+}
+
 func TestScanningOnlySomeTagsIgnoresEveryOtherTag(t *testing.T) {
 	client := tests.New(t)
 	configureMediaPath(t, client, tempFolder(t))

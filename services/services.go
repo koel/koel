@@ -3,7 +3,9 @@ package services
 
 import (
 	"context"
+	"sync/atomic"
 
+	"github.com/coreos/go-oidc/v3/oidc"
 	laravel "go.laravel.com"
 	"go.laravel.com/config"
 
@@ -24,6 +26,8 @@ type Services struct {
 	SFTP            koelconfig.SFTP
 	WebDAV          koelconfig.WebDAV
 	License         license.Service
+
+	OpenIDConnectProvider atomic.Pointer[oidc.Provider]
 }
 
 func New(env *config.Env, app *laravel.App) Services {

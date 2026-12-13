@@ -4,6 +4,7 @@ import (
 	"context"
 	"time"
 
+	"go.laravel.com/date"
 	"go.laravel.com/queue"
 
 	"app/models"
@@ -84,7 +85,7 @@ type progressReporter struct {
 
 func (reporter *progressReporter) report(ctx context.Context, scanned, total int) {
 	reporter.unsent = &[2]int{scanned, total}
-	if time.Since(reporter.lastSentAt) >= progressInterval {
+	if date.Now(ctx).Sub(reporter.lastSentAt) >= progressInterval {
 		reporter.send(ctx)
 	}
 }
@@ -103,6 +104,6 @@ func (reporter *progressReporter) send(ctx context.Context) {
 		reporter.err = err
 	}
 
-	reporter.lastSentAt = time.Now()
+	reporter.lastSentAt = date.Now(ctx)
 	reporter.unsent = nil
 }

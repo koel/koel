@@ -2,15 +2,15 @@
 package mailers
 
 import (
-	"bytes"
 	"context"
+	"errors"
 	"fmt"
-	"os/exec"
 	"slices"
 
 	gomail "github.com/wneessen/go-mail"
 	"github.com/wneessen/go-mail/smtp"
 	"go.laravel.com/mail"
+	"go.laravel.com/process"
 
 	"app/config"
 )
@@ -111,11 +111,17 @@ func (transport Sendmail) Send(ctx context.Context, email *mail.Email) error {
 	}
 
 	arguments := append([]string{"-oi", "-f", email.From.Email, "--"}, recipientsOf(email)...)
-	command := exec.CommandContext(ctx, transport.settings.Program, arguments...)
-	command.Stdin = bytes.NewReader(message)
+	result, err := process.Input(string(message)).
+		Timeout(0).
+		Run(ctx, transport.settings.Program, arguments...)
+	if err != nil {
+		errorWithoutRecipients := errors.Unwrap(err)
 
-	if output, err := command.CombinedOutput(); err != nil {
-		return fmt.Errorf("mailers: sendmail failed: %w: %s", err, output)
+		return fmt.Errorf("mailers: sendmail failed: %w", errorWithoutRecipients)
+	}
+
+	if result.Failed() {
+		return fmt.Errorf("mailers: sendmail failed with exit code %d: %s%s", result.ExitCode, result.Output, result.ErrorOutput)
 	}
 
 	return nil

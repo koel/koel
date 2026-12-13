@@ -6,7 +6,6 @@ import (
 	"crypto/subtle"
 	"net/http"
 	"strings"
-	"sync"
 	"time"
 
 	"github.com/coreos/go-oidc/v3/oidc"
@@ -24,8 +23,6 @@ const (
 	openIDConnectSessionKey = "_sso.oidc"
 	discoveryTimeout        = 10 * time.Second
 )
-
-var discoveredProviders sync.Map
 
 type pendingOpenIDConnectLogin struct {
 	State    string `json:"state"`
@@ -96,8 +93,9 @@ func openIDConnectClient(r *web.Request) (*oauth2.Config, *oidc.Provider, error)
 }
 
 func discover(ctx context.Context, issuer string) (*oidc.Provider, error) {
-	if provider, found := discoveredProviders.Load(issuer); found {
-		return provider.(*oidc.Provider), nil
+	discovered := &services.From(ctx).OpenIDConnectProvider
+	if provider := discovered.Load(); provider != nil {
+		return provider, nil
 	}
 
 	ctx = oidc.ClientContext(ctx, &http.Client{Timeout: discoveryTimeout})
@@ -106,7 +104,7 @@ func discover(ctx context.Context, issuer string) (*oidc.Provider, error) {
 		return nil, err
 	}
 
-	discoveredProviders.Store(issuer, provider)
+	discovered.Store(provider)
 
 	return provider, nil
 }

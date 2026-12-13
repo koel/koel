@@ -71,15 +71,13 @@ func (recorder *ScanRecorder) flush(ctx context.Context) error {
 		return nil
 	}
 
-	now := date.Now(ctx)
 	rows := make([]models.ScannedFile, len(recorder.pending))
 	for i, result := range recorder.pending {
 		rows[i] = models.ScannedFile{
-			ScanID:    recorder.ScanID,
-			Path:      result.Path,
-			PathHash:  support.SimpleHash(result.Path),
-			Type:      string(result.Type),
-			CreatedAt: &now,
+			ScanID:   recorder.ScanID,
+			Path:     result.Path,
+			PathHash: support.SimpleHash(result.Path),
+			Type:     string(result.Type),
 		}
 
 		if result.Error != "" {

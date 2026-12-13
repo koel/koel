@@ -6,6 +6,8 @@ import (
 	"os"
 	"testing"
 
+	"go.laravel.com/config"
+	"go.laravel.com/crypt"
 	"go.laravel.com/laraveltest"
 
 	"app/bootstrap"
@@ -16,18 +18,29 @@ import (
 // New builds a test application on in-memory SQLite, or on the database TEST_DB_CONNECTION and TEST_DATABASE_URL
 // name.
 func New(t testing.TB, with ...laraveltest.Option) *laraveltest.Client {
-	with = append([]laraveltest.Option{
-		laraveltest.Env(map[string]string{
-			"APP_ENV":           "testing",
-			"APP_DEBUG":         "true",
-			"DB_CONNECTION":     cmp.Or(os.Getenv("TEST_DB_CONNECTION"), "sqlite"),
-			"DATABASE_URL":      cmp.Or(os.Getenv("TEST_DATABASE_URL"), "sqlite::memory:"),
-			"OTEL_SDK_DISABLED": "true",
-		}),
-		laraveltest.RefreshDatabase,
-	}, with...)
+	options := bootstrap.Options()
+	options.Env = config.NewEnv(map[string]string{
+		"APP_KEY":               crypt.GenerateKey(crypt.AES256CBC),
+		"APP_ENV":               "testing",
+		"APP_DEBUG":             "true",
+		"AWS_ACCESS_KEY_ID":     "testing",
+		"AWS_SECRET_ACCESS_KEY": "testing",
+		"BCRYPT_ROUNDS":         "4",
+		"BROADCAST_CONNECTION":  "discard",
+		"CACHE_STORE":           "memory",
+		"DB_CONNECTION":         cmp.Or(os.Getenv("TEST_DB_CONNECTION"), "sqlite"),
+		"DATABASE_URL":          cmp.Or(os.Getenv("TEST_DATABASE_URL"), "sqlite::memory:"),
+		"FEATURE_STORE":         "memory",
+		"INERTIA_SSR":           "false",
+		"MAIL_MAILER":           "log",
+		"OTEL_SDK_DISABLED":     "true",
+		"QUEUE_CONNECTION":      "sync",
+		"SESSION_DRIVER":        "memory",
+		"SMS_SENDER":            "log",
+		"WORKFLOW_STORE":        "memory",
+	})
 
-	return laraveltest.New(t, bootstrap.Options(), with...)
+	return laraveltest.New(t, options, append([]laraveltest.Option{laraveltest.RefreshDatabase}, with...)...)
 }
 
 // LogIn sends the client's requests as a new user.

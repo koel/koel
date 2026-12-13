@@ -43,13 +43,11 @@ func Issue(ctx context.Context, user models.User, abilities ...string) (string, 
 	secret := fmt.Sprintf("%s%08x", entropy, crc32.ChecksumIEEE([]byte(entropy)))
 
 	token := models.PersonalAccessToken{
-		TokenableType: user.MorphName(),
-		TokenableID:   user.ID,
-		Name:          name,
-		Token:         hashOf(secret),
-		Abilities:     &values.Lenient[[]string]{V: abilities},
+		Name:      name,
+		Token:     hashOf(secret),
+		Abilities: &values.Lenient[[]string]{V: abilities},
 	}
-	if err := model.Create(ctx, &token); err != nil {
+	if err := model.CreateRelated(ctx, &user, "tokens", &token); err != nil {
 		return "", err
 	}
 
@@ -182,9 +180,7 @@ func DestroyOtherSessions(ctx context.Context, user models.User, currentAPIToken
 	}
 
 	_, err = model.Related[models.PersonalAccessToken](&user, "tokens").
-		When(len(keptIDs) > 0, func(tokens *model.Builder[models.PersonalAccessToken]) *model.Builder[models.PersonalAccessToken] {
-			return tokens.WhereNotIn("id", keptIDs)
-		}).
+		WhereNotIn("id", keptIDs).
 		Delete(ctx)
 
 	return err

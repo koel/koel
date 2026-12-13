@@ -10,6 +10,7 @@ import (
 	_ "image/gif"
 	_ "image/jpeg"
 	_ "image/png"
+	"io/fs"
 	"strings"
 
 	"github.com/anthonynsimon/bild/blur"
@@ -65,25 +66,26 @@ func Exists(ctx context.Context, fileName *string) (bool, error) {
 
 // Get reads the image, or nil when it isn't there.
 func Get(ctx context.Context, fileName string) ([]byte, error) {
-	exists, err := Exists(ctx, &fileName)
-	if !exists || err != nil {
-		return nil, err
+	if fileName == "" {
+		return nil, nil
 	}
 
-	return storage.Use(disk).Get(ctx, key(ctx, fileName))
+	contents, err := storage.Use(disk).Get(ctx, key(ctx, fileName))
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil, nil
+	}
+
+	return contents, err
 }
 
 func Delete(ctx context.Context, fileNames ...string) error {
 	for _, fileName := range fileNames {
-		exists, err := Exists(ctx, &fileName)
-		if err != nil {
-			return err
+		if fileName == "" {
+			continue
 		}
 
-		if exists {
-			if err := storage.Use(disk).Delete(ctx, key(ctx, fileName)); err != nil {
-				return err
-			}
+		if err := storage.Use(disk).Delete(ctx, key(ctx, fileName)); err != nil {
+			return err
 		}
 	}
 

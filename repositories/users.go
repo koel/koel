@@ -74,11 +74,11 @@ func GetRoleByName(ctx context.Context, role enums.Role) (models.Role, error) {
 }
 
 func GetPasskeysOfUser(ctx context.Context, user models.User) ([]models.Passkey, error) {
-	return model.Query[models.Passkey]().WhereEq("user_id", user.ID).OrderBy("id").Get(ctx)
+	return model.Related[models.Passkey](&user, "passkeys").OrderBy("id").Get(ctx)
 }
 
 func UserHasPasskeys(ctx context.Context, user models.User) (bool, error) {
-	return model.Query[models.Passkey]().WhereEq("user_id", user.ID).Exists(ctx)
+	return model.Related[models.Passkey](&user, "passkeys").Exists(ctx)
 }
 
 func FindPasskeyByCredentialID(ctx context.Context, credentialID string) (*models.Passkey, error) {

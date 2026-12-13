@@ -180,18 +180,26 @@ func describeResult(result library.ScanResult, mediaPath string) string {
 func askForMediaPath(ctx context.Context, c *console.Console) (string, error) {
 	c.Warn("Media path hasn't been configured. Let's set it up.")
 
-	for {
-		path, err := c.Ask(ctx, "Absolute path to your media directory", console.Required())
-		if err != nil {
-			return "", err
-		}
-
-		if library.IsReadableDirectory(path) {
-			return library.UpdateMediaPath(ctx, path)
-		}
-
-		c.Error("The path does not exist or is not readable. Try again.")
+	path, err := c.Ask(ctx, "Absolute path to your media directory", console.Required(), console.Validate(checkMediaPath))
+	if err != nil {
+		return "", err
 	}
+
+	return library.UpdateMediaPath(ctx, path)
+}
+
+func checkMediaPath(path string) error {
+	if !library.IsReadableDirectory(path) {
+		return unreadableMediaPath{}
+	}
+
+	return nil
+}
+
+type unreadableMediaPath struct{}
+
+func (unreadableMediaPath) Error() string {
+	return "The path does not exist or is not readable. Try again."
 }
 
 func resolveOwner(ctx context.Context, c *console.Console, ownerID *int64) (models.User, error) {

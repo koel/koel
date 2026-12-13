@@ -51,16 +51,10 @@ func FindSongByPath(ctx context.Context, path string) (*models.Song, error) {
 }
 
 func FindSongMtimeByPath(ctx context.Context, path string) (*int64, error) {
-	mtimes, err := model.Query[models.Song]().
+	return optional(model.Query[models.Song]().
 		WhereEq("path_hash", support.SimpleHash(path)).
 		WhereEq("path", path).
-		Limit(1).
-		Pluck[int64](ctx, "mtime")
-	if err != nil || len(mtimes) == 0 {
-		return nil, err
-	}
-
-	return &mtimes[0], nil
+		Value[int64](ctx, "mtime"))
 }
 
 // GetLabeledTracksOnDisc is the album's vinyl-style tracks ("A1", "B2") on the disc.
@@ -168,10 +162,5 @@ func GetIDsOfScansInactiveSince(ctx context.Context, since time.Time) ([]string,
 		return nil, err
 	}
 
-	query := model.Query[models.ScannedFile]().Distinct()
-	if len(active) > 0 {
-		query = query.WhereNotIn("scan_id", active)
-	}
-
-	return query.Pluck[string](ctx, "scan_id")
+	return model.Query[models.ScannedFile]().WhereNotIn("scan_id", active).Distinct().Pluck[string](ctx, "scan_id")
 }

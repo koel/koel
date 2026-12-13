@@ -15,7 +15,6 @@ import (
 	"time"
 
 	"go.laravel.com/cache"
-	"go.laravel.com/date"
 	"go.laravel.com/model"
 	"go.laravel.com/process"
 	"go.laravel.com/str"
@@ -153,17 +152,13 @@ func save(ctx context.Context, song models.Song, location string, bitRate int, i
 		return err
 	}
 
-	now := date.Now(ctx)
 	transcode := models.Transcode{
-		ID:        str.UUID7(),
 		SongID:    song.ID,
 		BitRate:   int64(bitRate),
 		Location:  location,
 		Hash:      hash,
 		FileSize:  &size,
 		IsPreview: isPreview,
-		CreatedAt: &now,
-		UpdatedAt: &now,
 	}
 
 	_, err = model.Upsert(ctx, []models.Transcode{transcode}, []string{"song_id", "bit_rate", "is_preview"},

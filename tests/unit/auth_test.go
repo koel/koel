@@ -180,3 +180,16 @@ func TestANewSSOUserCannotGetARoleOnlyKoelPlusOffers(t *testing.T) {
 
 	client.AssertDatabaseCount("users", 0)
 }
+
+func TestASignUpThatFailsHalfwayLeavesNoUser(t *testing.T) {
+	client := tests.New(t)
+	if _, err := model.Query[models.Role]().WhereEq("name", string(enums.RoleUser)).Delete(client.Context()); err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := sso.CreateOrUpdateUser(client.Context(), sso.User{Provider: sso.Google, ID: "google-3", Email: "phan@koel.dev", Name: "Phan"}, enums.RoleUser); err == nil {
+		t.Fatal("the sign-up should fail without the role")
+	}
+
+	client.AssertDatabaseCount("users", 0)
+}

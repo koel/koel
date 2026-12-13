@@ -9,6 +9,7 @@ import (
 
 	"go.laravel.com/auth/social"
 	"go.laravel.com/date"
+	"go.laravel.com/db"
 	"go.laravel.com/model"
 
 	koelconfig "app/config"
@@ -148,18 +149,21 @@ func CreateOrUpdateUser(ctx context.Context, ssoUser User, defaultRole enums.Rol
 		SSOProvider:    &ssoUser.Provider,
 		OrganizationID: organization.ID,
 	}
-	if err := model.Create(ctx, &user); err != nil {
-		return models.User{}, err
-	}
 
-	if _, err := model.Query[models.Organization]().
-		WhereEq("id", organization.ID).
-		WhereNull("owner_id").
-		Update(ctx, map[string]any{"owner_id": user.ID}); err != nil {
-		return models.User{}, err
-	}
+	return db.TransactionValue(ctx, func(ctx context.Context) (models.User, error) {
+		if err := model.Create(ctx, &user); err != nil {
+			return models.User{}, err
+		}
 
-	return user, SyncRole(ctx, user, defaultRole)
+		if _, err := model.Query[models.Organization]().
+			WhereEq("id", organization.ID).
+			WhereNull("owner_id").
+			Update(ctx, map[string]any{"owner_id": user.ID}); err != nil {
+			return models.User{}, err
+		}
+
+		return user, SyncRole(ctx, user, defaultRole)
+	})
 }
 
 func SyncRole(ctx context.Context, user models.User, role enums.Role) error {
