@@ -11,6 +11,7 @@ use App\Models\Favorite;
 use App\Models\Podcast;
 use App\Models\RadioStation;
 use App\Models\Song;
+use App\Models\User;
 use Illuminate\Support\Facades\Event;
 use Mockery;
 use PHPUnit\Framework\Attributes\Test;
@@ -50,6 +51,28 @@ class UserObserverTest extends TestCase
 
         self::assertModelMissing($favorite);
         self::assertModelMissing($user);
+    }
+
+    #[Test]
+    public function handTheScannedLibraryOnlyToAnActiveAdmin(): void
+    {
+        $owningAdmin = create_admin(['created_at' => now()->subDays(4)]);
+        create_admin(['created_at' => now()->subDays(3), 'deletion_requested_at' => now()]);
+        User::factory()
+            ->admin()
+            ->prospect()
+            ->createOne(['created_at' => now()->subDays(2)]);
+        $activeAdmin = create_admin(['created_at' => now()->subDay()]);
+        $artist = Artist::factory()->for($owningAdmin)->createOne();
+        $scannedSong = Song::factory()
+            ->for($owningAdmin, 'owner')
+            ->for($artist)
+            ->for(Album::factory()->for($owningAdmin)->for($artist))
+            ->createOne(['path' => '/music/Scanned.mp3']);
+
+        $owningAdmin->delete();
+
+        self::assertTrue($scannedSong->refresh()->owner->is($activeAdmin));
     }
 
     #[Test]

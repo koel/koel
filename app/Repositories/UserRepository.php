@@ -37,12 +37,17 @@ class UserRepository extends Repository
             });
     }
 
-    public function findOldestAdminOtherThan(User $user): ?User
+    /**
+     * Find the oldest admin who has accepted their invitation and isn't waiting to be deleted.
+     */
+    public function findOldestActiveAdminOtherThan(User $user): ?User
     {
         return User::query()
             ->whereRole(RoleEnum::ADMIN)
             ->where('organization_id', $user->organization_id)
             ->whereKeyNot($user->id)
+            ->whereNull('invitation_token')
+            ->whereNull('deletion_requested_at')
             ->oldest()
             ->first();
     }

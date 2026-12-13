@@ -31,7 +31,7 @@ class LibraryManager
      */
     public function handOverScannedLibraryOfUser(User $user): void
     {
-        $heir = $this->userRepository->findOldestAdminOtherThan($user);
+        $heir = $this->userRepository->findOldestActiveAdminOtherThan($user);
 
         if (!$heir) {
             return;
