@@ -8,4 +8,5 @@ var All = []laravel.Command{
 	&Watch{},
 	&CollectTags{},
 	&ExtractFolders{},
+	&CreateSongPreviews{},
 }

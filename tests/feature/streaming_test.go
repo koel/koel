@@ -13,12 +13,15 @@ import (
 
 	"go.laravel.com/db"
 	"go.laravel.com/laraveltest"
+	"go.laravel.com/model"
 	"go.laravel.com/queuetest"
 	"go.laravel.com/webtest"
 
 	"app/database/factories"
+	"app/enums"
 	"app/jobs"
 	"app/models"
+	"app/services/audiourls"
 	"app/tests"
 	"app/values"
 )
@@ -101,7 +104,8 @@ func TestASignedPlayURLPlaysTheRangeAsked(t *testing.T) {
 	client.WithHeader("Range", "bytes=500-599").Get(link).
 		AssertStatus(http.StatusPartialContent).
 		AssertHeader("Content-Range", "bytes 500-599/1000").
-		AssertHeader("Content-Type", "audio/mpeg")
+		AssertHeader("Content-Type", "audio/mpeg").
+		AssertHeader("Content-Disposition", `inline; filename="song.mp3"`)
 	client.Get(link+"&time=12").AssertOK().AssertHeader("Content-Length", "1000")
 }
 
@@ -134,7 +138,7 @@ func TestARequestedTranscodeIsMadeOnceAtTheUsersQuality(t *testing.T) {
 		t.Fatalf("the link should name the transcode: %s", link)
 	}
 
-	client.Get(link).AssertOK().AssertHeader("Content-Type", "audio/mp4")
+	client.Get(link).AssertOK().AssertHeader("Content-Type", "audio/m4a")
 	client.Get(link).AssertOK()
 
 	client.AssertDatabaseCount("transcodes", 1)
@@ -149,7 +153,7 @@ func TestFLACIsTranscodedUnlessThePlayerPlaysIt(t *testing.T) {
 	song := flacSong(t, client)
 
 	client.Get(playURL(t, client, user, song, "?lossless[]=flac")).AssertOK().AssertHeader("Content-Type", "audio/flac")
-	client.Get(playURL(t, client, user, song, "")).AssertOK().AssertHeader("Content-Type", "audio/mp4")
+	client.Get(playURL(t, client, user, song, "")).AssertOK().AssertHeader("Content-Type", "audio/m4a")
 	client.AssertDatabaseHas("transcodes", db.Values{"song_id": song.ID, "bit_rate": 128})
 }
 
@@ -170,6 +174,76 @@ func TestOnlyOneSongDownloadsAtATime(t *testing.T) {
 	tests.LogIn(client).GetJSON("/download/songs?songs[]=" + songs[0].ID + "&songs[]=" + songs[1].ID).
 		AssertStatus(http.StatusBadRequest).
 		AssertJSONStructure(map[string]any{"errors": []any{"songs"}})
+}
+
+func TestAnUnknownLosslessFormatIsLeftOutOfThePlayURL(t *testing.T) {
+	client := streamingClient(t)
+	user := client.Create(factories.User)
+	song := client.Create(factories.Song)
+
+	if link := playURL(t, client, user, song, "?lossless[]=bogus"); strings.Contains(link, "lossless") {
+		t.Fatalf("the link names an unknown format: %s", link)
+	}
+}
+
+func TestEveryAudioRouteChecksWhatTheUserMayDoWithTheSong(t *testing.T) {
+	client := tests.Plus(streamingClient(t))
+	song := client.Create(factories.Song.State(factories.OwnedBy(client.Create(factories.User))), func(song *models.Song) {
+		song.Path = audioFileOf(t, 10)
+		song.MimeType = new("audio/mpeg")
+	})
+	stranger := client.Create(factories.User)
+	member := client.Create(factories.User)
+	session := client.Create(factories.ListeningSession)
+	client.Create(factories.ListeningSessionSong.For("listening_session", &session), func(queued *models.ListeningSessionSong) {
+		queued.SongID = song.ID
+	})
+
+	if err := model.Attach(client.Context(), &session, "members", member.ID); err != nil {
+		t.Fatal(err)
+	}
+
+	signed := func(user models.User, path string, parameters url.Values) string {
+		parameters.Set("user", *user.PublicID)
+		link, err := audiourls.SignRelative(client.Context(), path, parameters, 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		return link
+	}
+
+	for _, scenario := range []struct {
+		user     models.User
+		play     int
+		download int
+	}{
+		{stranger, http.StatusForbidden, http.StatusForbidden},
+		{member, http.StatusOK, http.StatusForbidden},
+	} {
+		acting := client.ActingAs(&scenario.user)
+		acting.GetJSON("/api/songs/" + song.ID + "/play-url").AssertStatus(scenario.play)
+		acting.GetJSON("/api/songs/" + song.ID + "/download-url").AssertStatus(scenario.download)
+		client.Get(signed(scenario.user, "/play/"+song.ID, url.Values{})).AssertStatus(scenario.play)
+		client.Get(signed(scenario.user, "/download/songs", url.Values{"songs[0]": {song.ID}})).AssertStatus(scenario.download)
+	}
+}
+
+func TestPreviewsAreQueuedForReachableSongsWithoutOne(t *testing.T) {
+	client := streamingClient(t)
+	queue := queuetest.New(client, queuetest.Only(jobs.CreateSongPreview{}))
+	client.CreateMany(2, factories.Song)
+	transcoded := client.Create(factories.Song)
+	client.Create(factories.Transcode.For("song", &transcoded))
+	previewed := client.Create(factories.Song)
+	client.Create(factories.Transcode.For("song", &previewed), func(transcode *models.Transcode) { transcode.IsPreview = true })
+	podcast := client.Create(factories.Podcast)
+	client.Create(factories.Song, func(song *models.Song) { song.PodcastID = &podcast.ID })
+	client.Create(factories.Song, func(song *models.Song) { song.Storage = new(enums.S3Storage) })
+
+	client.Command("koel:create-song-previews").AssertSuccessful()
+
+	queue.AssertPushedTimes[jobs.CreateSongPreview](3)
 }
 
 func TestDownloadsAreMissingWhenTurnedOff(t *testing.T) {

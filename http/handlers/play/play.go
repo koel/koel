@@ -2,6 +2,7 @@ package play
 
 import (
 	"strconv"
+	"strings"
 
 	"go.laravel.com/auth"
 	"go.laravel.com/web"
@@ -46,7 +47,7 @@ func Show(r *web.Request) *web.Response {
 		return web.Redirect(source.RedirectURL)
 	}
 
-	response := web.File(source.Path)
+	response := inlineFile(source.Path)
 	if contentType := contentTypeOf(source, song); contentType != "" {
 		response.WithHeader("Content-Type", contentType)
 	}
@@ -54,10 +55,18 @@ func Show(r *web.Request) *web.Response {
 	return response
 }
 
-// contentTypeOf names the type Go may not know from the extension: the song's own, or AAC in MP4 for a transcode.
+// inlineFile names the file, which web.File doesn't.
+func inlineFile(path string) *web.Response {
+	response := web.Download(path, "")
+	disposition := strings.Replace(response.Header.Get("Content-Disposition"), "attachment", "inline", 1)
+
+	return response.WithHeader("Content-Disposition", disposition)
+}
+
+// contentTypeOf names the type Go may not know from the extension: the song's own, or M4A for a transcode.
 func contentTypeOf(source values.StreamSource, song models.Song) string {
 	if source.Path != song.Path {
-		return "audio/mp4"
+		return "audio/m4a"
 	}
 
 	if song.MimeType == nil {

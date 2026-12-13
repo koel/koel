@@ -17,6 +17,16 @@ type PlayURLOptions struct {
 	Lossless  []enums.LosslessFormat `json:"lossless"`
 }
 
+func (options *PlayOptions) Rules() validation.Rules {
+	return validation.For(options, rule.Field(&options.Lossless, knownLosslessFormats))
+}
+
+func (options *PlayURLOptions) Rules() validation.Rules {
+	return validation.For(options, rule.Field(&options.Lossless, knownLosslessFormats))
+}
+
+var knownLosslessFormats = rule.Each(rule.In(enums.FLAC, enums.ALAC, enums.WAV, enums.AIFF))
+
 // DownloadSongs takes exactly one song.
 type DownloadSongs struct {
 	Songs []string `json:"songs"`
