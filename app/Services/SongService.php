@@ -145,6 +145,7 @@ class SongService
         $data->genre ??= $song->genre;
         $data->year ??= $song->year;
 
+        $previousAlbum = $song->album;
         $albumArtist = Artist::getOrCreate($song->album_artist->user, $data->albumArtistName);
         $artist = Artist::getOrCreate($song->artist->user, $data->artistName);
         $album = Album::getOrCreate($albumArtist, $data->albumName);
@@ -165,6 +166,10 @@ class SongService
         $song->year = $data->year;
 
         $song->push();
+
+        if (!$album->is($previousAlbum)) {
+            $this->albumService->fillMissingCoverFromEditedSong($album, $song, $previousAlbum);
+        }
 
         if (!$song->genreEqualsTo($data->genre)) {
             $song->syncGenres($data->genre);

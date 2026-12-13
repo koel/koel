@@ -2,12 +2,16 @@
 
 namespace App\Services;
 
+use App\Enums\SongStorageType;
 use App\Exceptions\AlbumNameConflictException;
 use App\Models\Album;
+use App\Models\Song;
 use App\Repositories\AlbumRepository;
 use App\Services\Image\ImageStorage;
+use App\Services\Scanners\FileScanner;
 use App\Values\Album\AlbumUpdateData;
 use App\Values\ImageWritingConfig;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
@@ -23,6 +27,7 @@ class AlbumService
         private readonly FavoriteService $favoriteService,
         private readonly RatingService $ratingService,
         private readonly LibrarySummaryService $librarySummaryService,
+        private readonly FileScanner $fileScanner,
     ) {}
 
     public function updateAlbum(Album $album, AlbumUpdateData $dto): Album
@@ -74,6 +79,42 @@ class AlbumService
         $album->save();
 
         return $fileName;
+    }
+
+    /**
+     * Give an album that an edit moved a song into the cover a scan would have found for the song,
+     * falling back to the cover of the album the song came from.
+     */
+    public function fillMissingCoverFromEditedSong(Album $album, Song $song, Album $previousAlbum): void
+    {
+        if ($this->imageStorage->exists($album->cover)) {
+            return;
+        }
+
+        if ($song->storage === SongStorageType::LOCAL && File::isReadable($song->path)) {
+            $this->trySetAlbumCoverFromLocalSong($album, $song->path);
+        }
+
+        if ($this->imageStorage->exists($album->cover)) {
+            return;
+        }
+
+        $previousCover = $this->imageStorage->get($previousAlbum->cover);
+
+        if ($previousCover) {
+            $this->storeAlbumCover($album, $previousCover);
+        }
+    }
+
+    private function trySetAlbumCoverFromLocalSong(Album $album, string $path): void
+    {
+        $embeddedCover = rescue(fn () => Arr::get($this->fileScanner->scan($path)->cover, 'data'), report: false);
+
+        if ($embeddedCover) {
+            rescue(fn () => $this->storeAlbumCover($album, $embeddedCover), report: true);
+        } else {
+            $this->trySetAlbumCoverFromDirectory($album, dirname($path));
+        }
     }
 
     public function trySetAlbumCoverFromDirectory(Album $album, string $directory): void

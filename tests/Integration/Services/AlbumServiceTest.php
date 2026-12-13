@@ -3,6 +3,7 @@
 namespace Tests\Integration\Services;
 
 use App\Enums\ImageChangeType;
+use App\Enums\SongStorageType;
 use App\Exceptions\AlbumNameConflictException;
 use App\Helpers\Ulid;
 use App\Models\Album;
@@ -68,6 +69,85 @@ class AlbumServiceTest extends TestCase
 
         self::assertSame('folder.webp', $secondAlbum->refresh()->getRawOriginal('cover'));
         File::deleteDirectory($directory);
+    }
+
+    #[Test]
+    public function fillMissingCoverFromTheEmbeddedCoverOfTheEditedSong(): void
+    {
+        $album = Album::factory()->createOne(['cover' => '']);
+        $previousAlbum = Album::factory()->createOne(['cover' => 'previous.webp']);
+        $song = Song::factory()->createOne(['path' => test_path('songs/full.mp3')]);
+        $this->imageStorage->allows('exists')->andReturnUsing(static fn (?string $name) => $name === 'embedded.webp');
+        $this->imageStorage->expects('storeImage')->andReturn('embedded.webp');
+
+        $this->service->fillMissingCoverFromEditedSong($album, $song, $previousAlbum);
+
+        self::assertSame('embedded.webp', $album->refresh()->getRawOriginal('cover'));
+    }
+
+    #[Test]
+    public function fillMissingCoverFromTheFolderOfTheEditedSong(): void
+    {
+        $album = Album::factory()->createOne(['cover' => '']);
+        $previousAlbum = Album::factory()->createOne(['cover' => 'previous.webp']);
+        $song = Song::factory()->createOne(['path' => test_path('songs/subdir/sic.mp3')]);
+        $this->imageStorage->allows('exists')->andReturnUsing(static fn (?string $name) => $name === 'folder.webp');
+        $this->imageStorage
+            ->expects('storeImage')
+            ->with(test_path('songs/subdir/folder.png'))
+            ->andReturn('folder.webp');
+
+        $this->service->fillMissingCoverFromEditedSong($album, $song, $previousAlbum);
+
+        self::assertSame('folder.webp', $album->refresh()->getRawOriginal('cover'));
+    }
+
+    #[Test]
+    public function fillMissingCoverWithACopyOfThePreviousAlbumsCover(): void
+    {
+        $album = Album::factory()->createOne(['cover' => '']);
+        $previousAlbum = Album::factory()->createOne(['cover' => 'previous.webp']);
+        $song = Song::factory()->createOne(['path' => test_path('songs/blank.mp3')]);
+        $this->imageStorage
+            ->allows('exists')
+            ->andReturnUsing(static fn (?string $name) => in_array($name, ['previous.webp', 'copy.webp'], true));
+        $this->imageStorage->expects('get')->with('previous.webp')->andReturn('previous cover bytes');
+        $this->imageStorage->expects('storeImage')->with('previous cover bytes')->andReturn('copy.webp');
+
+        $this->service->fillMissingCoverFromEditedSong($album, $song, $previousAlbum);
+
+        self::assertSame('copy.webp', $album->refresh()->getRawOriginal('cover'));
+    }
+
+    #[Test]
+    public function fillMissingCoverOfACloudSongWithoutReadingItsFile(): void
+    {
+        $album = Album::factory()->createOne(['cover' => '']);
+        $previousAlbum = Album::factory()->createOne(['cover' => 'previous.webp']);
+        $song = Song::factory()->createOne(['path' => test_path('songs/full.mp3'), 'storage' => SongStorageType::S3]);
+        $this->imageStorage
+            ->allows('exists')
+            ->andReturnUsing(static fn (?string $name) => in_array($name, ['previous.webp', 'copy.webp'], true));
+        $this->imageStorage->expects('get')->with('previous.webp')->andReturn('previous cover bytes');
+        $this->imageStorage->expects('storeImage')->with('previous cover bytes')->andReturn('copy.webp');
+
+        $this->service->fillMissingCoverFromEditedSong($album, $song, $previousAlbum);
+
+        self::assertSame('copy.webp', $album->refresh()->getRawOriginal('cover'));
+    }
+
+    #[Test]
+    public function keepTheCoverAnAlbumAlreadyHas(): void
+    {
+        $album = Album::factory()->createOne(['cover' => 'existing.webp']);
+        $previousAlbum = Album::factory()->createOne(['cover' => 'previous.webp']);
+        $song = Song::factory()->createOne(['path' => test_path('songs/full.mp3')]);
+        $this->imageStorage->allows('exists')->andReturnTrue();
+        $this->imageStorage->expects('storeImage')->never();
+
+        $this->service->fillMissingCoverFromEditedSong($album, $song, $previousAlbum);
+
+        self::assertSame('existing.webp', $album->refresh()->getRawOriginal('cover'));
     }
 
     #[Test]
