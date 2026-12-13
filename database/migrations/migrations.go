@@ -3,7 +3,14 @@ package migrations
 import "go.laravel.com/db"
 
 var All = []db.Migration{
-	{Name: "2026_12_13_000001_create_artists_table", Run: createArtistsTable},
-	{Name: "2026_12_13_000002_create_albums_table", Run: createAlbumsTable},
-	{Name: "2026_12_13_000003_create_songs_table", Run: createSongsTable},
+	{Name: "2026_12_06_000001_rebuild_cache_table", Run: rebuildCacheTable},
+	{Name: "2026_12_06_000002_rebuild_cache_locks_table", Run: rebuildCacheLocksTable},
+	{Name: "2026_12_06_000003_rebuild_encyclopedia_cache_table", Run: rebuildEncyclopediaCacheTable},
+	{Name: "2026_12_08_000001_store_cache_expirations_as_datetimes", Run: storeCacheExpirationsAsDatetimes},
+	{Name: "2026_12_09_000001_rebuild_queue_tables", Run: rebuildQueueTables},
+	{Name: "2026_12_10_000001_create_broadcast_events_table", Run: createBroadcastEventsTable},
+	{Name: "2026_12_11_000001_create_playlist_radios_table", Run: createPlaylistRadiosTable},
+	{Name: "2026_12_12_000001_create_listening_sessions_tables", Run: createListeningSessionsTables},
+	{Name: "2026_12_12_190653_add_limit_and_order_to_playlists_table", Run: addLimitAndOrderToPlaylistsTable},
+	{Name: "2026_12_13_000001_add_organization_id_to_broadcast_events_table", Run: addOrganizationIDToBroadcastEventsTable},
 }

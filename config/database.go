@@ -1,0 +1,164 @@
+package config
+
+import (
+	"context"
+	"crypto/tls"
+	"crypto/x509"
+	"errors"
+	"net"
+	"net/url"
+	"os"
+	"strconv"
+	"time"
+
+	"github.com/go-sql-driver/mysql"
+	"go.laravel.com/config"
+)
+
+const (
+	defaultConnection = "mysql"
+	mysqlCATLSConfig  = "koel-ca"
+)
+
+func configureDatabase(database *config.Database, env *config.Env) {
+	koelName := env.String("DB_CONNECTION", defaultConnection)
+	driver := DriverName(koelName)
+
+	connection := database.Connection
+	connection.URL = env.String("DATABASE_URL", ConnectionURL(koelName, env))
+	connection.TimePrecision = time.Second
+	if driver == "mysql" || driver == "mariadb" {
+		connection.Init = []string{"SET NAMES utf8mb4 COLLATE utf8mb4_unicode_ci"}
+	}
+
+	database.Default = driver
+	if database.Connections == nil {
+		database.Connections = map[string]config.Connection{}
+	}
+	database.Connections[driver] = connection
+}
+
+// DriverName names the connection after its driver, which is also the name of its schema dump, such as
+// sqlite-schema.sql.
+func DriverName(koelName string) string {
+	switch koelName {
+	case "sqlite", "sqlite-e2e", "sqlite-persistent":
+		return "sqlite"
+	case "pgsql", "postgres":
+		return "pgsql"
+	case "mariadb":
+		return "mariadb"
+	default:
+		return "mysql"
+	}
+}
+
+// ConnectionURL spells out the connection Koel's DB_* variables describe.
+func ConnectionURL(koelName string, env *config.Env) string {
+	switch DriverName(koelName) {
+	case "sqlite":
+		return sqliteURL(koelName, env)
+	case "pgsql":
+		return serverURL("postgres", 5432, env).String()
+	default:
+		return mysqlURL(koelName, env)
+	}
+}
+
+func sqliteURL(koelName string, env *config.Env) string {
+	if url, ok := env.Lookup("DB_URL"); ok {
+		return url
+	}
+
+	defaultFile := "database/database.sqlite"
+	switch koelName {
+	case "sqlite-e2e":
+		defaultFile = "database/e2e.sqlite"
+	case "sqlite-persistent":
+		defaultFile = "database/koel.sqlite"
+	}
+
+	return "sqlite:" + env.String("DB_DATABASE", defaultFile)
+}
+
+func mysqlURL(koelName string, env *config.Env) string {
+	scheme := "mysql"
+	if koelName == "mariadb" {
+		scheme = "mariadb"
+	}
+
+	if socket, ok := env.Lookup("DB_SOCKET"); ok {
+		dialThroughSocket(socket)
+	}
+
+	connection := serverURL(scheme, 3306, env)
+	if env.Value("MYSQL_ATTR_SSL_CA", false, registerCertificateAuthority) {
+		connection.RawQuery = url.Values{"tls": {mysqlCATLSConfig}}.Encode()
+	}
+
+	return connection.String()
+}
+
+// dialThroughSocket sends the MySQL driver's connections to the Unix socket, since the framework's driver dials only
+// TCP.
+func dialThroughSocket(socket string) {
+	mysql.RegisterDialContext("tcp", func(ctx context.Context, _ string) (net.Conn, error) {
+		var dialer net.Dialer
+
+		return dialer.DialContext(ctx, "unix", socket)
+	})
+}
+
+func serverURL(scheme string, defaultPort int, env *config.Env) *url.URL {
+	return &url.URL{
+		Scheme: scheme,
+		User:   url.UserPassword(env.String("DB_USERNAME", "forge"), env.String("DB_PASSWORD", "")),
+		Host:   net.JoinHostPort(env.String("DB_HOST", "127.0.0.1"), strconv.Itoa(env.Int("DB_PORT", defaultPort))),
+		Path:   "/" + env.String("DB_DATABASE", "forge"),
+	}
+}
+
+func registerCertificateAuthority(path string) (bool, error) {
+	pem, err := os.ReadFile(path)
+	if err != nil {
+		return false, err
+	}
+
+	authorities := x509.NewCertPool()
+	if !authorities.AppendCertsFromPEM(pem) {
+		return false, errors.New("isn't a PEM certificate")
+	}
+
+	err = mysql.RegisterTLSConfig(mysqlCATLSConfig, &tls.Config{
+		InsecureSkipVerify: true,
+		VerifyPeerCertificate: func(rawCertificates [][]byte, _ [][]*x509.Certificate) error {
+			return verifyChain(rawCertificates, authorities)
+		},
+	})
+
+	return err == nil, err
+}
+
+func verifyChain(rawCertificates [][]byte, authorities *x509.CertPool) error {
+	if len(rawCertificates) == 0 {
+		return errors.New("the database server sent no certificate")
+	}
+
+	intermediates := x509.NewCertPool()
+	var leaf *x509.Certificate
+	for i, raw := range rawCertificates {
+		certificate, err := x509.ParseCertificate(raw)
+		if err != nil {
+			return err
+		}
+		if i == 0 {
+			leaf = certificate
+		} else {
+			intermediates.AddCert(certificate)
+		}
+	}
+
+	_, err := leaf.Verify(x509.VerifyOptions{Roots: authorities, Intermediates: intermediates})
+
+	return err
+}

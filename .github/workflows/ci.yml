@@ -1,0 +1,76 @@
+name: CI
+
+on:
+    push:
+        branches: [main]
+    pull_request:
+
+permissions:
+    contents: read
+
+concurrency:
+    group: ${{ github.workflow }}-${{ github.ref }}
+    cancel-in-progress: true
+
+jobs:
+    go:
+        name: Go
+        runs-on: ubuntu-latest
+        services:
+            postgres:
+                image: postgres:18-alpine
+                env:
+                    POSTGRES_PASSWORD: password
+                    POSTGRES_DB: koel_test
+                ports:
+                    - 5432:5432
+                options: >-
+                    --health-cmd "pg_isready -U postgres"
+                    --health-interval 5s
+                    --health-timeout 5s
+                    --health-retries 10
+            mariadb:
+                image: mariadb:11
+                env:
+                    MARIADB_ROOT_PASSWORD: password
+                    MARIADB_DATABASE: koel_test
+                ports:
+                    - 3306:3306
+                options: >-
+                    --health-cmd "healthcheck.sh --connect --innodb_initialized"
+                    --health-interval 5s
+                    --health-timeout 5s
+                    --health-retries 10
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+            - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+              with:
+                  go-version-file: go.mod
+
+            - name: Install database clients
+              run: sudo apt-get update && sudo apt-get install -y sqlite3 mariadb-client postgresql-client
+
+            - name: Check formatting
+              run: test -z "$(gofmt -l .)" || { gofmt -l .; exit 1; }
+
+            - name: Vet
+              run: go vet ./...
+
+            - name: Lint
+              run: go run honnef.co/go/tools/cmd/staticcheck@v0.8.2 ./...
+
+            - name: Test on SQLite
+              run: go test ./...
+
+            - name: Test on MariaDB
+              run: go test ./...
+              env:
+                  TEST_DB_CONNECTION: mariadb
+                  TEST_DATABASE_URL: mariadb://root:password@127.0.0.1:3306/koel_test
+
+            - name: Test on PostgreSQL
+              run: go test ./...
+              env:
+                  TEST_DB_CONNECTION: pgsql
+                  TEST_DATABASE_URL: postgres://postgres:password@127.0.0.1:5432/koel_test

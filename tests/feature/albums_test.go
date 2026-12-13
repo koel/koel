@@ -15,16 +15,16 @@ func TestAnAlbumIsShownWithItsSongsInTrackOrder(t *testing.T) {
 	first := client.Create(factories.Song.For("album", album), func(song *models.Song) { song.Track = new(int64(1)) })
 	client.Create(factories.Song)
 
-	client.GetJSON("/api/albums/"+album.ID.String()).
+	client.GetJSON("/api/albums/"+album.ID).
 		AssertOK().
 		AssertJSON(map[string]any{
 			"type":      "albums",
-			"id":        album.ID.String(),
-			"name":      album.Name,
-			"artist_id": album.ArtistID.String(),
+			"id":        album.ID,
+			"name":      album.Name(),
+			"artist_id": album.ArtistID,
 			"songs": []any{
-				map[string]any{"id": first.ID.String(), "album_artist_id": album.ArtistID.String()},
-				map[string]any{"id": second.ID.String()},
+				map[string]any{"id": first.ID, "album_artist_id": album.ArtistID},
+				map[string]any{"id": second.ID},
 			},
 		}).
 		AssertJSONCount("songs", 2)

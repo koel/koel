@@ -19,7 +19,7 @@ func TestSongsAreListedPageByPage(t *testing.T) {
 		AssertJSONPath("total", 51).
 		AssertJSONPath("last_page", 2).
 		AssertJSONPath("data.0.type", "songs").
-		AssertJSONPath("data.0.album_artist_id", album.ArtistID.String()).
+		AssertJSONPath("data.0.album_artist_id", album.ArtistID).
 		AssertJSONStructure(map[string]any{
 			"data": map[string]any{"*": []any{
 				"type", "id", "title", "lyrics", "album_id", "album_name", "artist_id", "artist_name",
@@ -34,8 +34,8 @@ func TestSongsAreListedPageByPage(t *testing.T) {
 
 func TestSongsAreOrderedByTitle(t *testing.T) {
 	client := tests.New(t)
-	client.Create(factories.Song, func(song *models.Song) { song.Title = "Zebra" })
-	client.Create(factories.Song, func(song *models.Song) { song.Title = "Apple" })
+	client.Create(factories.Song, func(song *models.Song) { song.StoredTitle = "Zebra" })
+	client.Create(factories.Song, func(song *models.Song) { song.StoredTitle = "Apple" })
 
 	client.GetJSON("/api/songs").
 		AssertJSONPath("data.0.title", "Apple").

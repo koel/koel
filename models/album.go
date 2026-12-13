@@ -1,20 +1,69 @@
 package models
 
 import (
+	"context"
+	"html"
 	"time"
-	"uuid"
 )
 
-type Album struct {
-	ID         uuid.UUID `json:"id"`
-	ArtistID   uuid.UUID `json:"artist_id"`
-	ArtistName string    `json:"artist_name"`
-	Name       string    `json:"name"`
-	Cover      *string   `json:"cover"`
-	Year       *int64    `json:"year"`
-	CreatedAt  time.Time `json:"created_at"`
-	UpdatedAt  time.Time `json:"updated_at"`
+const UnknownAlbumName = "Unknown Album"
 
-	Artist *Artist `json:"artist,omitzero" model:"belongs_to"`
-	Songs  []Song  `json:"songs,omitzero" model:"has_many"`
+type Album struct {
+	ID          string     `json:"id"`
+	StoredName  string     `json:"name" db:"name"`
+	Cover       *string    `json:"cover" db:",default"`
+	SmallCover  *string    `json:"small_cover"`
+	ArtistID    string     `json:"artist_id"`
+	ArtistName  *string    `json:"artist_name"`
+	Year        *int64     `json:"year"`
+	UserID      int64      `json:"user_id"`
+	MBID        *string    `json:"mbid" db:"mbid"`
+	Description *string    `json:"description"`
+	CreatedAt   *time.Time `json:"created_at"`
+	UpdatedAt   *time.Time `json:"updated_at"`
+
+	Artist    *Artist    `json:"artist,omitzero" model:"belongs_to"`
+	User      *User      `json:"user,omitzero" model:"belongs_to"`
+	Songs     []Song     `json:"songs,omitzero" model:"has_many"`
+	Favorites []Favorite `json:"favorites,omitzero" model:"morph_many,name=favoriteable"`
+	Ratings   []Rating   `json:"ratings,omitzero" model:"morph_many,name=rateable"`
+}
+
+func (*Album) favoriteable() {}
+
+func (*Album) rateable() {}
+
+func (album *Album) Creating(context.Context) error {
+	ensureULID(&album.ID)
+
+	return nil
+}
+
+// Name decodes the HTML entities tags sometimes arrive with.
+func (album Album) Name() string {
+	return html.UnescapeString(album.StoredName)
+}
+
+// IsStandard reports whether the album is any album but the Unknown Album.
+func (album Album) IsStandard() bool {
+	return album.StoredName != UnknownAlbumName
+}
+
+// IsIdentifiable reports whether both the album and its artist are known, so online sources can look it up. It
+// needs the artist loaded.
+func (album Album) IsIdentifiable() bool {
+	return album.IsStandard() && album.Artist != nil && !album.Artist.IsUnknown()
+}
+
+func (album Album) BelongsToUser(user User) bool {
+	return album.UserID == user.ID
+}
+
+// IsFavorite reports whether the user whose favorites were loaded marked the album.
+func (album Album) IsFavorite() bool {
+	return len(album.Favorites) > 0
+}
+
+func (album Album) Rating() int64 {
+	return highestRating(album.Ratings)
 }

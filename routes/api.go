@@ -4,9 +4,9 @@ import (
 	"go.laravel.com/config"
 	"go.laravel.com/routing"
 
-	"app/handlers/albums"
-	"app/handlers/artistalbums"
-	"app/handlers/songs"
+	"app/http/handlers/albums"
+	"app/http/handlers/artistalbums"
+	"app/http/handlers/songs"
 )
 
 func API(route *routing.Router, cfg *config.Config) {

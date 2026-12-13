@@ -3,11 +3,19 @@ package bootstrap
 import (
 	laravel "go.laravel.com"
 	"go.laravel.com/db"
+	"go.laravel.com/db/mysql"
+	"go.laravel.com/db/postgres"
 	"go.laravel.com/db/sqlite"
+	"go.laravel.com/middleware"
 
-	"app/commands"
+	koelconfig "app/config"
+	"app/console"
 	"app/database/migrations"
+	"app/database/schema"
+	"app/models"
 	"app/routes"
+	"app/services"
+	"app/services/mailers"
 )
 
 func Options() laravel.Options {
@@ -17,9 +25,34 @@ func Options() laravel.Options {
 			Health: "/up",
 		},
 
-		Drivers:    []db.Driver{sqlite.Driver},
-		Migrations: migrations.All,
+		Configure: koelconfig.Configure,
+		Services:  laravel.BuildServices(services.New),
+		Register:  register,
 
-		Commands: commands.All,
+		Drivers:    []db.Driver{sqlite.Driver, mysql.Driver, postgres.Driver},
+		Migrations: migrations.All,
+		Schema:     schema.Dumps,
+		Morphs:     models.All,
+
+		Commands: console.All,
 	}
+}
+
+func register(app *laravel.Registrar) error {
+	mail := koelconfig.MailFromEnv(app.Env())
+	app.Mailer(koelconfig.SMTP, mailers.NewSMTP(mail.SMTP))
+	app.Mailer(koelconfig.Sendmail, mailers.NewSendmail(mail.Sendmail))
+
+	koel := koelconfig.KoelFromEnv(app.Env())
+	app.Middleware(func(m *laravel.Middleware) {
+		m.Proxies = koel.TrustedProxies
+
+		if hosts := koel.TrustedHosts; len(hosts) > 0 {
+			m.Replace(middleware.TrustHosts{Hosts: hosts})
+		} else {
+			m.Remove(middleware.TrustHosts{})
+		}
+	})
+
+	return nil
 }

@@ -7,12 +7,14 @@ import (
 	"go.laravel.com/laraveltest"
 	"go.laravel.com/model"
 
+	"app/database/factories"
 	"app/models"
 	"app/tests"
 )
 
 func TestScanningAFolderAddsItsSongs(t *testing.T) {
 	client := tests.New(t, laraveltest.FakeDisk())
+	client.Create(factories.User)
 
 	client.Command("scan testdata/songs").
 		AssertSuccessful().
@@ -36,6 +38,7 @@ func TestScanningAFolderAddsItsSongs(t *testing.T) {
 
 func TestScanningStoresTheAlbumCover(t *testing.T) {
 	client := tests.New(t, laraveltest.FakeDisk())
+	client.Create(factories.User)
 
 	client.Command("scan testdata/songs").AssertSuccessful()
 
@@ -53,6 +56,7 @@ func TestScanningStoresTheAlbumCover(t *testing.T) {
 
 func TestScanningAgainSkipsUnchangedFiles(t *testing.T) {
 	client := tests.New(t, laraveltest.FakeDisk())
+	client.Create(factories.User)
 
 	client.Command("scan testdata/songs").AssertSuccessful()
 	client.Command("scan testdata/songs").

@@ -1,0 +1,40 @@
+# Koel in Go
+
+This is Koel ported to Go on the `go.laravel.com` framework. PHP Koel (koel/koel) is the source of truth for behavior, and the Rust port (koel/koel-rust) is the reference for how each area was ported. Both share one database: the schema dumps in `database/schema/` come from koel-rust, and the migrations in `database/migrations/` keep koel-rust's names, so a database moves between the three without changes.
+
+## Project Layout
+
+- `main.go`, `bootstrap/` — the application's options: drivers, migrations, schema dumps, morphs, mailers, middleware and commands.
+- `config/` — Koel's settings, read from the same environment variables (and with the same defaults) as PHP Koel, and mapped onto the framework's configuration.
+- `routes/` — route definitions.
+- `http/handlers/` — request handlers, one package per resource. `http/requests/` — typed request inputs.
+- `resources/` — the JSON shapes handlers return.
+- `models/` — models, their relationships and their accessors. `enums/` — enums. `values/` — value types stored in JSON columns.
+- `repositories/` — queries that read models. Handlers and services read through them.
+- `services/` — domain logic, one package per domain (`services/library`, `services/mailers`, …). `services/services.go` builds the settings handlers and services share.
+- `policies/`, `jobs/`, `events/`, `listeners/` — added with the area that needs them.
+- `console/` — console commands.
+- `database/migrations/`, `database/factories/`, `database/schema/` — migrations, one factory per model, and the schema dumps.
+- `support/` — small helpers with no better home.
+- `tests/feature/` — HTTP and command tests. `tests/unit/` — tests of models and other code that needs the application. Pure code is tested next to it, in its own package.
+
+## Commands
+
+- Format: `gofmt -w .` (CI runs `gofmt -l .` and fails on any output)
+- Vet: `go vet ./...`
+- Lint: `staticcheck ./...` (CI pins the version in `.github/workflows/ci.yml`)
+- Test: `go test ./...` (one test: `go test ./tests/unit -run TestName`)
+- Tests use in-memory SQLite. To run them on MariaDB or PostgreSQL, as CI does, set `TEST_DB_CONNECTION` (`mariadb`, `pgsql`) and `TEST_DATABASE_URL` to a database the user may create copies of. They never read `DATABASE_URL` from `.env`. Use throwaway databases only.
+- Run app commands: `go run . <command>` (e.g. `go run . migrate`, `go run . list`)
+
+## Conventions
+
+- Check the framework's docs first, in the module cache: `$(go env GOMODCACHE)/go.laravel.com@<version>/docs`. Read the docs for the version in `go.mod`, never the ones on GitHub's main branch, and read the framework's source before writing a layer. Use what it offers (`model`, `db`, `factory`, `str`, `crypt`, `mail`, `laraveltest`) rather than hand-rolling it.
+- When the framework lacks something, look for a maintained, non-archived Go library before writing your own.
+- Never write raw SQL where the query builder or the models can say it, in tests too.
+- Port behavior from PHP Koel, and check koel-rust for how it was ported. Keep the same environment variables, defaults, table names, column names, morph names and JSON shapes.
+- Nullable columns are pointer fields. Models with ULID keys fill them lowercase in a `Creating` hook (`ensureULID`), as PHP Koel stores them.
+- Keep handlers thin: parse input, authorize, call a repository or service, and shape the response with a resource.
+- Write idiomatic Go: clear domain names, short functions, shallow packages. No explanatory comments in code or tests; a doc comment on an exported name only where it says something the name does not, and short.
+- Tests: one test per branch our code takes, named for the behavior. Don't test the framework, and don't cover the same branch twice.
+- Commits and PR titles use Conventional Commits. Never mention any hosted service anywhere: code, comments, docs, commits or PRs. No AI attribution in commits or PRs.
