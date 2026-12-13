@@ -14,7 +14,7 @@ import (
 
 const (
 	songCount            = 6
-	albumAndArtistCount  = 15
+	otherCount           = 15
 	similarSongSeedCount = 5
 )
 
@@ -52,6 +52,10 @@ func Index(r *web.Request) *web.Response {
 	}
 	if services.From(r).Koel.UsesPodcasts {
 		overview.RecentlyAddedEpisodes = lists.songs(repositories.GetNewestEpisodes)
+		overview.RecentlySubscribedPodcasts = lists.podcasts(repositories.GetRecentPodcastSubscriptions)
+	}
+	if services.From(r).Koel.UsesRadio {
+		overview.RecentlyAddedRadioStations = lists.radioStations(repositories.GetRecentRadioStations)
 	}
 
 	if lists.err != nil {
@@ -77,11 +81,21 @@ func (lists *listReader) songs(get listGetter[models.Song]) []resources.SongReso
 }
 
 func (lists *listReader) albums(get listGetter[models.Album]) []resources.AlbumResource {
-	return readList(lists, get, albumAndArtistCount, resources.Albums)
+	return readList(lists, get, otherCount, resources.Albums)
 }
 
 func (lists *listReader) artists(get listGetter[repositories.ArtistWithCover]) []resources.ArtistResource {
-	return readList(lists, get, albumAndArtistCount, resources.Artists)
+	return readList(lists, get, otherCount, resources.Artists)
+}
+
+func (lists *listReader) podcasts(get listGetter[models.PodcastSubscription]) []resources.PodcastResource {
+	return readList(lists, get, otherCount, func(subscriptions []models.PodcastSubscription, _ resources.View) ([]resources.PodcastResource, error) {
+		return resources.Podcasts(subscriptions), nil
+	})
+}
+
+func (lists *listReader) radioStations(get listGetter[models.RadioStation]) []resources.RadioStationResource {
+	return readList(lists, get, otherCount, resources.RadioStations)
 }
 
 func readList[T, R any](lists *listReader, get listGetter[T], limit int, resource func([]T, resources.View) ([]R, error)) []R {

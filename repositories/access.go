@@ -82,7 +82,7 @@ func isSubscribedToPodcasts(ctx context.Context, user models.User, podcastIDs []
 	subscriptions, err := model.Query[models.PodcastSubscription]().
 		WhereEq("user_id", user.ID).
 		WhereIn("podcast_id", podcastIDs).
-		Count(ctx)
+		CountDistinct(ctx, "podcast_id")
 
 	return subscriptions == len(podcastIDs), err
 }

@@ -1,0 +1,312 @@
+package playlistradios
+
+import (
+	"bytes"
+	"context"
+	"errors"
+	"fmt"
+	"log/slog"
+	"strconv"
+	"time"
+
+	"go.laravel.com/date"
+	"go.laravel.com/db"
+	"go.laravel.com/process"
+	"go.laravel.com/task"
+
+	"app/models"
+	"app/repositories"
+	"app/services"
+	"app/services/onair"
+	"app/services/streaming"
+	"app/services/transcoding"
+	"app/values"
+)
+
+const (
+	// linkCheckInterval is how often a playing station checks that its link still exists, as a deleted playlist, or
+	// another process, may end it.
+	linkCheckInterval = 10 * time.Second
+
+	// silenceLimit is how long ffmpeg may go without output before the song counts as failed.
+	silenceLimit = 30 * time.Second
+
+	remoteReadTimeout = 15 * time.Second
+)
+
+var errLinkGone = errors.New("the station's link is gone")
+
+// player plays a station's songs one after the other. ffmpeg turns each into MP3 of one format, so that they follow one
+// another in a single stream.
+type player struct {
+	token         string
+	bitRate       int
+	send          func(segment onair.Segment)
+	pacer         *pacer
+	linkCheckedAt time.Time
+}
+
+// preparedSong is a song with where its audio is, or why it has none.
+type preparedSong struct {
+	song   models.Song
+	source values.StreamSource
+	err    error
+}
+
+// run plays loop after loop, until the station's link or source is gone, or a whole loop gives no audio. It starts where
+// the station would be had it played all along, and reads the songs afresh for each loop.
+func (player *player) run(ctx context.Context) error {
+	for loop, isFirst := int64(0), true; ; loop, isFirst = loop+1, false {
+		radio, err := repositories.FindPlaylistRadio(ctx, player.token)
+		if radio == nil || err != nil {
+			return err
+		}
+
+		songs, err := songsOf(ctx, *radio)
+		if len(songs) == 0 || err != nil {
+			return err
+		}
+
+		elapsed := max(0, date.Now(ctx).Sub(radio.StartedAt).Truncate(time.Second)).Seconds()
+		if isFirst {
+			loop = loopsPlayed(lengthsOf(songs), elapsed)
+		}
+
+		ordered := make([]models.Song, len(songs))
+		for position, index := range playingOrder(*radio, len(songs), loop) {
+			ordered[position] = songs[index]
+		}
+
+		var start int
+		var offset float64
+		if isFirst {
+			start, offset = locate(lengthsOf(ordered), elapsed)
+		}
+
+		isWholeLoop := start == 0 && offset == 0
+		hasPlayed, err := player.playLoop(ctx, ordered[start:], offset)
+		if errors.Is(err, errLinkGone) || err == nil && isWholeLoop && !hasPlayed {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+	}
+}
+
+// playLoop finds the next song's audio while one plays, so a song that has to be fetched starts without a gap. It
+// reports whether any song gave audio.
+func (player *player) playLoop(ctx context.Context, songs []models.Song, offset float64) (bool, error) {
+	var hasPlayed bool
+	current := prepare(ctx, songs[0])
+
+	for index := range songs {
+		var next preparedSong
+
+		err := task.Run(ctx,
+			func(ctx context.Context) error {
+				playing, err := player.play(ctx, current, offset)
+				hasPlayed = hasPlayed || playing
+
+				return err
+			},
+			func(ctx context.Context) error {
+				if index+1 < len(songs) {
+					next = prepare(ctx, songs[index+1])
+				}
+
+				return nil
+			},
+		)
+		if err != nil {
+			return hasPlayed, err
+		}
+
+		current, offset = next, 0
+	}
+
+	return hasPlayed, nil
+}
+
+func prepare(ctx context.Context, song models.Song) preparedSong {
+	source, err := streaming.SourceOf(ctx, song, streaming.Request{StreamsFile: true})
+
+	return preparedSong{song: song, source: source, err: err}
+}
+
+// play reports whether the song gave audio. Only the end of the station is an error.
+func (player *player) play(ctx context.Context, prepared preparedSong, offset float64) (bool, error) {
+	if prepared.err != nil {
+		slog.WarnContext(ctx, "A playlist radio skips a song", "song", prepared.song.ID, "error", prepared.err)
+
+		return false, nil
+	}
+
+	ffmpeg := services.From(ctx).Streaming.FFmpegPath()
+	if ffmpeg == "" {
+		return false, transcoding.ErrFFmpegMissing
+	}
+
+	songCtx, endSong := context.WithCancelCause(ctx)
+	defer endSong(nil)
+
+	broadcast := &broadcast{ctx: songCtx, end: endSong, player: player, title: streamTitle(prepared.song)}
+	result, err := process.Quietly().
+		Timeout(0).
+		IdleTimeout(silenceLimit).
+		Stdout(broadcast).
+		Run(songCtx, ffmpeg, mp3Arguments(prepared.source, offset, player.bitRate)...)
+
+	if songCtx.Err() != nil {
+		return broadcast.hasAudio, context.Cause(songCtx)
+	}
+
+	if err != nil || !result.Successful() {
+		slog.WarnContext(ctx, "A playlist radio couldn't play a song to its end", "song", prepared.song.ID, "error", err)
+	}
+
+	return broadcast.hasAudio, nil
+}
+
+// broadcast sends the audio ffmpeg writes to the listeners. It writes no faster than the audio plays, which holds
+// ffmpeg back too.
+type broadcast struct {
+	ctx      context.Context
+	end      context.CancelCauseFunc
+	player   *player
+	title    string
+	hasAudio bool
+}
+
+func (broadcast *broadcast) Write(audio []byte) (int, error) {
+	player := broadcast.player
+	broadcast.hasAudio = true
+
+	player.send(onair.Segment{Audio: bytes.Clone(audio), Title: broadcast.title})
+	player.pacer.sent += int64(len(audio))
+
+	if err := player.checkLink(broadcast.ctx); err != nil {
+		broadcast.end(err)
+
+		return 0, err
+	}
+
+	if err := task.Sleep(broadcast.ctx, player.pacer.delay(time.Since(player.pacer.started))); err != nil {
+		return 0, err
+	}
+
+	return len(audio), nil
+}
+
+func (player *player) checkLink(ctx context.Context) error {
+	if player.linkCheckedAt.IsZero() {
+		player.linkCheckedAt = time.Now()
+	}
+
+	if time.Since(player.linkCheckedAt) < linkCheckInterval {
+		return nil
+	}
+	player.linkCheckedAt = time.Now()
+
+	radio, err := repositories.FindPlaylistRadio(ctx, player.token)
+	if err == nil && radio == nil {
+		return errLinkGone
+	}
+
+	return err
+}
+
+// songsOf is what the station plays: the playlist as its owner sees it, or the user's favorites.
+func songsOf(ctx context.Context, radio models.PlaylistRadio) ([]models.Song, error) {
+	if radio.PlaylistID == nil {
+		return favoritesOf(ctx, *radio.UserID)
+	}
+
+	playlist, err := repositories.GetPlaylistWithMembers(ctx, *radio.PlaylistID)
+	if db.IsNotFound(err) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+
+	owner, hasOwner := playlist.Owner()
+	if !hasOwner {
+		return nil, nil
+	}
+
+	viewer, err := repositories.ViewerOf(ctx, owner)
+	if err != nil {
+		return nil, err
+	}
+
+	if playlist.IsSmart() {
+		return repositories.GetSongsOfSmartPlaylist(ctx, viewer, playlist)
+	}
+
+	entries, err := repositories.GetSongsOfStandardPlaylist(ctx, viewer, playlist)
+	if err != nil {
+		return nil, err
+	}
+
+	songs := make([]models.Song, len(entries))
+	for i, entry := range entries {
+		songs[i] = entry.Song
+	}
+
+	return songs, nil
+}
+
+func favoritesOf(ctx context.Context, userID int64) ([]models.Song, error) {
+	user, err := repositories.FindUser(ctx, userID)
+	if user == nil || err != nil {
+		return nil, err
+	}
+
+	viewer, err := repositories.ViewerOf(ctx, *user)
+	if err != nil {
+		return nil, err
+	}
+
+	return repositories.GetFavoriteSongs(ctx, viewer)
+}
+
+func lengthsOf(songs []models.Song) []float64 {
+	lengths := make([]float64, len(songs))
+	for i, song := range songs {
+		lengths[i] = song.Length
+	}
+
+	return lengths
+}
+
+func streamTitle(song models.Song) string {
+	if song.ArtistName == nil || *song.ArtistName == "" {
+		return song.Title()
+	}
+
+	return *song.ArtistName + " - " + song.Title()
+}
+
+// mp3Arguments make ffmpeg read at the speed the song plays, so it never runs far ahead of the station.
+func mp3Arguments(source values.StreamSource, offset float64, bitRate int) []string {
+	arguments := []string{"-nostdin", "-hide_banner", "-loglevel", "error"}
+	if offset > 0 {
+		arguments = append(arguments, "-ss", fmt.Sprintf("%.3f", offset))
+	}
+
+	input := source.Path
+	if source.IsRedirect() {
+		input = source.RedirectURL
+		arguments = append(arguments, "-rw_timeout", strconv.FormatInt(remoteReadTimeout.Microseconds(), 10))
+	}
+
+	return append(arguments,
+		"-readrate", "1", "-readrate_initial_burst", strconv.Itoa(burstSeconds),
+		"-i", input,
+		"-map", "0:a:0", "-vn", "-ac", "2", "-ar", "44100",
+		"-c:a", "libmp3lame", "-b:a", strconv.Itoa(bitRate)+"k",
+		"-write_xing", "0", "-id3v2_version", "0",
+		"-f", "mp3", "-",
+	)
+}

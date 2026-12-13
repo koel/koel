@@ -65,6 +65,10 @@ func inlineFile(path string) *web.Response {
 
 // contentTypeOf names the type Go may not know from the extension: the song's own, or M4A for a transcode.
 func contentTypeOf(source values.StreamSource, song models.Song) string {
+	if song.IsEpisode() {
+		return "audio/mpeg"
+	}
+
 	if source.Path != song.Path {
 		return "audio/m4a"
 	}

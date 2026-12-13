@@ -22,6 +22,14 @@ func TestAMissingModelIsNamed(t *testing.T) {
 	client.PutJSON("/api/songs/"+missing+"/rating", map[string]any{"rating": 5}).
 		AssertNotFound().
 		AssertJSONPath("message", "Not Found")
+	for _, path := range []string{
+		"/api/podcasts/" + missing,
+		"/api/podcasts/" + missing + "/episodes",
+		"/api/radio/stations/" + missing + "/now-playing",
+		"/api/radio/stations/" + missing + "/stream-url",
+	} {
+		client.GetJSON(path).AssertNotFound().AssertJSONPath("message", "Not Found")
+	}
 	client.DeleteJSON("/api/users/"+missing, nil).AssertNotFound().AssertJSONPath("message", "Not Found")
 
 	client.PostJSON("/api/playlists/collaborators/accept", map[string]any{"token": missing}).

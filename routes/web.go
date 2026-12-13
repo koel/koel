@@ -2,6 +2,7 @@ package routes
 
 import (
 	"net/http"
+	"time"
 
 	"go.laravel.com/config"
 	lmiddleware "go.laravel.com/middleware"
@@ -10,19 +11,33 @@ import (
 	"app/http/handlers/lastfmcallbacks"
 	"app/http/handlers/passwordresets"
 	"app/http/handlers/play"
+	"app/http/handlers/playlistradiostreams"
+	"app/http/handlers/radiostreams"
 	"app/http/handlers/songdownloads"
 	"app/http/handlers/sso"
 	"app/http/middleware"
 	"app/services/lastfm"
+	"app/services/playlistradios"
 )
+
+// audioTimeout leaves Koel the time to fetch an episode, or to transcode a song, before the player gets it.
+const audioTimeout = 10 * time.Minute
 
 func Web(route *routing.Router, cfg *config.Config) {
 	route.Middleware(middleware.AudioTokens).
 		Without(lmiddleware.EncryptCookies{}, lmiddleware.StartSession{}, lmiddleware.ValidateCSRFToken{}).
 		Group(func(route *routing.Router) {
-			route.Get("/play/{song}/{transcode?}/{bit_rate?}", play.Show)
-			route.Get("/download/songs", songdownloads.Show).Middleware(middleware.DownloadsAllowed)
+			route.Get("/play/{song}/{transcode?}/{bit_rate?}", play.Show).Timeout(audioTimeout)
+			route.Get("/download/songs", songdownloads.Show).Middleware(middleware.DownloadsAllowed).Timeout(audioTimeout)
+			route.Get("/radio/stream/{radio_station}", radiostreams.Show).Middleware(middleware.RadioEnabled)
 		})
+
+	// Go's router refuses "stream.mp3" in the pattern, as it can't tell which of the two radio routes is meant then.
+	route.Get("/radio/{token}/{file}", playlistradiostreams.Show).
+		Where("file", routing.In(playlistradios.StreamFile)).
+		Name(playlistradios.StreamRoute).
+		Middleware(lmiddleware.ThrottlePerMinute(60).WithBucket("playlist-radio")).
+		Without(lmiddleware.EncryptCookies{}, lmiddleware.StartSession{}, lmiddleware.ValidateCSRFToken{})
 
 	route.Get("/reset-password/{token}", passwordresets.Show).Name("password.reset")
 

@@ -15,6 +15,8 @@ import (
 	"app/services"
 	"app/services/library"
 	"app/services/playlists"
+	"app/services/podcasts"
+	"app/services/radio"
 	"app/services/searchindex"
 	"app/services/tokens"
 )
@@ -43,7 +45,7 @@ func RequestDeletion(ctx context.Context, user *models.User) error {
 }
 
 // Delete hands the user's scanned songs over to another admin, then deletes the user with their uploads, their
-// playlists and the rest. It can run again after it stopped halfway.
+// playlists, their radio stations, the podcasts nobody else subscribes to, and the rest. It can run again after it stopped halfway.
 func Delete(ctx context.Context, user models.User) error {
 	if err := library.HandOverScannedLibraryOf(ctx, user); err != nil {
 		return err
@@ -54,6 +56,14 @@ func Delete(ctx context.Context, user models.User) error {
 	}
 
 	if err := playlists.DeleteOwnedBy(ctx, user); err != nil {
+		return err
+	}
+
+	if err := radio.DeleteOwnedBy(ctx, user); err != nil {
+		return err
+	}
+
+	if err := podcasts.UnsubscribeFromAll(ctx, user); err != nil {
 		return err
 	}
 

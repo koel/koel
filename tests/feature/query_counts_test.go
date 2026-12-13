@@ -30,6 +30,11 @@ func fillOrganization(client *laraveltest.Client, user models.User, count int) {
 	client.CreateMany(count, factories.UserWithRole(enums.RoleUser).State(factories.InOrganizationOf(user)))
 }
 
+func fillStationsAndPodcasts(client *laraveltest.Client, user models.User, count int) {
+	client.CreateMany(count, factories.RadioStation.For("user", user))
+	client.CreateMany(count, factories.PodcastSubscription.For("user", user))
+}
+
 func TestListsTakeNoQueryOfTheirOwnPerRecord(t *testing.T) {
 	for path, fill := range map[string]func(*laraveltest.Client, models.User, int){
 		"/api/songs":    fillLibrary,
@@ -38,8 +43,10 @@ func TestListsTakeNoQueryOfTheirOwnPerRecord(t *testing.T) {
 		"/api/genres":   fillLibrary,
 		"/api/overview": fillLibrary,
 		"/api/queue/fetch?order=asc&sort=title&limit=50": fillLibrary,
-		"/api/playlists": fillPlaylists,
-		"/api/users":     fillOrganization,
+		"/api/playlists":      fillPlaylists,
+		"/api/users":          fillOrganization,
+		"/api/podcasts":       fillStationsAndPodcasts,
+		"/api/radio/stations": fillStationsAndPodcasts,
 	} {
 		t.Run(path, func(t *testing.T) {
 			assertNoQueryPerRecord(t, path, fill, false)

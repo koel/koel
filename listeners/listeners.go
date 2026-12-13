@@ -28,4 +28,7 @@ var All = []laravel.Listener{
 	laravel.Listen(DeleteReplacedAvatar),
 	laravel.Listen(DeleteAvatarOfDeletedUser),
 	laravel.Listen(DeleteImagesOfDeletedTheme),
+	laravel.ListenQueued(QueueDeletionOfUnsubscribedPodcast),
+	laravel.Listen(DeleteReplacedRadioStationLogo),
+	laravel.Listen(DeleteLogoOfDeletedRadioStation),
 }

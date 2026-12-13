@@ -5,6 +5,7 @@ import (
 	"context"
 
 	"app/models"
+	"app/services/podcasts"
 	"app/services/songstorage"
 	"app/values"
 )
@@ -14,6 +15,15 @@ func SourceOf(ctx context.Context, song models.Song) (*values.StreamSource, erro
 	supported, err := songstorage.IsSupported(ctx, song.StorageType())
 	if !supported || err != nil {
 		return nil, err
+	}
+
+	if song.IsEpisode() {
+		file, err := podcasts.DownloadedFile(ctx, song)
+		if err != nil {
+			return nil, err
+		}
+
+		return new(values.FileSource(file)), nil
 	}
 
 	storage, err := songstorage.For(song.StorageType())

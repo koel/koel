@@ -43,3 +43,7 @@ type PlaylistCollaboratorJoined struct {
 type UserDeletionRequested struct {
 	User models.User
 }
+
+type PodcastUnsubscribed struct {
+	PodcastID string
+}

@@ -67,6 +67,15 @@ func SongDownloadURL(ctx context.Context, song models.Song, user models.User, or
 	return strings.TrimRight(origin, "/") + link, nil
 }
 
+func RadioStreamURL(ctx context.Context, station models.RadioStation, user models.User, origin string) (string, error) {
+	link, err := SignRelative(ctx, "/radio/stream/"+station.ID, url.Values{"user": {publicID(user)}}, 0)
+	if err != nil {
+		return "", err
+	}
+
+	return services.From(ctx).Koel.StaticURL(origin, link), nil
+}
+
 func publicID(user models.User) string {
 	if user.PublicID == nil {
 		return ""

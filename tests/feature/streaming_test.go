@@ -77,6 +77,14 @@ func flacSong(t *testing.T, client *laraveltest.Client) models.Song {
 	return playableSongAt(client, path, "audio/flac", 10)
 }
 
+func assertBody(t *testing.T, response *webtest.Response, want string) {
+	t.Helper()
+
+	if response.Body != want {
+		t.Fatalf("got the body %q instead of %q", response.Body, want)
+	}
+}
+
 func signedPathOf(t *testing.T, response *webtest.Response) string {
 	t.Helper()
 

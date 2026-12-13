@@ -3,6 +3,7 @@ module app
 go 1.27.5
 
 require (
+	code.dny.dev/ssrf v0.3.0
 	github.com/algolia/algoliasearch-client-go/v4 v4.55.0
 	github.com/anthonynsimon/bild v0.17.1
 	github.com/blevesearch/bleve/v2 v2.6.4
@@ -19,6 +20,7 @@ require (
 	github.com/kolesa-team/go-webp/v2 v2.1.0
 	github.com/maruel/natural v1.3.2
 	github.com/microcosm-cc/bluemonday v1.0.27
+	github.com/mmcdole/gofeed v1.7.0
 	github.com/pquerna/otp v1.5.0
 	github.com/wneessen/go-mail v0.8.2
 	github.com/zeebo/xxh3 v1.2.0
@@ -78,6 +80,7 @@ require (
 	github.com/jackc/puddle/v2 v2.2.3 // indirect
 	github.com/json-iterator/go v0.0.0-20171115153421-f7279a603ede // indirect
 	github.com/mattn/go-isatty v0.0.24 // indirect
+	github.com/mmcdole/goxpp/v2 v2.0.0 // indirect
 	github.com/mschoch/smat v0.2.0 // indirect
 	github.com/ncruces/go-strftime v1.1.0 // indirect
 	github.com/philhofer/fwd v1.2.0 // indirect

@@ -2,6 +2,7 @@ package routes
 
 import (
 	"net/http"
+	"time"
 
 	"go.laravel.com/config"
 	lmiddleware "go.laravel.com/middleware"
@@ -21,6 +22,7 @@ import (
 	"app/http/handlers/equalizerpresets"
 	"app/http/handlers/favoritemoves"
 	"app/http/handlers/favorites"
+	"app/http/handlers/favoritesradios"
 	"app/http/handlers/favoritetoggles"
 	"app/http/handlers/genres"
 	"app/http/handlers/genresongs"
@@ -43,13 +45,20 @@ import (
 	"app/http/handlers/playlistcollaborators"
 	"app/http/handlers/playlistfolderplaylists"
 	"app/http/handlers/playlistfolders"
+	"app/http/handlers/playlistradios"
 	"app/http/handlers/playlists"
 	"app/http/handlers/playlistsongs"
 	"app/http/handlers/plays"
+	"app/http/handlers/podcastepisodes"
+	"app/http/handlers/podcasts"
+	"app/http/handlers/podcastsubscriptions"
 	"app/http/handlers/preferences"
 	"app/http/handlers/profile"
 	"app/http/handlers/queuesongs"
 	"app/http/handlers/queuestates"
+	"app/http/handlers/radionowplaying"
+	"app/http/handlers/radiostations"
+	"app/http/handlers/radiostreamurls"
 	"app/http/handlers/ratings"
 	"app/http/handlers/scrobbles"
 	"app/http/handlers/searches"
@@ -100,6 +109,8 @@ func API(route *routing.Router, cfg *config.Config) {
 		songRoutes(route)
 		albumAndArtistRoutes(route)
 		playlistRoutes(route)
+		podcastRoutes(route)
+		radioRoutes(route)
 		favoriteAndRatingRoutes(route)
 		playbackRoutes(route)
 		scrobblingRoutes(route)
@@ -209,6 +220,10 @@ func playlistRoutes(route *routing.Router) {
 		route.Post("/playlists/{playlist}/songs/move", playlistsongs.Move)
 	})
 
+	route.Get("/playlists/{playlist}/radio", playlistradios.Show)
+	route.Post("/playlists/{playlist}/radio", playlistradios.Store).Middleware(middleware.DisabledInDemo(http.StatusForbidden))
+	route.Delete("/playlists/{playlist}/radio", playlistradios.Destroy)
+
 	route.Middleware(middleware.RequiresPlus(http.StatusNotFound)).Group(func(route *routing.Router) {
 		route.Post("/playlists/collaborators/accept", playlistcollaborators.Accept)
 		route.Post("/playlists/{playlist}/collaborators/invite", playlistcollaborators.Invite)
@@ -226,9 +241,46 @@ func playlistRoutes(route *routing.Router) {
 	route.Delete("/playlist-folders/{playlist_folder}/playlists", playlistfolderplaylists.Destroy)
 }
 
+// feedTimeout leaves a large feed the time to download and to store its episodes.
+const feedTimeout = 5 * time.Minute
+
+func podcastRoutes(route *routing.Router) {
+	route.Middleware(middleware.PodcastsEnabled).Group(func(route *routing.Router) {
+		route.Get("/podcasts", podcasts.Index)
+		route.Post("/podcasts", podcasts.Store).
+			Middleware(middleware.DisabledInDemo(http.StatusForbidden)).
+			Timeout(feedTimeout)
+		route.Get("/podcasts/{podcast}", podcasts.Show)
+		route.Get("/podcasts/{podcast}/episodes", podcastepisodes.Index).Timeout(feedTimeout)
+		route.Delete("/podcasts/{podcast}/subscriptions", podcastsubscriptions.Destroy)
+	})
+}
+
+// stationCheckTimeout leaves a slow station the time to answer each request that checks its URL.
+const stationCheckTimeout = 2 * time.Minute
+
+func radioRoutes(route *routing.Router) {
+	route.Middleware(middleware.RadioEnabled).Group(func(route *routing.Router) {
+		route.Get("/radio/stations", radiostations.Index)
+		route.Get("/radio/stations/{radio_station}/now-playing", radionowplaying.Show)
+		route.Get("/radio/stations/{radio_station}/stream-url", radiostreamurls.Show)
+
+		route.Middleware(middleware.DisabledInDemo(http.StatusForbidden)).Limits(images).Group(func(route *routing.Router) {
+			route.Post("/radio/stations", radiostations.Store).Timeout(stationCheckTimeout)
+			route.Put("/radio/stations/{radio_station}", radiostations.Update).Timeout(stationCheckTimeout)
+			route.Patch("/radio/stations/{radio_station}", radiostations.Update).Timeout(stationCheckTimeout)
+			route.Delete("/radio/stations/{radio_station}", radiostations.Destroy)
+		})
+	})
+}
+
 func favoriteAndRatingRoutes(route *routing.Router) {
 	route.Post("/favorites/toggle", favoritetoggles.Store)
 	route.Post("/interaction/like", favoritetoggles.Like)
+
+	route.Get("/favorites/radio", favoritesradios.Show)
+	route.Post("/favorites/radio", favoritesradios.Store).Middleware(middleware.DisabledInDemo(http.StatusForbidden))
+	route.Delete("/favorites/radio", favoritesradios.Destroy)
 
 	route.Limits(songLists).Group(func(route *routing.Router) {
 		route.Post("/favorites", favorites.Store)

@@ -42,6 +42,8 @@ func TestTheOverviewFillsItsListsFromTheUsersListening(t *testing.T) {
 	}
 	older, newer := episodeOf(podcast, time.Hour), episodeOf(podcast, time.Minute)
 	episodeOf(client.Create(factories.Podcast), 0)
+	station := client.Create(factories.RadioStation.For("user", user))
+	client.Create(factories.RadioStation)
 
 	overview := client.ActingAs(&user).GetJSON("/api/overview").
 		AssertOK().
@@ -52,8 +54,6 @@ func TestTheOverviewFillsItsListsFromTheUsersListening(t *testing.T) {
 		AssertJSONCount("random_artists", 3).
 		AssertJSONCount("recently_added_albums", 3).
 		AssertJSONCount("recently_added_artists", 3).
-		AssertJSONPath("recently_subscribed_podcasts", []any{}).
-		AssertJSONPath("recently_added_radio_stations", []any{}).
 		JSON[map[string][]identified]()
 
 	assertIDs(t, idsOf(overview["most_played_songs"]), often.ID, once.ID)
@@ -62,16 +62,24 @@ func TestTheOverviewFillsItsListsFromTheUsersListening(t *testing.T) {
 	assertIDs(t, idsOf(overview["most_played_albums"]), *often.AlbumID, *once.AlbumID)
 	assertIDs(t, idsOf(overview["most_played_artists"]), often.Album.ArtistID, once.Album.ArtistID)
 	assertIDs(t, idsOf(overview["recently_added_episodes"]), newer.ID, older.ID)
+	assertIDs(t, idsOf(overview["recently_subscribed_podcasts"]), podcast.ID)
+	assertIDs(t, idsOf(overview["recently_added_radio_stations"]), station.ID)
 }
 
-func TestWithoutPodcastsTheOverviewHasNoEpisodes(t *testing.T) {
-	client := tests.New(t, laraveltest.Env(map[string]string{"PODCASTS_ENABLED": "false"}))
+func TestWithoutPodcastsAndRadioTheOverviewHasNone(t *testing.T) {
+	client := tests.New(t, laraveltest.Env(map[string]string{"PODCASTS_ENABLED": "false", "RADIO_ENABLED": "false"}))
 	user := client.Create(factories.User)
 	podcast := client.Create(factories.Podcast)
 	client.Create(factories.PodcastSubscription.For("user", user).For("podcast", podcast))
 	client.Create(factories.Song, func(song *models.Song) { song.PodcastID = &podcast.ID })
 
-	client.ActingAs(&user).GetJSON("/api/overview").AssertOK().AssertJSONPath("recently_added_episodes", []any{})
+	client.Create(factories.RadioStation.For("user", user))
+
+	client.ActingAs(&user).GetJSON("/api/overview").
+		AssertOK().
+		AssertJSONPath("recently_added_episodes", []any{}).
+		AssertJSONPath("recently_subscribed_podcasts", []any{}).
+		AssertJSONPath("recently_added_radio_stations", []any{})
 }
 
 func setting(key, value string) func(*models.Setting) {

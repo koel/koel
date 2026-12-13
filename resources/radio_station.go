@@ -44,3 +44,13 @@ func RadioStations(stations []models.RadioStation, view View) ([]RadioStationRes
 		}
 	}), nil
 }
+
+// RadioStation is RadioStations for one station.
+func RadioStation(station models.RadioStation, view View) (RadioStationResource, error) {
+	stations, err := RadioStations([]models.RadioStation{station}, view)
+	if err != nil {
+		return RadioStationResource{}, err
+	}
+
+	return stations[0], nil
+}

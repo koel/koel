@@ -8,9 +8,12 @@ import (
 	"github.com/coreos/go-oidc/v3/oidc"
 	laravel "go.laravel.com"
 	"go.laravel.com/config"
+	"go.laravel.com/httpclient"
 
 	koelconfig "app/config"
 	"app/services/license"
+	"app/services/onair"
+	"app/services/safehttp"
 	"app/services/terminal"
 	"app/values"
 )
@@ -35,6 +38,12 @@ type Services struct {
 	// RunAgain repeats the running command in a new process without these environment variables.
 	RunAgain func(ctx context.Context, withoutVariables []string) error
 
+	// SafeHTTP is for the addresses that users type in, and the ones that feeds and stations lead to.
+	SafeHTTP *httpclient.Client
+
+	// RadiosOnAir are the playlist radios that someone listens to.
+	RadiosOnAir *onair.Stations
+
 	OpenIDConnectProvider atomic.Pointer[oidc.Provider]
 }
 
@@ -53,6 +62,8 @@ func New(env *config.Env, app *laravel.App) Services {
 		WebDAV:          koelconfig.WebDAVFromEnv(env),
 		License:         license.Stored{},
 		RunAgain:        terminal.RunAgain,
+		SafeHTTP:        safehttp.NewClient(),
+		RadiosOnAir:     onair.NewStations(),
 	}
 }
 
