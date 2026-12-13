@@ -4,6 +4,7 @@ namespace App\Observers;
 
 use App\Helpers\Uuid;
 use App\Models\User;
+use App\Services\EmailChangeService;
 use App\Services\FavoriteService;
 use App\Services\Image\ModelImageObserver;
 use App\Services\LibraryManager;
@@ -25,6 +26,7 @@ class UserObserver
         private readonly RadioService $radioService,
         private readonly PodcastService $podcastService,
         private readonly FavoriteService $favoriteService,
+        private readonly EmailChangeService $emailChangeService,
     ) {
         $this->avatarObserver = ModelImageObserver::make('avatar');
     }
@@ -41,6 +43,13 @@ class UserObserver
     public function updating(User $user): void
     {
         $this->avatarObserver->onModelUpdating($user);
+    }
+
+    public function updated(User $user): void
+    {
+        if ($user->wasChanged('password')) {
+            $this->emailChangeService->cancelPendingChange($user);
+        }
     }
 
     public function deleting(User $user): void
