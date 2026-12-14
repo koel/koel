@@ -394,6 +394,22 @@ func TestEachLabIsAskedAtItsOwnAddressWithTheOrganizationsKey(t *testing.T) {
 	}
 }
 
+func TestARedirectTakesNoKeyToAnotherHost(t *testing.T) {
+	for _, provider := range []enums.AIProvider{enums.Anthropic, enums.Gemini} {
+		t.Run(string(provider), func(t *testing.T) {
+			lab := newLab(t)
+			lab.PutJSON("/api/settings/ai", map[string]any{"enabled": true, "provider": provider, "api_key": labKey}).AssertOK()
+			lab.reply = httpclienttest.Status(http.StatusTemporaryRedirect).WithHeader("Location", "https://elsewhere.example.com/")
+
+			lab.ask(map[string]any{"prompt": "Hi"}).AssertInternalServerError()
+
+			lab.fake.AssertNotSent(func(request *httpclienttest.Request) bool {
+				return strings.HasPrefix(request.URL, "https://elsewhere.example.com/") && strings.Contains(fmt.Sprint(request.Header), labKey)
+			})
+		})
+	}
+}
+
 const openAIReply = `event: response.created
 data: {"type":"response.created","sequence_number":0,"response":{"id":"resp_1","object":"response","status":"in_progress","model":"gpt-5.4-nano","output":[]}}
 

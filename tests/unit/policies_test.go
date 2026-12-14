@@ -47,18 +47,21 @@ func TestOnPlusASongIsAccessibleToItsOwnerAndAsPublicToTheOrganization(t *testin
 	public := client.Create(factories.Song.State(factories.OwnedBy(owner), factories.PublicSong))
 
 	for _, scenario := range []struct {
+		name    string
 		user    models.User
 		song    models.Song
 		allowed bool
 	}{
-		{owner, private, true},
-		{colleague, private, false},
-		{colleague, public, true},
-		{stranger, public, false},
+		{"the owner of a private song", owner, private, true},
+		{"a colleague and a private song", colleague, private, false},
+		{"a colleague and a public song", colleague, public, true},
+		{"a stranger and a public song", stranger, public, false},
 	} {
-		if allows(client, scenario.user, policies.AccessSong(&scenario.song)) != scenario.allowed {
-			t.Errorf("user %d on song %s should be allowed: %v", scenario.user.ID, scenario.song.ID, scenario.allowed)
-		}
+		t.Run(scenario.name, func(t *testing.T) {
+			if allows(client, scenario.user, policies.AccessSong(&scenario.song)) != scenario.allowed {
+				t.Errorf("should be allowed: %v", scenario.allowed)
+			}
+		})
 	}
 }
 
@@ -143,19 +146,38 @@ func TestManagingUsersNeedsTheSameOrganizationAndARoleThatOutranks(t *testing.T)
 	outsider := client.Create(factories.UserWithRole(enums.RoleUser))
 
 	for _, scenario := range []struct {
+		name          string
 		actor, target models.User
 		allowed       bool
 	}{
-		{admin, user, true},
-		{admin, admin, false},
-		{admin, outsider, false},
-		{manager, user, true},
-		{manager, admin, false},
-		{user, manager, false},
+		{"an admin and a user", admin, user, true},
+		{"an admin and themselves", admin, admin, false},
+		{"an admin and an outsider", admin, outsider, false},
+		{"a manager and a user", manager, user, true},
+		{"a manager and an admin", manager, admin, false},
+		{"a user and a manager", user, manager, false},
 	} {
-		if allows(client, scenario.actor, policies.UpdateUser(&scenario.target)) != scenario.allowed {
-			t.Errorf("user %d managing user %d should be allowed: %v", scenario.actor.ID, scenario.target.ID, scenario.allowed)
-		}
+		t.Run(scenario.name, func(t *testing.T) {
+			if allows(client, scenario.actor, policies.UpdateUser(&scenario.target)) != scenario.allowed {
+				t.Errorf("should be allowed: %v", scenario.allowed)
+			}
+		})
+	}
+}
+
+func TestUploadingTakesManagingSongsInTheCommunityEditionAndAnythingButGuestOnPlus(t *testing.T) {
+	client := tests.New(t)
+	user := client.Create(factories.UserWithRole(enums.RoleUser))
+	guest := client.Create(factories.UserWithRole(enums.RoleGuest))
+
+	if allows(client, user, policies.Upload()) {
+		t.Fatal("a user doesn't upload in the community edition")
+	}
+
+	tests.Plus(client)
+
+	if !allows(client, user, policies.Upload()) || allows(client, guest, policies.Upload()) {
+		t.Fatal("anyone but a guest uploads on Koel Plus")
 	}
 }
 
@@ -176,45 +198,5 @@ func TestARadioStationIsSharedAndManagedWithinTheOrganization(t *testing.T) {
 	if !allows(client, admin, policies.EditRadioStation(&private)) || allows(client, outsider, policies.EditRadioStation(&private)) ||
 		allows(client, colleague, policies.EditRadioStation(&public)) {
 		t.Fatal("only those who manage radio stations in the organization edit others' stations")
-	}
-}
-
-func TestUploadingTakesManagingSongsInTheCommunityEditionAndAnythingButGuestOnPlus(t *testing.T) {
-	client := tests.New(t)
-	user := client.Create(factories.UserWithRole(enums.RoleUser))
-	guest := client.Create(factories.UserWithRole(enums.RoleGuest))
-
-	if allows(client, user, policies.Upload()) {
-		t.Fatal("a user doesn't upload in the community edition")
-	}
-
-	tests.Plus(client)
-
-	if !allows(client, user, policies.Upload()) || allows(client, guest, policies.Upload()) {
-		t.Fatal("anyone but a guest uploads on Koel Plus")
-	}
-}
-
-func TestALicenseIsActivatedOnlyOutsidePlus(t *testing.T) {
-	client := tests.New(t)
-	admin := client.Create(factories.UserWithRole(enums.RoleAdmin))
-
-	if !allows(client, admin, policies.ActivateLicense()) {
-		t.Fatal("an admin activates a license")
-	}
-
-	if allows(tests.Plus(client), admin, policies.ActivateLicense()) {
-		t.Fatal("Koel Plus needs no other license")
-	}
-}
-
-func TestBrowsingSomeoneElsesUploadsFolderIsDeniedWithAReason(t *testing.T) {
-	client := tests.New(t)
-	user := client.Create(factories.User)
-	folder := models.Folder{Path: "__KOEL_UPLOADS_$999__"}
-
-	err := auth.AuthorizeFor(client.Context(), &user, policies.BrowseFolder(&folder))
-	if err == nil || err.Error() != "You do not have permission to browse this folder." {
-		t.Fatalf("unexpected denial %v", err)
 	}
 }

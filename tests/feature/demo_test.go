@@ -44,7 +44,3 @@ func TestDemoAccountsAreOnlyForTheDemo(t *testing.T) {
 	client.Get("/demo/new-session").AssertForbidden()
 	client.GetJSON("/api/demo/credits").AssertOK().AssertExactJSON([]any{})
 }
-
-func TestTheServerAnswersAPing(t *testing.T) {
-	tests.New(t).Get("/api/ping").AssertOK()
-}

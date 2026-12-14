@@ -3,6 +3,7 @@ package images
 import (
 	"image"
 	"image/color"
+	"os"
 	"testing"
 )
 
@@ -30,5 +31,16 @@ func TestScalingDownKeepsEveryPartOfTheImageInPlace(t *testing.T) {
 				t.Fatalf("the pixel at %d,%d is %v", x, y, shade)
 			}
 		}
+	}
+}
+
+func TestAnAVIFImageIsRead(t *testing.T) {
+	avif, err := os.ReadFile("testdata/cover.avif")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if !IsImage(avif) {
+		t.Error("the AVIF image wasn't read")
 	}
 }

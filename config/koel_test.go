@@ -12,43 +12,31 @@ func koelWith(env map[string]string) Koel {
 	return KoelFromEnv(config.NewEnv(env))
 }
 
-func TestStaticURLsWithoutACDNPointAtTheApplication(t *testing.T) {
-	koel := koelWith(map[string]string{"CDN_URL": ""})
+func TestStaticURLsPointAtTheCDNOrElseAtTheApplication(t *testing.T) {
+	for _, c := range []struct{ cdnURL, name, want string }{
+		{"", "", "http://localhost/"},
+		{"", "/foo.css ", "http://localhost/foo.css"},
+		{"http://cdn.tld", "", "http://cdn.tld/"},
+		{"http://cdn.tld", "/foo.css ", "http://cdn.tld/foo.css"},
+	} {
+		koel := koelWith(map[string]string{"CDN_URL": c.cdnURL})
 
-	if got := koel.StaticURL(origin, ""); got != "http://localhost/" {
-		t.Errorf("the root is %s", got)
-	}
-
-	if got := koel.StaticURL(origin, "/foo.css "); got != "http://localhost/foo.css" {
-		t.Errorf("the file is %s", got)
-	}
-}
-
-func TestStaticURLsWithACDNPointAtTheCDN(t *testing.T) {
-	koel := koelWith(map[string]string{"CDN_URL": "http://cdn.tld"})
-
-	if got := koel.StaticURL(origin, ""); got != "http://cdn.tld/" {
-		t.Errorf("the root is %s", got)
-	}
-
-	if got := koel.StaticURL(origin, "/foo.css "); got != "http://cdn.tld/foo.css" {
-		t.Errorf("the file is %s", got)
+		if got := koel.StaticURL(origin, c.name); got != c.want {
+			t.Errorf("with the CDN %q, the URL of %q is %s, not %s", c.cdnURL, c.name, got, c.want)
+		}
 	}
 }
 
-func TestClientURLsUseAHashWithoutCleanURLs(t *testing.T) {
-	koel := koelWith(map[string]string{"CLEAN_URLS_ENABLED": "false"})
+func TestClientURLsUseAHashUnlessCleanURLsAreOn(t *testing.T) {
+	for _, c := range []struct{ cleanURLs, origin, path, want string }{
+		{"false", "https://music.example.com", "/albums/123", "https://music.example.com/#/albums/123"},
+		{"true", "https://music.example.com/koel", "albums/123", "https://music.example.com/koel/albums/123"},
+	} {
+		koel := koelWith(map[string]string{"CLEAN_URLS_ENABLED": c.cleanURLs})
 
-	if got := koel.ClientURL("https://music.example.com", "/albums/123"); got != "https://music.example.com/#/albums/123" {
-		t.Errorf("the URL is %s", got)
-	}
-}
-
-func TestClientURLsUseAPlainPathWithCleanURLs(t *testing.T) {
-	koel := koelWith(map[string]string{"CLEAN_URLS_ENABLED": "true"})
-
-	if got := koel.ClientURL("https://music.example.com/koel", "albums/123"); got != "https://music.example.com/koel/albums/123" {
-		t.Errorf("the URL is %s", got)
+		if got := koel.ClientURL(c.origin, c.path); got != c.want {
+			t.Errorf("with clean URLs set to %s, the URL is %s, not %s", c.cleanURLs, got, c.want)
+		}
 	}
 }
 

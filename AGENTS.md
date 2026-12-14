@@ -53,5 +53,6 @@ This is Koel ported to Go on the `go.laravel.com` framework. The frontend is cop
 - Keep handlers thin: parse input, authorize, call a repository or service, and shape the response with a resource.
 - Write idiomatic Go: clear domain names, short functions, shallow packages. No explanatory comments in code or tests; a doc comment on an exported name only where it says something the name does not, and short.
 - Tests: one test per branch our code takes, named for the behavior. Don't test the framework, and don't cover the same branch twice.
+- Never open a network connection in a test, not even to `127.0.0.1` or a Unix socket: fake it with `httpclienttest`, an in-memory `http.RoundTripper` or `net.Pipe`. Only the test databases are exempt.
 - A change to how admins set Koel up goes into `MIGRATE.md`, and an improvement over PHP Koel into `CHANGELOG.md`, in the same commit.
 - Commits and PR titles use Conventional Commits. Never mention any hosted service anywhere: code, comments, docs, commits or PRs. No AI attribution in commits or PRs.

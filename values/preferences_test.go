@@ -1,11 +1,9 @@
-package unit_test
+package values
 
 import (
 	"encoding/json/jsontext"
 	"encoding/json/v2"
 	"testing"
-
-	"app/values"
 )
 
 func TestStoredPreferencesAreReadAsPHPReadsThem(t *testing.T) {
@@ -31,7 +29,7 @@ func TestStoredPreferencesAreReadAsPHPReadsThem(t *testing.T) {
 		{"home_blocks_order", `["random-songs", 42, null, ["nested"]]`, `["random-songs"]`},
 		{"home_blocks_order", `"random-songs"`, `[]`},
 	} {
-		preferences := values.ParseUserPreferences(map[string]jsontext.Value{scenario.key: jsontext.Value(scenario.stored)}, 128)
+		preferences := ParseUserPreferences(map[string]jsontext.Value{scenario.key: jsontext.Value(scenario.stored)}, 128)
 
 		encoded, err := json.Marshal(preferences)
 		if err != nil {
@@ -52,7 +50,7 @@ func TestStoredPreferencesAreReadAsPHPReadsThem(t *testing.T) {
 func TestEqualizerPresetsAreReadWhenTheyAreWhole(t *testing.T) {
 	const rock = `{"id": "rock", "name": "Rock", "preamp": "1.5", "gains": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]}`
 
-	preferences := values.ParseUserPreferences(map[string]jsontext.Value{
+	preferences := ParseUserPreferences(map[string]jsontext.Value{
 		"equalizer":         jsontext.Value(rock),
 		"equalizer_presets": jsontext.Value(`[` + rock + `, {"id": "flat", "name": "Flat", "preamp": 0, "gains": [0]}]`),
 	}, 128)
@@ -65,7 +63,7 @@ func TestEqualizerPresetsAreReadWhenTheyAreWhole(t *testing.T) {
 		t.Errorf("%d saved presets are whole, want 1", len(preferences.EqualizerPresets))
 	}
 
-	broken := values.ParseUserPreferences(map[string]jsontext.Value{"current_equalizer_preset": jsontext.Value(`{"gains": []}`)}, 128)
+	broken := ParseUserPreferences(map[string]jsontext.Value{"current_equalizer_preset": jsontext.Value(`{"gains": []}`)}, 128)
 	if name := broken.CurrentEqualizerPreset.Name; name == nil || *name != "Default" {
 		t.Errorf("a broken preset became %v", name)
 	}

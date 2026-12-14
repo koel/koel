@@ -2,6 +2,7 @@ package mailers
 
 import (
 	"bufio"
+	"context"
 	"net"
 	"os/exec"
 	"regexp"
@@ -79,13 +80,7 @@ type smtpSession struct {
 	message    string
 }
 
-func serveOneSMTPSession(listener net.Listener, sessions chan<- smtpSession) {
-	connection, err := listener.Accept()
-	if err != nil {
-		close(sessions)
-
-		return
-	}
+func serveSMTPSession(connection net.Conn, sessions chan<- smtpSession) {
 	defer connection.Close()
 
 	var session smtpSession
@@ -133,18 +128,21 @@ func serveOneSMTPSession(listener net.Listener, sessions chan<- smtpSession) {
 }
 
 func TestSMTPSendsTheFrameworksMessageToEveryRecipient(t *testing.T) {
-	listener, err := net.Listen("tcp", "127.0.0.1:0")
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer listener.Close()
-
 	sessions := make(chan smtpSession, 1)
-	go serveOneSMTPSession(listener, sessions)
+	transport := NewSMTP(config.SMTPSettings{Host: "mailhog", Port: 1025, Encryption: config.OpportunisticTLS})
+	transport.dial = func(_ context.Context, _, address string) (net.Conn, error) {
+		if address != "mailhog:1025" {
+			t.Errorf("the server is %s", address)
+		}
+
+		server, client := net.Pipe()
+		go serveSMTPSession(server, sessions)
+
+		return client, nil
+	}
 
 	email := emailToEveryone()
-	settings := config.SMTPSettings{Host: "127.0.0.1", Port: listener.Addr().(*net.TCPAddr).Port, Encryption: config.OpportunisticTLS}
-	if err := NewSMTP(settings).Send(t.Context(), email); err != nil {
+	if err := transport.Send(t.Context(), email); err != nil {
 		t.Fatal(err)
 	}
 

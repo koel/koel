@@ -1,6 +1,7 @@
 package feature_test
 
 import (
+	"errors"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -143,6 +144,26 @@ func TestABackgroundScanTellsTheAdminsBrowsersHowItGoes(t *testing.T) {
 	}
 
 	client.AssertDatabaseCount("songs", 2)
+}
+
+func TestAFailedBackgroundScanTellsTheAdminsBrowsers(t *testing.T) {
+	client := tests.New(t, laraveltest.Env(map[string]string{"QUEUE_CONNECTION": "database", "BROADCAST_CONNECTION": "sse"}))
+	owner := admin(client)
+	folder := filepath.Join(tempFolder(t), "music")
+	if err := os.Mkdir(folder, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	client.ActingAs(&owner).PutJSON("/api/settings/media-path", map[string]any{"path": folder}).AssertStatus(http.StatusAccepted)
+	if err := errors.Join(os.Remove(folder), os.Symlink(folder, folder)); err != nil {
+		t.Fatal(err)
+	}
+
+	client.Command("queue:work --stop-when-empty").AssertSuccessful()
+
+	failed := tests.EventsNamed(t, client, "library.scan_failed")
+	if len(failed) != 1 || !failed[0].IsForUser(owner) || failed[0].Payload != "{}" {
+		t.Errorf("the failure was %+v", failed)
+	}
 }
 
 func TestTheScanCommandScansTheMediaPath(t *testing.T) {

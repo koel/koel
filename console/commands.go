@@ -1,11 +1,15 @@
 // Package console holds Koel's console commands.
 package console
 
-import laravel "go.laravel.com"
+import (
+	"time"
+
+	laravel "go.laravel.com"
+)
 
 var All = []laravel.Command{
 	&Scan{},
-	&Watch{},
+	&Watch{QuietPeriod: 2 * time.Second, MediaPathCheckInterval: 30 * time.Second},
 	&CollectTags{},
 	&ExtractFolders{},
 	&CreateSongPreviews{},

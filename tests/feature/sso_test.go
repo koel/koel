@@ -3,9 +3,7 @@ package feature_test
 import (
 	"fmt"
 	"net/http"
-	"net/http/httptest"
 	"net/url"
-	"strings"
 	"sync/atomic"
 	"testing"
 
@@ -32,44 +30,40 @@ func newSSOClient(t *testing.T, issuer string) *laraveltest.Client {
 }
 
 func newOpenIDConnectServer(t *testing.T, failingDiscoveries int32) (string, *atomic.Int32) {
+	t.Helper()
+
+	const issuer = "http://id.koel.test/realms/koel"
 	discoveries := new(atomic.Int32)
-	prefix := "/" + t.Name()
-	var issuer string
 
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "application/json")
-
-		switch strings.TrimPrefix(r.URL.Path, prefix) {
-		case "/.well-known/openid-configuration":
+	transport := new(http.Transport)
+	transport.RegisterProtocol("http", respondingTransport(func(request *http.Request) (int, string) {
+		switch request.URL.String() {
+		case issuer + "/.well-known/openid-configuration":
 			if discoveries.Add(1) <= failingDiscoveries {
-				w.WriteHeader(http.StatusServiceUnavailable)
-
-				return
+				return http.StatusServiceUnavailable, ""
 			}
 
-			_, _ = fmt.Fprintf(w, `{"issuer":"%[1]s","authorization_endpoint":"%[1]s/authorize","token_endpoint":"%[1]s/token","userinfo_endpoint":"%[1]s/userinfo"}`, issuer)
-		case "/token":
-			if r.FormValue("code") != "oidc-code" || r.FormValue("code_verifier") == "" {
-				w.WriteHeader(http.StatusBadRequest)
-
-				return
+			return http.StatusOK, fmt.Sprintf(`{"issuer":"%[1]s","authorization_endpoint":"%[1]s/authorize","token_endpoint":"%[1]s/token","userinfo_endpoint":"%[1]s/userinfo"}`, issuer)
+		case issuer + "/token":
+			if request.FormValue("code") != "oidc-code" || request.FormValue("code_verifier") == "" {
+				return http.StatusBadRequest, ""
 			}
 
-			_, _ = w.Write([]byte(`{"access_token":"oidc-token","token_type":"Bearer"}`))
-		case "/userinfo":
-			if r.Header.Get("Authorization") != "Bearer oidc-token" {
-				w.WriteHeader(http.StatusUnauthorized)
-
-				return
+			return http.StatusOK, `{"access_token":"oidc-token","token_type":"Bearer"}`
+		case issuer + "/userinfo":
+			if request.Header.Get("Authorization") != "Bearer oidc-token" {
+				return http.StatusUnauthorized, ""
 			}
 
-			_, _ = w.Write([]byte(`{"sub":"oidc-789","preferred_username":"phan","name":" ","email":"phan@koel.dev","email_verified":true}`))
+			return http.StatusOK, `{"sub":"oidc-789","preferred_username":"phan","name":" ","email":"phan@koel.dev","email_verified":true}`
 		default:
-			w.WriteHeader(http.StatusNotFound)
+			return http.StatusNotFound, ""
 		}
 	}))
-	t.Cleanup(server.Close)
-	issuer = server.URL + prefix
+
+	original := http.DefaultTransport
+	http.DefaultTransport = transport
+	t.Cleanup(func() { http.DefaultTransport = original })
 
 	return issuer, discoveries
 }

@@ -106,18 +106,6 @@ func applyWatchRecord(t *testing.T, client *laraveltest.Client, record string) {
 	}
 }
 
-func TestAWrittenFileIsAdded(t *testing.T) {
-	client := newLibraryClient(t)
-	if _, err := library.UpdateMediaPath(client.Context(), fixturesPath(t, "songs")); err != nil {
-		t.Fatal(err)
-	}
-	path := mediaFile(t, "blank.mp3")
-
-	applyWatchRecord(t, client, "CLOSE_WRITE,CLOSE "+path)
-
-	client.AssertDatabaseHas("songs", db.Values{"path": path})
-}
-
 func TestADeletedFileIsRemoved(t *testing.T) {
 	client := newLibraryClient(t)
 	song := client.Create(factories.Song)

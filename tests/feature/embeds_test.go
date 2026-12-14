@@ -116,31 +116,44 @@ func TestOnlyWhatAUserMayAccessIsEmbedded(t *testing.T) {
 	}
 }
 
-func TestAnEmbedPlaysOnlyWhatItHolds(t *testing.T) {
-	client := tests.Plus(tests.New(t))
-	owner, other := client.Create(factories.User), client.Create(factories.User)
-	artist := client.Create(factories.Artist.For("user", owner))
-	album := client.Create(factories.Album.For("user", owner).For("artist", artist))
-	song := client.Create(factories.Song.For("owner", owner).For("album", album).For("artist", artist), titled("wanted"))
-	client.Create(factories.Song.For("owner", owner))
-	private := client.Create(factories.Song.For("owner", other), titled("wanted"))
-	playlist := client.Create(factories.PlaylistOwnedBy(owner))
-	addToPlaylist(client, playlist, owner, song, private)
-	smart := client.Create(factories.PlaylistOwnedBy(owner), storedRules(titleContainsWanted))
-	favorite(client, owner, song)
-	favorite(client, owner, private)
+type embeddable struct {
+	song            models.Song
+	playlist, smart models.Playlist
+}
 
-	for _, embed := range []models.Embed{
-		embedOf(client, owner, enums.EmbedPlayable, &song.ID),
-		embedOf(client, owner, enums.EmbedAlbum, song.AlbumID),
-		embedOf(client, owner, enums.EmbedArtist, song.ArtistID),
-		embedOf(client, owner, enums.EmbedPlaylist, &playlist.ID),
-		embedOf(client, owner, enums.EmbedPlaylist, &smart.ID),
-		embedOf(client, owner, enums.EmbedFavorites, nil),
+func TestAnEmbedPlaysOnlyWhatItHolds(t *testing.T) {
+	for _, scenario := range []struct {
+		name           string
+		embeddableType enums.EmbeddableType
+		id             func(embeddable) *string
+	}{
+		{"a song", enums.EmbedPlayable, func(held embeddable) *string { return &held.song.ID }},
+		{"an album", enums.EmbedAlbum, func(held embeddable) *string { return held.song.AlbumID }},
+		{"an artist", enums.EmbedArtist, func(held embeddable) *string { return held.song.ArtistID }},
+		{"a playlist", enums.EmbedPlaylist, func(held embeddable) *string { return &held.playlist.ID }},
+		{"a smart playlist", enums.EmbedPlaylist, func(held embeddable) *string { return &held.smart.ID }},
+		{"favorites", enums.EmbedFavorites, func(embeddable) *string { return nil }},
 	} {
-		client.GetJSON(embedPath(client, embed)).AssertOK().
-			AssertJSONCount("embed.playables", 1).
-			AssertJSONPath("embed.playables.0.id", song.ID)
+		t.Run(scenario.name, func(t *testing.T) {
+			client := tests.Plus(tests.New(t))
+			owner, other := client.Create(factories.User), client.Create(factories.User)
+			artist := client.Create(factories.Artist.For("user", owner))
+			album := client.Create(factories.Album.For("user", owner).For("artist", artist))
+			song := client.Create(factories.Song.For("owner", owner).For("album", album).For("artist", artist), titled("wanted"))
+			client.Create(factories.Song.For("owner", owner))
+			private := client.Create(factories.Song.For("owner", other), titled("wanted"))
+			playlist := client.Create(factories.PlaylistOwnedBy(owner))
+			addToPlaylist(client, playlist, owner, song, private)
+			smart := client.Create(factories.PlaylistOwnedBy(owner), storedRules(titleContainsWanted))
+			favorite(client, owner, song)
+			favorite(client, owner, private)
+
+			embed := embedOf(client, owner, scenario.embeddableType, scenario.id(embeddable{song, playlist, smart}))
+
+			client.GetJSON(embedPath(client, embed)).AssertOK().
+				AssertJSONCount("embed.playables", 1).
+				AssertJSONPath("embed.playables.0.id", song.ID)
+		})
 	}
 }
 
@@ -257,24 +270,22 @@ func TestLinksMadeByKoelInPHPKeepTheirOptions(t *testing.T) {
 	client.GetJSON("/api/embeds/"+embed.ID+"/"+encrypted).AssertOK().AssertJSONPath("options.layout", "compact")
 }
 
-func TestAnEmbedWithUnreadableOptionsIsRefused(t *testing.T) {
-	client := tests.New(t)
-	song := playableSongAt(client, audioFileOf(t, 1000), "audio/mpeg", 10)
-	embed := embedOf(client, client.Create(factories.User), enums.EmbedPlayable, &song.ID)
+func encryptedString(t *testing.T, client *laraveltest.Client, plain string) string {
+	t.Helper()
 
-	unreadable := []string{"unreadable"}
-	for _, stored := range []string{
-		`null`, `[]`, `{"preview":null}`, `{"preview":"true"}`, `{"Preview":true}`, `{"layout":"wide"}`,
-		`i:1;`, `a:1:{s:7:"preview";i:1;}`,
-	} {
-		encrypted, err := crypt.EncryptString(client.Context(), stored)
-		if err != nil {
-			t.Fatal(err)
-		}
-		unreadable = append(unreadable, encrypted)
+	encrypted, err := crypt.EncryptString(client.Context(), plain)
+	if err != nil {
+		t.Fatal(err)
 	}
 
-	for _, options := range unreadable {
+	return encrypted
+}
+
+func TestAnEmbedWithUnreadableOptionsIsRefused(t *testing.T) {
+	refuse := func(t *testing.T, client *laraveltest.Client, options string) {
+		song := playableSongAt(client, audioFileOf(t, 1000), "audio/mpeg", 10)
+		embed := embedOf(client, client.Create(factories.User), enums.EmbedPlayable, &song.ID)
+
 		client.GetJSON("/api/embeds/"+embed.ID+"/"+options).AssertNotFound().AssertJSONPath("message", "Not Found")
 
 		stream, err := urls.TemporarySignedRoute(client.Context(), resources.EmbedStreamRoute, time.Hour,
@@ -285,14 +296,29 @@ func TestAnEmbedWithUnreadableOptionsIsRefused(t *testing.T) {
 		client.Get(stream).AssertNotFound()
 	}
 
-	for _, defaults := range []string{`{}`, `a:0:{}`} {
-		encrypted, err := crypt.EncryptString(client.Context(), defaults)
-		if err != nil {
-			t.Fatal(err)
-		}
+	t.Run("not encrypted", func(t *testing.T) {
+		refuse(t, tests.New(t), "unreadable")
+	})
 
-		client.GetJSON("/api/embeds/"+embed.ID+"/"+encrypted).AssertOK().
-			AssertJSONPath("options", object{"type": "embed-options", "theme": "classic", "layout": "full", "preview": false})
+	for _, stored := range []string{
+		`null`, `[]`, `{"preview":null}`, `{"preview":"true"}`, `{"Preview":true}`, `{"layout":"wide"}`,
+		`i:1;`, `a:1:{s:7:"preview";i:1;}`,
+	} {
+		t.Run(stored, func(t *testing.T) {
+			client := tests.New(t)
+
+			refuse(t, client, encryptedString(t, client, stored))
+		})
+	}
+
+	for _, stored := range []string{`{}`, `a:0:{}`} {
+		t.Run("not when it is "+stored, func(t *testing.T) {
+			client := tests.New(t)
+			embed := embedOf(client, client.Create(factories.User), enums.EmbedFavorites, nil)
+
+			client.GetJSON("/api/embeds/"+embed.ID+"/"+encryptedString(t, client, stored)).AssertOK().
+				AssertJSONPath("options", object{"type": "embed-options", "theme": "classic", "layout": "full", "preview": false})
+		})
 	}
 }
 

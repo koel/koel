@@ -12,7 +12,6 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
-	"time"
 
 	"go.laravel.com/db"
 	"go.laravel.com/laraveltest"
@@ -114,17 +113,6 @@ func TestAnImageIsScaledDownButNeverUp(t *testing.T) {
 		if err != nil || decoded.Width != want {
 			t.Errorf("a %d pixel wide image was stored %d wide", width, decoded.Width)
 		}
-	}
-}
-
-func TestAnAVIFImageIsRead(t *testing.T) {
-	avif, err := os.ReadFile("testdata/cover.avif")
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	if !images.IsImage(avif) {
-		t.Error("the AVIF image wasn't read")
 	}
 }
 
@@ -366,20 +354,6 @@ func TestTheEmbeddedCoverWinsOverTheFolderCover(t *testing.T) {
 	}
 }
 
-func TestStoringAnAlbumCoverSavesItsFileName(t *testing.T) {
-	client := imagesClient(t)
-	queuetest.New(client)
-	album := client.Create(factories.Album)
-
-	fileName, err := library.StoreAlbumCover(client.Context(), &album, pngOf(t, 4, 4))
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	client.AssertDatabaseHas("albums", db.Values{"id": album.ID, "cover": fileName})
-	client.Disk("images").AssertExists(fileName)
-}
-
 func TestACoverGetsAThumbnailAndASmallCopy(t *testing.T) {
 	client := imagesClient(t)
 	album := client.Create(factories.Album)
@@ -446,30 +420,6 @@ func TestASongGetsTheFolderStructureAboveIt(t *testing.T) {
 	client.AssertDatabaseCount("folders", 2)
 }
 
-func TestPruningRemovesEmptyAlbumsArtistsAndGenres(t *testing.T) {
-	client := tests.New(t)
-	emptyAlbum := client.Create(factories.Album)
-	emptyGenre := client.Create(factories.Genre)
-	song := client.Create(factories.Song)
-	usedGenre := client.Create(factories.Genre)
-	if err := model.Attach(client.Context(), &song, "genres", usedGenre.ID); err != nil {
-		t.Fatal(err)
-	}
-	client.Travel(2 * time.Minute)
-	newAlbum := client.Create(factories.Album)
-
-	if _, err := library.Prune(client.Context(), false); err != nil {
-		t.Fatal(err)
-	}
-
-	client.AssertDatabaseMissing("albums", db.Values{"id": emptyAlbum.ID})
-	client.AssertDatabaseMissing("artists", db.Values{"id": emptyAlbum.ArtistID})
-	client.AssertDatabaseMissing("genres", db.Values{"id": emptyGenre.ID})
-	client.AssertDatabaseHas("albums", db.Values{"id": *song.AlbumID})
-	client.AssertDatabaseHas("albums", db.Values{"id": newAlbum.ID})
-	client.AssertDatabaseHas("genres", db.Values{"id": usedGenre.ID})
-}
-
 func TestWhatGainedASongSinceItWasFoundEmptyIsNotPruned(t *testing.T) {
 	client := tests.New(t)
 	ctx := client.Context()
@@ -493,22 +443,5 @@ func TestWhatGainedASongSinceItWasFoundEmptyIsNotPruned(t *testing.T) {
 	genres, err := repositories.LockEmptyGenres(ctx, []int64{genre.ID})
 	if err != nil || len(genres) != 0 {
 		t.Errorf("the empty genres are %v, %v", genres, err)
-	}
-}
-
-func TestADryRunPruneDeletesNothing(t *testing.T) {
-	client := tests.New(t)
-	emptyAlbum := client.Create(factories.Album)
-	client.Travel(2 * time.Minute)
-
-	result, err := library.Prune(client.Context(), true)
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	client.AssertDatabaseHas("albums", db.Values{"id": emptyAlbum.ID})
-	client.AssertDatabaseHas("artists", db.Values{"id": emptyAlbum.ArtistID})
-	if len(result.Albums) != 1 {
-		t.Errorf("the dry run found %d empty albums", len(result.Albums))
 	}
 }

@@ -17,6 +17,7 @@ import (
 
 type SMTP struct {
 	settings config.SMTPSettings
+	dial     gomail.DialContextFunc
 }
 
 func NewSMTP(settings config.SMTPSettings) SMTP {
@@ -79,6 +80,10 @@ func (transport SMTP) clientOptions() []gomail.Option {
 		options = append(options, gomail.WithSSL())
 	} else {
 		options = append(options, gomail.WithTLSPolicy(gomail.TLSOpportunistic))
+	}
+
+	if transport.dial != nil {
+		options = append(options, gomail.WithDialContextFunc(transport.dial))
 	}
 
 	if settings.LocalDomain != "" {

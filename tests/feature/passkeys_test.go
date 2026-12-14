@@ -284,30 +284,33 @@ func TestPasskeysDoNotWorkAtAnIPAddress(t *testing.T) {
 }
 
 func TestWhoMustConfirmBeforeAddingAPasskey(t *testing.T) {
-	client := newPasskeyClient(t)
-	ssoUser := func(password *string, provider string) models.User {
-		return client.Create(factories.User, func(user *models.User) {
-			user.Password = password
-			user.SSOProvider = new(provider)
-			user.SSOID = new(client.Faker().UUID())
-		})
-	}
-
-	withPasskey := ssoUser(nil, "Google")
-	client.Create(factories.Passkey.For("user", &withPasskey))
-
-	for _, scenario := range []struct {
-		user   models.User
-		status int
+	for name, scenario := range map[string]struct {
+		provider, password *string
+		hasPasskey         bool
+		status             int
 	}{
-		{ssoUser(nil, "Google"), 200},
-		{ssoUser(new(factories.PasswordHash), "Google"), 422},
-		{ssoUser(new(factories.PasswordHash), "Reverse Proxy"), 200},
-		{client.Create(factories.User, func(user *models.User) { user.Password = nil }), 200},
-		{withPasskey, 422},
+		"not an SSO user without a password": {provider: new("Google"), status: 200},
+		"an SSO user with a password":        {provider: new("Google"), password: new(factories.PasswordHash), status: 422},
+		"not a user whom a proxy logs in":    {provider: new("Reverse Proxy"), password: new(factories.PasswordHash), status: 200},
+		"not a user without a password":      {status: 200},
+		"a user with a passkey":              {provider: new("Google"), hasPasskey: true, status: 422},
 	} {
-		client.ActingAs(&scenario.user).PostJSON("/api/me/passkeys/registration-options", map[string]any{}).
-			AssertStatus(scenario.status)
+		t.Run(name, func(t *testing.T) {
+			client := newPasskeyClient(t)
+			user := client.Create(factories.User, func(user *models.User) {
+				user.Password = scenario.password
+				user.SSOProvider = scenario.provider
+				if scenario.provider != nil {
+					user.SSOID = new(client.Faker().UUID())
+				}
+			})
+			if scenario.hasPasskey {
+				client.Create(factories.Passkey.For("user", &user))
+			}
+
+			client.ActingAs(&user).PostJSON("/api/me/passkeys/registration-options", map[string]any{}).
+				AssertStatus(scenario.status)
+		})
 	}
 }
 

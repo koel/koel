@@ -14,12 +14,10 @@ import (
 	"app/services/library"
 )
 
-const (
-	watchQuietPeriod       = 2 * time.Second
-	mediaPathCheckInterval = 30 * time.Second
-)
-
 type Watch struct {
+	QuietPeriod            time.Duration
+	MediaPathCheckInterval time.Duration
+
 	owner   ownerFlag
 	private bool
 }
@@ -53,7 +51,7 @@ func (watch *Watch) Run(ctx context.Context, c *console.Console) error {
 		return err
 	}
 
-	watcher, err := library.NewWatcher(watchQuietPeriod, koel.IgnoresDotFiles)
+	watcher, err := library.NewWatcher(watch.QuietPeriod, koel.IgnoresDotFiles)
 	if err != nil {
 		return err
 	}
@@ -78,7 +76,7 @@ func (watch *Watch) Run(ctx context.Context, c *console.Console) error {
 		config:          library.ScanConfiguration{Owner: owner, MakesPublic: !watch.private, ExtractsFolderStructure: true},
 	}
 
-	return folder.keepLibraryInStep(ctx, c)
+	return folder.keepLibraryInStep(ctx, c, watch.MediaPathCheckInterval)
 }
 
 func findMediaPathToWatch(ctx context.Context, c *console.Console) (string, error) {
@@ -104,7 +102,7 @@ type watchedMediaFolder struct {
 	config          library.ScanConfiguration
 }
 
-func (folder *watchedMediaFolder) keepLibraryInStep(ctx context.Context, c *console.Console) error {
+func (folder *watchedMediaFolder) keepLibraryInStep(ctx context.Context, c *console.Console, mediaPathCheckInterval time.Duration) error {
 	changes := folder.streamChanges(ctx)
 	mediaPathCheck := time.NewTicker(mediaPathCheckInterval)
 	defer mediaPathCheck.Stop()

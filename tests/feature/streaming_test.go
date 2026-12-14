@@ -254,6 +254,20 @@ func TestPreviewsAreQueuedForReachableSongsWithoutOne(t *testing.T) {
 	queue.AssertPushedTimes[jobs.CreateSongPreview](3)
 }
 
+func TestQueuedTranscodesAndPreviewsAreMade(t *testing.T) {
+	requireFFmpeg(t)
+
+	client := streamingClient(t)
+	song := playableSongAt(client, mediaFile(t, "full-vorbis-comments.flac"), "audio/flac", 10)
+
+	client.Attempt(jobs.TranscodeSong{Song: song, BitRate: 96}).AssertSucceeded()
+	client.Attempt(jobs.CreateSongPreview{Song: song}).AssertSucceeded()
+
+	client.AssertDatabaseCount("transcodes", 2).
+		AssertDatabaseHas("transcodes", db.Values{"song_id": song.ID, "bit_rate": 96, "is_preview": false}).
+		AssertDatabaseHas("transcodes", db.Values{"song_id": song.ID, "is_preview": true})
+}
+
 func TestDownloadsAreMissingWhenTurnedOff(t *testing.T) {
 	client := streamingClient(t, map[string]string{"ALLOW_DOWNLOAD": "false"})
 	song := client.Create(factories.Song)

@@ -177,7 +177,7 @@ func TestOpenTabsHearOfANewBuild(t *testing.T) {
 	if len(events) != 1 || events[0].Payload != `{"build":"`+tests.BuildID+`"}` || !events[0].IsForUser(user) {
 		t.Fatalf("the browsers hear %v", events)
 	}
-	client.Get("/api/ping").AssertHeader("X-Koel-Build", tests.BuildID)
+	client.Get("/api/ping").AssertOK().AssertHeader("X-Koel-Build", tests.BuildID)
 }
 
 func TestAMissingFrontendBuildIsExplained(t *testing.T) {

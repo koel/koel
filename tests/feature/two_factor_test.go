@@ -132,15 +132,6 @@ func TestRegeneratingRecoveryCodesReplacesThem(t *testing.T) {
 	}
 }
 
-func TestLoggingInWithoutTwoFactorNeedsNoChallenge(t *testing.T) {
-	client := tests.New(t)
-	user := client.Create(factories.User)
-
-	client.PostJSON("/api/me", map[string]string{"email": user.Email, "password": factories.Password}).
-		AssertOK().
-		AssertJSONMissingPath("two_factor")
-}
-
 func TestTwoFactorSetupIsOffInDemo(t *testing.T) {
 	client := tests.New(t, laraveltest.Env(map[string]string{"KOEL_DEMO": "true"}))
 

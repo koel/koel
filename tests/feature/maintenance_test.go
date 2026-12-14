@@ -24,6 +24,7 @@ func TestPruneRemovesOnlyWhatNoSongUses(t *testing.T) {
 	artist := client.Create(factories.Artist)
 	genre := client.Create(factories.Genre)
 	client.Travel(2 * time.Minute)
+	newAlbum := client.Create(factories.Album)
 
 	client.Command("koel:prune --dry-run").
 		AssertSuccessful().
@@ -36,7 +37,7 @@ func TestPruneRemovesOnlyWhatNoSongUses(t *testing.T) {
 	client.Command("koel:prune").AssertSuccessful()
 
 	client.AssertModelMissing(&album).AssertModelMissing(&artist).AssertModelMissing(&genre)
-	client.AssertModelExists(&song).AssertDatabaseHas("albums", db.Values{"id": *song.AlbumID})
+	client.AssertModelExists(&song).AssertModelExists(&newAlbum).AssertDatabaseHas("albums", db.Values{"id": *song.AlbumID})
 }
 
 func TestOnlyOldTemporaryFilesAreRemoved(t *testing.T) {

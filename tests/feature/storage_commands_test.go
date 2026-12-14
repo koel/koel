@@ -22,10 +22,10 @@ const (
 type respondingTransport func(request *http.Request) (status int, body string)
 
 func (respond respondingTransport) RoundTrip(request *http.Request) (*http.Response, error) {
+	status, body := respond(request)
 	if request.Body != nil {
 		_, _ = io.Copy(io.Discard, request.Body)
 	}
-	status, body := respond(request)
 
 	return &http.Response{
 		StatusCode: status,

@@ -14,7 +14,6 @@ import (
 	"go.laravel.com/model"
 	"go.laravel.com/web"
 
-	koelconfig "app/config"
 	"app/database/factories"
 	"app/enums"
 	"app/http/middleware"
@@ -127,25 +126,6 @@ func TestAProxyRequestWithoutTheUserHeaderLogsNoOneIn(t *testing.T) {
 	user, err := sso.ProxyAuthenticatedUser(client.Context(), "10.0.0.7:4000", http.Header{})
 	if err != nil || user != nil {
 		t.Fatalf("no one should be logged in: %v", err)
-	}
-}
-
-func TestARepeatedProxyUserHeaderNamesNoOne(t *testing.T) {
-	header := http.Header{"Remote-User": {"visitor@koel.dev", "admin@koel.dev"}}
-
-	if user := sso.UserOfProxyHeaders(header, koelconfig.SSO{ProxyAuthUserHeader: "remote-user"}); user != nil {
-		t.Fatalf("got user %+v", user)
-	}
-}
-
-func TestAnEmailIdentifierIsKeptAsTheEmailAndNamesTheUserWithoutAPreferredName(t *testing.T) {
-	user := sso.UserOfProxyHeaders(http.Header{"Remote-User": {"phan@koel.dev"}}, koelconfig.SSO{
-		ProxyAuthUserHeader:          "remote-user",
-		ProxyAuthPreferredNameHeader: "remote-preferred-name",
-	})
-
-	if user.Email != "phan@koel.dev" || user.Name != "phan@koel.dev" {
-		t.Fatalf("unexpected proxied user %+v", user)
 	}
 }
 

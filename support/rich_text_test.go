@@ -1,9 +1,7 @@
-package unit_test
+package support
 
 import (
 	"testing"
-
-	"app/support"
 )
 
 func TestRichTextKeepsOnlyTheMarkupADescriptionMayUse(t *testing.T) {
@@ -13,12 +11,12 @@ func TestRichTextKeepsOnlyTheMarkupADescriptionMayUse(t *testing.T) {
 		`<a href="javascript:alert(1)">Koel</a>`:                                  `<a>Koel</a>`,
 		`<table><tr><td>Cell</td></tr></table>`:                                   `Cell`,
 	} {
-		if got := support.SanitizeRichText(html); got == nil || *got != want {
+		if got := SanitizeRichText(html); got == nil || *got != want {
 			t.Errorf("%s became %v, want %s", html, got, want)
 		}
 	}
 
-	if got := support.SanitizeRichText(" <p></p><br>\n"); got != nil {
+	if got := SanitizeRichText(" <p></p><br>\n"); got != nil {
 		t.Errorf("markup without text became %q", *got)
 	}
 }

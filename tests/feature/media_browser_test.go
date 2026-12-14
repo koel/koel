@@ -102,7 +102,8 @@ func TestSomeoneElsesUploadsAreOffLimitsAtAnyDepth(t *testing.T) {
 
 	for _, folder := range []models.Folder{browser.others, nested} {
 		for _, path := range []string{"/api/browse/folders", "/api/browse/songs", "/api/songs/in-folder"} {
-			browser.Get(path + "?folder=" + folder.ID).AssertForbidden()
+			browser.GetJSON(path+"?folder="+folder.ID).AssertForbidden().
+				AssertJSONPath("message", "You do not have permission to browse this folder.")
 		}
 	}
 }

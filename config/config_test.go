@@ -1,12 +1,11 @@
 package config
 
 import (
+	"errors"
 	"net"
-	"os"
 	"path/filepath"
 	"slices"
 	"testing"
-	"time"
 
 	"go.laravel.com/config"
 	"go.laravel.com/db"
@@ -170,40 +169,17 @@ func TestPrivateSubnetsExpandAmongTheTrustedProxies(t *testing.T) {
 }
 
 func TestMySQLConnectsThroughTheSocketKoelNames(t *testing.T) {
-	directory, err := os.MkdirTemp("", "koel")
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { os.RemoveAll(directory) })
-
-	socket := filepath.Join(directory, "mysql.sock")
-	listener, err := net.Listen("unix", socket)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer listener.Close()
-
-	accepted := make(chan struct{})
-	go func() {
-		if connection, err := listener.Accept(); err == nil {
-			connection.Close()
-			close(accepted)
-		}
-	}()
-
-	connectionURL := ConnectionURL("mysql", config.NewEnv(map[string]string{"DB_SOCKET": socket}))
+	missingSocket := filepath.Join(t.TempDir(), "mysql.sock")
+	connectionURL := ConnectionURL("mysql", config.NewEnv(map[string]string{"DB_SOCKET": missingSocket, "DB_PORT": "1"}))
 	pool, _, err := MySQLDriver.Open(db.Config{URL: connectionURL})
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer pool.Close()
 
-	_ = pool.PingContext(t.Context())
-
-	select {
-	case <-accepted:
-	case <-time.After(5 * time.Second):
-		t.Error("nothing connected to the socket")
+	err = pool.PingContext(t.Context())
+	if failure, ok := errors.AsType[*net.OpError](err); !ok || failure.Addr.String() != missingSocket {
+		t.Errorf("the connection failed with %v", err)
 	}
 }
 

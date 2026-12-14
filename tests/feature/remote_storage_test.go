@@ -249,36 +249,40 @@ func TestAnUploadToRemoteStorageIsTranscodedFromTheCopyAtHand(t *testing.T) {
 }
 
 func TestDeletedSongsLeaveTheStorageTheyAreIn(t *testing.T) {
-	for _, backsUp := range []bool{true, false} {
-		test := newRemoteStorageTest(t, "local", laraveltest.Env(map[string]string{"BACKUP_ON_DELETE": map[bool]string{true: "true", false: "false"}[backsUp]}))
-		for _, name := range []string{"cloud.mp3", "server.mp3", "lambda.mp3", "transcodes/128/1.m4a"} {
-			test.putRemoteFile(t, name, "full.mp3")
-		}
-		localTranscode := filepath.Join(test.storagePath, "dropbox.m4a")
-		if err := os.WriteFile(localTranscode, nil, 0o600); err != nil {
-			t.Fatal(err)
-		}
+	for name, scenario := range map[string]struct {
+		backsUp string
+		left    []string
+	}{
+		"with a backup":    {"true", []string{"backup/cloud.mp3.bak", "lambda.mp3", "server.mp3.bak"}},
+		"without a backup": {"false", []string{"lambda.mp3"}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			test := newRemoteStorageTest(t, "local", laraveltest.Env(map[string]string{"BACKUP_ON_DELETE": scenario.backsUp}))
+			for _, name := range []string{"cloud.mp3", "server.mp3", "lambda.mp3", "transcodes/128/1.m4a"} {
+				test.putRemoteFile(t, name, "full.mp3")
+			}
+			localTranscode := filepath.Join(test.storagePath, "dropbox.m4a")
+			if err := os.WriteFile(localTranscode, nil, 0o600); err != nil {
+				t.Fatal(err)
+			}
 
-		test.Attempt(jobs.DeleteSongFiles{
-			Files: []values.StoredFile{
-				{Location: "cloud.mp3", Storage: enums.S3Storage},
-				{Location: "server.mp3", Storage: enums.SFTPStorage},
-				{Location: "lambda.mp3", Storage: enums.S3LambdaStorage},
-			},
-			TranscodeFiles: []values.StoredFile{
-				{Location: "transcodes/128/1.m4a", Storage: enums.S3Storage},
-				{Location: localTranscode, Storage: enums.DropboxStorage},
-			},
-		}).AssertSucceeded()
+			test.Attempt(jobs.DeleteSongFiles{
+				Files: []values.StoredFile{
+					{Location: "cloud.mp3", Storage: enums.S3Storage},
+					{Location: "server.mp3", Storage: enums.SFTPStorage},
+					{Location: "lambda.mp3", Storage: enums.S3LambdaStorage},
+				},
+				TranscodeFiles: []values.StoredFile{
+					{Location: "transcodes/128/1.m4a", Storage: enums.S3Storage},
+					{Location: localTranscode, Storage: enums.DropboxStorage},
+				},
+			}).AssertSucceeded()
 
-		if backsUp {
-			test.assertRemoteFiles(t, "backup/cloud.mp3.bak", "lambda.mp3", "server.mp3.bak")
-		} else {
-			test.assertRemoteFiles(t, "lambda.mp3")
-		}
-		if files := filesUnder(t, test.storagePath); len(files) > 0 {
-			t.Fatalf("the transcodes %v are left", files)
-		}
+			test.assertRemoteFiles(t, scenario.left...)
+			if files := filesUnder(t, test.storagePath); len(files) > 0 {
+				t.Fatalf("the transcodes %v are left", files)
+			}
+		})
 	}
 }
 

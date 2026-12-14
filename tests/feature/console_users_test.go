@@ -88,13 +88,15 @@ func TestTheSchedulerIsTheFirstCronJobOfAUserWithoutAny(t *testing.T) {
 	for _, message := range []string{
 		"no crontab for koel", "crontab: can't open 'koel': No such file or directory",
 	} {
-		client := tests.New(t)
-		fake := processtest.New(client).
-			Respond("*crontab -l", processtest.Result{ExitCode: 1, ErrorOutput: message})
+		t.Run(message, func(t *testing.T) {
+			client := tests.New(t)
+			fake := processtest.New(client).
+				Respond("*crontab -l", processtest.Result{ExitCode: 1, ErrorOutput: message})
 
-		client.Command("koel:scheduler:install").AssertSuccessful()
+			client.Command("koel:scheduler:install").AssertSuccessful()
 
-		fake.AssertRan("crontab -")
+			fake.AssertRan("crontab -")
+		})
 	}
 }
 
