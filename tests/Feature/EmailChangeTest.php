@@ -158,6 +158,26 @@ class EmailChangeTest extends TestCase
     }
 
     #[Test]
+    public function refuseALinkSentBeforeThePasswordChanged(): void
+    {
+        $user = create_user(['email' => 'old@koel.test', 'password' => 'old-secret']);
+        $confirmationUrl = $this->requestEmailChange($user, 'new@koel.test');
+
+        $this->putAs(
+            'api/me/password',
+            [
+                'current_password' => 'old-secret',
+                'new_password' => 'new-secret-1234',
+            ],
+            $user,
+        )->assertNoContent();
+
+        $this->postJson($confirmationUrl)->assertForbidden();
+
+        self::assertSame('old@koel.test', $user->refresh()->email);
+    }
+
+    #[Test]
     public function refuseAnAddressAnotherAccountTookMeanwhile(): void
     {
         $user = create_user(['email' => 'old@koel.test']);

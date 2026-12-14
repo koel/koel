@@ -96,6 +96,11 @@ class EmailChangeService
         return EmailChangeResult::CHANGED;
     }
 
+    public function cancelPendingChange(User $user): void
+    {
+        Cache::forget(self::latestRequestCacheKey($user));
+    }
+
     private static function latestRequestCacheKey(User $user): string
     {
         return cache_key('latest email change request', $user->id);
