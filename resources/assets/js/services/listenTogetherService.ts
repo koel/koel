@@ -464,6 +464,24 @@ export const listenTogetherService = {
     await http.delete(`listening-sessions/${token}/members`)
   },
 
+  async endForEveryone() {
+    const token = state.session?.token
+
+    if (!token) {
+      return
+    }
+
+    try {
+      await http.delete(`listening-sessions/${token}`)
+    } catch (error: unknown) {
+      if (!isGone(error)) {
+        throw error
+      }
+    }
+
+    await this.onEnded(token)
+  },
+
   async refresh() {
     const token = state.session?.token
 

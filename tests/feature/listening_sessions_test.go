@@ -276,6 +276,28 @@ func TestGuestsGoOnAfterTheHostLeaves(t *testing.T) {
 	listeners.AssertDatabaseEmpty("listening_sessions").AssertDatabaseEmpty("listening_session_songs")
 }
 
+func TestTheHostEndsTheSessionForEveryoneEvenWhenIdle(t *testing.T) {
+	listeners := listenTogether(t)
+	listeners.join(listeners.guest)
+	listeners.forgetEvents()
+	listeners.Travel(31 * time.Minute)
+
+	listeners.ActingAs(&listeners.host).DeleteJSON(listeners.path, nil).AssertNoContent()
+
+	listeners.AssertDatabaseEmpty("listening_sessions")
+	listeners.assertHeard("listening_session.ended", listeners.host, listeners.guest)
+}
+
+func TestOnlyTheHostEndsTheSessionForEveryone(t *testing.T) {
+	listeners := listenTogether(t)
+	listeners.ActingAs(&listeners.guest).DeleteJSON(listeners.path, nil).AssertNotFound()
+	listeners.join(listeners.guest)
+
+	listeners.ActingAs(&listeners.guest).DeleteJSON(listeners.path, nil).AssertForbidden()
+
+	listeners.AssertDatabaseCount("listening_sessions", 1)
+}
+
 func TestStartingASessionLeavesTheOneBefore(t *testing.T) {
 	listeners := listenTogether(t)
 	listeners.join(listeners.guest)

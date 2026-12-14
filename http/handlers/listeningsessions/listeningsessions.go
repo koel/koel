@@ -1,14 +1,16 @@
-// Package listeningsessions starts and shows Listen Together sessions.
+// Package listeningsessions starts, shows and ends Listen Together sessions.
 package listeningsessions
 
 import (
 	"net/http"
 
+	"go.laravel.com/auth"
 	"go.laravel.com/date"
 	"go.laravel.com/web"
 
 	"app/http/requests"
 	"app/models"
+	"app/policies"
 	"app/resources"
 	"app/services/broadcasting"
 	"app/services/listeningsessions"
@@ -41,6 +43,24 @@ func Store(r *web.Request) *web.Response {
 
 func Show(r *web.Request) *web.Response {
 	return Respond(r, r.PathValue("token"), date.Now(r).UnixMilli())
+}
+
+func Destroy(r *web.Request) *web.Response {
+	user := *r.User[models.User]()
+	session, err := listeningsessions.FindForMemberEvenIdle(r, r.PathValue("token"), user)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	if err := auth.Authorize(r, policies.EndListeningSession(&session)); err != nil {
+		return web.Fail(err)
+	}
+
+	if err := listeningsessions.End(r, session.Token, user); err != nil {
+		return web.Fail(err)
+	}
+
+	return web.NoContent()
 }
 
 // Respond shows a member the session. Reading it while it plays keeps it from going idle.

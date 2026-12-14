@@ -356,6 +356,7 @@ func playbackRoutes(route *routing.Router) {
 	route.Middleware(middleware.RequiresPlus(http.StatusNotFound)).Limits(songLists).Group(func(route *routing.Router) {
 		route.Post("/listening-sessions", listeningsessions.Store)
 		route.Get("/listening-sessions/{token}", listeningsessions.Show)
+		route.Delete("/listening-sessions/{token}", listeningsessions.Destroy)
 		route.Post("/listening-sessions/{token}/members", listeningsessionmembers.Store)
 		route.Delete("/listening-sessions/{token}/members", listeningsessionmembers.Destroy)
 		route.Put("/listening-sessions/{token}/playback", listeningsessionplayback.Update)

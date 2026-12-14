@@ -100,7 +100,25 @@ func FindForMember(ctx context.Context, token string, user models.User) (models.
 }
 
 func checkMember(ctx context.Context, session *models.ListeningSession, user models.User) (models.ListeningSession, error) {
-	if session == nil || session.IsIdle(date.Now(ctx)) || !session.HasMember(user) {
+	if session != nil && session.IsIdle(date.Now(ctx)) {
+		return models.ListeningSession{}, ErrNotFound
+	}
+
+	return checkMemberEvenIdle(session, user)
+}
+
+// FindForMemberEvenIdle is ErrNotFound for anyone but a member.
+func FindForMemberEvenIdle(ctx context.Context, token string, user models.User) (models.ListeningSession, error) {
+	session, err := repositories.FindListeningSession(ctx, token)
+	if err != nil {
+		return models.ListeningSession{}, err
+	}
+
+	return checkMemberEvenIdle(session, user)
+}
+
+func checkMemberEvenIdle(session *models.ListeningSession, user models.User) (models.ListeningSession, error) {
+	if session == nil || !session.HasMember(user) {
 		return models.ListeningSession{}, ErrNotFound
 	}
 
@@ -157,6 +175,23 @@ func RemoveUser(ctx context.Context, user models.User) error {
 		}
 
 		return nil
+	})
+}
+
+// End ends the session for every member, even when it is idle.
+func End(ctx context.Context, token string, member models.User) error {
+	return db.TransactionWithAttempts(ctx, attempts, func(ctx context.Context) error {
+		found, err := repositories.LockListeningSession(ctx, token)
+		if err != nil {
+			return err
+		}
+
+		session, err := checkMemberEvenIdle(found, member)
+		if err != nil {
+			return err
+		}
+
+		return end(ctx, session)
 	})
 }
 

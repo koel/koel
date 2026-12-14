@@ -480,4 +480,29 @@ describe('listenTogetherService', () => {
     expect(queueStore.state.isShared).toBe(false)
     expect(queueStore.all.map(({ id }) => id)).toEqual(ownSongs.map(({ id }) => id))
   })
+
+  it.each([
+    ['ends the session for everyone', () => Promise.resolve()],
+    ['leaves a session that has already ended when ending it', () => Promise.reject(notFound())],
+  ])('%s', async (_, answer) => {
+    const session = await joinSession()
+    h.mock(http, 'get').mockResolvedValue({ songs: [], current_song: null, playback_position: 0 })
+    const deleteMock = h.mock(http, 'delete').mockImplementation(answer)
+
+    await service.endForEveryone()
+    await service.endForEveryone()
+
+    expect(deleteMock).toHaveBeenCalledExactlyOnceWith(`listening-sessions/${session.token}`)
+    expect(service.state.session).toBeNull()
+  })
+
+  it('stays in a session it could not end', async () => {
+    const session = await joinSession()
+    const error = new TypeError('Failed to fetch')
+    h.mock(http, 'delete').mockRejectedValue(error)
+
+    await expect(service.endForEveryone()).rejects.toBe(error)
+
+    expect(service.state.session?.token).toBe(session.token)
+  })
 })
