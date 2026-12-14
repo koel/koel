@@ -4,14 +4,21 @@ import (
 	"context"
 	"slices"
 
+	"go.laravel.com/config"
 	"go.laravel.com/model"
 	"go.laravel.com/search"
 
 	"app/models"
 )
 
-// maxSearchCandidates is how many of the best matches are checked for the viewer's access.
-const maxSearchCandidates = 1000
+// FirstSearchMatches is how many of the best matches are checked for the viewer's access before asking for more. Tests
+// lower it.
+var FirstSearchMatches = 1000
+
+const (
+	searchMatchesGrowth = 10
+	maxSearchMatches    = 100_000
+)
 
 // SearchSongs finds songs and episodes, the best matches first.
 func SearchSongs(ctx context.Context, viewer Viewer, terms string, window Window) ([]models.Song, error) {
@@ -94,27 +101,55 @@ func TrySearching(ctx context.Context) error {
 	return err
 }
 
-// searchIDs is the IDs of the accessible rows that match best.
+// searchIDs is the IDs of the accessible rows that match best. While they don't fill the window, it asks for more
+// matches, as the best ones may all be others'.
 func searchIDs[T any](ctx context.Context, terms string, accessible *model.Builder[T], window Window) ([]string, error) {
 	if window.Limit == 0 {
 		return nil, nil
 	}
 
-	keys, err := search.Query[T](terms).Limit(maxSearchCandidates).Keys(ctx)
-	if err != nil {
-		return nil, err
-	}
+	needed := window.Offset + window.Limit
+	most := mostSearchMatches(ctx)
 
-	matches := make([]string, len(keys))
-	for i, key := range keys {
-		matches[i], _ = key.(string)
-	}
+	var ids []string
+	for checked, limit := 0, FirstSearchMatches; ; limit *= searchMatchesGrowth {
+		matches, err := findMatches[T](ctx, terms, limit)
+		if err != nil {
+			return nil, err
+		}
 
-	ids, err := filterIDs(ctx, accessible, matches)
-	if err != nil {
-		return nil, err
+		found, err := filterIDs(ctx, accessible, matches[min(checked, len(matches)):])
+		if err != nil {
+			return nil, err
+		}
+		ids = append(ids, found...)
+
+		if len(ids) >= needed || len(matches) < limit || limit >= most {
+			break
+		}
+		checked = len(matches)
 	}
 	ids = ids[min(window.Offset, len(ids)):]
 
 	return ids[:min(window.Limit, len(ids))], nil
+}
+
+// mostSearchMatches is the first matches only for Meilisearch and Algolia, which don't give more than 1,000.
+func mostSearchMatches(ctx context.Context) int {
+	switch config.From(ctx).Search.Engine {
+	case "bleve", "database":
+		return maxSearchMatches
+	default:
+		return FirstSearchMatches
+	}
+}
+
+func findMatches[T any](ctx context.Context, terms string, limit int) ([]string, error) {
+	keys, err := search.Query[T](terms).Limit(limit).Keys(ctx)
+	ids := make([]string, len(keys))
+	for i, key := range keys {
+		ids[i], _ = key.(string)
+	}
+
+	return ids, err
 }

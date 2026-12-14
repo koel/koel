@@ -51,6 +51,19 @@ func TestAlgoliaSearchesGiveTheSongsInItsOrder(t *testing.T) {
 	assertFound(t, client, "wonderwall", second, first)
 }
 
+func TestAlgoliaIsAskedForItsFirstMatchesOnly(t *testing.T) {
+	client := tests.Plus(withAlgolia(t))
+	service := httpclienttest.New(client).
+		Respond("*/indexes/songs/query", httpclienttest.JSON(map[string]any{
+			"hits": []map[string]any{{"objectID": "second"}, {"objectID": "first"}}, "nbHits": 3,
+		}))
+	user := client.Create(factories.User)
+	checkFirstMatchesOfSearches(t, 2)
+
+	assertIDs(t, listedIDs(client.ActingAs(&user), "/api/search/songs?q=wonderwall"))
+	service.AssertSentCount(1)
+}
+
 func TestASearchOfAMissingAlgoliaIndexFindsNothing(t *testing.T) {
 	client := withAlgolia(t)
 	httpclienttest.New(client).

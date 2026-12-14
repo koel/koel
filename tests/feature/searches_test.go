@@ -3,8 +3,11 @@ package feature_test
 import (
 	"testing"
 
+	"go.laravel.com/laraveltest"
+
 	"app/database/factories"
 	"app/models"
+	"app/repositories"
 	"app/tests"
 )
 
@@ -107,4 +110,32 @@ func TestAnExcerptLeavesOutAKindWhoseSearchFails(t *testing.T) {
 
 func albumNamed(name string) func(*models.Album) {
 	return func(album *models.Album) { album.StoredName = name }
+}
+
+func TestASearchGoesOnPastOthersMatches(t *testing.T) {
+	for _, engine := range []string{"bleve", "database"} {
+		t.Run(engine, func(t *testing.T) {
+			client := tests.Plus(tests.New(t, laraveltest.Env(map[string]string{"SEARCH_ENGINE": engine, "SEARCH_INDEX_PATH": t.TempDir()})))
+			user, stranger := client.Create(factories.User), client.Create(factories.User)
+			for id, owner := range map[string]models.User{"5": user, "4": stranger, "3": stranger, "2": stranger, "1": user} {
+				client.Create(factories.Song.State(factories.OwnedBy(owner)), titled("Punk Song"), func(song *models.Song) { song.ID = id })
+			}
+			checkFirstMatchesOfSearches(t, 2)
+
+			viewer := repositories.Viewer{User: user, IsPlus: true}
+			songs, err := repositories.SearchSongs(client.Context(), viewer, "punk", repositories.Window{Offset: 1, Limit: 1})
+			if err != nil {
+				t.Fatal(err)
+			}
+			assertIDs(t, keysOf(songs), "1")
+		})
+	}
+}
+
+func checkFirstMatchesOfSearches(t *testing.T, count int) {
+	t.Helper()
+
+	previous := repositories.FirstSearchMatches
+	repositories.FirstSearchMatches = count
+	t.Cleanup(func() { repositories.FirstSearchMatches = previous })
 }
