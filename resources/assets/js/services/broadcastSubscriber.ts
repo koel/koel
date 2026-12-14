@@ -29,7 +29,8 @@ const announceScanProgress = ({ scanned, total }: { scanned: number; total: numb
 
 const refreshListeningSession = ({ token }: { token: string }) => listenTogetherService.onUpdated(token)
 
-const endListeningSession = ({ token }: { token: string }) => listenTogetherService.onEnded(token)
+const endListeningSession = ({ token, by_host: byHost }: { token: string; by_host?: boolean }) =>
+  listenTogetherService.onEnded(token, { byHost })
 
 const announceScanCompletion = () => eventBus.emit('LIBRARY_SCAN_COMPLETED')
 

@@ -3,6 +3,7 @@ import { createHarness } from '@/__tests__/TestHarness'
 import { HTTPError, http } from '@/services/http'
 import { commonStore } from '@/stores/commonStore'
 import { queueStore } from '@/stores/queueStore'
+import { eventBus } from '@/utils/eventBus'
 import { logger } from '@/utils/logger'
 
 const media = Object.assign(new EventTarget(), {
@@ -504,5 +505,26 @@ describe('listenTogetherService', () => {
     await expect(service.endForEveryone()).rejects.toBe(error)
 
     expect(service.state.session?.token).toBe(session.token)
+  })
+
+  it.each([
+    ['tells a guest that the host ended the session', { byHost: true, isHost: false }, 1],
+    ['stays silent in the host’s other browsers', { byHost: true, isHost: true }, 0],
+    ['stays silent when the session ended by itself', { byHost: false, isHost: false }, 0],
+  ])('%s', async (_, { byHost, isHost }, expectedCalls) => {
+    const user = h.factory('user').make() as CurrentUser
+    h.actingAsUser(user)
+    const { token } = await joinSession({
+      members: [{ id: user.id, name: user.name, avatar: user.avatar, is_host: isHost }],
+    })
+    h.mock(http, 'get').mockResolvedValue({ songs: [], current_song: null, playback_position: 0 })
+    const emitMock = h.mock(eventBus, 'emit')
+
+    await service.onEnded(token, { byHost })
+
+    expect(emitMock.mock.calls.filter(([name]) => name === 'LISTENING_SESSION_ENDED_BY_HOST')).toHaveLength(
+      expectedCalls,
+    )
+    expect(service.state.session).toBeNull()
   })
 })

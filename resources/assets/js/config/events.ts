@@ -31,6 +31,8 @@ export interface Events {
   LIBRARY_SCAN_COMPLETED: () => void
   LIBRARY_SCAN_FAILED: () => void
 
+  LISTENING_SESSION_ENDED_BY_HOST: () => void
+
   ALBUM_MERGED: (source: Album, target: Album) => void
   ARTIST_MERGED: (source: Artist, target: Artist) => void
 

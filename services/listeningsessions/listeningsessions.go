@@ -40,6 +40,8 @@ var (
 
 type announcement struct {
 	Token string `json:"token"`
+	// ByHost marks an end the host chose for everyone.
+	ByHost bool `json:"by_host,omitzero"`
 }
 
 // Start has the host leave the sessions they are in. Songs they can't open are left out of the queue, and when that
@@ -165,7 +167,7 @@ func RemoveUser(ctx context.Context, user models.User) error {
 		for _, session := range sessions {
 			var err error
 			if session.HostID == user.ID {
-				err = end(ctx, session)
+				err = end(ctx, session, announcement{Token: session.Token})
 			} else {
 				err = removeMember(ctx, &session, user)
 			}
@@ -191,7 +193,7 @@ func End(ctx context.Context, token string, member models.User) error {
 			return err
 		}
 
-		return end(ctx, session)
+		return end(ctx, session, announcement{Token: session.Token, ByHost: true})
 	})
 }
 
@@ -209,7 +211,7 @@ func EndIdle(ctx context.Context) error {
 				return err
 			}
 
-			return end(ctx, *session)
+			return end(ctx, *session, announcement{Token: session.Token})
 		})
 		if err != nil {
 			return err
@@ -310,7 +312,7 @@ func removeMember(ctx context.Context, session *models.ListeningSession, user mo
 		return err
 	}
 
-	if err := announceEnd(ctx, *session, user); err != nil {
+	if err := broadcasting.SendToUser(ctx, user, endedEvent, announcement{Token: session.Token}); err != nil {
 		return err
 	}
 
@@ -322,9 +324,9 @@ func removeMember(ctx context.Context, session *models.ListeningSession, user mo
 	return save(ctx, session, db.Values{})
 }
 
-func end(ctx context.Context, session models.ListeningSession) error {
+func end(ctx context.Context, session models.ListeningSession, ending announcement) error {
 	for _, member := range session.Members {
-		if err := announceEnd(ctx, session, member); err != nil {
+		if err := broadcasting.SendToUser(ctx, member, endedEvent, ending); err != nil {
 			return err
 		}
 	}
@@ -372,14 +374,10 @@ func save(ctx context.Context, session *models.ListeningSession, changes db.Valu
 	}
 
 	for _, member := range session.Members {
-		if err := broadcasting.SendToUser(ctx, member, updatedEvent, announcement{session.Token}); err != nil {
+		if err := broadcasting.SendToUser(ctx, member, updatedEvent, announcement{Token: session.Token}); err != nil {
 			return err
 		}
 	}
 
 	return nil
-}
-
-func announceEnd(ctx context.Context, session models.ListeningSession, member models.User) error {
-	return broadcasting.SendToUser(ctx, member, endedEvent, announcement{session.Token})
 }

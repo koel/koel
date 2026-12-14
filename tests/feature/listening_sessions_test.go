@@ -6,6 +6,7 @@ import (
 	"maps"
 	"net/http"
 	"slices"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -154,6 +155,16 @@ func (listeners listeners) assertHeard(name string, users ...models.User) {
 	}
 }
 
+func (listeners listeners) assertHeardOfEndByHost(byHost bool) {
+	listeners.t.Helper()
+
+	for _, event := range tests.EventsNamed(listeners.t, listeners.Client, "listening_session.ended") {
+		if strings.Contains(event.Payload, `"by_host":true`) != byHost {
+			listeners.t.Fatalf("user %d heard of the end as %s", *event.UserID, event.Payload)
+		}
+	}
+}
+
 func songIDs(songs ...models.Song) []string {
 	ids := make([]string, len(songs))
 	for i, song := range songs {
@@ -286,6 +297,7 @@ func TestTheHostEndsTheSessionForEveryoneEvenWhenIdle(t *testing.T) {
 
 	listeners.AssertDatabaseEmpty("listening_sessions")
 	listeners.assertHeard("listening_session.ended", listeners.host, listeners.guest)
+	listeners.assertHeardOfEndByHost(true)
 }
 
 func TestOnlyTheHostEndsTheSessionForEveryone(t *testing.T) {
@@ -483,6 +495,7 @@ func TestIdleSessionsEndForEveryMember(t *testing.T) {
 	listeners.AssertDatabaseCount("listening_sessions", 1).
 		AssertDatabaseHas("listening_sessions", map[string]any{"token": busy.Token})
 	listeners.assertHeard("listening_session.ended", listeners.host, listeners.guest)
+	listeners.assertHeardOfEndByHost(false)
 }
 
 func TestDeletingAUserEndsTheirSessionAndTakesThemOutOfOthers(t *testing.T) {
@@ -505,6 +518,7 @@ func TestDeletingAUserEndsTheirSessionAndTakesThemOutOfOthers(t *testing.T) {
 	if heard := listeners.heard("listening_session.ended"); len(heard) != 2 {
 		t.Fatalf("users %v heard of the end", heard)
 	}
+	listeners.assertHeardOfEndByHost(false)
 	listeners.assertHeard("listening_session.updated", listeners.host)
 }
 

@@ -7,6 +7,7 @@ import { uploadService } from '@/services/uploadService'
 import { broadcastSubscriber } from '@/services/broadcastSubscriber'
 import { eventBus } from '@/utils/eventBus'
 import { eventStream } from '@/services/eventStream'
+import { listenTogetherService } from '@/services/listenTogetherService'
 import { cache } from '@/services/cache'
 
 vi.mock('pusher-js', () => ({
@@ -187,6 +188,20 @@ describe('broadcastSubscriber', () => {
 
     expect(removeMock).toHaveBeenCalledWith(['playlist.songs', 'bar-id'])
     expect(emitMock).toHaveBeenCalledWith('PLAYLIST_CONTENT_CHANGED', 'bar-id')
+
+    eventStream.listeners.clear()
+    window.KOEL.server_sent_events = false
+  })
+
+  it('passes on that the host ended a listening session', async () => {
+    window.KOEL.server_sent_events = true
+    h.mock(eventStream, 'start')
+    const onEndedMock = h.mock(listenTogetherService, 'onEnded').mockResolvedValue(undefined)
+
+    await broadcastSubscriber.init('foo-id', 'bar-organization-id')
+    eventStream.dispatch({ id: '1', name: 'listening_session.ended', data: '{"token":"foo-token","by_host":true}' })
+
+    expect(onEndedMock).toHaveBeenCalledWith('foo-token', { byHost: true })
 
     eventStream.listeners.clear()
     window.KOEL.server_sent_events = false

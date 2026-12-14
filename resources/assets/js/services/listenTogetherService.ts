@@ -8,8 +8,10 @@ import { playbackSpeedService } from '@/services/playbackSpeedService'
 import { commonStore } from '@/stores/commonStore'
 import { queueStore } from '@/stores/queueStore'
 import { playableStore } from '@/stores/playableStore'
+import { userStore } from '@/stores/userStore'
 import { clientUrl } from '@/utils/clientUrl'
 import { uuid } from '@/utils/crypto'
+import { eventBus } from '@/utils/eventBus'
 import { logger } from '@/utils/logger'
 import { useLocalStorage } from '@/composables/useLocalStorage'
 
@@ -415,6 +417,8 @@ export const listenTogetherService = {
 
   inviteLink: () => clientUrl(`/listen-together/${state.session!.token}`),
 
+  isHost: () => state.session?.members.some(member => member.is_host && member.id === userStore.current.id) ?? false,
+
   async start() {
     const current = queueStore.current ?? queueStore.first
     const isLoaded = Boolean(queueStore.current && media()?.getAttribute('src'))
@@ -510,8 +514,16 @@ export const listenTogetherService = {
     token === state.session?.token && (await this.refresh())
   },
 
-  async onEnded(token: string) {
-    token === state.session?.token && (await this.exit())
+  async onEnded(token: string, { byHost = false } = {}) {
+    if (token !== state.session?.token) {
+      return
+    }
+
+    if (byHost && !this.isHost()) {
+      eventBus.emit('LISTENING_SESSION_ENDED_BY_HOST')
+    }
+
+    await this.exit()
   },
 
   async enter(session: ListeningSession) {
