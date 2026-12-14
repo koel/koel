@@ -148,8 +148,8 @@ func isDotFile(name string) bool {
 	return strings.HasPrefix(name, ".")
 }
 
-// HandleFile scans one file. An upload waiting for its owner to keep or discard it is left alone, and so is a file
-// that hasn't changed, unless the scan is forced.
+// HandleFile scans one file. An upload still being handled, or waiting for its owner to keep or discard it, is left
+// alone, and so is a file that hasn't changed, unless the scan is forced.
 func HandleFile(ctx context.Context, path string, config ScanConfiguration) ScanResult {
 	result, err := handleFile(ctx, path, config)
 	if err != nil {
@@ -163,6 +163,11 @@ func handleFile(ctx context.Context, path string, config ScanConfiguration) (Sca
 	skipped := ScanResult{Path: path, Type: enums.ScanSkipped}
 
 	if strings.Contains(path, "__KOEL_UPLOADS_") {
+		uploading, err := isBeingUploaded(ctx, path)
+		if uploading || err != nil {
+			return skipped, err
+		}
+
 		waiting, err := repositories.DuplicateUploadExistsAt(ctx, path)
 		if waiting || err != nil {
 			return skipped, err

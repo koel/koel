@@ -2,10 +2,12 @@ package library
 
 import (
 	"context"
+	"errors"
 	"slices"
 	"strings"
 
 	"github.com/maruel/natural"
+	"go.laravel.com/cache"
 	"go.laravel.com/model"
 
 	"app/enums"
@@ -14,9 +16,20 @@ import (
 	"app/support"
 )
 
+var errSongCreatedMeanwhile = errors.New("another scan created the song")
+
 // CreateOrUpdateSongFromScan writes what the file says to its song. An existing song keeps the tags the scan
 // ignores, its owner and its visibility.
 func CreateOrUpdateSongFromScan(ctx context.Context, info ScanInformation, config ScanConfiguration) (models.Song, error) {
+	song, err := createOrUpdateSong(ctx, info, config)
+	if errors.Is(err, errSongCreatedMeanwhile) {
+		return createOrUpdateSong(ctx, info, config)
+	}
+
+	return song, err
+}
+
+func createOrUpdateSong(ctx context.Context, info ScanInformation, config ScanConfiguration) (models.Song, error) {
 	existing, err := repositories.FindSongByPath(ctx, info.Path)
 	if err != nil {
 		return models.Song{}, err
@@ -59,7 +72,7 @@ func CreateOrUpdateSongFromScan(ctx context.Context, info ScanInformation, confi
 		}
 	}
 
-	if err := setAlbumYearIfMissing(ctx, &album, song.Year); err != nil {
+	if err := setAlbumYearIfMissing(ctx, album, song.Year); err != nil {
 		return models.Song{}, err
 	}
 
@@ -282,7 +295,25 @@ func writeScannedSong(
 		song.Storage = &info.Storage
 	}
 
-	return song, model.Create(ctx, &song)
+	return song, createSongOnce(ctx, &song)
+}
+
+// createSongOnce looks again under the lock, so scans that find a new file at the same moment make one song.
+func createSongOnce(ctx context.Context, song *models.Song) error {
+	lock := cache.Lock("song:create:"+support.SimpleHash(song.Path), creationLockTime)
+
+	return whileHolding(ctx, lock, creationLockTime, func(ctx context.Context) error {
+		existing, err := repositories.FindSongByPath(ctx, song.Path)
+		if err != nil {
+			return err
+		}
+
+		if existing != nil {
+			return errSongCreatedMeanwhile
+		}
+
+		return model.Create(ctx, song)
+	})
 }
 
 func genresChanged(existing *models.Song, genres string) bool {
@@ -293,12 +324,15 @@ func genresChanged(existing *models.Song, genres string) bool {
 	return !existing.GenreEqualsTo(genres)
 }
 
-func setAlbumYearIfMissing(ctx context.Context, album *models.Album, year *int64) error {
+// setAlbumYearIfMissing saves no more than the year, since the album may have got its small cover since it was loaded.
+func setAlbumYearIfMissing(ctx context.Context, album models.Album, year *int64) error {
 	if album.Year != nil || year == nil {
 		return nil
 	}
 
-	return model.Update(ctx, album, map[string]any{"year": *year})
+	_, err := model.Query[models.Album]().WhereEq("id", album.ID).WhereNull("year").Update(ctx, map[string]any{"year": *year})
+
+	return err
 }
 
 // numberLabeledTracksInLabelOrder makes "A1", "A2", "B1" tracks 1, 2 and 3.

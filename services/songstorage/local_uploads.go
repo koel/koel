@@ -52,7 +52,7 @@ func (Local) StoreUpload(ctx context.Context, localPath, name string, uploader m
 		return "", err
 	}
 
-	file, err := createNewFile(folder, safeFileName(name, longestName))
+	file, err := createNewFile(ctx, folder, safeFileName(name, longestName))
 	if err != nil {
 		return "", err
 	}
@@ -107,11 +107,11 @@ func requireDrive(ctx context.Context, mediaPath string) error {
 }
 
 // createNewFile never opens a file that exists, so uploads of the same name at the same moment don't overwrite each
-// other: all but the first get a random prefix.
-func createNewFile(folder, name string) (*os.File, error) {
+// other: all but the first get a random prefix. The file's path stays claimed.
+func createNewFile(ctx context.Context, folder, name string) (*os.File, error) {
 	candidate := name
 	for range namingAttempts {
-		file, err := os.OpenFile(filepath.Join(folder, candidate), os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o644)
+		file, err := createClaimedFile(ctx, filepath.Join(folder, candidate))
 		if !errors.Is(err, fs.ErrExist) {
 			return file, err
 		}
@@ -120,6 +120,25 @@ func createNewFile(folder, name string) (*os.File, error) {
 	}
 
 	return nil, fmt.Errorf("songstorage: no free name for %s in %s", name, folder)
+}
+
+// createClaimedFile claims the path first, since a scan may see the file as soon as it's there.
+func createClaimedFile(ctx context.Context, path string) (*os.File, error) {
+	claimed, err := library.ClaimUploadPath(ctx, path)
+	if err != nil {
+		return nil, err
+	}
+
+	if !claimed {
+		return nil, fs.ErrExist
+	}
+
+	file, err := os.OpenFile(path, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o644)
+	if err != nil {
+		return nil, errors.Join(err, library.ReleaseUploadPath(ctx, path))
+	}
+
+	return file, nil
 }
 
 // safeFileName keeps the name the browser gave, without folders and control characters, in no more bytes than the

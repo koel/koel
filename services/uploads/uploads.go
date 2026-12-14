@@ -132,6 +132,8 @@ func Handle(ctx context.Context, path, name string, uploader models.User) (model
 }
 
 func process(ctx context.Context, upload *upload) (models.Song, error) {
+	defer upload.releasePath(ctx)
+
 	song, err := upload.becomeSong(ctx)
 	if err != nil {
 		if _, isWaiting := errors.AsType[*DuplicateError](err); !isWaiting && upload.location != "" {
@@ -261,6 +263,17 @@ func (upload *upload) scan(ctx context.Context) (models.Song, error) {
 	}
 
 	return song, err
+}
+
+// releasePath lets scans see the file that StoreUpload kept from them.
+func (upload *upload) releasePath(ctx context.Context) {
+	if upload.location == "" || upload.storageType != enums.LocalStorage {
+		return
+	}
+
+	if err := library.ReleaseUploadPath(ctx, upload.location); err != nil {
+		laravel.Report(ctx, err)
+	}
 }
 
 // forgetSong and takeBack go on when the uploader is gone.

@@ -176,7 +176,7 @@ func setMissingAlbumCoverFromScan(ctx context.Context, album *models.Album, info
 
 	lock := cache.Lock("album:cover:"+album.ID, coverLockTime)
 
-	return lock.BlockRun(ctx, coverLockTime, func(ctx context.Context) error {
+	return whileHolding(ctx, lock, coverLockTime, func(ctx context.Context) error {
 		stored, err := repositories.FindAlbum(ctx, album.ID)
 		if err != nil {
 			return err
@@ -216,6 +216,8 @@ func GenerateAlbumThumbnail(ctx context.Context, album models.Album) error {
 	return err
 }
 
+// GenerateAlbumSmallCover keeps a small cover the album got since it was loaded, and drops its own when the cover was
+// replaced meanwhile.
 func GenerateAlbumSmallCover(ctx context.Context, album *models.Album) error {
 	if album.Cover == nil || *album.Cover == "" {
 		return nil
@@ -233,7 +235,16 @@ func GenerateAlbumSmallCover(ctx context.Context, album *models.Album) error {
 		return err
 	}
 
-	return model.Update(ctx, album, map[string]any{"small_cover": smallCover})
+	stored, err := model.Query[models.Album]().
+		WhereEq("id", album.ID).
+		WhereEq("cover", *album.Cover).
+		WhereNull("small_cover").
+		Update(ctx, map[string]any{"small_cover": smallCover})
+	if stored > 0 {
+		album.SmallCover = &smallCover
+	}
+
+	return deleteUnused(ctx, smallCover, stored > 0, err)
 }
 
 func storedCover(ctx context.Context, fileName string) ([]byte, error) {

@@ -8,6 +8,7 @@ import (
 	"image"
 	"image/color"
 	"image/png"
+	"maps"
 	"os"
 	"path/filepath"
 	"testing"
@@ -394,6 +395,24 @@ func TestACoverGetsAThumbnailAndASmallCopy(t *testing.T) {
 	}
 
 	client.Disk("images").AssertExists(images.ThumbnailFileName(fileName)).AssertExists(*smallCover)
+}
+
+func TestASmallCoverTheAlbumGotMeanwhileIsKept(t *testing.T) {
+	client := imagesClient(t)
+	album := client.Create(factories.Album)
+	if _, err := library.StoreAlbumCover(client.Context(), &album, pngOf(t, 4, 4)); err != nil {
+		t.Fatal(err)
+	}
+	smallCover := freshAlbum(t, client, album).SmallCover
+
+	if err := library.GenerateAlbumSmallCover(client.Context(), &album); err != nil {
+		t.Fatal(err)
+	}
+
+	client.AssertDatabaseHas("albums", db.Values{"id": album.ID, "small_cover": *smallCover})
+	if files := maps.Collect(storage.Use("images").AllFiles(client.Context(), "")); len(files) != 3 {
+		t.Errorf("the images are %v", files)
+	}
 }
 
 func TestASongGetsTheFolderStructureAboveIt(t *testing.T) {

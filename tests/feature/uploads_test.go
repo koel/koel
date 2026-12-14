@@ -23,6 +23,7 @@ import (
 	"app/enums"
 	"app/jobs"
 	"app/models"
+	"app/services/library"
 	"app/services/songstorage"
 	"app/services/uploads"
 	"app/tests"
@@ -265,6 +266,34 @@ func TestAnUploadSurvivesPrunesOfItsNewGenre(t *testing.T) {
 	test.upload(t, "full.mp3", "full.mp3").AssertOK()
 
 	test.AssertDatabaseCount("genre_song", 1)
+}
+
+func TestAScanDuringAnUploadLeavesTheSongToTheUploader(t *testing.T) {
+	var uploadsFolder string
+	var results []library.ScanResult
+	scanning := laraveltest.OptionFunc(func(_ testing.TB, options *laravel.Options) {
+		options.Listeners = append(options.Listeners, laravel.ListenAtDispatch(
+			func(ctx context.Context, _ model.Created[models.Album]) error {
+				path := filepath.Join(uploadsFolder, "full.mp3")
+				results = append(results, library.HandleFile(ctx, path, scanConfig(models.User{})))
+
+				return nil
+			},
+		))
+	})
+	test := newUploadTest(t, scanning)
+	uploadsFolder = test.uploadsFolder()
+
+	test.upload(t, "full.mp3", "full.mp3").AssertOK()
+
+	if len(results) != 1 || results[0].Type != enums.ScanSkipped {
+		t.Errorf("the scan during the upload ended as %+v", results)
+	}
+
+	path := filepath.Join(uploadsFolder, "full.mp3")
+	if result := library.HandleFile(test.Context(), path, forced(scanConfig(test.user))); result.Type != enums.ScanSuccess {
+		t.Errorf("the scan after the upload ended as %+v", result)
+	}
 }
 
 func TestAFailedUploadLeavesNothing(t *testing.T) {

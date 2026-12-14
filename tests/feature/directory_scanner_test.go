@@ -4,15 +4,19 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"testing"
+	"time"
 
 	"go.laravel.com/db"
 	"go.laravel.com/eventtest"
 	"go.laravel.com/laraveltest"
 	"go.laravel.com/model"
+	"go.laravel.com/queuetest"
 
 	"app/enums"
 	"app/events"
+	"app/jobs"
 	"app/models"
 	"app/services/library"
 	"app/tests"
@@ -186,6 +190,37 @@ func TestAParallelScanCreatesEachArtistAlbumAndGenreOnce(t *testing.T) {
 	if err != nil || count != 1 {
 		t.Errorf("the scan made %d artists", count)
 	}
+}
+
+func TestParallelScansOfAFileMakeOneSong(t *testing.T) {
+	client := newLibraryClient(t)
+	config := scanConfig(admin(client))
+	folder := t.TempDir()
+	files := library.MediaFiles{ListedAt: time.Now()}
+	for track := range 16 {
+		path := filepath.Join(folder, strconv.Itoa(track)+".mp3")
+		copyFile(t, mediaFile(t, "full.mp3"), path)
+		files.Paths = append(files.Paths, slices.Repeat([]string{path}, 8)...)
+	}
+
+	summary, err := library.Scan(client.Context(), files, config, 8, func(library.ScanResult) {})
+
+	if err != nil || summary.ErrorCount != 0 {
+		t.Errorf("the scan summed up as %+v with the error %v", summary, err)
+	}
+	client.AssertDatabaseCount("songs", 16)
+}
+
+func TestAScanMakesOneSmallCoverPerAlbum(t *testing.T) {
+	client := tests.New(t, laraveltest.FakeDisk("images"))
+	pushed := queuetest.New(client)
+	folder := t.TempDir()
+	copyFile(t, mediaFile(t, "full.mp3"), filepath.Join(folder, "full.mp3"))
+
+	scanFolder(t, client, folder, scanConfig(admin(client)), 1)
+
+	pushed.AssertPushedTimes[jobs.GenerateAlbumSmallCover](1)
+	client.AssertDatabaseMissing("albums", db.Values{"cover": nil}).AssertDatabaseMissing("albums", db.Values{"year": nil})
 }
 
 func TestGatheringFollowsLinksToCanonicalPathsWithoutLooping(t *testing.T) {

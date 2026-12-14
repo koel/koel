@@ -105,6 +105,17 @@ func getOrCreate[T any](
 	return found, err
 }
 
+// whileHolding is lock.BlockRun for the many locks of a scan, where MySQL finds deadlocks in the lock table. It takes the
+// lock again after one.
+func whileHolding(ctx context.Context, lock *cache.AtomicLock, wait time.Duration, work func(context.Context) error) error {
+	if err := retryConflicts(ctx, func() error { return lock.Block(ctx, wait) }); err != nil {
+		return err
+	}
+	defer lock.Release(ctx)
+
+	return work(ctx)
+}
+
 func valueOf[T any](pointer *T) T {
 	var zero T
 	if pointer == nil {
