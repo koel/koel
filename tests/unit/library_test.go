@@ -140,15 +140,18 @@ func TestAMissingOrEmptyCoverDeletesNothing(t *testing.T) {
 	client.Disk("images").AssertExists("cover.webp")
 }
 
-func TestAnImageWithTooManyPixelsIsRefused(t *testing.T) {
+func TestAnImageThatIsTooWideOrTooTallIsRefused(t *testing.T) {
 	client := imagesClient(t)
-	header := pngOf(t, 1, 1)
-	binary.BigEndian.PutUint32(header[16:], 16_000)
-	binary.BigEndian.PutUint32(header[20:], 16_000)
-	binary.BigEndian.PutUint32(header[29:], crc32.ChecksumIEEE(header[12:29]))
 
-	if _, err := images.StoreBytes(client.Context(), header, images.DefaultWritingConfig, ""); !errors.Is(err, images.ErrImageTooLarge) {
-		t.Errorf("got the error %v", err)
+	for _, size := range []image.Point{{X: 10_001, Y: 1}, {X: 1, Y: 10_001}} {
+		header := pngOf(t, 1, 1)
+		binary.BigEndian.PutUint32(header[16:], uint32(size.X))
+		binary.BigEndian.PutUint32(header[20:], uint32(size.Y))
+		binary.BigEndian.PutUint32(header[29:], crc32.ChecksumIEEE(header[12:29]))
+
+		if _, err := images.StoreBytes(client.Context(), header, images.DefaultWritingConfig, ""); !errors.Is(err, images.ErrImageTooLarge) {
+			t.Errorf("an image of %v pixels got the error %v", size, err)
+		}
 	}
 }
 

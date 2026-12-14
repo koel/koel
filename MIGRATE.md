@@ -86,6 +86,10 @@ These tables start over empty, because PHP and Go store their times differently:
 encyclopedia cache, `jobs`, `failed_jobs` and `job_batches`. `broadcast_events` is new. SQLite always checks foreign
 keys, so `DB_FOREIGN_KEYS=false` has no effect.
 
+With SQLite, a power cut or a crash of the server's system can lose the last few changes. The database itself stays
+intact. Koel doesn't wait for the disk after each change, as that made scans much slower. To have it wait, set
+`DATABASE_URL=sqlite:/path/to/koel.sqlite?_synchronous=FULL`.
+
 Koel doesn't record changes in the `audits` table anymore. The rows in it stay.
 
 ## Live updates and the remote control
@@ -139,6 +143,7 @@ Names and defaults stay the same, except for these:
 
 - Uploads are refused while the media folder is missing, or empty although the library has songs in it, as a drive that
   isn't mounted looks like that.
+- Images wider or taller than 10,000 pixels are refused.
 - The log viewer at `/log-viewer` is gone. The log is in `storage/logs`, in files like `laravel-2026-12-14.log`.
 - Creating an embed needs a login, and an embed with options that can't be read is refused.
 - Repeated wrong sign-ins of Subsonic clients are limited.

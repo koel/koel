@@ -12,16 +12,17 @@ import (
 	_ "image/jpeg"
 	_ "image/png"
 	"io/fs"
+	"math"
 	"strings"
 
 	"github.com/anthonynsimon/bild/blur"
-	"github.com/anthonynsimon/bild/transform"
 	_ "github.com/gen2brain/gav1d/avif"
 	"github.com/kolesa-team/go-webp/v2/encoder"
 	"github.com/kolesa-team/go-webp/v2/webp"
 	"go.laravel.com/storage"
 	"go.laravel.com/str"
 	_ "golang.org/x/image/bmp"
+	"golang.org/x/image/draw"
 
 	"app/services"
 )
@@ -30,6 +31,11 @@ const disk = "images"
 
 // maxDecodedSize is how many bytes of memory a decoded image may take.
 const maxDecodedSize = 512 << 20
+
+const (
+	maxSide     = 10_000
+	scalingBand = 128
+)
 
 var (
 	ErrEmptyImage    = errors.New("the image encoded to nothing")
@@ -167,7 +173,7 @@ func encode(source []byte, config WritingConfig) ([]byte, error) {
 		return nil, err
 	}
 
-	if decodedSize(source, header, format) > maxDecodedSize {
+	if max(header.Width, header.Height) > maxSide || decodedSize(source, header, format) > maxDecodedSize {
 		return nil, ErrImageTooLarge
 	}
 
@@ -198,6 +204,8 @@ func encode(source []byte, config WritingConfig) ([]byte, error) {
 	return encoded.Bytes(), nil
 }
 
+// scaleDown scales the rows and then the columns, a band at a time, since draw.Kernel keeps 32 bytes for each pixel it
+// works on.
 func scaleDown(source image.Image, maxWidth int) image.Image {
 	bounds := source.Bounds()
 	if bounds.Dx() <= maxWidth {
@@ -206,5 +214,31 @@ func scaleDown(source image.Image, maxWidth int) image.Image {
 
 	height := max(bounds.Dy()*maxWidth/bounds.Dx(), 1)
 
-	return transform.Resize(source, maxWidth, height, transform.Lanczos)
+	scaledRows := image.NewRGBA(image.Rect(0, 0, maxWidth, bounds.Dy()))
+	for top := 0; top < bounds.Dy(); top += scalingBand {
+		bottom := min(top+scalingBand, bounds.Dy())
+		rows := image.Rect(0, top, bounds.Dx(), bottom).Add(bounds.Min)
+		lanczos.Scale(scaledRows, image.Rect(0, top, maxWidth, bottom), source, rows, draw.Src, nil)
+	}
+
+	scaled := image.NewRGBA(image.Rect(0, 0, maxWidth, height))
+	for left := 0; left < maxWidth; left += scalingBand {
+		right := min(left+scalingBand, maxWidth)
+		columns := image.Rect(left, 0, right, bounds.Dy())
+		lanczos.Scale(scaled, image.Rect(left, 0, right, height), scaledRows, columns, draw.Src, nil)
+	}
+
+	return scaled
+}
+
+var lanczos = draw.Kernel{Support: 3, At: func(distance float64) float64 {
+	return sinc(distance) * sinc(distance/3)
+}}
+
+func sinc(x float64) float64 {
+	if x == 0 {
+		return 1
+	}
+
+	return math.Sin(math.Pi*x) / (math.Pi * x)
 }
