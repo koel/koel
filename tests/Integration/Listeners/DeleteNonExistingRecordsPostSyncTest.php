@@ -38,7 +38,7 @@ class DeleteNonExistingRecordsPostSyncTest extends TestCase
             ->filter(static fn ($type) => $type !== SongStorageType::LOCAL)
             ->each(function ($type): void {
                 $song = Song::factory()->createOne(['storage' => $type]);
-                $this->listener->handle(self::recordScan(ScanResult::success('/media/other.mp3')));
+                $this->listener->handle($this->recordScan(ScanResult::success('/media/other.mp3')));
 
                 $this->assertModelExists($song);
             });
@@ -48,7 +48,7 @@ class DeleteNonExistingRecordsPostSyncTest extends TestCase
     public function handleDoesNotDeleteEpisodes(): void
     {
         $episode = Song::factory()->asEpisode()->createOne();
-        $this->listener->handle(self::recordScan(ScanResult::success('/media/other.mp3')));
+        $this->listener->handle($this->recordScan(ScanResult::success('/media/other.mp3')));
         $this->assertModelExists($episode);
     }
 
@@ -60,7 +60,7 @@ class DeleteNonExistingRecordsPostSyncTest extends TestCase
 
         self::assertCount(4, Song::all());
 
-        $this->listener->handle(self::recordScan(
+        $this->listener->handle($this->recordScan(
             ScanResult::success($songs[0]->path),
             ScanResult::skipped($songs[3]->path),
         ));
@@ -72,6 +72,23 @@ class DeleteNonExistingRecordsPostSyncTest extends TestCase
     }
 
     #[Test]
+    public function keepSongsAddedWhileTheScanRuns(): void
+    {
+        $missingSong = Song::factory()->createOne();
+        $listedSong = Song::factory()->createOne();
+        $this->travel(1)->seconds();
+        $recorder = app(ScannedFileService::class)->startScan();
+        $uploadedDuringScan = Song::factory()->createOne();
+        $recorder->record(ScanResult::success($listedSong->path));
+
+        $this->listener->handle(new MediaScanCompleted($recorder->finish()));
+
+        $this->assertModelExists($uploadedDuringScan);
+        $this->assertModelExists($listedSong);
+        $this->assertModelMissing($missingSong);
+    }
+
+    #[Test]
     public function removingSongsRefreshesTheSongCount(): void
     {
         $user = create_user();
@@ -80,7 +97,7 @@ class DeleteNonExistingRecordsPostSyncTest extends TestCase
 
         self::assertSame(2, $librarySummaryService->getSongCount($user));
 
-        $this->listener->handle(self::recordScan(ScanResult::success($songs[0]->path)));
+        $this->listener->handle($this->recordScan(ScanResult::success($songs[0]->path)));
 
         self::assertSame(1, $librarySummaryService->getSongCount($user));
     }
@@ -95,7 +112,7 @@ class DeleteNonExistingRecordsPostSyncTest extends TestCase
         $unaffectedAlbum = Album::factory()->createOne();
         Song::factory()->for($unaffectedAlbum)->for($unaffectedAlbum->artist)->createOne();
 
-        $this->listener->handle(self::recordScan(ScanResult::success($unaffectedAlbum->songs->first()->path)));
+        $this->listener->handle($this->recordScan(ScanResult::success($unaffectedAlbum->songs->first()->path)));
 
         self::assertModelMissing($song);
         self::assertModelMissing($album);
@@ -109,7 +126,7 @@ class DeleteNonExistingRecordsPostSyncTest extends TestCase
         $album = Album::factory()->createOne();
         $artist = $album->artist;
 
-        $this->listener->handle(self::recordScan());
+        $this->listener->handle($this->recordScan());
 
         self::assertModelMissing($album);
         self::assertModelMissing($artist);
@@ -124,7 +141,7 @@ class DeleteNonExistingRecordsPostSyncTest extends TestCase
 
         // What a mount point whose backing filesystem went away produces: a scan that completes
         // successfully over a readable directory and reports no valid files at all.
-        $this->listener->handle(self::recordScan());
+        $this->listener->handle($this->recordScan());
 
         $songs->each($this->assertModelExists(...));
 
@@ -143,7 +160,7 @@ class DeleteNonExistingRecordsPostSyncTest extends TestCase
         /** @var Collection|array<array-key, Song> $songs */
         $songs = Song::factory()->createMany(3);
 
-        $this->listener->handle(self::recordScan(ScanResult::success($songs[0]->path)));
+        $this->listener->handle($this->recordScan(ScanResult::success($songs[0]->path)));
 
         Log::shouldHaveReceived('info') // @phpstan-ignore-line
             ->once()
@@ -157,7 +174,7 @@ class DeleteNonExistingRecordsPostSyncTest extends TestCase
 
         $song = Song::factory()->createOne();
 
-        $this->listener->handle(self::recordScan(ScanResult::success($song->path)));
+        $this->listener->handle($this->recordScan(ScanResult::success($song->path)));
 
         Log::shouldNotHaveReceived('info'); // @phpstan-ignore-line
     }
@@ -173,7 +190,7 @@ class DeleteNonExistingRecordsPostSyncTest extends TestCase
         $kept = Song::factory()->createOne();
         $orphan = Song::factory()->createOne();
 
-        $this->listener->handle(self::recordScan(ScanResult::success($kept->path)));
+        $this->listener->handle($this->recordScan(ScanResult::success($kept->path)));
 
         self::assertModelMissing($orphan);
         $engine->shouldHaveReceived('delete')->atLeast()->once(); // @phpstan-ignore-line
@@ -183,7 +200,7 @@ class DeleteNonExistingRecordsPostSyncTest extends TestCase
     public function deletesNothingOnceTheScannedFilesAreCleared(): void
     {
         $songs = Song::factory()->createMany(2);
-        $event = self::recordScan(ScanResult::success($songs[0]->path));
+        $event = $this->recordScan(ScanResult::success($songs[0]->path));
 
         app(ScannedFileService::class)->deleteScannedFiles($event->summary->scanId);
         $this->listener->handle($event);
@@ -191,8 +208,9 @@ class DeleteNonExistingRecordsPostSyncTest extends TestCase
         $songs->each($this->assertModelExists(...));
     }
 
-    private static function recordScan(ScanResult ...$results): MediaScanCompleted
+    private function recordScan(ScanResult ...$results): MediaScanCompleted
     {
+        $this->travel(1)->seconds();
         $recorder = app(ScannedFileService::class)->startScan();
 
         foreach ($results as $result) {

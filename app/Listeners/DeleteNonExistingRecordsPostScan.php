@@ -30,7 +30,10 @@ readonly class DeleteNonExistingRecordsPostScan
             return;
         }
 
-        $deleted = $this->libraryManager->deleteLocalSongsMissingFromScan($event->summary->scanId);
+        $deleted = $this->libraryManager->deleteLocalSongsMissingFromScan(
+            $event->summary->scanId,
+            $event->summary->startedAt,
+        );
 
         if ($deleted > 0) {
             Log::info(sprintf('Removed %d song(s) no longer found in the media directory.', $deleted));
