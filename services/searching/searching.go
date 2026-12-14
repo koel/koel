@@ -27,11 +27,28 @@ type Excerpt struct {
 	LyricsMatches []models.Song
 }
 
-// SearchExcerpt leaves out a kind whose search fails, and reports why.
-func SearchExcerpt(ctx context.Context, viewer repositories.Viewer, terms string) Excerpt {
-	var excerpt Excerpt
-	var err error
+// SearchSongs searches the fields in the terms, such as artist:, or else the terms as they are.
+func SearchSongs(ctx context.Context, viewer repositories.Viewer, terms string, limit int) ([]models.Song, error) {
+	found, terms, err := searchFields(ctx, viewer, terms, limit)
+	if terms == "" {
+		return found.Songs, err
+	}
 
+	return repositories.SearchSongs(ctx, viewer, terms, repositories.Window{Limit: limit})
+}
+
+// SearchExcerpt searches the fields in the terms, such as artist:, or else the terms as they are. It leaves out a kind
+// whose search fails, and reports why.
+func SearchExcerpt(ctx context.Context, viewer repositories.Viewer, terms string) Excerpt {
+	found, terms, err := searchFields(ctx, viewer, terms, excerptLimit)
+	if err != nil {
+		laravel.Report(ctx, err)
+	}
+	if terms == "" {
+		return found
+	}
+
+	var excerpt Excerpt
 	if excerpt.Songs, err = repositories.SearchSongs(ctx, viewer, terms, repositories.Window{Limit: excerptLimit}); err != nil {
 		laravel.Report(ctx, err)
 	}
@@ -52,29 +69,28 @@ func SearchExcerpt(ctx context.Context, viewer repositories.Viewer, terms string
 		laravel.Report(ctx, err)
 	}
 
-	if excerpt.LyricsMatches, err = searchLyrics(ctx, viewer, terms, excerpt.Songs); err != nil {
-		laravel.Report(ctx, err)
+	if searchindex.HasSeveralWords(terms) {
+		excerpt.LyricsMatches, err = searchLyrics(ctx, viewer, terms, "", repositories.SongFilterByID{}, excerpt.Songs, maxLyricsMatches)
+		if err != nil {
+			laravel.Report(ctx, err)
+		}
 	}
 
 	return excerpt
 }
 
-// searchLyrics leaves out the songs that are shown already, and takes at least two words.
-func searchLyrics(ctx context.Context, viewer repositories.Viewer, terms string, shown []models.Song) ([]models.Song, error) {
-	if !searchindex.HasSeveralWords(terms) {
-		return nil, nil
-	}
-
+// searchLyrics leaves out the songs that are shown already.
+func searchLyrics(ctx context.Context, viewer repositories.Viewer, terms, title string, filter repositories.SongFilterByID, shown []models.Song, limit int) ([]models.Song, error) {
 	phrase, err := searchindex.PhraseOf(terms)
 	if err != nil {
 		return nil, err
 	}
 
 	var matches []models.Song
-	songs, err := repositories.SearchInLyrics(ctx, viewer, terms)
+	songs, err := repositories.SearchInLyrics(ctx, viewer, terms, title, filter)
 	for _, song := range songs {
 		isShown := slices.ContainsFunc(shown, func(other models.Song) bool { return other.ID == song.ID })
-		if isShown || len(matches) == maxLyricsMatches {
+		if isShown || len(matches) == limit {
 			continue
 		}
 

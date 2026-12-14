@@ -4,8 +4,8 @@ import (
 	"go.laravel.com/web"
 
 	"app/http/requests"
-	"app/repositories"
 	"app/resources"
+	"app/services/searching"
 )
 
 const limit = 500
@@ -26,7 +26,7 @@ func Index(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	songs, err := repositories.SearchSongs(r, view.Viewer, keywords, repositories.Window{Limit: limit})
+	songs, err := searching.SearchSongs(r, view.Viewer, keywords, limit)
 	if err != nil {
 		return web.Fail(err)
 	}

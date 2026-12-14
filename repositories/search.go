@@ -20,29 +20,95 @@ const (
 	maxSearchMatches    = 100_000
 	// maxLyricsCandidates is enough, since songs with neighboring words side by side come first.
 	maxLyricsCandidates = 200
+	maxNamesakes        = 100
 )
 
 // SearchSongs finds songs and episodes, the best matches first.
 func SearchSongs(ctx context.Context, viewer Viewer, terms string, window Window) ([]models.Song, error) {
-	return searchSongs(ctx, viewer, terms, window, models.SongNameFields...)
+	return searchSongs(ctx, viewer, terms, model.Query[models.Song]().Scope(accessibleSongs(viewer)), window, models.SongNameFields...)
 }
 
 // SearchInLyrics finds songs with every word of the terms anywhere in their lyrics, the best matches first.
-func SearchInLyrics(ctx context.Context, viewer Viewer, terms string) ([]models.Song, error) {
+func SearchInLyrics(ctx context.Context, viewer Viewer, terms, title string, filter SongFilterByID) ([]models.Song, error) {
 	if hasDatabaseEngine(ctx) {
 		return nil, nil
 	}
 
-	return searchSongs(ctx, viewer, terms, Window{Limit: maxLyricsCandidates}, models.SongLyricsField)
+	songs := model.Query[models.Song]().Scope(accessibleSongs(viewer)).Scope(filter.apply)
+	if title != "" {
+		ids, err := searchIDs(ctx, title, songs, Window{Limit: FirstSearchMatches}, "title")
+		if len(ids) == 0 {
+			return nil, err
+		}
+		songs = songs.WhereIn("id", ids)
+	}
+
+	return searchSongs(ctx, viewer, terms, songs, Window{Limit: maxLyricsCandidates}, models.SongLyricsField)
 }
 
-func searchSongs(ctx context.Context, viewer Viewer, terms string, window Window, fields ...string) ([]models.Song, error) {
-	ids, err := searchIDs(ctx, terms, model.Query[models.Song]().Scope(accessibleSongs(viewer)), window, fields...)
+func searchSongs(ctx context.Context, viewer Viewer, terms string, songs *model.Builder[models.Song], window Window, fields ...string) ([]models.Song, error) {
+	ids, err := searchIDs(ctx, terms, songs, window, fields...)
 	if err != nil {
 		return nil, err
 	}
 
 	return GetSongsInOrder(ctx, viewer, ids)
+}
+
+// SongFilterByID keeps the songs with one of the IDs in each column, the best IDs first.
+type SongFilterByID map[string][]string
+
+func (filter SongFilterByID) apply(songs *model.Builder[models.Song]) *model.Builder[models.Song] {
+	for column, ids := range filter {
+		songs = songs.WhereIn(column, ids)
+	}
+
+	return songs
+}
+
+// SearchFilteredSongs gives the best matches of the title first, or without one, the songs in the filter's order.
+func SearchFilteredSongs(ctx context.Context, viewer Viewer, title string, filter SongFilterByID, limit int) ([]models.Song, error) {
+	if title != "" {
+		return searchSongs(ctx, viewer, title, model.Query[models.Song]().Scope(accessibleSongs(viewer)).Scope(filter.apply), Window{Limit: limit}, "title")
+	}
+
+	return playablesWithDetails(viewer).
+		Scope(filter.apply).
+		InOrderOf("artist_id", anyOf(filter["artist_id"])...).
+		InOrderOf("album_id", anyOf(filter["album_id"])...).
+		OrderBy("album_name").
+		OrderBy("album_id").
+		OrderBy("disc").
+		OrderBy("track").
+		OrderBy("title_sort").
+		OrderBy("id").
+		Limit(limit).
+		Get(ctx)
+}
+
+func anyOf(ids []string) []any {
+	values := make([]any, len(ids))
+	for i, id := range ids {
+		values[i] = id
+	}
+
+	return values
+}
+
+// SearchNames finds the IDs of artists, or of albums with songs by the filter's artists.
+func SearchNames(ctx context.Context, viewer Viewer, kind, name string, filter SongFilterByID) ([]string, error) {
+	if kind == "artist" {
+		return searchIDs(ctx, name, model.Query[models.Artist]().Scope(accessibleArtists(viewer)), Window{Limit: maxNamesakes}, "name")
+	}
+
+	albums := model.Query[models.Album]().Scope(accessibleAlbums(viewer))
+	if artistIDs := filter["artist_id"]; artistIDs != nil {
+		albums = albums.WhereHas("songs", func(songs *model.Builder[models.Song]) *model.Builder[models.Song] {
+			return songs.WhereIn("artist_id", artistIDs)
+		})
+	}
+
+	return searchIDs(ctx, name, albums, Window{Limit: maxNamesakes}, "name")
 }
 
 func SearchAlbums(ctx context.Context, viewer Viewer, terms string, favoritesOnly bool, window Window) ([]models.Album, error) {

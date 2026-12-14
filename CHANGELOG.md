@@ -65,6 +65,10 @@ What Koel in Go does better than PHP Koel, for the release notes. Setup changes 
   Algolia and Meilisearch, which limit how many matches they give.
 - Search finds songs by their lyrics: type two words or more of a line, even with typos, and the songs show up under
   Found in lyrics.
+- The search box takes `artist:`, `album:` and `lyrics:`, alone or together, with or without words from the title:
+  `18 and life artist:skid row`. Quotes show where a name ends: `artist:"skid row" 18 and life`. Koel mostly does
+  without them, but Meilisearch needs them there. `lyrics:` doesn't work with `SCOUT_DRIVER=database`. To find a title
+  with such a word in it, put it in quotes: `"Album: The Song"`.
 
 ### Passkeys
 
