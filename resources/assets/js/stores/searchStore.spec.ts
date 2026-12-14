@@ -73,7 +73,7 @@ describe('searchStore', () => {
       artists: h.factory('artist').make(2),
       podcasts: h.factory('podcast').make(2),
       radio_stations: h.factory('radio-station').make(2),
-      lyrics_matches: [{ song: h.factory('song').make(), line: 'Mary had a little lamb' }],
+      lyrics_matches: [h.factory('song').make()],
     }
 
     let resolveEarlierSearch: (result: ExcerptSearchResult) => void = () => {}

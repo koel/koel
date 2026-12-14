@@ -18,7 +18,7 @@
       />
       <LyricsExcerptResultsBlock
         v-if="!searching && excerpt.lyrics_matches.length"
-        :matches="excerpt.lyrics_matches"
+        :songs="excerpt.lyrics_matches"
         data-testid="lyrics-excerpts"
       />
       <ArtistResultsBlock :artists="excerpt.artists" :searching data-testid="artist-excerpts" />
@@ -99,9 +99,7 @@ if (searchStore.state.keywords) {
 eventBus
   .on('SEARCH_KEYWORDS_CHANGED', searchKeywords)
   .on('SONGS_DELETED', async songs => {
-    const shownInLyrics = excerpt.value.lyrics_matches.map(({ song }) => song)
-
-    if (intersectionBy(songs, [...excerpt.value.playables, ...shownInLyrics], 'id').length !== 0) {
+    if (intersectionBy(songs, [...excerpt.value.playables, ...excerpt.value.lyrics_matches], 'id').length !== 0) {
       await doSearch()
     }
   })

@@ -1,7 +1,7 @@
 package searchindex
 
 import (
-	"cmp"
+	"slices"
 	"strings"
 
 	"github.com/blevesearch/vellum/levenshtein"
@@ -40,59 +40,26 @@ func PhraseOf(terms string) (Phrase, error) {
 	return phrase, nil
 }
 
-func (phrase Phrase) matches(i int, word string, forgivesTypos bool) bool {
-	if !forgivesTypos {
-		return word == phrase.words[i] || i == len(phrase.words)-1 && strings.HasPrefix(word, phrase.words[i])
-	}
+func (phrase Phrase) matches(i int, word string) bool {
 	isNear, _ := phrase.typos[i].MatchAndDistance(word)
 
-	return isNear || phrase.matches(i, word, false)
+	return isNear || i == len(phrase.words)-1 && strings.HasPrefix(word, phrase.words[i])
 }
 
-// FindIn gives the line with the phrase, or else the line in which it starts, or nothing. It prefers one without typos.
-func (phrase Phrase) FindIn(lines []string) string {
-	return cmp.Or(phrase.findIn(lines, wordsOf), phrase.findIn(lines, wordPartsOf))
+func (phrase Phrase) IsIn(text string) bool {
+	return phrase.isAmong(wordsOf(text)) || phrase.isAmong(wordPartsOf(text))
 }
 
-func (phrase Phrase) findIn(lines []string, split func(line string) []string) string {
-	loosest := phrase.findAcross(lines, split, 0, true)
-	if loosest == "" {
-		return ""
-	}
-
-	return cmp.Or(
-		phrase.findAcross(lines, split, maxWordsApart, false),
-		phrase.findAcross(lines, split, 0, false),
-		phrase.findAcross(lines, split, maxWordsApart, true),
-		loosest,
-	)
-}
-
-func (phrase Phrase) findAcross(lines []string, split func(line string) []string, wordsBetweenLines int, forgivesTypos bool) string {
-	var words, lineOfWord []string
-	for _, line := range lines {
-		for _, word := range split(line) {
-			words, lineOfWord = append(words, word), append(lineOfWord, line)
-		}
-		between := make([]string, wordsBetweenLines)
-		words, lineOfWord = append(words, between...), append(lineOfWord, between...)
-	}
-
-	var lineOfPhraseEndingAt []string
+func (phrase Phrase) isAmong(words []string) bool {
+	var endsAt []bool
 	for i := range phrase.words {
-		previous := lineOfPhraseEndingAt
-		lineOfPhraseEndingAt = make([]string, len(words))
+		previous := endsAt
+		endsAt = make([]bool, len(words))
 		for j, word := range words {
-			line := lineOfWord[j]
-			if i > 0 {
-				line = cmp.Or(previous[max(j-maxWordsApart, 0):j]...)
-			}
-
-			if line != "" && phrase.matches(i, word, forgivesTypos) {
-				lineOfPhraseEndingAt[j] = line
-			}
+			isNearPrevious := i == 0 || slices.Contains(previous[max(j-maxWordsApart, 0):j], true)
+			endsAt[j] = isNearPrevious && phrase.matches(i, word)
 		}
 	}
 
-	return cmp.Or(lineOfPhraseEndingAt...)
+	return slices.Contains(endsAt, true)
 }

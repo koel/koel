@@ -24,13 +24,7 @@ type Excerpt struct {
 	Albums        []models.Album
 	Podcasts      []models.PodcastSubscription
 	RadioStations []models.RadioStation
-	LyricsMatches []LyricsMatch
-}
-
-// LyricsMatch is a song with the line of its lyrics that was searched for.
-type LyricsMatch struct {
-	Song models.Song
-	Line string
+	LyricsMatches []models.Song
 }
 
 // SearchExcerpt leaves out a kind whose search fails, and reports why.
@@ -66,7 +60,7 @@ func SearchExcerpt(ctx context.Context, viewer repositories.Viewer, terms string
 }
 
 // searchLyrics leaves out the songs that are shown already, and takes at least two words.
-func searchLyrics(ctx context.Context, viewer repositories.Viewer, terms string, shown []models.Song) ([]LyricsMatch, error) {
+func searchLyrics(ctx context.Context, viewer repositories.Viewer, terms string, shown []models.Song) ([]models.Song, error) {
 	if !searchindex.HasSeveralWords(terms) {
 		return nil, nil
 	}
@@ -76,7 +70,7 @@ func searchLyrics(ctx context.Context, viewer repositories.Viewer, terms string,
 		return nil, err
 	}
 
-	var matches []LyricsMatch
+	var matches []models.Song
 	songs, err := repositories.SearchInLyrics(ctx, viewer, terms)
 	for _, song := range songs {
 		isShown := slices.ContainsFunc(shown, func(other models.Song) bool { return other.ID == song.ID })
@@ -84,8 +78,8 @@ func searchLyrics(ctx context.Context, viewer repositories.Viewer, terms string,
 			continue
 		}
 
-		if line := phrase.FindIn(song.LyricsLines()); line != "" {
-			matches = append(matches, LyricsMatch{Song: song, Line: line})
+		if phrase.IsIn(song.LyricsText()) {
+			matches = append(matches, song)
 		}
 	}
 

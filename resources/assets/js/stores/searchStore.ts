@@ -5,18 +5,13 @@ import { artistStore } from '@/stores/artistStore'
 import { playableStore } from '@/stores/playableStore'
 import { radioStationStore } from '@/stores/radioStationStore'
 
-export interface LyricsMatch {
-  song: Song
-  line: string
-}
-
 export interface ExcerptState {
   playables: Playable[]
   albums: Album[]
   artists: Artist[]
   podcasts: Podcast[]
   radio_stations: RadioStation[]
-  lyrics_matches: LyricsMatch[]
+  lyrics_matches: Song[]
 }
 
 export interface ExcerptSearchResult {
@@ -25,7 +20,7 @@ export interface ExcerptSearchResult {
   artists: Artist[]
   podcasts: Podcast[]
   radio_stations: RadioStation[]
-  lyrics_matches: LyricsMatch[]
+  lyrics_matches: Song[]
 }
 
 let latestExcerptSearchId = 0
@@ -57,10 +52,7 @@ export const searchStore = {
     this.state.excerpt.artists = artistStore.syncWithVault(result.artists)
     this.state.excerpt.podcasts = result.podcasts
     this.state.excerpt.radio_stations = radioStationStore.sync(result.radio_stations)
-    this.state.excerpt.lyrics_matches = result.lyrics_matches.map(({ song, line }) => ({
-      song: playableStore.syncWithVault(song)[0] as Song,
-      line,
-    }))
+    this.state.excerpt.lyrics_matches = playableStore.syncWithVault(result.lyrics_matches) as Song[]
   },
 
   async playableSearch(q: string) {

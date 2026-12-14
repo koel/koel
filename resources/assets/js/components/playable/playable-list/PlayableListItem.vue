@@ -5,7 +5,7 @@
     </h4>
 
     <article
-      :class="{ playing, selected: item.selected, muted: hiddenByUser, 'h-auto! py-2': $slots['below-artist'] }"
+      :class="{ playing, selected: item.selected, muted: hiddenByUser }"
       class="song-item group pl-2 playable-list-item"
       data-testid="song-item"
       tabindex="0"
@@ -40,7 +40,6 @@
           <span class="flex-1">{{ playable.title }}</span>
         </span>
         <span class="artist text-[0.9rem] text-k-fg-50">{{ artist }}</span>
-        <slot name="below-artist" />
       </span>
       <span v-if="shouldShowColumn('album')" class="album">{{ album }}</span>
       <template v-if="config.collaborative && isSong(playable) && playable.collaboration">

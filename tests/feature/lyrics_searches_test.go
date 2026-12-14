@@ -11,28 +11,23 @@ import (
 	"app/tests"
 )
 
-type lyricsMatch struct {
-	Song identified `json:"song"`
-	Line string     `json:"line"`
-}
-
 func sung(lyrics string) func(*models.Song) {
 	return func(song *models.Song) { song.StoredLyrics = lyrics }
 }
 
-func searchLyrics(client *laraveltest.Client, terms string) []lyricsMatch {
+func searchLyrics(client *laraveltest.Client, terms string) []identified {
 	return client.GetJSON("/api/search?q=" + terms).AssertOK().JSON[struct {
-		LyricsMatches []lyricsMatch `json:"lyrics_matches"`
+		LyricsMatches []identified `json:"lyrics_matches"`
 	}]().LyricsMatches
 }
 
-func TestALyricsSearchGivesOtherSongsWithTheLine(t *testing.T) {
+func TestALyricsSearchGivesOtherSongs(t *testing.T) {
 	client, _ := withSearchIndex(t)
 	client = tests.LogIn(client)
 	song := client.Create(factories.Song, titled("Mary"), sung("[00:01.00]<00:01.00>Mary <00:01.50>had\n[00:02.00]A little lamb"))
 	client.Create(factories.Song, titled("Little Lamb"), sung("A little lamb"))
 
-	if found := searchLyrics(client, "litle+lamb"); len(found) != 1 || found[0] != (lyricsMatch{identified{song.ID}, "A little lamb"}) {
+	if found := searchLyrics(client, "litle+lamb"); len(found) != 1 || found[0] != (identified{song.ID}) {
 		t.Errorf("found %+v", found)
 	}
 
@@ -55,7 +50,7 @@ func TestALyricsSearchGivesFiveSongsOfThoseTheUserMaySee(t *testing.T) {
 	shared := client.Create(factories.Song.State(factories.OwnedBy(colleague), factories.PublicSong), lamb)
 	client = client.ActingAs(&user)
 
-	if found := searchLyrics(client, "little+lamb"); len(found) != 1 || found[0].Song.ID != shared.ID {
+	if found := searchLyrics(client, "little+lamb"); len(found) != 1 || found[0].ID != shared.ID {
 		t.Errorf("found %+v", found)
 	}
 

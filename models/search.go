@@ -3,7 +3,6 @@ package models
 import (
 	"context"
 	"slices"
-	"strings"
 
 	"go.laravel.com/model"
 )
@@ -30,7 +29,7 @@ func (song Song) SearchDocument(context.Context) (SongDocument, error) {
 		Title:              song.Title(),
 		ArtistName:         standardArtistName(song.ArtistName),
 		EpisodeDescription: song.Metadata().Description,
-		LyricsText:         strings.Join(song.LyricsLines(), "\n"),
+		LyricsText:         song.LyricsText(),
 	}, nil
 }
 

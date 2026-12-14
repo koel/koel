@@ -116,7 +116,7 @@ describe('searchExcerptsScreen.vue', () => {
     h.mock(searchStore, 'excerptSearch')
       .mockResolvedValueOnce(undefined)
       .mockImplementationOnce(async () => {
-        searchStore.state.excerpt.lyrics_matches = [{ song, line: 'Mary had a little lamb' }]
+        searchStore.state.excerpt.lyrics_matches = [song]
       })
     h.render(Component)
 
@@ -131,7 +131,7 @@ describe('searchExcerptsScreen.vue', () => {
   it('searches again when a song found in lyrics is deleted', async () => {
     const song = h.factory('song').make()
     const mock = h.mock(searchStore, 'excerptSearch')
-    searchStore.state.excerpt.lyrics_matches = [{ song, line: 'Mary had a little lamb' }]
+    searchStore.state.excerpt.lyrics_matches = [song]
     h.render(Component)
     eventBus.emit('SEARCH_KEYWORDS_CHANGED', 'mary had')
     await waitFor(() => expect(mock).toHaveBeenCalledOnce())

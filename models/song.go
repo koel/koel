@@ -117,8 +117,8 @@ func (song Song) Lyrics() string {
 	return StripTags(lineBreak.ReplaceAllString(song.StoredLyrics, "\n"))
 }
 
-// LyricsLines leaves out the times of synced lyrics.
-func (song Song) LyricsLines() []string {
+// LyricsText leaves out the times of synced lyrics.
+func (song Song) LyricsText() string {
 	text := wordTime.ReplaceAllString(strings.ReplaceAll(song.Lyrics(), "\r", "\n"), "")
 
 	var lines []string
@@ -126,7 +126,7 @@ func (song Song) LyricsLines() []string {
 		lines = append(lines, line.Value)
 	}
 
-	return lines
+	return strings.Join(lines, "\n")
 }
 
 // StripTags leaves the text of HTML.

@@ -8,12 +8,7 @@ type ExcerptResource struct {
 	Albums        []AlbumResource        `json:"albums"`
 	Podcasts      []PodcastResource      `json:"podcasts"`
 	RadioStations []RadioStationResource `json:"radio_stations"`
-	LyricsMatches []LyricsMatchResource  `json:"lyrics_matches"`
-}
-
-type LyricsMatchResource struct {
-	Song SongResource `json:"song"`
-	Line string       `json:"line"`
+	LyricsMatches []SongResource         `json:"lyrics_matches"`
 }
 
 func Excerpt(excerpt searching.Excerpt, view View) (ExcerptResource, error) {
@@ -35,8 +30,6 @@ func Excerpt(excerpt searching.Excerpt, view View) (ExcerptResource, error) {
 		Albums:        albums,
 		Podcasts:      Podcasts(excerpt.Podcasts),
 		RadioStations: stations,
-		LyricsMatches: mapTo(excerpt.LyricsMatches, func(match searching.LyricsMatch) LyricsMatchResource {
-			return LyricsMatchResource{Song: Song(match.Song, view), Line: match.Line}
-		}),
+		LyricsMatches: Songs(excerpt.LyricsMatches, view),
 	}, err
 }
