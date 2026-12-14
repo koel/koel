@@ -6,12 +6,14 @@ import (
 	"errors"
 	"io/fs"
 	"os"
+	"slices"
 
 	laravel "go.laravel.com"
 	"go.laravel.com/console"
 	"go.laravel.com/web"
 
 	"app/bootstrap"
+	"app/database/migrations"
 	"app/services"
 )
 
@@ -43,11 +45,20 @@ func run(options laravel.Options) error {
 	}
 
 	ctx := context.Background()
-	err = app.Run(ctx)
+	if usesMigrations(os.Args[1:]) {
+		err = migrations.AddMissingID(app.Context(ctx))
+	}
+	if err == nil {
+		err = app.Run(ctx)
+	}
 	_ = app.Close()
 	services.From(app.Context(ctx)).Errors.Flush()
 
 	return err
+}
+
+func usesMigrations(arguments []string) bool {
+	return slices.Contains(arguments, "migrate") || slices.Contains(arguments, "migrate:status")
 }
 
 func exit(err error) {
