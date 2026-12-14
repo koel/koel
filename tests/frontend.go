@@ -20,8 +20,9 @@ func files() services.Files {
 				"resources/assets/js/remote/app.ts": {"file": "assets/remote-def456.js", "isEntry": true},
 				"_shared.js": {"file": "assets/shared-789abc.js", "css": ["assets/shared-789abc.css"]}
 			}`)},
-			"build/assets/app-abc123.js": {Data: []byte(strings.Repeat("console.log('koel');\n", 200))},
-			"browserconfig.xml":          {Data: []byte("<browserconfig/>")},
+			"build/assets/app-abc123.js":    {Data: []byte(strings.Repeat("console.log('koel');\n", 200))},
+			"build/assets/app-abc123.js.br": {Data: []byte("a Brotli copy")},
+			"browserconfig.xml":             {Data: []byte("<browserconfig/>")},
 		},
 		ExampleEnv: []byte("APP_NAME=Koel\nAPP_KEY=\n"),
 	}

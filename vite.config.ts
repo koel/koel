@@ -6,6 +6,9 @@ import tailwindcss from '@tailwindcss/vite'
 import laravel from 'laravel-vite-plugin'
 import { resolve } from 'path'
 import { createHash } from 'crypto'
+import { readFile, writeFile } from 'fs/promises'
+import { promisify } from 'util'
+import { brotliCompress } from 'zlib'
 import { visualizer } from 'rollup-plugin-visualizer'
 
 const projectRoot = import.meta.dirname
@@ -18,6 +21,27 @@ const writeBuildId = (): Plugin => ({
     this.emitFile({ type: 'asset', fileName: 'build-id', source: buildId })
     // Go embeds public/build, and a checkout without a build has only this file in it.
     this.emitFile({ type: 'asset', fileName: '.gitkeep', source: '' })
+  },
+})
+
+const writeBrotliCopies = (): Plugin => ({
+  name: 'koel:brotli-copies',
+  apply: 'build',
+  async writeBundle({ dir }, bundle) {
+    const compress = promisify(brotliCompress)
+    const compressible = Object.keys(bundle).filter(fileName => /\.(css|js|svg|wasm)$/.test(fileName))
+
+    await Promise.all(
+      compressible.map(async fileName => {
+        const path = resolve(dir!, fileName)
+        const contents = await readFile(path)
+        const compressed = await compress(contents)
+
+        if (compressed.length < contents.length) {
+          await writeFile(`${path}.br`, compressed)
+        }
+      }),
+    )
   },
 })
 
@@ -86,6 +110,7 @@ export default defineConfig({
             refresh: true,
           }),
           writeBuildId(),
+          writeBrotliCopies(),
           visualizer({
             filename: 'stats.html',
           }),

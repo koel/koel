@@ -132,7 +132,7 @@ func TestBrowsersKeepOnlyHashedFiles(t *testing.T) {
 }
 
 func TestFrontendFilesAreCompressedUnlessAPartIsAskedFor(t *testing.T) {
-	client := tests.New(t).WithHeader("Accept-Encoding", "gzip")
+	client := tests.New(t).WithHeader("Accept-Encoding", "gzip, zstd")
 
 	client.Get("/build/assets/app-abc123.js").
 		AssertHeader("Content-Encoding", "gzip").
@@ -142,6 +142,29 @@ func TestFrontendFilesAreCompressedUnlessAPartIsAskedFor(t *testing.T) {
 	if part.Body != "console" {
 		t.Errorf("the first seven bytes are %q", part.Body)
 	}
+}
+
+func TestBrowsersThatTakeBrotliGetTheCopyFromTheBuild(t *testing.T) {
+	client := tests.New(t)
+	browser := client.WithHeader("Accept-Encoding", "gzip, deflate, br, zstd")
+
+	script := browser.Get("/build/assets/app-abc123.js").
+		AssertOK().
+		AssertHeader("Content-Encoding", "br").
+		AssertHeader("Content-Type", "text/javascript; charset=utf-8").
+		AssertHeader("Content-Length", "13").
+		AssertHeader("Vary", "Accept-Encoding")
+	if script.Body != "a Brotli copy" {
+		t.Errorf("the script is %q", script.Body)
+	}
+
+	browser.WithHeader("Range", "bytes=0-6").Get("/build/assets/app-abc123.js").
+		AssertStatus(206).
+		AssertHeaderMissing("Content-Encoding")
+	client.WithHeader("Accept-Encoding", "gzip, br;q=0").Get("/build/assets/app-abc123.js").
+		AssertHeader("Content-Encoding", "gzip")
+	browser.Get("/browserconfig.xml").AssertOK().AssertHeaderMissing("Content-Encoding")
+	client.Get("/build/assets/app-abc123.js.br").AssertNotFound()
 }
 
 func TestOpenTabsHearOfANewBuild(t *testing.T) {

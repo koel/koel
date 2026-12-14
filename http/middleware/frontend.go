@@ -10,6 +10,9 @@ import (
 	"app/services"
 )
 
+// The only possible error is a wrong option.
+var compressWithGzip, _ = gzhttp.NewWrapper(gzhttp.EnableZstd(false))
+
 // FrontendFiles serves the web app's files from the binary, compressed when the browser takes that.
 var FrontendFiles = web.MiddlewareFunc(func(r *web.Request, next web.Next) *web.Response {
 	frontend := services.From(r).Frontend
@@ -18,7 +21,7 @@ var FrontendFiles = web.MiddlewareFunc(func(r *web.Request, next web.Next) *web.
 		return next(r)
 	}
 
-	return web.WrapHandler(gzhttp.GzipHandler(frontend))(r)
+	return web.WrapHandler(compressWithGzip(frontend))(r)
 })
 
 // BuildHeader lets open tabs compare the server's version with their own.

@@ -8,10 +8,12 @@ import (
 	"hash/fnv"
 	"html/template"
 	"io/fs"
+	"mime"
 	"net/http"
 	"os"
 	"path"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"sync"
 
@@ -22,6 +24,7 @@ const (
 	buildDirectory = "build"
 	hashedAssets   = "build/assets/"
 	manifestName   = "manifest.json"
+	brotliSuffix   = ".br"
 )
 
 var ErrNotBuilt = errors.New("the frontend isn't built: run `pnpm install && pnpm run build`, then build Koel again")
@@ -105,9 +108,10 @@ func (frontend *Frontend) BuildID(ctx context.Context) string {
 }
 
 func (frontend *Frontend) HasFile(urlPath string) bool {
-	info, err := fs.Stat(frontend.files, fileName(urlPath))
+	name := fileName(urlPath)
+	info, err := fs.Stat(frontend.files, name)
 
-	return err == nil && info.Mode().IsRegular()
+	return err == nil && info.Mode().IsRegular() && !strings.HasSuffix(name, brotliSuffix)
 }
 
 // ServeHTTP lets browsers keep files with a hash in their name, and makes them check the others on every use.
@@ -128,7 +132,43 @@ func (frontend *Frontend) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-cache")
 	}
 
+	if acceptsBrotli(r) && frontend.describeBrotliCopy(w.Header(), name) {
+		name += brotliSuffix
+	}
+
 	http.ServeFileFS(w, r, frontend.files, name)
+}
+
+// describeBrotliCopy sets the headers net/http can't work out for a copy, and reports whether there is one.
+func (frontend *Frontend) describeBrotliCopy(header http.Header, name string) bool {
+	copied, err := fs.Stat(frontend.files, name+brotliSuffix)
+	if err != nil {
+		return false
+	}
+
+	header.Set("Content-Type", mime.TypeByExtension(path.Ext(name)))
+	header.Set("Content-Encoding", "br")
+	header.Set("Content-Length", strconv.FormatInt(copied.Size(), 10))
+
+	return true
+}
+
+// acceptsBrotli is false for a request for a part, which is one of the uncompressed file.
+func acceptsBrotli(r *http.Request) bool {
+	if r.Header.Get("Range") != "" {
+		return false
+	}
+
+	for coding := range strings.SplitSeq(strings.Join(r.Header.Values("Accept-Encoding"), ","), ",") {
+		name, parameters, _ := strings.Cut(coding, ";")
+		if strings.EqualFold(strings.TrimSpace(name), "br") {
+			quality, err := strconv.ParseFloat(strings.TrimPrefix(strings.TrimSpace(parameters), "q="), 64)
+
+			return err != nil || quality > 0
+		}
+	}
+
+	return false
 }
 
 // etag is a weak one, as it's the same for the compressed file.
