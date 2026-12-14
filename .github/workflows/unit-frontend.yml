@@ -6,6 +6,10 @@ on:
     paths:
       - resources/assets/**
       - package.json
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+      - vite.config.ts
+      - vite.config.sw.js
       - .github/workflows/unit-frontend.yml
   push:
     branches:
@@ -14,6 +18,10 @@ on:
     paths:
       - resources/assets/**
       - package.json
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+      - vite.config.ts
+      - vite.config.sw.js
       - .github/workflows/unit-frontend.yml
   workflow_dispatch:
 
@@ -48,3 +56,19 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: Run unit tests
         run: pnpm exec vp test --run --shard=${{ matrix.shard }}
+
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@0977fd99725f1db4007ccb2928dbb4e90d06cc86 # v6.0.10
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Build for production
+        run: pnpm run build
