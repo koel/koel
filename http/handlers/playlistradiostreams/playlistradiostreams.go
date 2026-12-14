@@ -8,6 +8,7 @@ import (
 
 	"go.laravel.com/web"
 
+	"app/models"
 	"app/repositories"
 	"app/services/icy"
 	"app/services/playlistradios"
@@ -29,11 +30,6 @@ func Show(r *web.Request) *web.Response {
 
 	if station == nil {
 		return web.Abort(http.StatusNotFound)
-	}
-
-	name := favoritesStationName
-	if station.Playlist != nil {
-		name = station.Playlist.Name
 	}
 
 	wantsTitles := strings.TrimSpace(r.Header.Get("Icy-MetaData")) == "1"
@@ -60,11 +56,24 @@ func Show(r *web.Request) *web.Response {
 	}).
 		WithHeader("Content-Type", "audio/mpeg").
 		WithHeader("Cache-Control", "no-cache, no-store").
-		WithHeader("Icy-Name", name)
+		WithHeader("Icy-Name", nameOf(*station))
 
 	if wantsTitles {
 		response.WithHeader("Icy-Metaint", strconv.Itoa(titleInterval))
 	}
 
 	return response
+}
+
+func nameOf(station models.PlaylistRadio) string {
+	switch {
+	case station.Playlist != nil:
+		return station.Playlist.Name
+	case station.Genre != nil:
+		return station.Genre.Name
+	case station.Artist != nil:
+		return station.Artist.Name()
+	default:
+		return favoritesStationName
+	}
 }

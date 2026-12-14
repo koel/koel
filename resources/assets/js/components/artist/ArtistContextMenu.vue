@@ -14,10 +14,9 @@
       <Separator />
       <MenuItem @click="download">Download</MenuItem>
     </template>
-    <template v-if="allowEmbedding">
-      <Separator />
-      <MenuItem @click="showEmbedModal">Embed…</MenuItem>
-    </template>
+    <Separator />
+    <MenuItem v-if="allowEmbedding" @click="showEmbedModal">Embed…</MenuItem>
+    <ContextMenuRadioItem :source="artist" />
     <ContextMenuMusicBrainzItem entity-type="artist" :mbid="artist.mbid" />
   </ul>
 </template>
@@ -35,6 +34,7 @@ import { useRouter } from '@/composables/useRouter'
 import { usePolicies } from '@/composables/usePolicies'
 import { usePlayCollection } from '@/composables/usePlayCollection'
 
+import ContextMenuRadioItem from '@/components/ui/context-menu/ContextMenuRadioItem.vue'
 import ContextMenuRatingItem from '@/components/ui/context-menu/ContextMenuRatingItem.vue'
 import ContextMenuMusicBrainzItem from '@/components/ui/context-menu/ContextMenuMusicBrainzItem.vue'
 

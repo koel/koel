@@ -3,6 +3,10 @@
     <MenuItem @click="play">Play</MenuItem>
     <MenuItem @click="shuffle">Shuffle</MenuItem>
     <MenuItem @click="queue">Add to Queue</MenuItem>
+    <template v-if="genre.name">
+      <Separator />
+      <ContextMenuRadioItem :source="genre" />
+    </template>
   </ul>
 </template>
 
@@ -15,10 +19,12 @@ import { useMessageToaster } from '@/composables/useMessageToaster'
 import { usePlayCollection } from '@/composables/usePlayCollection'
 import { pluralize } from '@/utils/formatters'
 
+import ContextMenuRadioItem from '@/components/ui/context-menu/ContextMenuRadioItem.vue'
+
 const props = defineProps<{ genre: Genre }>()
 const { genre } = toRefs(props)
 
-const { MenuItem, trigger } = useContextMenu()
+const { MenuItem, Separator, trigger } = useContextMenu()
 const { toastSuccess } = useMessageToaster()
 const { playCollection } = usePlayCollection()
 

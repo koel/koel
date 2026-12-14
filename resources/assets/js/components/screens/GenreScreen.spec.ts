@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vite-plus/test'
 import { defineComponent } from 'vue'
 import { screen, waitFor } from '@testing-library/vue'
 import { createHarness } from '@/__tests__/TestHarness'
+import { playlistRadioService } from '@/services/playlistRadioService'
 import { genreStore } from '@/stores/genreStore'
 import { playableStore } from '@/stores/playableStore'
 import { usePageTitle } from '@/composables/usePageTitle'
@@ -10,7 +11,12 @@ import Router from '@/router'
 import Component from './GenreScreen.vue'
 
 describe('genreScreen', () => {
-  const h = createHarness()
+  const h = createHarness({
+    beforeEach: () => {
+      playlistRadioService.state.links = {}
+      h.mock(playlistRadioService, 'fetchLink').mockResolvedValue(null)
+    },
+  })
 
   const renderComponent = async (genre?: Genre, songs?: Song[]) => {
     genre = genre || h.factory('genre').make()
@@ -49,6 +55,24 @@ describe('genreScreen', () => {
   it('renders the song list', async () => {
     await renderComponent()
     screen.getByTestId('song-list')
+  })
+
+  it('shows whether the genre is on air', async () => {
+    const { genre } = await renderComponent()
+
+    expect(playlistRadioService.fetchLink).toHaveBeenCalledWith(genre)
+    expect(screen.getByTestId('playlist-radio-btn').dataset.onAir).toBeUndefined()
+
+    playlistRadioService.state.links[genre.id] = 'https://koel.test/radio/abc/stream.mp3'
+
+    await waitFor(() => expect(screen.getByTestId('playlist-radio-btn').dataset.onAir).toBeDefined())
+  })
+
+  it('has no radio for songs without a genre', async () => {
+    await renderComponent(h.factory('genre').make({ id: 'no-genre', name: '' }))
+
+    expect(screen.queryByTestId('playlist-radio-btn')).toBeNull()
+    expect(playlistRadioService.fetchLink).not.toHaveBeenCalled()
   })
 
   it('goes back to the list if the genre is removed', async () => {

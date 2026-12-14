@@ -49,6 +49,16 @@ describe('playlistRadioService', () => {
     expect(service.isOnAir(playlist)).toBe(false)
   })
 
+  it.each(['genre', 'artist'] as const)('broadcasts the %s through its own endpoint', async type => {
+    const source = h.factory(type).make()
+    const postMock = h.mock(http, 'post').mockResolvedValue({ url: 'https://koel.test/radio/src/stream.mp3' })
+
+    await service.start(source)
+
+    expect(postMock).toHaveBeenCalledWith(`${type}s/${source.id}/radio`)
+    expect(service.isOnAir(source)).toBe(true)
+  })
+
   it('broadcasts the favorites through their own endpoint', async () => {
     const postMock = h.mock(http, 'post').mockResolvedValue({ url: 'https://koel.test/radio/fav/stream.mp3' })
 

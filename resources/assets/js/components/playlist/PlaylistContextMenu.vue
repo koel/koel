@@ -8,8 +8,7 @@
       <template #subMenuItems>
         <MenuItem v-if="allowEmbedding" @click="showEmbedModal">Embed…</MenuItem>
         <MenuItem v-if="canShowCollaboration" @click="showCollaborationModal">Collaborate…</MenuItem>
-        <MenuItem v-if="canBroadcast" @click="broadcast">Broadcast as Radio</MenuItem>
-        <MenuItem v-if="canCopyRadioLink" @click="copyRadioLink">Copy Radio Link</MenuItem>
+        <ContextMenuRadioItem v-if="ownsPlaylist" :source="playlist" />
       </template>
     </MenuItem>
     <template v-if="allowDownload">
@@ -46,11 +45,10 @@ import { useDialogBox } from '@/composables/useDialogBox'
 import { commonStore } from '@/stores/commonStore'
 import { useDownload } from '@/composables/useDownload'
 import { usePlayCollection } from '@/composables/usePlayCollection'
-import { useErrorHandler } from '@/composables/useErrorHandler'
-import { playlistRadioService } from '@/services/playlistRadioService'
-import { copyText, defineAsyncComponent } from '@/utils/helpers'
+import { defineAsyncComponent } from '@/utils/helpers'
 
 import ContextMenuOfflineItem from '@/components/ui/context-menu/ContextMenuOfflineItem.vue'
+import ContextMenuRadioItem from '@/components/ui/context-menu/ContextMenuRadioItem.vue'
 
 const props = defineProps<{ playlist: Playlist }>()
 const { playlist } = toRefs(props)
@@ -80,11 +78,7 @@ const canDeletePlaylist = computed(() => currentUserCan.deletePlaylist(playlist.
 const canMoveOutOfFolder = computed(() => playlist.value.folder_id !== null && canEditPlaylist.value)
 const canShowCollaboration = computed(() => isPlus.value && !playlist.value?.is_smart)
 const ownsPlaylist = computed(() => currentUser.value?.id === playlist.value.owner_id)
-const canBroadcast = computed(() => ownsPlaylist.value && !playlistRadioService.isOnAir(playlist.value))
-const canCopyRadioLink = computed(() => ownsPlaylist.value && playlistRadioService.isOnAir(playlist.value))
-const canShare = computed(
-  () => allowEmbedding.value || canShowCollaboration.value || canBroadcast.value || canCopyRadioLink.value,
-)
+const canShare = computed(() => allowEmbedding.value || canShowCollaboration.value || ownsPlaylist.value)
 
 const edit = () =>
   trigger(() => {
@@ -135,31 +129,12 @@ const moveOutOfFolder = () => trigger(() => playlistFolderStore.movePlaylistToFo
 
 const showCollaborationModal = () =>
   trigger(() => openModal<'PLAYLIST_COLLABORATION'>(PlaylistCollaborationModal, { playlist: playlist.value }))
-const broadcast = () =>
-  trigger(async () => {
-    try {
-      await copyText(await playlistRadioService.start(playlist.value))
-      toastSuccess('Radio link copied.')
-    } catch (error: unknown) {
-      useErrorHandler().handleHttpError(error)
-    }
-  })
-const copyRadioLink = () =>
-  trigger(async () => {
-    await copyText(playlistRadioService.linkOf(playlist.value)!)
-    toastSuccess('Radio link copied.')
-  })
-
 const showEmbedModal = () =>
   trigger(() => openModal<'CREATE_EMBED_FORM'>(CreateEmbedForm, { embeddable: playlist.value }))
 
 const playlistSongs = ref<Playable[]>([])
 
 onMounted(async () => {
-  if (ownsPlaylist.value && !playlistRadioService.hasFetchedLink(playlist.value)) {
-    playlistRadioService.fetchLink(playlist.value).catch(useErrorHandler().handleHttpError)
-  }
-
   playlistSongs.value = await playableStore.fetchForPlaylist(playlist.value)
 })
 </script>

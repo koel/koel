@@ -6,15 +6,9 @@ import { assertOpenModal } from '@/__tests__/assertions'
 import { commonStore } from '@/stores/commonStore'
 import { downloadService } from '@/services/downloadService'
 import { playlistRadioService } from '@/services/playlistRadioService'
-import { copyText } from '@/utils/helpers'
 import CreateEmbedForm from '@/components/embed/CreateEmbedForm.vue'
 
 const openModalMock = vi.fn()
-
-vi.mock('@/utils/helpers', async original => {
-  const mod = await original<typeof import('@/utils/helpers')>()
-  return { ...mod, copyText: vi.fn() }
-})
 
 vi.mock('@/composables/useModal', () => ({
   useModal: () => ({
@@ -43,8 +37,8 @@ describe('favoritesContextMenu.vue', () => {
       commonStore.state.allows_embedding = true
       hasOfflineCapablePlayablesMock.mockReturnValue(true)
       openModalMock.mockClear()
-      vi.mocked(copyText).mockClear()
       playlistRadioService.state.links = {}
+      h.mock(playlistRadioService, 'fetchLink').mockResolvedValue(null)
     },
   })
 
@@ -110,24 +104,9 @@ describe('favoritesContextMenu.vue', () => {
     expect(screen.queryByRole('menuitem', { name: 'Embed…' })).toBeNull()
   })
 
-  it('broadcasts the favorites as radio and copies the link', async () => {
-    const startMock = h.mock(playlistRadioService, 'start').mockResolvedValue('https://koel.test/radio/fav')
+  it('offers a radio of the favorites', () => {
     renderComponent()
 
-    await h.user.click(screen.getByRole('menuitem', { name: 'Broadcast as Radio' }))
-
-    expect(startMock).toHaveBeenCalledWith('favorites')
-    expect(copyText).toHaveBeenCalledWith('https://koel.test/radio/fav')
-  })
-
-  it('copies the radio link while on air', async () => {
-    playlistRadioService.state.links = { favorites: 'https://koel.test/radio/fav' }
-    const startMock = h.mock(playlistRadioService, 'start')
-    renderComponent()
-
-    await h.user.click(screen.getByRole('menuitem', { name: 'Copy Radio Link' }))
-
-    expect(copyText).toHaveBeenCalledWith('https://koel.test/radio/fav')
-    expect(startMock).not.toHaveBeenCalled()
+    expect(playlistRadioService.fetchLink).toHaveBeenCalledWith('favorites')
   })
 })

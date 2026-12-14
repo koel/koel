@@ -28,7 +28,7 @@ func TestAPlayingStationEndsWhenItsPlaylistIsDeleted(t *testing.T) {
 			song := client.Create(factories.Song, func(song *models.Song) { song.OwnerID, song.Length = &owner.ID, 7 })
 			client.Create(factories.PlaylistEntry.For("playlist", playlist).For("song", song).For("user", owner))
 		}
-		radio, err := playlistradios.Start(client.Context(), playlist)
+		radio, err := playlistradios.Start(client.Context(), models.RadioSourceOfPlaylist(playlist))
 		if err != nil {
 			t.Fatal(err)
 		}

@@ -406,14 +406,30 @@ func GetSongsOnAlbum(ctx context.Context, viewer Viewer, album models.Album) ([]
 // GetSongsOfArtist is the artist's own songs, and every song on the artist's albums.
 func GetSongsOfArtist(ctx context.Context, viewer Viewer, artist models.Artist) ([]models.Song, error) {
 	return songsWithDetails(viewer).
-		WhereGroup(func(songs *model.Builder[models.Song]) *model.Builder[models.Song] {
-			return songs.WhereEq("artist_id", artist.ID).OrWhereRelationEq("album", "artist_id", artist.ID)
-		}).
+		Scope(ofArtist(artist.ID)).
 		OrderBy("album_name").
 		OrderBy("disc").
 		OrderBy("track").
 		OrderBy("title_sort").
 		Get(ctx)
+}
+
+func ofArtist(artistID string) func(*model.Builder[models.Song]) *model.Builder[models.Song] {
+	return func(songs *model.Builder[models.Song]) *model.Builder[models.Song] {
+		return songs.WhereGroup(func(songs *model.Builder[models.Song]) *model.Builder[models.Song] {
+			return songs.WhereEq("artist_id", artistID).OrWhereRelationEq("album", "artist_id", artistID)
+		})
+	}
+}
+
+// GetRadioSongsInGenre is the viewer's songs in the genre without the hidden ones, in an order that stays the same.
+func GetRadioSongsInGenre(ctx context.Context, viewer Viewer, genreID int64) ([]models.Song, error) {
+	return unhiddenSongs(viewer).WhereRelationEq("genres", "id", genreID).OrderBy("id").Get(ctx)
+}
+
+// GetRadioSongsOfArtist is GetRadioSongsInGenre for an artist.
+func GetRadioSongsOfArtist(ctx context.Context, viewer Viewer, artistID string) ([]models.Song, error) {
+	return unhiddenSongs(viewer).Scope(ofArtist(artistID)).OrderBy("id").Get(ctx)
 }
 
 // CountSongsOfViewer is the songs the viewer can access, without episodes.

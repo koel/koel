@@ -1,5 +1,5 @@
-// Package playlistradios broadcasts a playlist, or a user's favorites, as a radio station, which anyone with its
-// secret link may tune in to.
+// Package playlistradios broadcasts a playlist, a user's favorites, a genre, or an artist, as a radio station, which
+// anyone with its secret link may tune in to.
 package playlistradios
 
 import (
@@ -25,16 +25,8 @@ const (
 )
 
 // Start keeps the link of a station that is on already.
-func Start(ctx context.Context, playlist models.Playlist) (models.PlaylistRadio, error) {
-	return start(ctx, db.Values{"playlist_id": playlist.ID})
-}
-
-func StartFavorites(ctx context.Context, user models.User) (models.PlaylistRadio, error) {
-	return start(ctx, db.Values{"user_id": user.ID})
-}
-
-func start(ctx context.Context, source db.Values) (models.PlaylistRadio, error) {
-	radio, _, err := model.FirstOrCreate[models.PlaylistRadio](ctx, source, db.Values{
+func Start(ctx context.Context, source models.RadioSource) (models.PlaylistRadio, error) {
+	radio, _, err := model.FirstOrCreate[models.PlaylistRadio](ctx, db.Values(source), db.Values{
 		"token":      str.UUID(),
 		"started_at": date.Now(ctx),
 	})

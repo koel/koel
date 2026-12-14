@@ -241,10 +241,20 @@ func (player *player) checkLink(ctx context.Context) error {
 	return err
 }
 
-// songsOf is what the station plays: the playlist as its owner sees it, or the user's favorites.
+// songsOf is what the station plays: the playlist, the genre or the artist's songs as its owner sees them, or the
+// user's favorites.
 func songsOf(ctx context.Context, radio models.PlaylistRadio) ([]models.Song, error) {
-	if radio.PlaylistID == nil {
-		return favoritesOf(ctx, *radio.UserID)
+	switch {
+	case radio.GenreID != nil:
+		return songsForUser(ctx, *radio.OwnerID, func(ctx context.Context, viewer repositories.Viewer) ([]models.Song, error) {
+			return repositories.GetRadioSongsInGenre(ctx, viewer, *radio.GenreID)
+		})
+	case radio.ArtistID != nil:
+		return songsForUser(ctx, *radio.OwnerID, func(ctx context.Context, viewer repositories.Viewer) ([]models.Song, error) {
+			return repositories.GetRadioSongsOfArtist(ctx, viewer, *radio.ArtistID)
+		})
+	case radio.PlaylistID == nil:
+		return songsForUser(ctx, *radio.UserID, repositories.GetFavoriteSongs)
 	}
 
 	playlist, err := repositories.GetPlaylistWithMembers(ctx, *radio.PlaylistID)
@@ -282,7 +292,11 @@ func songsOf(ctx context.Context, radio models.PlaylistRadio) ([]models.Song, er
 	return songs, nil
 }
 
-func favoritesOf(ctx context.Context, userID int64) ([]models.Song, error) {
+func songsForUser(
+	ctx context.Context,
+	userID int64,
+	getSongs func(ctx context.Context, viewer repositories.Viewer) ([]models.Song, error),
+) ([]models.Song, error) {
 	user, err := repositories.FindUser(ctx, userID)
 	if user == nil || err != nil {
 		return nil, err
@@ -293,7 +307,7 @@ func favoritesOf(ctx context.Context, userID int64) ([]models.Song, error) {
 		return nil, err
 	}
 
-	return repositories.GetFavoriteSongs(ctx, viewer)
+	return getSongs(ctx, viewer)
 }
 
 func lengthsOf(songs []models.Song) []float64 {

@@ -24,6 +24,10 @@
             @play-all="playAll"
             @play-selected="playSelected"
           >
+            <template #after-play>
+              <PlaylistRadioButton :source="artist" />
+            </template>
+
             <FavoriteButton
               v-if="artist.favorite"
               :favorite="artist.favorite"
@@ -109,6 +113,7 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { defineAsyncComponent } from '@/utils/helpers'
 import { eventBus } from '@/utils/eventBus'
 import { pluralize } from '@/utils/formatters'
+import { playlistRadioService } from '@/services/playlistRadioService'
 import { albumStore } from '@/stores/albumStore'
 import { artistStore } from '@/stores/artistStore'
 import { playableStore, type SongUpdateResult } from '@/stores/playableStore'
@@ -129,6 +134,7 @@ import ScreenTabs from '@/components/ui/ArtistAlbumScreenTabs.vue'
 import ScreenHeaderScrollBox from '@/components/ui/ScreenHeaderScrollBox.vue'
 import ScreenHeaderSpace from '@/components/ui/ScreenHeaderSpace.vue'
 import ScreenBase from '@/components/screens/ScreenBase.vue'
+import PlaylistRadioButton from '@/components/playlist/PlaylistRadioButton.vue'
 import ShelfSection from '@/components/ui/ShelfSection.vue'
 import Carousel from '@/components/ui/Carousel.vue'
 import AlbumCard from '@/components/album/AlbumCard.vue'
@@ -150,6 +156,7 @@ const { PlayableListControls: SongListControls, config } = usePlayableListContro
 const { useLastfm, useMusicBrainz, useTicketmaster } = useThirdPartyServices()
 const { getRouteParam, go, onScreenActivated, onRouteChanged, url, triggerNotFound } = useRouter()
 const { openContextMenu } = useContextMenu()
+const { handleHttpError } = useErrorHandler()
 const { getSavedSort, saveSort } = usePersistedSort('artist', 'track')
 
 const view = ref<'overview' | 'songs'>('overview')
@@ -218,6 +225,7 @@ const fetchScreenData = async () => {
     }
 
     context.entity = artist.value
+    playlistRadioService.fetchLink(artist.value).catch(handleHttpError)
 
     const { sortField, sortOrder } = getSavedSort()
     sort(sortField, sortOrder)

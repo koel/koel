@@ -8,6 +8,7 @@ import { ContextMenuKey } from '@/config/symbols'
 import Router from '@/router'
 import { downloadService } from '@/services/downloadService'
 import { playbackService } from '@/services/QueuePlaybackService'
+import { playlistRadioService } from '@/services/playlistRadioService'
 import { artistStore } from '@/stores/artistStore'
 import { commonStore } from '@/stores/commonStore'
 import { playableStore } from '@/stores/playableStore'
@@ -25,7 +26,10 @@ import Component from './ArtistContextMenu.vue'
 
 describe('artistContextMenu.vue', () => {
   const h = createHarness({
-    beforeEach: () => openModalMock.mockClear(),
+    beforeEach: () => {
+      openModalMock.mockClear()
+      h.mock(playlistRadioService, 'fetchLink').mockResolvedValue(null)
+    },
   })
 
   const renderComponent = async (artist?: Artist) => {
@@ -62,6 +66,12 @@ describe('artistContextMenu.vue', () => {
 
     expect(fetchMock).toHaveBeenCalledWith(artist)
     expect(playMock).toHaveBeenCalledWith(songs, false)
+  })
+
+  it('offers a radio of the artist', async () => {
+    const { artist } = await renderComponent()
+
+    expect(playlistRadioService.fetchLink).toHaveBeenCalledWith(artist)
   })
 
   it('shuffles all', async () => {

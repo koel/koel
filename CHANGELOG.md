@@ -37,6 +37,9 @@ What Koel in Go does better than PHP Koel, for the release notes. Setup changes 
   link.
 - Favorites can play as a radio station too, from the same button or the Favorites screen's menu. Songs you like or
   unlike join or leave the station on its next loop.
+- A genre or an artist can play as a radio station as well, from the button on its screen or its menu. Each user has
+  their own station for it, with the songs they can see and haven't hidden, and changes to those songs reach the station
+  on its next loop.
 
 ### Library
 

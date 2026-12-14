@@ -5,6 +5,7 @@ import (
 	"slices"
 	"time"
 
+	"go.laravel.com/db"
 	"go.laravel.com/str"
 
 	"app/enums"
@@ -179,11 +180,15 @@ func (token PlaylistCollaborationToken) IsExpired(now time.Time) bool {
 	return token.CreatedAt == nil || !token.CreatedAt.Add(collaborationTokenLifetime).After(now)
 }
 
-// PlaylistRadio is a playlist, or the favorites of the user in UserID, broadcast as a radio station.
+// PlaylistRadio is a playlist, the favorites of the user in UserID, or the songs of a genre or an artist that the user
+// in OwnerID sees, broadcast as a radio station.
 type PlaylistRadio struct {
 	ID         int64      `json:"id"`
 	PlaylistID *string    `json:"playlist_id"`
 	UserID     *int64     `json:"user_id"`
+	GenreID    *int64     `json:"genre_id"`
+	ArtistID   *string    `json:"artist_id"`
+	OwnerID    *int64     `json:"owner_id"`
 	Token      string     `json:"token"`
 	StartedAt  time.Time  `json:"started_at"`
 	CreatedAt  *time.Time `json:"created_at"`
@@ -191,4 +196,27 @@ type PlaylistRadio struct {
 
 	Playlist *Playlist `json:"playlist,omitzero" model:"belongs_to"`
 	User     *User     `json:"user,omitzero" model:"belongs_to"`
+	Genre    *Genre    `json:"genre,omitzero" model:"belongs_to"`
+	Artist   *Artist   `json:"artist,omitzero" model:"belongs_to"`
+	Owner    *User     `json:"owner,omitzero" model:"belongs_to"`
+}
+
+// RadioSource is what a station plays, as the columns of PlaylistRadio that name it.
+type RadioSource db.Values
+
+func RadioSourceOfPlaylist(playlist Playlist) RadioSource {
+	return RadioSource{"playlist_id": playlist.ID}
+}
+
+func RadioSourceOfFavorites(user User) RadioSource {
+	return RadioSource{"user_id": user.ID}
+}
+
+// RadioSourceOfGenre, like RadioSourceOfArtist, is the owner's own, since each user may see other songs.
+func RadioSourceOfGenre(genre Genre, owner User) RadioSource {
+	return RadioSource{"genre_id": genre.ID, "owner_id": owner.ID}
+}
+
+func RadioSourceOfArtist(artist Artist, owner User) RadioSource {
+	return RadioSource{"artist_id": artist.ID, "owner_id": owner.ID}
 }

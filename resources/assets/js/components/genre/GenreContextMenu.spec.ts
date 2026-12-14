@@ -2,13 +2,18 @@ import { describe, expect, it } from 'vite-plus/test'
 import { screen } from '@testing-library/vue'
 import { createHarness } from '@/__tests__/TestHarness'
 import { playbackService } from '@/services/QueuePlaybackService'
+import { playlistRadioService } from '@/services/playlistRadioService'
 import { playableStore } from '@/stores/playableStore'
 import { queueStore } from '@/stores/queueStore'
 import Router from '@/router'
 import Component from './GenreContextMenu.vue'
 
 describe('genreContextMenu.vue', () => {
-  const h = createHarness()
+  const h = createHarness({
+    beforeEach: () => {
+      h.mock(playlistRadioService, 'fetchLink').mockResolvedValue(null)
+    },
+  })
 
   const renderComponent = async (genre?: Genre) => {
     genre =
@@ -74,5 +79,17 @@ describe('genreContextMenu.vue', () => {
 
     expect(fetchMock).toHaveBeenCalledWith(genre)
     expect(queueMock).toHaveBeenCalledWith(songs)
+  })
+
+  it('offers a radio of the genre', async () => {
+    const { genre } = await renderComponent()
+
+    expect(playlistRadioService.fetchLink).toHaveBeenCalledWith(genre)
+  })
+
+  it('has no radio for songs without a genre', async () => {
+    await renderComponent(h.factory('genre').make({ id: 'no-genre', name: '' }))
+
+    expect(playlistRadioService.fetchLink).not.toHaveBeenCalled()
   })
 })

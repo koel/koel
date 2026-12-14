@@ -65,13 +65,14 @@ func radioStationsWithDetails(viewer Viewer) *model.Builder[models.RadioStation]
 }
 
 func FindPlaylistRadio(ctx context.Context, token string) (*models.PlaylistRadio, error) {
-	return optional(model.Query[models.PlaylistRadio]().With("playlist").WhereEq("token", token).First(ctx))
+	return optional(model.Query[models.PlaylistRadio]().With("playlist", "genre", "artist").WhereEq("token", token).First(ctx))
 }
 
-func FindRadioOfPlaylist(ctx context.Context, playlistID string) (*models.PlaylistRadio, error) {
-	return optional(model.Query[models.PlaylistRadio]().WhereEq("playlist_id", playlistID).First(ctx))
-}
+func FindRadioOfSource(ctx context.Context, source models.RadioSource) (*models.PlaylistRadio, error) {
+	radios := model.Query[models.PlaylistRadio]()
+	for column, id := range source {
+		radios = radios.WhereEq(column, id)
+	}
 
-func FindFavoritesRadio(ctx context.Context, user models.User) (*models.PlaylistRadio, error) {
-	return optional(model.Query[models.PlaylistRadio]().WhereEq("user_id", user.ID).First(ctx))
+	return optional(radios.First(ctx))
 }

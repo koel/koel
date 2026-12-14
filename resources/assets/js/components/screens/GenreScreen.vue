@@ -19,6 +19,10 @@
 
         <template #controls>
           <SongListControls :config @play-all="playAll" @play-selected="playSelected">
+            <template v-if="genre.name" #after-play>
+              <PlaylistRadioButton :source="genre" />
+            </template>
+
             <Btn variant="ghost" @click="requestContextMenu">
               <Icon :icon="faEllipsis" fixed-width />
               <span class="sr-only">More Actions</span>
@@ -56,6 +60,7 @@ import { GuitarIcon } from 'lucide-vue-next'
 import { pluralize, secondsToHumanReadable } from '@/utils/formatters'
 import { eventBus } from '@/utils/eventBus'
 import { defineAsyncComponent } from '@/utils/helpers'
+import { playlistRadioService } from '@/services/playlistRadioService'
 import { genreStore } from '@/stores/genreStore'
 import { playableStore, type SongUpdateResult } from '@/stores/playableStore'
 import { useRouter } from '@/composables/useRouter'
@@ -72,6 +77,7 @@ import ScreenEmptyState from '@/components/ui/ScreenEmptyState.vue'
 import PlayableListSkeleton from '@/components/playable/playable-list/PlayableListSkeleton.vue'
 import ScreenHeaderSkeleton from '@/components/ui/ScreenHeaderSkeleton.vue'
 import ScreenBase from '@/components/screens/ScreenBase.vue'
+import PlaylistRadioButton from '@/components/playlist/PlaylistRadioButton.vue'
 import Btn from '@/components/ui/form/Btn.vue'
 
 const ContextMenu = defineAsyncComponent(() => import('@/components/genre/GenreContextMenu.vue'))
@@ -92,6 +98,7 @@ const { PlayableListControls: SongListControls, config } = usePlayableListContro
 const { getRouteParam, isCurrentScreen, onRouteChanged, go, url } = useRouter()
 const { openContextMenu } = useContextMenu()
 const { playCollection } = usePlayCollection()
+const { handleHttpError } = useErrorHandler()
 const { getSavedSort, saveSort } = usePersistedSort('genre', 'title')
 
 let { sortField, sortOrder } = getSavedSort()
@@ -155,6 +162,10 @@ const fetchGenre = async () => {
 
     if (id.value === requestedId) {
       genre.value = fetchedGenre
+
+      if (fetchedGenre.name) {
+        playlistRadioService.fetchLink(fetchedGenre).catch(handleHttpError)
+      }
     }
   } catch (error: unknown) {
     if (id.value === requestedId) {

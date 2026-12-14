@@ -9,14 +9,14 @@
       variant="neutral"
       @click.prevent="onClick"
     >
-      <RadioTowerIcon :size="16" />
+      <RadioIcon :size="16" />
       <span class="sr-only">{{ label }}</span>
     </Btn>
   </BtnGroup>
 </template>
 
 <script lang="ts" setup>
-import { RadioTowerIcon } from 'lucide-vue-next'
+import { RadioIcon } from 'lucide-vue-next'
 import { computed, toRefs } from 'vue'
 import { playlistRadioService } from '@/services/playlistRadioService'
 import type { RadioSource } from '@/services/playlistRadioService'

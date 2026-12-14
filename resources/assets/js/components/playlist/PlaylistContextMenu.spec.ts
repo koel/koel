@@ -16,14 +16,8 @@ import EditSmartPlaylistForm from '@/components/playlist/smart-playlist/EditSmar
 import PlaylistCollaborationModal from '@/components/playlist/PlaylistCollaborationModal.vue'
 import CreateEmbedForm from '@/components/embed/CreateEmbedForm.vue'
 import { playlistRadioService } from '@/services/playlistRadioService'
-import { copyText } from '@/utils/helpers'
 
 const openModalMock = vi.fn()
-
-vi.mock('@/utils/helpers', async original => {
-  const mod = await original<typeof import('@/utils/helpers')>()
-  return { ...mod, copyText: vi.fn() }
-})
 
 vi.mock('@/composables/useModal', () => ({
   useModal: () => ({
@@ -237,60 +231,19 @@ describe('playlistContextMenu.vue', () => {
     expect(screen.queryByText('Embed…')).toBeNull()
   })
 
-  const renderForOwner = async (playlist: Playlist, link: string | null) => {
+  it('offers the owner a radio of the playlist', async () => {
     playlistRadioService.state.links = {}
-    const fetchLinkMock = h.mock(playlistRadioService, 'fetchLink').mockImplementation(async () => {
-      playlistRadioService.state.links[playlist.id] = link
-      return link
-    })
-
+    const playlist = h.factory('playlist').make()
+    const fetchLinkMock = h.mock(playlistRadioService, 'fetchLink').mockResolvedValue(null)
     await renderComponent(playlist, h.factory('user').state('current').make({ id: playlist.owner_id }) as CurrentUser)
 
-    return { fetchLinkMock }
-  }
-
-  it('lets the owner broadcast the playlist as radio and copies the link', async () => {
-    const playlist = h.factory('playlist').make()
-    const { fetchLinkMock } = await renderForOwner(playlist, null)
-    const startMock = h.mock(playlistRadioService, 'start').mockResolvedValue('https://koel.test/radio/abc')
-
-    await h.user.click(screen.getByText('Broadcast as Radio'))
-
     expect(fetchLinkMock).toHaveBeenCalledWith(playlist)
-    await waitFor(() => {
-      expect(startMock).toHaveBeenCalledWith(playlist)
-      expect(copyText).toHaveBeenCalledWith('https://koel.test/radio/abc')
-    })
-  })
-
-  it('does not offer broadcasting a playlist already on air', async () => {
-    await renderForOwner(h.factory('playlist').make(), 'https://koel.test/radio/abc')
-
-    expect(screen.queryByText('Broadcast as Radio')).toBeNull()
-  })
-
-  it('lets the owner copy the link of a playlist on air', async () => {
-    const startMock = h.mock(playlistRadioService, 'start')
-    await renderForOwner(h.factory('playlist').make(), 'https://koel.test/radio/abc')
-
-    await h.user.click(screen.getByText('Copy Radio Link'))
-
-    await waitFor(() => expect(copyText).toHaveBeenCalledWith('https://koel.test/radio/abc'))
-    expect(startMock).not.toHaveBeenCalled()
-  })
-
-  it('does not offer copying the radio link of a playlist off air', async () => {
-    await renderForOwner(h.factory('playlist').make(), null)
-
-    expect(screen.queryByText('Copy Radio Link')).toBeNull()
   })
 
   it('does not let others broadcast the playlist as radio', async () => {
     const fetchLinkMock = h.mock(playlistRadioService, 'fetchLink')
     await renderComponent(h.factory('playlist').make())
 
-    expect(screen.queryByText('Broadcast as Radio')).toBeNull()
-    expect(screen.queryByText('Copy Radio Link')).toBeNull()
     expect(fetchLinkMock).not.toHaveBeenCalled()
   })
 })

@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vite-plus/test'
 import type { Component as VueComponent } from 'vue'
 import { defineComponent, reactive } from 'vue'
 import { createHarness } from '@/__tests__/TestHarness'
+import { playlistRadioService } from '@/services/playlistRadioService'
 import { albumStore } from '@/stores/albumStore'
 import { artistStore } from '@/stores/artistStore'
 import { commonStore } from '@/stores/commonStore'
@@ -27,7 +28,12 @@ vi.mock('@/composables/useErrorHandler', () => ({
 }))
 
 describe('artistScreen.vue', () => {
-  const h = createHarness()
+  const h = createHarness({
+    beforeEach: () => {
+      playlistRadioService.state.links = {}
+      h.mock(playlistRadioService, 'fetchLink').mockResolvedValue(null)
+    },
+  })
 
   const PlayableCardStub = defineComponent({
     props: ['playable'],
@@ -88,6 +94,18 @@ describe('artistScreen.vue', () => {
       fetchSongsMock,
     }
   }
+
+  it('shows whether the artist is on air', async () => {
+    const { artist } = await renderComponent()
+
+    const button = await screen.findByTestId('playlist-radio-btn')
+    expect(playlistRadioService.fetchLink).toHaveBeenCalledWith(artist)
+    expect(button.dataset.onAir).toBeUndefined()
+
+    playlistRadioService.state.links[artist.id] = 'https://koel.test/radio/abc/stream.mp3'
+
+    await waitFor(() => expect(button.dataset.onAir).toBeDefined())
+  })
 
   it('goes back to list if artist is deleted', async () => {
     const goMock = h.mock(Router, 'go')

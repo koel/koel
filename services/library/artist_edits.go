@@ -45,8 +45,8 @@ func EditArtist(ctx context.Context, artist *models.Artist, edit ArtistEdit) (*m
 	return nil, announceLibraryChangeOfOwner(ctx, artist.UserID)
 }
 
-// MergeArtists moves the source's songs, albums, favorites and ratings to the target and deletes the source. An album
-// named like one of the target's merges into it.
+// MergeArtists moves the source's songs, albums, favorites, ratings and radios to the target and deletes the source. An
+// album named like one of the target's merges into it.
 func MergeArtists(ctx context.Context, source, target models.Artist) error {
 	err := retryConflicts(ctx, func() error {
 		return db.Transaction(ctx, func(ctx context.Context) error {
@@ -86,11 +86,30 @@ func mergeArtist(ctx context.Context, source, target models.Artist) error {
 		return err
 	}
 
+	if err := transferRadios(ctx, source, target); err != nil {
+		return err
+	}
+
 	if err := model.Delete(ctx, &source); err != nil {
 		return err
 	}
 
 	return syncSongsAndAlbumsOfArtist(ctx, target)
+}
+
+// transferRadios keeps the links of the source's radios, except for users who have one of the target too.
+func transferRadios(ctx context.Context, source, target models.Artist) error {
+	ownerIDs, err := model.Query[models.PlaylistRadio]().WhereEq("artist_id", target.ID).Pluck[int64](ctx, "owner_id")
+	if err != nil {
+		return err
+	}
+
+	_, err = model.Query[models.PlaylistRadio]().
+		WhereEq("artist_id", source.ID).
+		WhereNotIn("owner_id", ownerIDs).
+		Update(ctx, db.Values{"artist_id": target.ID})
+
+	return err
 }
 
 func mergeAlbumsNamedAlike(ctx context.Context, source, target models.Artist) error {
