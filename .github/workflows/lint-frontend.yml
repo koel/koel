@@ -6,6 +6,10 @@ on:
     paths:
       - resources/assets/**
       - package.json
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+      - vite.config.ts
+      - vite.config.sw.js
       - .github/workflows/lint-frontend.yml
   push:
     branches:
@@ -14,6 +18,10 @@ on:
     paths:
       - resources/assets/**
       - package.json
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+      - vite.config.ts
+      - vite.config.sw.js
       - .github/workflows/lint-frontend.yml
   workflow_dispatch:
 
