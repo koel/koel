@@ -514,6 +514,47 @@ class SongTest extends TestCase
     }
 
     #[Test]
+    public function keepEachSongsYearAndDiscWhenEditingSeveralSongs(): void
+    {
+        $songs = Song::factory()->createMany([['year' => 1999, 'disc' => 2], ['year' => 2005, 'disc' => 3]]);
+
+        $this->putAs(
+            '/api/songs',
+            [
+                'songs' => $songs->modelKeys(),
+                'data' => [
+                    'genre' => 'Rock',
+                    'year' => null,
+                    'disc' => null,
+                ],
+            ],
+            create_admin(),
+        )->assertOk();
+
+        self::assertSame([1999, 2005], $songs->map(static fn (Song $song) => $song->refresh()->year)->all());
+        self::assertSame([2, 3], $songs->map(static fn (Song $song) => $song->disc)->all());
+    }
+
+    #[Test]
+    public function clearTheYearOfASingleSong(): void
+    {
+        $song = Song::factory()->createOne(['year' => 2001]);
+
+        $this->putAs(
+            '/api/songs',
+            [
+                'songs' => [$song->id],
+                'data' => [
+                    'year' => '',
+                ],
+            ],
+            create_admin(),
+        )->assertOk();
+
+        self::assertNull($song->refresh()->year);
+    }
+
+    #[Test]
     public function hideLoudnessWithoutKoelPlus(): void
     {
         $song = Song::factory()->createOne();

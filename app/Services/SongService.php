@@ -72,6 +72,7 @@ class SongService
                     $data,
                     $result,
                     $noTrackUpdate,
+                    $multiSong,
                     $affectedAlbums,
                     $affectedArtists,
                 ): void {
@@ -91,7 +92,7 @@ class SongService
                         $affectedArtists->push($song->album_artist);
                     }
 
-                    $result->addSong($this->updateSong($song, clone $data)); // @phpstan-ignore-line
+                    $result->addSong($this->updateSong($song, clone $data, $multiSong)); // @phpstan-ignore-line
 
                     if ($noTrackUpdate) {
                         $data->track = null;
@@ -119,7 +120,7 @@ class SongService
     }
 
     // @mago-ignore lint:halstead
-    private function updateSong(Song $song, SongUpdateData $data): Song
+    private function updateSong(Song $song, SongUpdateData $data, bool $multiSong): Song
     {
         // For non-nullable fields, if the provided data is empty, use the existing value
         $data->albumName = $data->albumName ?: $song->album->name;
@@ -143,7 +144,10 @@ class SongService
         $data->track ??= $song->track;
         $data->disc ??= $song->disc;
         $data->genre ??= $song->genre;
-        $data->year ??= $song->year;
+
+        if ($multiSong) {
+            $data->year ??= $song->year;
+        }
 
         $previousAlbum = $song->album;
         $albumArtist = Artist::getOrCreate($song->album_artist->user, $data->albumArtistName);
