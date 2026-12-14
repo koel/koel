@@ -8,6 +8,7 @@ use App\Repositories\SongRepository;
 use App\Services\AudioAnalysis\AnalyzeAudioOnScan;
 use App\Services\SongService;
 use App\Services\Transcoding\TranscodeOnScan;
+use App\Services\Upload\UploadPathClaims;
 use App\Values\Scanning\ScanConfiguration;
 use App\Values\Scanning\ScanResult;
 use Illuminate\Support\Facades\File;
@@ -23,12 +24,13 @@ class IndividualFileHandler
         private readonly TranscodeOnScan $transcodeOnScan,
         private readonly AnalyzeAudioOnScan $analyzeAudioOnScan,
         private readonly DuplicateUploadRepository $duplicateUploadRepository,
+        private readonly UploadPathClaims $uploadPathClaims,
     ) {}
 
     public function handle(string $path, ScanConfiguration $config): ScanResult
     {
         try {
-            if ($this->awaitsDuplicateDecision($path)) {
+            if ($this->isUnfinishedUpload($path)) {
                 return ScanResult::skipped($path);
             }
 
@@ -49,9 +51,12 @@ class IndividualFileHandler
         }
     }
 
-    private function awaitsDuplicateDecision(string $path): bool
+    private function isUnfinishedUpload(string $path): bool
     {
-        return Str::contains($path, '__KOEL_UPLOADS_') && $this->duplicateUploadRepository->existsAtLocation($path);
+        return (
+            Str::contains($path, '__KOEL_UPLOADS_')
+            && ($this->uploadPathClaims->isClaimed($path) || $this->duplicateUploadRepository->existsAtLocation($path))
+        );
     }
 
     private function transcodeAndAnalyzeSong(Song $song, string $path): void

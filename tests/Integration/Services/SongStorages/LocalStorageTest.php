@@ -7,6 +7,7 @@ use App\Exceptions\MediaPathNotSetException;
 use App\Models\Setting;
 use App\Models\Song;
 use App\Services\SongStorages\LocalStorage;
+use App\Services\Upload\UploadPathClaims;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\File;
 use Mockery;
@@ -49,6 +50,7 @@ class LocalStorageTest extends TestCase
 
         self::assertSame(sandbox_path("media/__KOEL_UPLOADS_\${$user->id}__/full.mp3"), $reference->location);
         self::assertSame($reference->location, $reference->localPath);
+        self::assertTrue(app(UploadPathClaims::class)->isClaimed($reference->location));
     }
 
     #[Test]

@@ -18,6 +18,7 @@ use App\Services\SongStorages\LocalStorage;
 use App\Services\SongStorages\SongStorage;
 use App\Services\Transcoding\TranscodeOnScan;
 use App\Services\Upload\DuplicateUploadService;
+use App\Services\Upload\UploadPathClaims;
 use App\Services\Upload\UploadService;
 use App\Values\Scanning\ScanConfiguration;
 use App\Values\Scanning\ScanInformation;
@@ -59,6 +60,7 @@ class UploadServiceTest extends TestCase
             new AnalyzeAudioOnScan(),
             $this->librarySummaryService,
             app(SongRepository::class),
+            app(UploadPathClaims::class),
             app(DuplicateUploadRepository::class),
         );
     }
@@ -78,7 +80,14 @@ class UploadServiceTest extends TestCase
             originalFileName: 'some-file.mp3',
         );
 
-        $storage->expects('storeUploadedFile')->with($file, $uploader)->andReturn($reference);
+        $storage
+            ->expects('storeUploadedFile')
+            ->with($file, $uploader)
+            ->andReturnUsing(static function () use ($reference): UploadReference {
+                app(UploadPathClaims::class)->claim($reference->localPath);
+
+                return $reference;
+            });
         $this->duplicateUploadService->expects('detectDuplicate');
 
         $this->scanner->expects('scan')->with('/var/media/koel/some-file.mp3', 'some-file.mp3')->andReturn($scanInfo);
@@ -91,6 +100,7 @@ class UploadServiceTest extends TestCase
         $result = $this->makeService($storage)->handleUpload($file, $uploader);
 
         self::assertTrue($song->is($result));
+        self::assertFalse(app(UploadPathClaims::class)->isClaimed($reference->localPath));
         $this->librarySummaryService->shouldHaveReceived('markLibraryChanged');
     }
 
@@ -158,6 +168,7 @@ class UploadServiceTest extends TestCase
             $analyzeAudioOnScan,
             $this->librarySummaryService,
             app(SongRepository::class),
+            app(UploadPathClaims::class),
             app(DuplicateUploadRepository::class),
         );
 

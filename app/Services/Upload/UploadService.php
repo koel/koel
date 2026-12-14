@@ -34,6 +34,7 @@ class UploadService
         private readonly AnalyzeAudioOnScan $analyzeAudioOnScan,
         private readonly LibrarySummaryService $librarySummaryService,
         private readonly SongRepository $songRepository,
+        private readonly UploadPathClaims $uploadPathClaims,
         private readonly DuplicateUploadRepository $duplicateUploadRepository,
     ) {}
 
@@ -69,9 +70,16 @@ class UploadService
 
             throw SongUploadFailedException::make($error);
         } finally {
-            if ($this->storage instanceof MustDeleteTemporaryLocalFileAfterUpload) {
-                File::delete($uploadReference->localPath);
-            }
+            $this->finishUpload($uploadReference);
+        }
+    }
+
+    private function finishUpload(UploadReference $uploadReference): void
+    {
+        $this->uploadPathClaims->release($uploadReference->localPath);
+
+        if ($this->storage instanceof MustDeleteTemporaryLocalFileAfterUpload) {
+            File::delete($uploadReference->localPath);
         }
     }
 

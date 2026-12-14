@@ -27,6 +27,7 @@ use App\Values\Transcoding\TranscodeFileInfo;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\LazyCollection;
 
@@ -35,6 +36,8 @@ use Illuminate\Support\LazyCollection;
 class SongService
 {
     private const int DELETION_BATCH_SIZE = 500;
+    private const int NEW_SONG_LOCK_SECONDS = 60;
+    private const int NEW_SONG_LOCK_WAIT_SECONDS = 30;
 
     public function __construct(
         private readonly SongRepository $songRepository,
@@ -296,6 +299,22 @@ class SongService
     {
         $song = $this->songRepository->findOneByPath($info->path);
 
+        if ($song) {
+            return $this->syncSongWithScan($song, $info, $config);
+        }
+
+        return Cache::lock(
+            cache_key('creating song at path', $info->path),
+            self::NEW_SONG_LOCK_SECONDS,
+        )->block(self::NEW_SONG_LOCK_WAIT_SECONDS, fn (): Song => $this->syncSongWithScan(
+            $this->songRepository->findOneByPath($info->path),
+            $info,
+            $config,
+        ));
+    }
+
+    private function syncSongWithScan(?Song $song, ScanInformation $info, ScanConfiguration $config): Song
+    {
         $isFileNew = !$song;
         $isFileModified = $song && $song->isFileModified($info->mTime);
         $isFileNewOrModified = $isFileNew || $isFileModified;
