@@ -73,6 +73,10 @@ class ErrorReportScrubberTest extends TestCase
                 'cURL error 7 for https://ws.audioscrobbler.com/2.0/?method=auth.getSession&api_sig=abc123 failed',
                 'cURL error 7 for https://ws.audioscrobbler.com/2.0/?[Filtered] failed',
             ],
+            'long quoted secret' => [
+                'token=hunter2 secret="' . str_repeat('a\"', 50_000) . '"',
+                'token=[Filtered] secret=[Filtered]',
+            ],
             'nothing secret' => ['Song not found', 'Song not found'],
         ];
     }

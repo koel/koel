@@ -14,7 +14,7 @@ use Sentry\ExceptionDataBag;
  */
 final class ErrorReportScrubber
 {
-    private const string SECRET_PATTERN = '/(["\']?)\b(\w*(?:password|passwd|pwd|token|api[_-]?key|secret))\b\1(\s*[=:]\s*)("(?:[^"\\\\]|\\\\.)*"|\'(?:[^\'\\\\]|\\\\.)*\'|[^\s&,;)]+)/i';
+    private const string SECRET_PATTERN = '/(["\']?)\b(\w*(?:password|passwd|pwd|token|api[_-]?key|secret))\b\1(\s*[=:]\s*)("[^"\\\\]*+(?:\\\\.[^"\\\\]*+)*+"|\'[^\'\\\\]*+(?:\\\\.[^\'\\\\]*+)*+\'|[^\s&,;)]++)/i';
 
     private const string URL_QUERY_PATTERN = '~(\bhttps?://[^\s?#"\'<>]+)\?[^\s#"\'<>]+~i';
 
@@ -39,9 +39,13 @@ final class ErrorReportScrubber
 
     public static function redact(string $text): string
     {
-        $withoutUrlQueries = preg_replace(self::URL_QUERY_PATTERN, '$1?[Filtered]', $text) ?? $text;
+        $withoutUrlQueries = preg_replace(self::URL_QUERY_PATTERN, '$1?[Filtered]', $text);
 
-        return preg_replace(self::SECRET_PATTERN, '$1$2$1$3[Filtered]', $withoutUrlQueries) ?? $withoutUrlQueries;
+        if ($withoutUrlQueries === null) {
+            return '[Filtered]';
+        }
+
+        return preg_replace(self::SECRET_PATTERN, '$1$2$1$3[Filtered]', $withoutUrlQueries) ?? '[Filtered]';
     }
 
     private static function scrubBreadcrumb(Breadcrumb $breadcrumb): Breadcrumb
