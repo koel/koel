@@ -28,6 +28,7 @@ import (
 	"app/http/handlers/embedresolutions"
 	"app/http/handlers/embeds"
 	"app/http/handlers/equalizerpresets"
+	"app/http/handlers/eventstreams"
 	"app/http/handlers/favoritemoves"
 	"app/http/handlers/favorites"
 	"app/http/handlers/favoritesradios"
@@ -71,6 +72,7 @@ import (
 	"app/http/handlers/radiostations"
 	"app/http/handlers/radiostreamurls"
 	"app/http/handlers/ratings"
+	"app/http/handlers/remotecommands"
 	"app/http/handlers/scrobbles"
 	"app/http/handlers/searches"
 	"app/http/handlers/sessions"
@@ -180,6 +182,10 @@ var songLists = web.Limits{Fields: web.NoLimit}
 
 // images leaves room for a cover sent as base64 data, next to any number of song IDs.
 var images = web.Limits{Body: 50 << 20, Fields: web.NoLimit}
+
+// remoteCommands leaves room for what is playing, with its lyrics or description. Every server keeps the commands of
+// the last minute in memory.
+var remoteCommands = web.Limits{Body: 256 << 10}
 
 func songRoutes(route *routing.Router) {
 	route.Get("/songs", songs.Index).Name("songs.index")
@@ -335,6 +341,8 @@ func playbackRoutes(route *routing.Router) {
 	route.Put("/queue/state", queuestates.Update).Limits(songLists)
 	route.Put("/queue/playback-status", playbackstatuses.Update)
 	route.Post("/interaction/play", plays.Store)
+	route.Get("/events", eventstreams.Show)
+	route.Post("/remote-commands", remotecommands.Store).Limits(remoteCommands)
 }
 
 func scrobblingRoutes(route *routing.Router) {

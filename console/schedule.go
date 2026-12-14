@@ -2,6 +2,7 @@ package console
 
 import (
 	"context"
+	"time"
 
 	"go.laravel.com/schedule"
 
@@ -10,19 +11,27 @@ import (
 	"app/services/users"
 )
 
+// longestDailyRun ends before the next day's run is due, which a run that crashed would otherwise keep from starting.
+const longestDailyRun = 23 * time.Hour
+
+// Schedule may run on every server: each task runs on one of them, and not while its last run is still going.
 func Schedule(ctx context.Context, s *schedule.Schedule) {
 	koel := services.From(ctx).Koel
 
+	tasks := []*schedule.Task{
+		s.Command("koel:prune"),
+		s.Command("koel:clean-up-temp-files"),
+		s.Command("koel:clean-up-duplicate-uploads"),
+		s.Call("prune-users", users.Prune),
+	}
 	if koel.StorageDriver == enums.LocalStorage {
-		s.Command("koel:scan").Daily()
+		tasks = append(tasks, s.Command("koel:scan"))
 	}
-
 	if koel.UsesPodcasts {
-		s.Command("koel:podcasts:sync").Daily()
+		tasks = append(tasks, s.Command("koel:podcasts:sync"))
 	}
 
-	s.Command("koel:prune").Daily()
-	s.Command("koel:clean-up-temp-files").Daily()
-	s.Command("koel:clean-up-duplicate-uploads").Daily()
-	s.Call("prune-users", users.Prune).Daily()
+	for _, task := range tasks {
+		task.Daily().OnOneRunner().WithoutOverlappingFor(longestDailyRun)
+	}
 }

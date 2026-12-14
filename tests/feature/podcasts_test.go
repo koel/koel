@@ -9,7 +9,6 @@ import (
 	"testing"
 	"time"
 
-	"go.laravel.com/broadcasttest"
 	"go.laravel.com/db"
 	"go.laravel.com/httpclienttest"
 	"go.laravel.com/laraveltest"
@@ -140,8 +139,7 @@ func TestOnlyTheUsersOwnAndFavoritePodcastsAreListed(t *testing.T) {
 }
 
 func TestRefreshingAddsNewEpisodesAndTellsTheSubscribersOnce(t *testing.T) {
-	client := tests.New(t)
-	broadcasts := broadcasttest.New(client)
+	client := tests.New(t, tests.WithLiveEvents)
 	httpclienttest.New(client).Respond(podcastFeedURL, podcastFeed("one", "two"))
 	podcast := client.Create(factories.Podcast, func(podcast *models.Podcast) { podcast.URL = podcastFeedURL })
 	subscriptions := client.CreateMany(2, factories.PodcastSubscription.For("podcast", podcast))
@@ -153,7 +151,7 @@ func TestRefreshingAddsNewEpisodesAndTellsTheSubscribersOnce(t *testing.T) {
 	acting.GetJSON(path+"?refresh=1").AssertOK().AssertJSONCount("", 2)
 	acting.GetJSON(path+"?refresh=1").AssertOK().AssertJSONCount("", 2)
 
-	if told := broadcasts.Named("podcast.episodes_added"); len(told) != 2 {
+	if told := tests.EventsNamed(t, client, "podcast.episodes_added"); len(told) != 2 {
 		t.Fatalf("told %d times", len(told))
 	}
 }

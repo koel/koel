@@ -42,10 +42,11 @@ func renderUnauthenticated(r *web.Request, err error) *web.Response {
 }
 
 // asksForJSON is unlike ExpectsJSON in that an API route alone doesn't ask, so a browser opening an API URL is still
-// sent home.
+// sent home. The player listening to live events does ask: it stops at a 401, but would take the home page for a
+// connection that keeps breaking.
 func asksForJSON(r *web.Request) bool {
 	accepted := strings.TrimSpace(strings.Split(r.Header.Get("Accept"), ",")[0])
 	acceptsAnything := accepted == "" || accepted == "*/*" || accepted == "*"
 
-	return r.WantsJSON() || r.IsAJAX() && acceptsAnything
+	return r.WantsJSON() || accepted == "text/event-stream" || r.IsAJAX() && acceptsAnything
 }

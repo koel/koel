@@ -11,10 +11,12 @@ import (
 	"go.laravel.com/config"
 	"go.laravel.com/crypt"
 	"go.laravel.com/laraveltest"
+	"go.laravel.com/model"
 	"go.laravel.com/rate"
 
 	"app/bootstrap"
 	"app/database/factories"
+	"app/models"
 	"app/services"
 	"app/services/version"
 )
@@ -81,3 +83,18 @@ func (plusLicense) IsPlus(context.Context) (bool, error) {
 
 // WithMailer sends mail through a mailer, not the log, which Koel's notices skip.
 var WithMailer = laraveltest.Env(map[string]string{"MAIL_MAILER": "smtp"})
+
+// WithLiveEvents stores the events for browsers, which tests leave out otherwise.
+var WithLiveEvents = laraveltest.Env(map[string]string{"BROADCAST_CONNECTION": "sse"})
+
+// EventsNamed are the live events sent to browsers, oldest first.
+func EventsNamed(t testing.TB, client *laraveltest.Client, name string) []models.BroadcastEvent {
+	t.Helper()
+
+	events, err := model.Query[models.BroadcastEvent]().WhereEq("name", name).OrderBy("id").Get(client.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	return events
+}

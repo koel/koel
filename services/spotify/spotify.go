@@ -3,6 +3,7 @@ package spotify
 
 import (
 	"context"
+	"errors"
 	"net/url"
 	"time"
 
@@ -50,6 +51,20 @@ func FindAlbumCover(ctx context.Context, name, artistName string) (string, error
 	found, err := search(ctx, name+" artist:"+artistName, "album")
 
 	return found.Albums.firstImage(), err
+}
+
+// TryLookup fails when Spotify grants no new token, or doesn't find an artist everyone knows.
+func TryLookup(ctx context.Context) error {
+	if err := cache.Forget(ctx, accessTokenKey); err != nil {
+		return err
+	}
+
+	image, err := FindArtistImage(ctx, "Pink Floyd")
+	if image == "" && err == nil {
+		return errors.New("no result returned")
+	}
+
+	return err
 }
 
 type searchResults struct {

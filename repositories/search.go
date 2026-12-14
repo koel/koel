@@ -82,6 +82,13 @@ func SearchRadioStations(ctx context.Context, viewer Viewer, terms string, limit
 		func(station models.RadioStation) string { return station.ID })
 }
 
+// TrySearching fails when the search engine doesn't answer.
+func TrySearching(ctx context.Context) error {
+	_, err := search.Query[models.Song]("foo").Limit(1).Keys(ctx)
+
+	return err
+}
+
 // searchIDs is the IDs of the accessible rows that match best.
 func searchIDs[T any](ctx context.Context, terms string, accessible *model.Builder[T], limit int) ([]string, error) {
 	keys, err := search.Query[T](terms).Limit(maxSearchCandidates).Keys(ctx)

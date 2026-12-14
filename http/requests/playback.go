@@ -36,6 +36,34 @@ func (input *DownloadSongs) Rules() validation.Rules {
 	return validation.For(input, rule.Field(&input.Songs, rule.Required, rule.Size(1)))
 }
 
+// longestBrowserID leaves room for the UUID a browser makes up for itself.
+const longestBrowserID = 64
+
+// longestEventName is the length of the column.
+const longestEventName = 255
+
+type ListenToEvents struct {
+	Browser string `json:"browser"`
+}
+
+func (input *ListenToEvents) Rules() validation.Rules {
+	return validation.For(input, rule.Field(&input.Browser, rule.Required, rule.Max(longestBrowserID)))
+}
+
+// RelayRemoteCommand is a command of the remote control, whose data only the browsers know.
+type RelayRemoteCommand struct {
+	Name    string `json:"name"`
+	Browser string `json:"browser"`
+	Data    any    `json:"data"`
+}
+
+func (input *RelayRemoteCommand) Rules() validation.Rules {
+	return validation.For(input,
+		rule.Field(&input.Name, rule.Required, rule.Max(longestEventName), rule.Regex(`\ASOCKET_[A-Z_]+\z`)),
+		rule.Field(&input.Browser, rule.Required, rule.Max(longestBrowserID)),
+	)
+}
+
 // ITunesSong names the song to find, next to the token the guard reads.
 type ITunesSong struct {
 	Title    string `json:"q"`

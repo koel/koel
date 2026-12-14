@@ -12,7 +12,8 @@ func Configure(cfg *config.Config, env *config.Env) {
 	configureMail(&cfg.Mail, env)
 	configureRedis(&cfg.Redis, env)
 	configureSearch(&cfg.Search, env)
-	configureBroadcasting(&cfg.Broadcasting, env)
+	configureBroadcasting(&cfg.Broadcasting)
+	configureQueue(&cfg.Queue, env)
 	configureLog(&cfg.Log, env)
 	configureSocial(&cfg.Social, env)
 }

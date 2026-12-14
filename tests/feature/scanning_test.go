@@ -1,7 +1,6 @@
 package feature_test
 
 import (
-	"encoding/json"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -9,7 +8,6 @@ import (
 	"testing"
 	"time"
 
-	"go.laravel.com/broadcasttest"
 	"go.laravel.com/db"
 	"go.laravel.com/laraveltest"
 	"go.laravel.com/model"
@@ -125,30 +123,22 @@ func TestWithAQueueAndServerSentEventsTheMediaFolderIsScannedInTheBackground(t *
 }
 
 func TestABackgroundScanTellsTheAdminsBrowsersHowItGoes(t *testing.T) {
-	client := tests.New(t, laraveltest.FakeDisk("images"))
-	broadcasts := broadcasttest.New(client)
+	client := tests.New(t, laraveltest.FakeDisk("images"), tests.WithLiveEvents)
 	owner := admin(client)
 
 	client.Attempt(jobs.ScanMediaFolder{MediaPath: mediaFolder(t), Owner: owner}).AssertSucceeded()
 
-	adminChannel := "private-user." + *owner.PublicID
-	progressed := broadcasts.Named("library.scan_progressed")
+	progressed := tests.EventsNamed(t, client, "library.scan_progressed")
 	if len(progressed) == 0 {
 		t.Fatal("no progress was reported")
 	}
 
-	last := progressed[len(progressed)-1]
-	var progress map[string]int
-	if err := json.Unmarshal(last.Data, &progress); err != nil {
-		t.Fatal(err)
+	if last := progressed[len(progressed)-1]; *last.UserID != owner.ID || last.Payload != `{"scanned":2,"total":2}` {
+		t.Errorf("the last progress was %s for user %d", last.Payload, *last.UserID)
 	}
 
-	if last.Channels[0].String() != adminChannel || progress["scanned"] != 2 || progress["total"] != 2 {
-		t.Errorf("the last progress was %s on %v", last.Data, last.Channels)
-	}
-
-	completed := broadcasts.Named("library.scan_completed")
-	if len(completed) != 1 || completed[0].Channels[0].String() != adminChannel {
+	completed := tests.EventsNamed(t, client, "library.scan_completed")
+	if len(completed) != 1 || *completed[0].UserID != owner.ID || completed[0].Payload != "{}" {
 		t.Errorf("the completion was %+v", completed)
 	}
 

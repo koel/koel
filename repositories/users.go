@@ -18,12 +18,22 @@ func FirstUser(ctx context.Context) (models.User, error) {
 	return model.Query[models.User]().OrderBy("id").First(ctx)
 }
 
+func CountUsers(ctx context.Context) (int, error) {
+	return model.Query[models.User]().Count(ctx)
+}
+
 func FindUser(ctx context.Context, id int64) (*models.User, error) {
 	return optional(model.Query[models.User]().Find(ctx, id))
 }
 
 func FindUserByEmail(ctx context.Context, email string) (*models.User, error) {
 	return optional(model.Query[models.User]().WhereEq("email", email).First(ctx))
+}
+
+func GetUsersByIDs(ctx context.Context, ids []int64) (map[int64]models.User, error) {
+	users, err := model.Query[models.User]().WhereIn("id", ids).Get(ctx)
+
+	return keyBy(users, func(user models.User) int64 { return user.ID }), err
 }
 
 func GetUserByPublicID(ctx context.Context, publicID string) (models.User, error) {
@@ -138,6 +148,12 @@ func FindPasskeyByCredentialID(ctx context.Context, credentialID string) (*model
 
 func FindPersonalAccessToken(ctx context.Context, id int64) (*models.PersonalAccessToken, error) {
 	return optional(model.Query[models.PersonalAccessToken]().Find(ctx, id))
+}
+
+func GetPersonalAccessTokensByIDs(ctx context.Context, ids []int64) (map[int64]models.PersonalAccessToken, error) {
+	tokens, err := model.Query[models.PersonalAccessToken]().WhereIn("id", ids).Get(ctx)
+
+	return keyBy(tokens, func(token models.PersonalAccessToken) int64 { return token.ID }), err
 }
 
 func FindPersonalAccessTokenByHash(ctx context.Context, hash string) (*models.PersonalAccessToken, error) {

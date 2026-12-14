@@ -417,3 +417,17 @@ func TestRemovingACollaboratorRemovesTheSongsTheyAdded(t *testing.T) {
 	client.DeleteJSON(path, map[string]any{"collaborator": user.PublicID}).AssertNoContent()
 	client.AssertDatabaseEmpty("playlist_song")
 }
+
+func TestTheOtherMembersHearOfNewSongsInTheirPlaylist(t *testing.T) {
+	client := tests.New(t, tests.WithLiveEvents)
+	owner, collaborator := client.Create(factories.User), client.Create(factories.User)
+	playlist := client.Create(sharedPlaylist(owner, collaborator))
+	song := client.Create(factories.Song)
+
+	client.ActingAs(&owner).PostJSON("/api/playlists/"+playlist.ID+"/songs", map[string]any{"songs": []string{song.ID}}).AssertOK()
+
+	told := tests.EventsNamed(t, client, "playlist.content_changed")
+	if len(told) != 1 || *told[0].UserID != collaborator.ID || told[0].Payload != `{"playlist_id":"`+playlist.ID+`"}` {
+		t.Errorf("told %+v", told)
+	}
+}

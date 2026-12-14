@@ -219,3 +219,24 @@ func TestKoelSearchDriversPickAnEngine(t *testing.T) {
 		}
 	}
 }
+
+func TestOnlyTurningLiveEventsOffStopsThem(t *testing.T) {
+	for connection, want := range map[string]bool{
+		"": true, "sse": true, "pusher": true, "reverb": true, "null": true, "log": false, "discard": false,
+	} {
+		if got := SendsLiveEvents(config.NewEnv(map[string]string{"BROADCAST_CONNECTION": connection})); got != want {
+			t.Errorf("%q: sends live events is %t", connection, got)
+		}
+	}
+}
+
+func TestJobsWaitForAWorkerUnlessToldOtherwise(t *testing.T) {
+	for connection, want := range map[string]string{"": "database", "sync": "sync"} {
+		queue := config.Queue{Default: "sync"}
+		configureQueue(&queue, config.NewEnv(map[string]string{"QUEUE_CONNECTION": connection}))
+
+		if queue.Default != want {
+			t.Errorf("%q: the connection is %s", connection, queue.Default)
+		}
+	}
+}

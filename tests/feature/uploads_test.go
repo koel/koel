@@ -13,7 +13,6 @@ import (
 	"time"
 
 	laravel "go.laravel.com"
-	"go.laravel.com/broadcasttest"
 	"go.laravel.com/db"
 	"go.laravel.com/laraveltest"
 	"go.laravel.com/model"
@@ -387,9 +386,8 @@ func TestOnlyTheUploaderDecidesAboutADuplicate(t *testing.T) {
 }
 
 func TestAnUploadIsHandledOnTheQueueWhenBrowsersHearBack(t *testing.T) {
-	test := newUploadTest(t, laraveltest.Env(map[string]string{"QUEUE_CONNECTION": "database", "BROADCAST_CONNECTION": "sse"}))
+	test := newUploadTest(t, tests.WithLiveEvents, laraveltest.Env(map[string]string{"QUEUE_CONNECTION": "database"}))
 	queued := queuetest.New(test.Client, queuetest.Only(jobs.HandleSongUpload{}))
-	events := broadcasttest.New(test.Client)
 
 	test.upload(t, "full.mp3", "full.mp3").AssertStatus(http.StatusAccepted)
 
@@ -397,9 +395,17 @@ func TestAnUploadIsHandledOnTheQueueWhenBrowsersHearBack(t *testing.T) {
 		test.Attempt(job.Job).AssertSucceeded()
 	}
 	test.AssertDatabaseCount("songs", 1)
-	if len(events.Named("song.uploaded")) != 1 {
-		t.Fatal("the browser wasn't told")
+
+	uploaded := tests.EventsNamed(t, test.Client, "song.uploaded")
+	if len(uploaded) != 1 || *uploaded[0].UserID != test.user.ID || !strings.Contains(uploaded[0].Payload, `"type":"songs"`) {
+		t.Fatalf("the uploader's browsers were told %v", uploaded)
 	}
+
+	changes := tests.EventsNamed(t, test.Client, "library.changed")
+	if len(changes) != 1 || *changes[0].OrganizationID != test.user.OrganizationID {
+		t.Fatalf("the organization's browsers were told %v", changes)
+	}
+
 	if staged := filesUnder(t, test.storagePath); len(staged) > 0 {
 		t.Fatalf("the upload left %v", staged)
 	}

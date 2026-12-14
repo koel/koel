@@ -33,13 +33,24 @@ func FindVideos(ctx context.Context, song models.Song, organizationID, pageToken
 	key := support.CacheKey("YouTube search query", keywords, pageToken)
 
 	return cache.Remember(ctx, key, lookups.Week, func(ctx context.Context) (json.RawMessage, error) {
-		return httpclient.
-			Query(url.Values{
-				"part": {"snippet"}, "type": {"video"}, "maxResults": {"10"}, "pageToken": {pageToken},
-				"q": {keywords}, "key": {apiKey},
-			}).
-			RedactURL().
-			Timeout(lookups.Timeout).
-			GetJSON[json.RawMessage](ctx, searchEndpoint)
+		return search(ctx, apiKey, keywords, "10", pageToken)
 	})
+}
+
+// TrySearching fails when YouTube refuses the API key.
+func TrySearching(ctx context.Context, apiKey string) error {
+	_, err := search(ctx, apiKey, "Pink Floyd Comfortably Numb", "1", "")
+
+	return err
+}
+
+func search(ctx context.Context, apiKey, keywords, limit, pageToken string) (json.RawMessage, error) {
+	return httpclient.
+		Query(url.Values{
+			"part": {"snippet"}, "type": {"video"}, "maxResults": {limit}, "pageToken": {pageToken},
+			"q": {keywords}, "key": {apiKey},
+		}).
+		RedactURL().
+		Timeout(lookups.Timeout).
+		GetJSON[json.RawMessage](ctx, searchEndpoint)
 }

@@ -18,9 +18,16 @@ import (
 	"app/resources"
 	"app/routes"
 	"app/services"
+	"app/services/broadcasting"
 	"app/services/mailers"
 	"app/services/searchindex"
 )
+
+var ticks = []laravel.Tick{
+	searchindex.BuildMissingIndexes(),
+	broadcasting.DeliverEvents(),
+	broadcasting.PruneEvents(),
+}
 
 func Options() laravel.Options {
 	return laravel.Options{
@@ -43,7 +50,7 @@ func Options() laravel.Options {
 		Morphs:     models.All,
 
 		Searchable: models.Searchable,
-		Ticks:      []laravel.Tick{searchindex.BuildMissingIndexes()},
+		Ticks:      ticks,
 
 		Commands:  console.All,
 		Listeners: listeners.All,

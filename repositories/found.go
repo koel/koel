@@ -19,6 +19,15 @@ func optional[T any](found T, err error) (*T, error) {
 	return &found, nil
 }
 
+func keyBy[K comparable, T any](rows []T, keyOf func(T) K) map[K]T {
+	byKey := make(map[K]T, len(rows))
+	for _, row := range rows {
+		byKey[keyOf(row)] = row
+	}
+
+	return byKey
+}
+
 // ModelNotFoundError names the model a query found no row of.
 type ModelNotFoundError struct{ model string }
 

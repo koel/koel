@@ -2,8 +2,10 @@ package console
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"runtime"
 	"strings"
@@ -75,6 +77,22 @@ func installScheduler(ctx context.Context) (bool, error) {
 	}
 
 	return true, installed.EnsureSuccessful()
+}
+
+// isSchedulerInstalled is false without a crontab program, as on a server that runs the schedule another way.
+func isSchedulerInstalled(ctx context.Context) (bool, error) {
+	crontab, err := currentCrontab(ctx)
+	if errors.Is(err, exec.ErrNotFound) {
+		return false, nil
+	}
+
+	if err != nil {
+		return false, err
+	}
+
+	executable, err := os.Executable()
+
+	return err == nil && runsSchedule(crontab, executable), err
 }
 
 // currentCrontab is empty only for a user without one. Any other failure must not lead to overwriting it.

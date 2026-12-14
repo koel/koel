@@ -12,6 +12,7 @@ import (
 	"go.laravel.com/rate"
 
 	koelconfig "app/config"
+	"app/services/eventstreams"
 	"app/services/license"
 	"app/services/onair"
 	"app/services/safehttp"
@@ -20,18 +21,17 @@ import (
 )
 
 type Services struct {
-	Koel            koelconfig.Koel
-	Streaming       koelconfig.Streaming
-	SSO             koelconfig.SSO
-	BroadcastClient koelconfig.BroadcastClient
-	Search          koelconfig.Search
-	Mail            koelconfig.Mail
-	Passkeys        koelconfig.Passkeys
-	Sentry          koelconfig.Sentry
-	Dropbox         koelconfig.Dropbox
-	SFTP            koelconfig.SFTP
-	WebDAV          koelconfig.WebDAV
-	License         license.Service
+	Koel      koelconfig.Koel
+	Streaming koelconfig.Streaming
+	SSO       koelconfig.SSO
+	Search    koelconfig.Search
+	Mail      koelconfig.Mail
+	Passkeys  koelconfig.Passkeys
+	Sentry    koelconfig.Sentry
+	Dropbox   koelconfig.Dropbox
+	SFTP      koelconfig.SFTP
+	WebDAV    koelconfig.WebDAV
+	License   license.Service
 
 	// CustomPreferences are kept and shown next to Koel's own user preferences.
 	CustomPreferences values.CustomPreferences
@@ -48,6 +48,12 @@ type Services struct {
 	// RadiosOnAir are the playlist radios that someone listens to.
 	RadiosOnAir *onair.Stations
 
+	// SendsLiveEvents is whether browsers hear of changes as they happen.
+	SendsLiveEvents bool
+
+	// EventStreams are the browsers connected to this server for live events.
+	EventStreams *eventstreams.Hub
+
 	OpenIDConnectProvider atomic.Pointer[oidc.Provider]
 }
 
@@ -56,7 +62,7 @@ func New(env *config.Env, app *laravel.App) Services {
 		Koel:            koelconfig.KoelFromEnv(env),
 		Streaming:       koelconfig.StreamingFromEnv(env),
 		SSO:             koelconfig.SSOFromEnv(env),
-		BroadcastClient: koelconfig.BroadcastClientFromEnv(env),
+		SendsLiveEvents: koelconfig.SendsLiveEvents(env),
 		Search:          koelconfig.SearchFromEnv(env),
 		Mail:            koelconfig.MailFromEnv(env),
 		Passkeys:        koelconfig.PasskeysFromEnv(env),
@@ -68,6 +74,7 @@ func New(env *config.Env, app *laravel.App) Services {
 		RunAgain:        terminal.RunAgain,
 		SafeHTTP:        safehttp.NewClient(),
 		RadiosOnAir:     onair.NewStations(),
+		EventStreams:    eventstreams.NewHub(),
 
 		MusicBrainzLimit: rate.PerSecond(1),
 	}

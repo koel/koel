@@ -3,6 +3,7 @@ package lastfm
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"html"
 	"net/url"
 	"regexp"
@@ -121,6 +122,18 @@ func FindAlbumInformation(ctx context.Context, name, artistName string) (*values
 
 		return &information, nil
 	})
+}
+
+// TryLookup fails when Last.fm doesn't answer with an artist everyone knows.
+func TryLookup(ctx context.Context) error {
+	found, err := getInformation[struct {
+		Artist *struct{} `json:"artist"`
+	}](ctx, url.Values{"method": {"artist.getInfo"}, "artist": {"Pink Floyd"}})
+	if found.Artist == nil && err == nil {
+		return errors.New("no data returned")
+	}
+
+	return err
 }
 
 func getInformation[T any](ctx context.Context, params url.Values) (T, error) {

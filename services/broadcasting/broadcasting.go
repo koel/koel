@@ -1,11 +1,15 @@
-// Package broadcasting sends live events to open browsers.
+// Package broadcasting sends live events to open browsers. They go through the broadcast_events table, because queue
+// workers and console commands send events too, while the browsers are connected to the web servers.
 package broadcasting
 
 import (
 	"context"
+	"encoding/json/v2"
 
-	"go.laravel.com/broadcast"
 	"go.laravel.com/config"
+	"go.laravel.com/date"
+	"go.laravel.com/db"
+	"go.laravel.com/model"
 
 	"app/models"
 	"app/services"
@@ -14,26 +18,44 @@ import (
 const libraryChanged = "library.changed"
 
 func SendToUser(ctx context.Context, user models.User, name string, payload any) error {
-	publicID := ""
-	if user.PublicID != nil {
-		publicID = *user.PublicID
-	}
-
-	return broadcast.SendNow(ctx, broadcast.Private("user."+publicID), name, payload)
+	return store(ctx, models.BroadcastEvent{UserID: &user.ID, Name: name}, payload)
 }
 
 // AnnounceLibraryChange makes the organization's open tabs reload what they show of its library.
 func AnnounceLibraryChange(ctx context.Context, organizationID string) error {
-	return broadcast.SendNow(ctx, broadcast.Private("organization."+organizationID), libraryChanged, map[string]any{})
+	return store(ctx, models.BroadcastEvent{OrganizationID: &organizationID, Name: libraryChanged}, map[string]any{})
+}
+
+// RelayRemoteCommand sends a remote-control command from one of the user's browsers to their other ones.
+func RelayRemoteCommand(ctx context.Context, user models.User, browser, name string, payload any) error {
+	return store(ctx, models.BroadcastEvent{UserID: &user.ID, Name: name, Sender: &browser}, payload)
 }
 
 // ReachesBrowsersFromQueue reports whether work may go on the queue: a worker runs it and browsers hear back through
-// broadcasts. Otherwise it runs while the request waits.
+// live events. Otherwise it runs while the request waits.
 func ReachesBrowsersFromQueue(ctx context.Context) bool {
-	cfg := config.From(ctx)
-	connection := cfg.Broadcasting.Connection
-	reachesBrowsers := services.From(ctx).BroadcastClient.UsesServerSentEvents() ||
-		connection != "log" && connection != "discard" && connection != ""
+	return config.From(ctx).Queue.Default != "sync" && ReachesBrowsers(ctx)
+}
 
-	return cfg.Queue.Default != "sync" && reachesBrowsers
+func ReachesBrowsers(ctx context.Context) bool {
+	return services.From(ctx).SendsLiveEvents
+}
+
+// store waits for the transaction in progress, so nobody hears of a change that isn't there yet, or never will be.
+func store(ctx context.Context, event models.BroadcastEvent, payload any) error {
+	if !ReachesBrowsers(ctx) {
+		return nil
+	}
+
+	encoded, err := json.Marshal(payload, json.Deterministic(true))
+	if err != nil {
+		return err
+	}
+	event.Payload = string(encoded)
+
+	return db.AfterCommit(ctx, func(ctx context.Context) error {
+		event.CreatedAt = date.Now(ctx)
+
+		return model.Create(ctx, &event)
+	})
 }

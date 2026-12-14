@@ -13,6 +13,7 @@ var All = []laravel.Command{
 	&SyncPodcasts{},
 	&Init{},
 	&InstallScheduler{},
+	&Doctor{},
 	&ActivateLicense{},
 	&DeactivateLicense{},
 	&CheckLicenseStatus{},
