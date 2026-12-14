@@ -162,6 +162,14 @@ class AlbumService
 
     public function generateAlbumSmallCover(Album $album): void
     {
+        $current = $album->fresh();
+
+        if ($current?->cover === $album->cover && $current->small_cover) {
+            $album->small_cover = $current->small_cover;
+
+            return;
+        }
+
         $album->small_cover = $this->imageStorage->storeImage(
             source: $this->imageStorage->get($album->cover),
             config: ImageWritingConfig::make(maxWidth: 144),

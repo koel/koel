@@ -370,7 +370,7 @@ class SongService
         }
 
         if (!$album->year && $song->year) {
-            $album->update(['year' => $song->year]);
+            $album->updateQuietly(['year' => $song->year]);
         }
 
         if ($config->extractFolderStructure && !$song->folder_id) {

@@ -7,6 +7,7 @@ use App\Facades\Dispatcher;
 use App\Jobs\DeleteSongFilesJob;
 use App\Jobs\DeleteTranscodeFilesJob;
 use App\Jobs\ExtractSongFolderStructureJob;
+use App\Jobs\GenerateAlbumSmallCoverJob;
 use App\Models\Album;
 use App\Models\Artist;
 use App\Models\Folder;
@@ -14,6 +15,7 @@ use App\Models\Genre;
 use App\Models\Setting;
 use App\Models\Song;
 use App\Models\Transcode;
+use App\Observers\AlbumObserver;
 use App\Services\AlbumService;
 use App\Services\LibrarySummaryService;
 use App\Services\Scanners\FileScanner;
@@ -652,6 +654,30 @@ class SongServiceTest extends TestCase
         $this->service->createOrUpdateSongFromScan($info, ScanConfiguration::make(owner: $owner));
 
         self::assertSame(2015, $album->refresh()->year);
+    }
+
+    #[Test]
+    public function requestTheSmallCoverOfANewAlbumOnlyOnce(): void
+    {
+        $this->app->forgetInstance(AlbumObserver::class);
+        $owner = create_admin();
+        $artist = Artist::factory(['name' => 'Koel'])->for($owner)->create();
+        $albumWithoutYear = Album::factory()->for($owner)->for($artist);
+        $albumWithoutYear->createOne(['name' => 'Koel Testing Vol. 1', 'year' => null, 'cover' => '']);
+
+        $dispatchedJobs = [];
+        $recordJob = static function (object $job) use (&$dispatchedJobs): void {
+            $dispatchedJobs[] = $job;
+        };
+        Dispatcher::shouldReceive('dispatch')->andReturnUsing($recordJob);
+
+        $info = app(FileScanner::class)->scan(test_path('songs/full.mp3'));
+        $this->service->createOrUpdateSongFromScan($info, ScanConfiguration::make(owner: $owner));
+
+        self::assertCount(1, array_filter(
+            $dispatchedJobs,
+            static fn (object $job) => $job instanceof GenerateAlbumSmallCoverJob,
+        ));
     }
 
     #[Test]
