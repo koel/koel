@@ -43,14 +43,15 @@ func Options(files services.Files) laravel.Options {
 		},
 
 		Views:  resources.Views,
-		Errors: web.Errors{Render: renderError},
+		Errors: web.Errors{Render: renderError, Report: reportError},
 		ViewFuncs: func(ctx context.Context) template.FuncMap {
 			return template.FuncMap{"vite": func(entries ...string) (template.HTML, error) {
 				return services.From(ctx).Frontend.Tags(ctx, entries...)
 			}}
 		},
 
-		Configure: koelconfig.Configure,
+		Configure:  koelconfig.Configure,
+		LogHandler: warnOfInvalidSentryDSN,
 		Services: laravel.BuildServices(func(env *config.Env, app *laravel.App) services.Services {
 			return services.New(env, app, files)
 		}),

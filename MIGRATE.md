@@ -134,6 +134,8 @@ Names and defaults stay the same, except for these:
 - Repeated wrong sign-ins of Subsonic clients are limited.
 - A radio station's homepage must be a web address.
 - Deleting a podcast also deletes its downloaded episodes.
+- With `SENTRY_LARAVEL_DSN`, Sentry gets the errors without the request's address, headers and form data. The other
+  `SENTRY_*` variables have no effect.
 - The AI assistant can't search the web with Gemini. With OpenAI and Anthropic, it still can.
 - The AI assistant adds a radio station or podcast only from an address you typed in the chat, and asks which playlist
   you mean before it renames or deletes one of several with a similar name.

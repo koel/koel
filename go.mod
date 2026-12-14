@@ -20,6 +20,7 @@ require (
 	github.com/fsnotify/fsnotify v1.10.1
 	github.com/fxamacker/cbor/v2 v2.10.0
 	github.com/gen2brain/gav1d v0.4.1
+	github.com/getsentry/sentry-go v0.50.1
 	github.com/go-sql-driver/mysql v1.10.1
 	github.com/go-webauthn/webauthn v0.18.2
 	github.com/gofrs/flock v0.13.2
@@ -29,6 +30,7 @@ require (
 	github.com/klauspost/compress v1.20.5
 	github.com/kolesa-team/go-webp/v2 v2.1.0
 	github.com/maruel/natural v1.3.2
+	github.com/maruel/panicparse/v2 v2.5.0
 	github.com/microcosm-cc/bluemonday v1.0.27
 	github.com/mmcdole/gofeed v1.7.0
 	github.com/pkg/sftp v1.13.13
@@ -39,6 +41,7 @@ require (
 	github.com/zeebo/xxh3 v1.2.0
 	go.etcd.io/bbolt v1.4.0
 	go.laravel.com v0.3.0
+	go.opentelemetry.io/otel/trace v1.47.0
 	go.senan.xyz/taglib v0.15.1
 	golang.org/x/crypto v0.60.0
 	golang.org/x/image v0.49.0
@@ -46,6 +49,7 @@ require (
 	golang.org/x/oauth2 v0.38.0
 	golang.org/x/sync v0.25.0
 	golang.org/x/text v0.45.0
+	golang.org/x/time v0.16.0
 )
 
 require (
@@ -155,13 +159,11 @@ require (
 	go.opentelemetry.io/otel/log v1.47.0 // indirect
 	go.opentelemetry.io/otel/metric v1.47.0 // indirect
 	go.opentelemetry.io/otel/sdk v1.47.0 // indirect
-	go.opentelemetry.io/otel/trace v1.47.0 // indirect
 	go.opentelemetry.io/proto/otlp v1.11.1 // indirect
 	go.uber.org/atomic v1.12.0 // indirect
 	go.yaml.in/yaml/v4 v4.0.0 // indirect
 	golang.org/x/sys v0.51.0 // indirect
 	golang.org/x/term v0.48.0 // indirect
-	golang.org/x/time v0.16.0 // indirect
 	google.golang.org/api v0.316.0 // indirect
 	google.golang.org/genai v1.76.0 // indirect
 	google.golang.org/genproto/googleapis/api v0.0.0-20261123191846-1e707ab9fbc2 // indirect

@@ -1,16 +1,35 @@
 package bootstrap
 
 import (
+	"context"
 	"errors"
+	"log/slog"
 	"net/http"
 	"strings"
 
 	"go.laravel.com/auth"
+	"go.laravel.com/config"
 	"go.laravel.com/db"
 	"go.laravel.com/web"
 
+	koelconfig "app/config"
 	"app/http/rest"
+	"app/services"
+	"app/services/errortracking"
 )
+
+func reportError(ctx context.Context, err error) {
+	services.From(ctx).Errors.Report(ctx, err)
+}
+
+func warnOfInvalidSentryDSN(logs slog.Handler, env *config.Env) (slog.Handler, error) {
+	dsn := koelconfig.SentryFromEnv(env).DSN
+	if dsn != "" && !errortracking.IsValidDSN(dsn) {
+		slog.New(logs).Error("SENTRY_LARAVEL_DSN isn't a valid Sentry DSN, so errors aren't sent to Sentry.")
+	}
+
+	return logs, nil
+}
 
 func renderError(r *web.Request, err error) *web.Response {
 	if res := rest.RenderError(r, err); res != nil {

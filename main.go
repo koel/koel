@@ -1,10 +1,15 @@
 package main
 
 import (
+	"context"
 	"embed"
+	"errors"
 	"io/fs"
+	"os"
 
 	laravel "go.laravel.com"
+	"go.laravel.com/console"
+	"go.laravel.com/web"
 
 	"app/bootstrap"
 	"app/services"
@@ -25,5 +30,39 @@ func main() {
 		panic(err)
 	}
 
-	laravel.Run(bootstrap.Options(services.Files{Public: files, ExampleEnv: exampleEnv}))
+	if err := run(bootstrap.Options(services.Files{Public: files, ExampleEnv: exampleEnv})); err != nil {
+		exit(err)
+	}
+}
+
+// run is laravel.Run, which ends the process itself after a failure, with a moment to send the last errors.
+func run(options laravel.Options) error {
+	app, err := laravel.New(options)
+	if err != nil {
+		return err
+	}
+
+	ctx := context.Background()
+	err = app.Run(ctx)
+	_ = app.Close()
+	services.From(app.Context(ctx)).Errors.Flush()
+
+	return err
+}
+
+func exit(err error) {
+	code := 1
+	if chosen, ok := errors.AsType[*console.ExitError](err); ok {
+		code, err = chosen.Code, chosen.Err
+	}
+
+	if err != nil {
+		console.New(nil, os.Stdout, os.Stderr).Error(err.Error())
+	}
+
+	if panicked, ok := errors.AsType[*web.PanicError](err); ok {
+		_, _ = os.Stderr.Write(panicked.Stack)
+	}
+
+	os.Exit(code)
 }

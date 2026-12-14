@@ -15,6 +15,7 @@ import (
 	"go.laravel.com/web"
 
 	koelconfig "app/config"
+	"app/services/errortracking"
 	"app/services/eventstreams"
 	"app/services/frontend"
 	"app/services/license"
@@ -32,12 +33,14 @@ type Services struct {
 	Search    koelconfig.Search
 	Mail      koelconfig.Mail
 	Passkeys  koelconfig.Passkeys
-	Sentry    koelconfig.Sentry
 	Dropbox   koelconfig.Dropbox
 	SFTP      koelconfig.SFTP
 	WebDAV    koelconfig.WebDAV
 	License   license.Service
 	Frontend  *frontend.Frontend
+
+	// Errors are sent to Sentry if the administrator has set it up.
+	Errors *errortracking.Tracker
 
 	// ExampleEnv is the .env that a new installation starts with.
 	ExampleEnv []byte
@@ -87,7 +90,7 @@ func New(env *config.Env, app *laravel.App, files Files) Services {
 		Search:          koelconfig.SearchFromEnv(env),
 		Mail:            koelconfig.MailFromEnv(env),
 		Passkeys:        koelconfig.PasskeysFromEnv(env),
-		Sentry:          koelconfig.SentryFromEnv(env),
+		Errors:          errortracking.New(koelconfig.SentryFromEnv(env).DSN, string(app.Config().App.Env), nil),
 		Dropbox:         dropbox,
 		SFTP:            sftp,
 		WebDAV:          webdav,

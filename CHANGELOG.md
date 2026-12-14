@@ -71,4 +71,6 @@ What Koel in Go does better than PHP Koel, for the release notes. Setup changes 
 - One `koel` binary: no PHP, extensions or Composer to install.
 - The binary carries the web app's files and page templates, so updating Koel is copying one file. It sends the
   files compressed, and browsers keep them until the next update.
+- Errors sent to Sentry no longer come with the request's form data and links, and passwords, tokens and email
+  addresses are taken out of their messages. A slow Sentry no longer slows Koel down.
 - Pages have plain URLs like `/albums` instead of `/#/albums`, with no web server setup. Old `/#/` links still work.
