@@ -74,7 +74,7 @@ func (engine Bleve) Search(ctx context.Context, index *search.Index, request sea
 
 	var hits search.Hits
 	err := engine.read(ctx, index.Name, func(stored bleve.Index) error {
-		found := bleve.NewSearchRequestOptions(queryFor(index, request.Terms), request.Limit, request.Offset, false)
+		found := bleve.NewSearchRequestOptions(queryFor(searchedFields(index, request), request.Terms), request.Limit, request.Offset, false)
 		found.SortBy([]string{"-_score", "-_id"})
 
 		result, err := stored.SearchInContext(ctx, found)

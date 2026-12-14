@@ -14,6 +14,7 @@ import (
 	"go.laravel.com/search"
 
 	koelconfig "app/config"
+	"app/models"
 )
 
 // Algolia is for the installations that set SCOUT_DRIVER to algolia. Without credentials only its own calls fail.
@@ -73,7 +74,9 @@ func (engine Algolia) Search(ctx context.Context, index *search.Index, request s
 		return search.Hits{}, err
 	}
 
+	fields, _ := request.Options[models.SearchedFields].([]string)
 	params := algolia.NewSearchParamsObject(
+		algolia.WithSearchParamsObjectRestrictSearchableAttributes(fields),
 		algolia.WithSearchParamsObjectQuery(request.Terms),
 		algolia.WithSearchParamsObjectOffset(int32(request.Offset)),
 		algolia.WithSearchParamsObjectLength(int32(request.Limit)),
@@ -146,8 +149,8 @@ func exceptMissing(err error) error {
 }
 
 func supportsTextOnly(request search.Request) error {
-	if request.Mode != search.TextSearch || len(request.Filters) > 0 || len(request.Orders) > 0 || len(request.Options) > 0 {
-		return errors.New("the search indexes are searched by text only, without filters, orders or options: " +
+	if request.Mode != search.TextSearch || len(request.Filters) > 0 || len(request.Orders) > 0 {
+		return errors.New("the search indexes are searched by text only, without filters or orders: " +
 			"filter and sort the rows in the database")
 	}
 

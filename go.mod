@@ -13,6 +13,7 @@ require (
 	github.com/aws/aws-sdk-go-v2/credentials v1.21.11
 	github.com/aws/aws-sdk-go-v2/service/s3 v1.118.1
 	github.com/blevesearch/bleve/v2 v2.6.4
+	github.com/blevesearch/vellum v1.2.1
 	github.com/charlievieth/fastwalk v1.0.14
 	github.com/coreos/go-oidc/v3 v3.22.0
 	github.com/dropbox/dropbox-sdk-go-unofficial/v6 v6.6.4
@@ -86,7 +87,6 @@ require (
 	github.com/blevesearch/segment v0.9.1 // indirect
 	github.com/blevesearch/snowballstem v0.9.0 // indirect
 	github.com/blevesearch/upsidedown_store_api v1.0.2 // indirect
-	github.com/blevesearch/vellum v1.2.1 // indirect
 	github.com/blevesearch/zapx/v11 v11.4.3 // indirect
 	github.com/blevesearch/zapx/v12 v12.4.3 // indirect
 	github.com/blevesearch/zapx/v13 v13.4.3 // indirect

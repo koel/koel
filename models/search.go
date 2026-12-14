@@ -3,14 +3,26 @@ package models
 import (
 	"context"
 	"slices"
+	"strings"
 
 	"go.laravel.com/model"
 )
+
+const (
+	// SearchedFields is the search option for the fields to search, by the name Meilisearch gives it.
+	SearchedFields = "attributesToSearchOn"
+	// SongLyricsField isn't a column, so the database engine doesn't search it.
+	SongLyricsField = "lyrics_text"
+)
+
+// SongNameFields are the fields of every search that isn't for lyrics.
+var SongNameFields = []string{"title", "artist_name", "episode_description"}
 
 type SongDocument struct {
 	Title              string  `search:"text,weight=20"`
 	ArtistName         *string `search:"text,weight=20"`
 	EpisodeDescription *string `search:"text"`
+	LyricsText         string  `search:"fulltext"`
 }
 
 func (song Song) SearchDocument(context.Context) (SongDocument, error) {
@@ -18,11 +30,12 @@ func (song Song) SearchDocument(context.Context) (SongDocument, error) {
 		Title:              song.Title(),
 		ArtistName:         standardArtistName(song.ArtistName),
 		EpisodeDescription: song.Metadata().Description,
+		LyricsText:         strings.Join(song.LyricsLines(), "\n"),
 	}, nil
 }
 
 func (Song) SearchNeedsReindex(event model.Updated[Song]) bool {
-	return changesAny(event, "title", "path", "artist_name", "episode_metadata")
+	return changesAny(event, "title", "path", "artist_name", "episode_metadata", "lyrics")
 }
 
 type AlbumDocument struct {

@@ -22,6 +22,7 @@ describe('searchStore', () => {
           artists: [],
           podcasts: [],
           radio_stations: [],
+          lyrics_matches: [],
         },
         playables: [],
         keywords: '',
@@ -36,6 +37,7 @@ describe('searchStore', () => {
       artists: h.factory('artist').make(3),
       podcasts: h.factory('podcast').make(3),
       radio_stations: h.factory('radio-station').make(3),
+      lyrics_matches: [],
     }
 
     const getMock = h.mock(http, 'get').mockResolvedValue(result)
@@ -62,6 +64,7 @@ describe('searchStore', () => {
       artists: h.factory('artist').make(1),
       podcasts: h.factory('podcast').make(1),
       radio_stations: h.factory('radio-station').make(1),
+      lyrics_matches: [],
     }
 
     const latestResult: ExcerptSearchResult = {
@@ -70,6 +73,7 @@ describe('searchStore', () => {
       artists: h.factory('artist').make(2),
       podcasts: h.factory('podcast').make(2),
       radio_stations: h.factory('radio-station').make(2),
+      lyrics_matches: [{ song: h.factory('song').make(), line: 'Mary had a little lamb' }],
     }
 
     let resolveEarlierSearch: (result: ExcerptSearchResult) => void = () => {}
@@ -89,6 +93,7 @@ describe('searchStore', () => {
     expect(searchStore.state.excerpt.artists).toEqual(latestResult.artists)
     expect(searchStore.state.excerpt.podcasts).toEqual(latestResult.podcasts)
     expect(searchStore.state.excerpt.radio_stations).toEqual(latestResult.radio_stations)
+    expect(searchStore.state.excerpt.lyrics_matches).toEqual(latestResult.lyrics_matches)
   })
 
   it('performs a song search', async () => {

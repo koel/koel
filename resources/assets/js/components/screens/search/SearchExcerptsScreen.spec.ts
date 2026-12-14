@@ -12,6 +12,7 @@ describe('searchExcerptsScreen.vue', () => {
   const h = createHarness({
     beforeEach: () => {
       searchStore.state.keywords = ''
+      searchStore.state.excerpt.lyrics_matches = []
     },
   })
 
@@ -108,5 +109,35 @@ describe('searchExcerptsScreen.vue', () => {
 
     expect(Boolean(screen.queryByTestId('podcast-excerpts'))).toBe(usesPodcasts)
     expect(Boolean(screen.queryByTestId('radio-station-excerpts'))).toBe(usesRadio)
+  })
+
+  it('shows the lyrics block only when something is found in lyrics', async () => {
+    const song = h.factory('song').make()
+    h.mock(searchStore, 'excerptSearch')
+      .mockResolvedValueOnce(undefined)
+      .mockImplementationOnce(async () => {
+        searchStore.state.excerpt.lyrics_matches = [{ song, line: 'Mary had a little lamb' }]
+      })
+    h.render(Component)
+
+    eventBus.emit('SEARCH_KEYWORDS_CHANGED', 'mary')
+    await waitFor(() => screen.getByTestId('playable-excerpts'))
+    expect(screen.queryByTestId('lyrics-excerpts')).toBeNull()
+
+    eventBus.emit('SEARCH_KEYWORDS_CHANGED', 'mary had')
+    await waitFor(() => screen.getByTestId('lyrics-excerpts'))
+  })
+
+  it('searches again when a song found in lyrics is deleted', async () => {
+    const song = h.factory('song').make()
+    const mock = h.mock(searchStore, 'excerptSearch')
+    searchStore.state.excerpt.lyrics_matches = [{ song, line: 'Mary had a little lamb' }]
+    h.render(Component)
+    eventBus.emit('SEARCH_KEYWORDS_CHANGED', 'mary had')
+    await waitFor(() => expect(mock).toHaveBeenCalledOnce())
+
+    eventBus.emit('SONGS_DELETED', [song])
+
+    await waitFor(() => expect(mock).toHaveBeenCalledTimes(2))
   })
 })

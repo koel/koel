@@ -16,7 +16,10 @@ import (
 	"app/values"
 )
 
-var lineBreak = regexp.MustCompile(`(?i)<br\s*/?>`)
+var (
+	lineBreak = regexp.MustCompile(`(?i)<br\s*/?>`)
+	wordTime  = regexp.MustCompile(`<\d{1,2}:\d{2}(?:[.:]\d{1,3})?>`)
+)
 
 type Song struct {
 	ID              string                                  `json:"id" db:",uuid"`
@@ -112,6 +115,18 @@ func (song Song) Lyrics() string {
 	}
 
 	return StripTags(lineBreak.ReplaceAllString(song.StoredLyrics, "\n"))
+}
+
+// LyricsLines leaves out the times of synced lyrics.
+func (song Song) LyricsLines() []string {
+	text := wordTime.ReplaceAllString(strings.ReplaceAll(song.Lyrics(), "\r", "\n"), "")
+
+	var lines []string
+	for _, line := range values.ParseLyrics(text).Lines {
+		lines = append(lines, line.Value)
+	}
+
+	return lines
 }
 
 // StripTags leaves the text of HTML.

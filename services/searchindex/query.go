@@ -2,6 +2,7 @@ package searchindex
 
 import (
 	"context"
+	"slices"
 	"strings"
 	"unicode/utf8"
 
@@ -14,6 +15,8 @@ import (
 	bleveSearch "github.com/blevesearch/bleve/v2/search"
 	"github.com/blevesearch/bleve/v2/search/query"
 	"go.laravel.com/search"
+
+	"app/models"
 )
 
 const (
@@ -29,6 +32,7 @@ const (
 	exactMatchScore        = 12
 	startOfWordScore       = 1
 	typoScore              = 0.1
+	neighborsScore         = 100
 	lettersForOneTypo      = 4
 	lettersForTwoTypos     = 8
 	lettersTooManyForTypos = 40
@@ -36,6 +40,7 @@ const (
 
 // mappingOf gives each text field its words, the starts of its words, which a word with a typo matches while it's
 // being typed, and its whole text, which finds a title without any letters or digits.
+// A long text, tagged fulltext, has its words only.
 func mappingOf(index *search.Index) (*mapping.IndexMappingImpl, error) {
 	indexMapping := bleve.NewIndexMapping()
 
@@ -59,7 +64,14 @@ func mappingOf(index *search.Index) (*mapping.IndexMappingImpl, error) {
 
 	document := bleve.NewDocumentStaticMapping()
 	for _, field := range index.Text() {
-		document.AddFieldMappingsAt(field.Column, textMapping(field.Column, wordsAnalyzer))
+		words := textMapping(field.Column, wordsAnalyzer)
+		document.AddFieldMappingsAt(field.Column, words)
+		if field.Match == search.FullText {
+			words.IncludeTermVectors = true
+
+			continue
+		}
+
 		document.AddFieldMappingsAt(field.Column+wordStartsSuffix, textMapping(field.Column+wordStartsSuffix, wordStartsAnalyzer))
 		document.AddFieldMappingsAt(field.Column+wholeTextSuffix, textMapping(field.Column+wholeTextSuffix, keyword.Name))
 	}
@@ -99,29 +111,35 @@ func wholeTextOf(text string) string {
 	return strings.ToLower(strings.TrimSpace(text))
 }
 
-// queryFor finds the documents with every word of the terms in any of their text fields.
-func queryFor(index *search.Index, terms string) query.Query {
+func searchedFields(index *search.Index, request search.Request) []search.Field {
+	searched, choosesFields := request.Options[models.SearchedFields].([]string)
+
+	return slices.DeleteFunc(index.Text(), func(field search.Field) bool { return choosesFields && !slices.Contains(searched, field.Column) })
+}
+
+// queryFor finds the documents with every word of the terms in any of the fields.
+func queryFor(fields []search.Field, terms string) query.Query {
 	if strings.TrimSpace(terms) == "" {
 		return bleve.NewMatchAllQuery()
 	}
 
 	words := wordsOf(terms)
 	if len(words) == 0 {
-		return wholeTextQuery(index, wholeTextOf(terms))
+		return wholeTextQuery(fields, wholeTextOf(terms))
 	}
 	words = words[:min(len(words), maxSearchedWords)]
 
 	matches := make([]query.Query, len(words))
-	for i, word := range words {
-		matches[i] = wordQuery(index, word, i == len(words)-1)
+	for i := range words {
+		matches[i] = wordQuery(fields, words, i)
 	}
 
 	return bleve.NewConjunctionQuery(matches...)
 }
 
-func wholeTextQuery(index *search.Index, text string) query.Query {
+func wholeTextQuery(fields []search.Field, text string) query.Query {
 	var matches []query.Query
-	for _, field := range index.Text() {
+	for _, field := range fields {
 		match := bleve.NewTermQuery(text)
 		match.SetField(field.Column + wholeTextSuffix)
 		match.SetBoost(float64(field.Weight))
@@ -133,9 +151,11 @@ func wholeTextQuery(index *search.Index, text string) query.Query {
 
 // wordQuery matches the last word as the start of a word too, since it may not be finished. An exact match scores
 // more than the other matches in fields that weigh as much, however rare the words those find.
-func wordQuery(index *search.Index, word string, isLast bool) query.Query {
+// In a long text, a word right after the one before it in the terms scores most.
+func wordQuery(fields []search.Field, words []string, i int) query.Query {
+	word, isLast := words[i], i == len(words)-1
 	var matches []query.Query
-	for _, field := range index.Text() {
+	for _, field := range fields {
 		weight := float64(field.Weight)
 
 		exact := bleve.NewTermQuery(word)
@@ -144,12 +164,19 @@ func wordQuery(index *search.Index, word string, isLast bool) query.Query {
 			return weight * (exactMatchScore + relevance/(1+relevance))
 		}))
 
+		if field.Match == search.FullText && i > 0 {
+			neighbors := bleve.NewPhraseQuery(words[i-1:i+1], field.Column)
+			matches = append(matches, scoredAs(neighbors, func(float64) float64 { return weight * neighborsScore }))
+		}
+
 		searched := field.Column
 		if isLast {
 			start := bleve.NewPrefixQuery(word)
 			start.SetField(field.Column)
 			matches = append(matches, scoredAs(start, func(float64) float64 { return weight * startOfWordScore }))
-			searched += wordStartsSuffix
+			if field.Match != search.FullText {
+				searched += wordStartsSuffix
+			}
 		}
 
 		if typos := typosForgivenIn(word); typos > 0 {

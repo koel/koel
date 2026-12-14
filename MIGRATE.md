@@ -100,7 +100,8 @@ Koel sends live updates to browsers itself. Pusher and Reverb aren't used anymor
 
 Koel can't read PHP Koel's TNTSearch index. With `SCOUT_DRIVER=tntsearch`, or none, it builds its own in
 `storage/search` on the first start. `SEARCH_INDEX_PATH` puts it elsewhere. `koel koel:search:import` builds it again.
-`database`, `algolia` and `meilisearch` work as before.
+`database` works as before, and doesn't search lyrics. With `algolia` or `meilisearch`, run `koel search:index` and then
+`koel koel:search:import` once after the move: until then, searches give wrong results.
 
 ## Images
 

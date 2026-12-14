@@ -12,8 +12,8 @@ import (
 )
 
 const (
-	// ownFolder sets Koel's indexes apart from those another version of Koel keeps in the same folder.
-	ownFolder = "koel-go"
+	// ownFolder is new whenever the fields are, since the version before an update may still use its own indexes.
+	ownFolder = "koel-go-2"
 	// ownershipMark is the file that makes a folder Koel's to delete.
 	ownershipMark = ".koel-go-index"
 	metaFile      = "index_meta.json"

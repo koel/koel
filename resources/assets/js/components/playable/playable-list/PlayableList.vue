@@ -22,7 +22,11 @@
         @dragover.prevent="onDragOver"
         @drop.prevent="onDrop(item, $event)"
         @dragend.prevent="onDragEnd"
-      />
+      >
+        <template v-if="$slots['below-artist']" #below-artist>
+          <slot name="below-artist" :playable="item.playable" />
+        </template>
+      </PlayableListItem>
     </DefineRow>
 
     <template v-if="unvirtualized">

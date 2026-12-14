@@ -18,11 +18,26 @@ var FirstSearchMatches = 1000
 const (
 	searchMatchesGrowth = 10
 	maxSearchMatches    = 100_000
+	// maxLyricsCandidates is enough, since songs with neighboring words side by side come first.
+	maxLyricsCandidates = 200
 )
 
 // SearchSongs finds songs and episodes, the best matches first.
 func SearchSongs(ctx context.Context, viewer Viewer, terms string, window Window) ([]models.Song, error) {
-	ids, err := searchIDs(ctx, terms, model.Query[models.Song]().Scope(accessibleSongs(viewer)), window)
+	return searchSongs(ctx, viewer, terms, window, models.SongNameFields...)
+}
+
+// SearchInLyrics finds songs with every word of the terms anywhere in their lyrics, the best matches first.
+func SearchInLyrics(ctx context.Context, viewer Viewer, terms string) ([]models.Song, error) {
+	if hasDatabaseEngine(ctx) {
+		return nil, nil
+	}
+
+	return searchSongs(ctx, viewer, terms, Window{Limit: maxLyricsCandidates}, models.SongLyricsField)
+}
+
+func searchSongs(ctx context.Context, viewer Viewer, terms string, window Window, fields ...string) ([]models.Song, error) {
+	ids, err := searchIDs(ctx, terms, model.Query[models.Song]().Scope(accessibleSongs(viewer)), window, fields...)
 	if err != nil {
 		return nil, err
 	}
@@ -101,9 +116,12 @@ func TrySearching(ctx context.Context) error {
 	return err
 }
 
-// searchIDs is the IDs of the accessible rows that match best. While they don't fill the window, it asks for more
-// matches, as the best ones may all be others'.
-func searchIDs[T any](ctx context.Context, terms string, accessible *model.Builder[T], window Window) ([]string, error) {
+// hasDatabaseEngine reports whether searches read the tables, which takes no options.
+func hasDatabaseEngine(ctx context.Context) bool { return config.From(ctx).Search.Engine == "database" }
+
+// searchIDs is the IDs of the accessible rows that match best, in all fields unless some are named. While they don't
+// fill the window, it asks for more matches, as the best ones may all be others'.
+func searchIDs[T any](ctx context.Context, terms string, accessible *model.Builder[T], window Window, fields ...string) ([]string, error) {
 	if window.Limit == 0 {
 		return nil, nil
 	}
@@ -113,7 +131,7 @@ func searchIDs[T any](ctx context.Context, terms string, accessible *model.Build
 
 	var ids []string
 	for checked, limit := 0, FirstSearchMatches; ; limit *= searchMatchesGrowth {
-		matches, err := findMatches[T](ctx, terms, limit)
+		matches, err := findMatches[T](ctx, terms, limit, fields...)
 		if err != nil {
 			return nil, err
 		}
@@ -144,8 +162,13 @@ func mostSearchMatches(ctx context.Context) int {
 	}
 }
 
-func findMatches[T any](ctx context.Context, terms string, limit int) ([]string, error) {
-	keys, err := search.Query[T](terms).Limit(limit).Keys(ctx)
+func findMatches[T any](ctx context.Context, terms string, limit int, fields ...string) ([]string, error) {
+	query := search.Query[T](terms).Limit(limit)
+	if len(fields) > 0 && !hasDatabaseEngine(ctx) {
+		query = query.Options(map[string]any{models.SearchedFields: fields})
+	}
+
+	keys, err := query.Keys(ctx)
 	ids := make([]string, len(keys))
 	for i, key := range keys {
 		ids[i], _ = key.(string)

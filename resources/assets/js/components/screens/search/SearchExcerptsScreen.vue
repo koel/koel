@@ -16,6 +16,11 @@
         :searching
         data-testid="playable-excerpts"
       />
+      <LyricsExcerptResultsBlock
+        v-if="!searching && excerpt.lyrics_matches.length"
+        :matches="excerpt.lyrics_matches"
+        data-testid="lyrics-excerpts"
+      />
       <ArtistResultsBlock :artists="excerpt.artists" :searching data-testid="artist-excerpts" />
       <AlbumResultsBlock :albums="excerpt.albums" :searching data-testid="album-excerpts" />
       <PodcastExcerptResultsBlock
@@ -55,6 +60,7 @@ import ScreenHeader from '@/components/ui/ScreenHeader.vue'
 import ScreenEmptyState from '@/components/ui/ScreenEmptyState.vue'
 import ScreenBase from '@/components/screens/ScreenBase.vue'
 import PlayableExcerptResultsBlock from '@/components/screens/search/PlayableExcerptResultsBlock.vue'
+import LyricsExcerptResultsBlock from '@/components/screens/search/LyricsExcerptResultsBlock.vue'
 import ArtistResultsBlock from '@/components/screens/search/ArtistExcerptResultsBlock.vue'
 import AlbumResultsBlock from '@/components/screens/search/AlbumExcerptResultsBlock.vue'
 import PodcastExcerptResultsBlock from '@/components/screens/search/PodcastExcerptResultsBlock.vue'
@@ -93,7 +99,9 @@ if (searchStore.state.keywords) {
 eventBus
   .on('SEARCH_KEYWORDS_CHANGED', searchKeywords)
   .on('SONGS_DELETED', async songs => {
-    if (intersectionBy(songs, excerpt.value.playables, 'id').length !== 0) {
+    const shownInLyrics = excerpt.value.lyrics_matches.map(({ song }) => song)
+
+    if (intersectionBy(songs, [...excerpt.value.playables, ...shownInLyrics], 'id').length !== 0) {
       await doSearch()
     }
   })

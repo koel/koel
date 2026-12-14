@@ -62,6 +62,8 @@ What Koel in Go does better than PHP Koel, for the release notes. Setup changes 
   typing it.
 - A search finds your own songs, albums and artists even when other users have many that match. This doesn't apply to
   Algolia and Meilisearch, which limit how many matches they give.
+- Search finds songs by their lyrics: type two words or more of a line, even with typos, and the songs show up under
+  Found in lyrics with that line.
 
 ### Passkeys
 

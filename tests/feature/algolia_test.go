@@ -81,3 +81,18 @@ func TestWithoutAlgoliaCredentialsOnlySearchingFails(t *testing.T) {
 		t.Error("a search without credentials found something")
 	}
 }
+
+func TestAlgoliaSearchesNamesAndLyricsApart(t *testing.T) {
+	client := tests.LogIn(withAlgolia(t))
+	service := httpclienttest.New(client).
+		Respond("*", httpclienttest.JSON(map[string]any{"hits": []map[string]any{}, "nbHits": 0}))
+
+	client.GetJSON("/api/search?q=little+lamb").AssertOK()
+
+	for _, fields := range []string{`["title","artist_name","episode_description"]`, `["lyrics_text"]`} {
+		service.AssertSent(func(request *httpclienttest.Request) bool {
+			return strings.Contains(request.URL, "/indexes/songs/query") &&
+				strings.Contains(string(request.Body), `"restrictSearchableAttributes":`+fields)
+		})
+	}
+}
