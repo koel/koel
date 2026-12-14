@@ -10,6 +10,7 @@ var All = []any{
 	ScanMediaFolder{},
 	TranscodeSong{},
 	CreateSongPreview{},
+	AnalyzeSongAudio{},
 	Scrobble{},
 	UpdateNowPlaying{},
 	SyncLovesToLastFM{},
