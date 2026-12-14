@@ -15,6 +15,7 @@ import (
 	"go.laravel.com/web"
 
 	koelconfig "app/config"
+	"app/models"
 	"app/services/errortracking"
 	"app/services/eventstreams"
 	"app/services/frontend"
@@ -47,6 +48,21 @@ type Services struct {
 
 	// CustomPreferences are kept and shown next to Koel's own user preferences.
 	CustomPreferences values.CustomPreferences
+
+	// CheckLogin returns an error to refuse a user tokens or a two-factor challenge, and may run twice in one login. Nil
+	// refuses no one. Subsonic clients and existing tokens don't pass through it, but through UserMiddleware.
+	CheckLogin func(ctx context.Context, user models.User) error
+
+	// HomeURL is the address that links in mails to the user start with.
+	HomeURL func(ctx context.Context, user models.User) string
+
+	// VisitedOrganization is the one whose brand a visitor sees, and that a new user of a single sign-on provider joins.
+	// Nil stands for users.DefaultOrganization.
+	VisitedOrganization func(ctx context.Context) (models.Organization, error)
+
+	// UserMiddleware runs once an API token, an audio link or token, or Subsonic credentials have named the user, before
+	// the route's own middleware. Public embeds and radio links have no logged-in user, so they skip it.
+	UserMiddleware web.Stack
 
 	// RunAgain repeats the running command in a new process without these environment variables.
 	RunAgain func(ctx context.Context, withoutVariables []string) error
@@ -98,6 +114,7 @@ func New(env *config.Env, app *laravel.App, files Files) Services {
 		DiskTransport:   http.DefaultTransport,
 		UploadSigner:    remotedisk.NewUploadSigner(koelconfig.S3FromEnv(env)),
 		License:         license.Stored{},
+		HomeURL:         appURL,
 		Frontend:        frontend.New(files.Public),
 		ExampleEnv:      files.ExampleEnv,
 		RunAgain:        terminal.RunAgain,
@@ -122,6 +139,15 @@ func From(ctx context.Context) *Services {
 // OriginOf is the scheme and host that links in the response start with, such as https://music.example.com.
 func OriginOf(r *web.Request) string {
 	return From(r).Koel.SecureURL(r.Root())
+}
+
+// ClientURL is the address of a page of the web app, for a mail to the user.
+func ClientURL(ctx context.Context, user models.User, path string) string {
+	return From(ctx).Koel.ClientURL(From(ctx).HomeURL(ctx, user), path)
+}
+
+func appURL(ctx context.Context, _ models.User) string {
+	return config.From(ctx).App.URL
 }
 
 func IsPlus(ctx context.Context) (bool, error) {

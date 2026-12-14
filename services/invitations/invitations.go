@@ -7,7 +7,6 @@ import (
 	"slices"
 	"strings"
 
-	"go.laravel.com/config"
 	"go.laravel.com/date"
 	"go.laravel.com/db"
 	"go.laravel.com/hash"
@@ -78,7 +77,7 @@ func sendInvitation(ctx context.Context, prospect, inviter models.User) error {
 	return mail.To(prospect.MailAddress()).Queue(ctx, mails.UserInvite{
 		Branded:     branded,
 		InviterName: inviter.Name,
-		URL:         services.From(ctx).Koel.ClientURL(config.From(ctx).App.URL, path),
+		URL:         services.ClientURL(ctx, prospect, path),
 	})
 }
 

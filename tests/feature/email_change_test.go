@@ -1,6 +1,7 @@
 package feature_test
 
 import (
+	"context"
 	"encoding/base64"
 	"net/http"
 	"net/url"
@@ -17,6 +18,7 @@ import (
 	"app/enums"
 	"app/mails"
 	"app/models"
+	"app/services"
 	"app/tests"
 )
 
@@ -84,6 +86,37 @@ func TestANewEmailTakesEffectOnceConfirmed(t *testing.T) {
 	change.assertEmail(t, "new@koel.dev")
 
 	guest.PostJSON(path, nil).AssertForbidden()
+}
+
+func TestEveryLinkInAMailStartsWithTheReceiversAddress(t *testing.T) {
+	change := newEmailChange(t)
+	services.From(change.client.Context()).HomeURL = func(_ context.Context, user models.User) string {
+		return "https://" + strings.ReplaceAll(user.Email, "@", ".")
+	}
+
+	change.request("new@koel.dev")
+	change.client.PostJSON("/api/forgot-password", map[string]string{"email": change.user.Email}).AssertNoContent()
+	boss := admin(change.client)
+	change.client.ActingAs(&boss).
+		PostJSON("/api/invitations", map[string]any{"emails": []string{"invited@koel.dev"}, "role": "user"}).
+		AssertOK()
+
+	confirmation := change.mails.Queued[mails.ConfirmEmailChange]()[0]
+	reset := change.mails.Queued[mails.ResetPassword]()[0]
+	invitation := change.mails.Queued[mails.UserInvite]()[0]
+	for link, address := range map[string]string{
+		confirmation.Mailable.URL: "https://current.koel.dev/",
+		reset.Mailable.URL:        "https://current.koel.dev/",
+		invitation.Mailable.URL:   "https://invited.koel.dev/",
+	} {
+		if !strings.HasPrefix(link, address) {
+			t.Errorf("want a link at %s, got %s", address, link)
+		}
+	}
+
+	if body := reset.HTML + reset.Text; strings.Contains(body, "music.example.com") || !strings.Contains(body, `href="https://current.koel.dev"`) {
+		t.Errorf("the mail links to another address: %s", body)
+	}
 }
 
 func TestAnEmailChangeLinkIsRefused(t *testing.T) {

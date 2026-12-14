@@ -46,10 +46,14 @@ type FailedError struct {
 func (err *FailedError) Error() string   { return err.Message }
 func (err *FailedError) StatusCode() int { return http.StatusBadRequest }
 
-// failureOf says why Koel can't use the file, and keeps any other cause for the logs.
+// failureOf says why Koel can't use the file, and keeps any cause but a FailedError for the logs.
 func failureOf(ctx context.Context, cause error) error {
 	if errors.Is(cause, library.ErrEmptyMediaFile) {
 		return &FailedError{Message: "Empty file"}
+	}
+
+	if failed, ok := errors.AsType[*FailedError](cause); ok {
+		return failed
 	}
 
 	report(ctx, cause)

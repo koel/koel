@@ -53,7 +53,7 @@ type Shell struct {
 }
 
 func ShellOf(r *web.Request) (Shell, error) {
-	branding, err := brandingOfKoel(r)
+	branding, err := visitedBranding(r)
 	if err != nil {
 		return Shell{}, err
 	}
@@ -104,8 +104,8 @@ func sendsMail(mailer string) bool {
 	return mailer != "" && mailer != "log"
 }
 
-func brandingOfKoel(ctx context.Context) (settings.Branding, error) {
-	organization, err := users.DefaultOrganization(ctx)
+func visitedBranding(ctx context.Context) (settings.Branding, error) {
+	organization, err := users.VisitedOrganization(ctx)
 	if err != nil {
 		return settings.Branding{}, err
 	}

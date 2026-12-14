@@ -1,6 +1,7 @@
 package feature_test
 
 import (
+	"context"
 	"fmt"
 	"net/http"
 	"net/url"
@@ -14,6 +15,8 @@ import (
 
 	"app/database/factories"
 	"app/models"
+	"app/services"
+	"app/services/settings"
 	"app/services/sso"
 	"app/tests"
 )
@@ -92,6 +95,26 @@ func TestAGoogleWorkspaceUserSignsUp(t *testing.T) {
 	if organization.OwnerID == nil || *organization.OwnerID != user.ID {
 		t.Fatal("the first user should own the organization")
 	}
+}
+
+func TestAVisitorSeesAndJoinsTheVisitedOrganization(t *testing.T) {
+	client := newSSOClient(t, "https://id.koel.test")
+	visited := client.Create(factories.Organization)
+	if err := settings.UpdateBranding(client.Context(), visited.ID, settings.Branding{Name: "Little Bird"}); err != nil {
+		t.Fatal(err)
+	}
+
+	services.From(client.Context()).VisitedOrganization = func(context.Context) (models.Organization, error) {
+		return visited, nil
+	}
+
+	client.Get("/manifest.json").AssertJSONPath("name", "Little Bird")
+
+	client.FakeSocial(social.Google, &social.Profile{ID: "google-123", Email: "phan@koel.dev", EmailVerified: true, Raw: map[string]any{"hd": "koel.dev"}}).
+		Get("/auth/google/callback").
+		AssertOK()
+
+	client.AssertDatabaseHas("users", db.Values{"email": "phan@koel.dev", "organization_id": visited.ID})
 }
 
 func TestAGoogleAccountOutsideTheHostedDomainIsRefused(t *testing.T) {

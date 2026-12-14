@@ -111,7 +111,7 @@ func isAllowed(address netip.Addr, allowList []string) bool {
 }
 
 // CreateOrUpdateUser links the provider's account to the user with it or with its email address, or creates a user
-// with the default role in the default organization.
+// with the default role in the visited organization.
 func CreateOrUpdateUser(ctx context.Context, ssoUser User, defaultRole enums.Role) (models.User, error) {
 	existing, err := repositories.FindUserBySSO(ctx, ssoUser.Provider, ssoUser.ID, ssoUser.Email)
 	if err != nil {
@@ -122,7 +122,7 @@ func CreateOrUpdateUser(ctx context.Context, ssoUser User, defaultRole enums.Rol
 		return *existing, linkAccount(ctx, existing, ssoUser)
 	}
 
-	organization, err := users.DefaultOrganization(ctx)
+	organization, err := users.VisitedOrganization(ctx)
 	if err != nil {
 		return models.User{}, err
 	}

@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -310,6 +311,24 @@ func TestAFailedUploadLeavesNothing(t *testing.T) {
 		AssertReported(failure)
 
 	test.assertNothingLeft(t)
+}
+
+func TestAnUploadRefusedByAListenerSaysWhy(t *testing.T) {
+	refuse := func(context.Context, model.Created[models.Song]) error {
+		return &uploads.FailedError{Message: "No mixtapes, please."}
+	}
+	test := newUploadTest(t, laraveltest.OptionFunc(func(_ testing.TB, options *laravel.Options) {
+		options.Listeners = append(slices.Clone(options.Listeners), laravel.ListenAtDispatch(refuse))
+	}))
+
+	test.upload(t, "full.mp3", "full.mp3").
+		AssertBadRequest().
+		AssertJSONPath("message", "No mixtapes, please.")
+
+	test.AssertDatabaseCount("songs", 0)
+	if files := filesUnder(t, test.mediaPath); len(files) > 0 {
+		t.Fatalf("the upload left %v", files)
+	}
 }
 
 func TestAnUploadOfAFileTheUserHasWaits(t *testing.T) {

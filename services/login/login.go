@@ -13,7 +13,6 @@ import (
 
 	"go.laravel.com/auth"
 	"go.laravel.com/cache"
-	"go.laravel.com/config"
 	"go.laravel.com/crypt"
 	"go.laravel.com/date"
 	"go.laravel.com/hash"
@@ -46,6 +45,10 @@ type TwoFactorChallenge struct {
 // LogInOrStartTwoFactorChallenge gives tokens.Composite, or a TwoFactorChallenge.
 func LogInOrStartTwoFactorChallenge(ctx context.Context, user models.User) (any, error) {
 	if user.HasTwoFactorEnabled() {
+		if err := checkLogin(ctx, user); err != nil {
+			return nil, err
+		}
+
 		loginToken, err := issueLoginToken(ctx, twoFactorPurpose, 32, user, 5*time.Minute)
 
 		return TwoFactorChallenge{TwoFactor: true, LoginToken: loginToken}, err
@@ -54,13 +57,26 @@ func LogInOrStartTwoFactorChallenge(ctx context.Context, user models.User) (any,
 	return LogIn(ctx, user)
 }
 
-// LogIn turns away a user whose account is about to be deleted.
+// LogIn turns away a user whose account is about to be deleted, or whom services.Services.CheckLogin refuses.
 func LogIn(ctx context.Context, user models.User) (tokens.Composite, error) {
 	if user.IsPendingDeletion() {
 		return tokens.Composite{}, &web.Error{Status: http.StatusUnauthorized}
 	}
 
+	if err := checkLogin(ctx, user); err != nil {
+		return tokens.Composite{}, err
+	}
+
 	return tokens.CreateComposite(ctx, user)
+}
+
+func checkLogin(ctx context.Context, user models.User) error {
+	check := services.From(ctx).CheckLogin
+	if check == nil {
+		return nil
+	}
+
+	return check(ctx, user)
 }
 
 // LogInViaTwoFactorChallenge returns nil when the login token is unknown or expired, or the code is wrong.
@@ -127,11 +143,10 @@ func SendResetPasswordLink(r *web.Request, email string) error {
 		}
 
 		payload := base64.StdEncoding.EncodeToString([]byte(user.Email + "|" + path.Base(parsedLink.Path)))
-		koel := services.From(ctx).Koel
 
 		return mail.To(user.MailAddress()).Queue(ctx, mails.ResetPassword{
 			Branded: branded,
-			URL:     koel.ClientURL(config.From(ctx).App.URL, "reset-password/"+payload),
+			URL:     services.ClientURL(ctx, *user, "reset-password/"+payload),
 			Minutes: int(mails.ResetLinkLifetime.Minutes()),
 		})
 	})

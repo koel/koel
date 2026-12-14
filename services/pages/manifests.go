@@ -35,7 +35,7 @@ func RemoteManifestOf(r *web.Request) (Manifest, error) {
 }
 
 func manifestOf(r *web.Request, nameSuffix, startPath string) (Manifest, error) {
-	branding, err := brandingOfKoel(r)
+	branding, err := visitedBranding(r)
 	if err != nil {
 		return Manifest{}, err
 	}

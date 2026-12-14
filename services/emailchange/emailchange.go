@@ -15,7 +15,6 @@ import (
 	"time"
 
 	"go.laravel.com/cache"
-	"go.laravel.com/config"
 	"go.laravel.com/date"
 	"go.laravel.com/db"
 	"go.laravel.com/mail"
@@ -91,7 +90,7 @@ func confirmationURL(ctx context.Context, user models.User, newEmail, token stri
 
 	path := base64.StdEncoding.EncodeToString([]byte(strings.TrimPrefix(signed, apiPrefix)))
 
-	return services.From(ctx).Koel.ClientURL(config.From(ctx).App.URL, "email-change/"+path), nil
+	return services.ClientURL(ctx, user, "email-change/"+path), nil
 }
 
 // Cancel makes the link of a pending request useless.

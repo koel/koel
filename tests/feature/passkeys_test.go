@@ -231,6 +231,26 @@ func TestAPasskeyFromAnotherAddressIsRefused(t *testing.T) {
 		AssertInvalidMessage("credential", "Passkeys can't be used from this address.")
 }
 
+func TestAPasskeyWorksOnEverySubdomainOfItsDomain(t *testing.T) {
+	client := newPasskeyClient(t, laraveltest.Env(map[string]string{
+		"APP_URL":         "https://music.example.com",
+		"PASSKEYS_DOMAIN": "example.com",
+	}))
+	user := client.Create(factories.User)
+	device := newAuthenticator(t)
+	device.rpID = "example.com"
+	device.origin = "https://music.example.com"
+	userHandle := registerPasskey(t, client, user, device)
+
+	device.origin = "https://koel.example.com"
+	login := client.GetJSON("https://koel.example.com/api/me/passkey-login-options").AssertOK().JSON[map[string]any]()
+
+	client.PostJSON("https://koel.example.com/api/me/passkey-login", map[string]any{
+		"login_token": login["login_token"],
+		"credential":  device.get(t, login["options"].(map[string]any), 1, userHandle),
+	}).AssertOK()
+}
+
 func TestAnUnknownLoginTokenIsUnauthorized(t *testing.T) {
 	client := newPasskeyClient(t)
 	user := client.Create(factories.User)

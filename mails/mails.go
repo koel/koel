@@ -10,16 +10,18 @@ import (
 	"go.laravel.com/mail"
 
 	"app/models"
+	"app/services"
 	"app/services/settings"
 )
 
 // ResetLinkLifetime is how long the framework's password broker keeps a reset link working.
 const ResetLinkLifetime = time.Hour
 
-// Branded is what every email shows: whom it greets, and the name of the brand it comes from.
+// Branded is what every email shows: whom it greets, and the name and address of the brand it comes from.
 type Branded struct {
 	UserName string
 	Brand    string
+	HomeURL  string
 }
 
 type ResetPassword struct {
@@ -95,7 +97,7 @@ func (m UserInvite) Build() mail.Message {
 func BrandedFor(ctx context.Context, user models.User) (Branded, error) {
 	branding, err := settings.BrandingOf(ctx, user.OrganizationID)
 
-	return Branded{UserName: user.Name, Brand: branding.Name}, err
+	return Branded{UserName: user.Name, Brand: branding.Name, HomeURL: services.From(ctx).HomeURL(ctx, user)}, err
 }
 
 // NotifyPasswordChanged, like the other notices, doesn't fail the change it tells about: a notice that can't go out

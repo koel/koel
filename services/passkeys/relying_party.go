@@ -1,6 +1,7 @@
 package passkeys
 
 import (
+	"cmp"
 	"net/url"
 	"slices"
 	"strings"
@@ -16,8 +17,8 @@ import (
 
 const ceremonyTimeout = time.Minute
 
-// RelyingParty is the WebAuthn relying party a request talks to: the host of APP_URL. A request to that host or a
-// subdomain of it may also complete passkey ceremonies from its own origin.
+// RelyingParty is the WebAuthn relying party a request talks to: PASSKEYS_DOMAIN, or the host of APP_URL. A request to
+// that host or a subdomain of it may also complete passkey ceremonies from its own origin.
 type RelyingParty struct {
 	ID      string
 	Origins []string
@@ -30,7 +31,10 @@ func RelyingPartyOf(r *web.Request) RelyingParty {
 		return RelyingParty{}
 	}
 
-	party := RelyingParty{ID: parsed.Hostname(), Origins: []string{originOf(parsed)}}
+	party := RelyingParty{
+		ID:      cmp.Or(services.From(r).Passkeys.Domain, parsed.Hostname()),
+		Origins: []string{originOf(parsed)},
+	}
 
 	if host := r.Hostname(); host == party.ID || strings.HasSuffix(host, "."+party.ID) {
 		if requestURL, err := url.Parse(services.OriginOf(r)); err == nil {

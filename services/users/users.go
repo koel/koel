@@ -38,6 +38,15 @@ func DefaultOrganization(ctx context.Context) (models.Organization, error) {
 	return organization, err
 }
 
+// VisitedOrganization is the one whose brand a visitor sees, and that a new user of a single sign-on provider joins.
+func VisitedOrganization(ctx context.Context) (models.Organization, error) {
+	if find := services.From(ctx).VisitedOrganization; find != nil {
+		return find(ctx)
+	}
+
+	return DefaultOrganization(ctx)
+}
+
 // GetOrCreateFirstAdmin is the longest-serving admin, or a new one with Koel's default credentials when there is none.
 func GetOrCreateFirstAdmin(ctx context.Context) (models.User, error) {
 	organization, err := DefaultOrganization(ctx)

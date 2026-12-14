@@ -68,10 +68,16 @@ func (sso SSO) HasOpenIDConnect() bool {
 
 type Passkeys struct {
 	UserHandleSecret string
+
+	// Domain is the one that passkeys belong to, or empty for the host of APP_URL.
+	Domain string
 }
 
 func PasskeysFromEnv(env *config.Env) Passkeys {
-	return Passkeys{UserHandleSecret: env.String("PASSKEYS_USER_HANDLE_SECRET", "")}
+	return Passkeys{
+		UserHandleSecret: env.String("PASSKEYS_USER_HANDLE_SECRET", ""),
+		Domain:           strings.ToLower(env.String("PASSKEYS_DOMAIN", "")),
+	}
 }
 
 type Sentry struct {

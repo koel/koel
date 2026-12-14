@@ -1,14 +1,19 @@
 package feature_test
 
 import (
+	"context"
+	"net/http"
 	"strings"
 	"testing"
 	"time"
 
 	"go.laravel.com/model"
+	"go.laravel.com/web"
+	"go.laravel.com/webtest"
 
 	"app/database/factories"
 	"app/models"
+	"app/services"
 	"app/services/tokens"
 	"app/tests"
 )
@@ -40,6 +45,24 @@ func TestAUserPendingDeletionCannotLogIn(t *testing.T) {
 	user := client.Create(factories.User, func(user *models.User) { user.DeletionRequestedAt = new(client.Now()) })
 
 	client.PostJSON("/api/me", map[string]string{"email": user.Email, "password": factories.Password}).AssertUnauthorized()
+}
+
+func TestARefusedUserGetsNeitherTokensNorATwoFactorChallenge(t *testing.T) {
+	client := tests.New(t)
+	services.From(client.Context()).CheckLogin = func(context.Context, models.User) error {
+		return &web.Error{Status: http.StatusForbidden, Message: "Not today."}
+	}
+
+	for name, user := range map[string]models.User{
+		"a user with a password alone": client.Create(factories.User),
+		"a user with two-factor login": client.Create(factories.User.State(factories.WithTwoFactor(twoFactorSecret))),
+	} {
+		t.Run(name, func(t *testing.T) {
+			client.PostJSON("/api/me", map[string]string{"email": user.Email, "password": factories.Password}).
+				AssertForbidden().
+				AssertJSON(map[string]string{"message": "Not today."})
+		})
+	}
 }
 
 func TestATokenGivenWithoutItsIDStillAuthenticates(t *testing.T) {
@@ -86,6 +109,29 @@ func TestAGuestAppGetsAPlainUnauthenticatedError(t *testing.T) {
 	client := tests.New(t)
 
 	client.GetJSON("/api/songs").AssertUnauthorized().AssertExactJSON(map[string]string{"error": "Unauthenticated."})
+}
+
+func TestUserMiddlewareKnowsWhoeverLoggedIn(t *testing.T) {
+	client := tests.New(t)
+	user := client.Create(factories.User)
+	composite, err := tokens.CreateComposite(client.Context(), user)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	services.From(client.Context()).UserMiddleware.Append(web.MiddlewareFunc(func(r *web.Request, _ web.Next) *web.Response {
+		return web.Text(r.User[models.User]().Email)
+	}))
+
+	for login, response := range map[string]*webtest.Response{
+		"an API token":   client.WithToken(composite.Token).GetJSON("/api/songs"),
+		"an audio token": client.Get("/play/any?t=" + composite.AudioToken),
+		"a Subsonic key": client.Get("/rest/ping?apiKey=" + user.SubsonicAPIKey.Value),
+	} {
+		if response.Body != user.Email {
+			t.Errorf("%s: want the middleware's answer, got %d %s", login, response.Status, response.Body)
+		}
+	}
 }
 
 func TestLoggingOutDeletesTheAPITokenAndItsAudioToken(t *testing.T) {
