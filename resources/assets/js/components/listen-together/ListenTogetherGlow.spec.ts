@@ -14,7 +14,12 @@ describe('listenTogetherGlow.vue', () => {
     },
   })
 
-  const enterSession = () => {
+  const makeMember = (): ListeningSessionMember => {
+    const { id, name, avatar } = h.factory('user').make()
+    return { id, name, avatar, is_host: false }
+  }
+
+  const enterSession = (members = [makeMember(), makeMember()]) => {
     listenTogetherService.state.session = {
       type: 'listening-sessions',
       token: crypto.randomUUID(),
@@ -25,11 +30,11 @@ describe('listenTogetherGlow.vue', () => {
       version: 0,
       server_time: 0,
       songs: [],
-      members: [],
+      members,
     }
   }
 
-  it('glows only during a session', async () => {
+  it('glows only while others are in the session', async () => {
     h.render(Component)
     expect(screen.queryByTestId('listen-together-glow')).toBeNull()
 
@@ -37,7 +42,7 @@ describe('listenTogetherGlow.vue', () => {
     await h.tick()
     screen.getByTestId('listen-together-glow')
 
-    listenTogetherService.state.session = null
+    enterSession([makeMember()])
     await h.tick()
     expect(screen.queryByTestId('listen-together-glow')).toBeNull()
   })

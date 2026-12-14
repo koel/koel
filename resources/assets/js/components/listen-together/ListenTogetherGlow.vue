@@ -20,7 +20,8 @@ import { listenTogetherService } from '@/services/listenTogetherService'
 import { preferenceStore as preferences } from '@/stores/preferenceStore'
 
 const fullscreenElement = shallowRef(document.fullscreenElement)
-const glowing = computed(() => listenTogetherService.state.session && preferences.show_listen_together_glow)
+const hasCompany = computed(() => (listenTogetherService.state.session?.members.length ?? 0) > 1)
+const glowing = computed(() => hasCompany.value && preferences.show_listen_together_glow)
 
 useEventListener(document, 'fullscreenchange', () => (fullscreenElement.value = document.fullscreenElement))
 </script>
