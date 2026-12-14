@@ -14,7 +14,7 @@
 
 <script lang="ts" setup>
 import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { playback } from '@/services/playbackManager'
+import { getActiveMedia, playback } from '@/services/playbackManager'
 import type { BasePlaybackService } from '@/services/BasePlaybackService'
 
 import LrcLyricsLine from '@/components/ui/lyrics/LrcLyricsLine.vue'
@@ -61,7 +61,7 @@ const scrollToCurrentLine = async () => {
 }
 
 const updateCurrentLine = () => {
-  const currentTime = currentPlayback?.media.currentTime || 0
+  const currentTime = getActiveMedia()?.currentTime || 0
   let newIndex = -1
 
   for (let i = props.lyrics.length - 1; i >= 0; i--) {
