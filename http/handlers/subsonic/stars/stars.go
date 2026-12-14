@@ -10,6 +10,7 @@ import (
 	"app/models"
 	"app/repositories"
 	"app/services/favorites"
+	"app/services/viewers"
 )
 
 func Store(r *web.Request) *web.Response {
@@ -26,7 +27,7 @@ func changeFavorites(r *web.Request, change favorites.Change) *web.Response {
 		return web.Fail(err)
 	}
 
-	viewer, err := repositories.ViewerOf(r, *r.User[models.User]())
+	viewer, err := viewers.Of(r, *r.User[models.User]())
 	if err != nil {
 		return web.Fail(err)
 	}

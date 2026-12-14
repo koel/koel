@@ -14,6 +14,7 @@ import (
 	"app/resources/opensubsonic"
 	"app/services/podcasts"
 	"app/services/subsonic"
+	"app/services/viewers"
 )
 
 func Index(r *web.Request) *web.Response {
@@ -67,7 +68,7 @@ func NewestEpisodes(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	viewer, err := repositories.ViewerOf(r, *r.User[models.User]())
+	viewer, err := viewers.Of(r, *r.User[models.User]())
 	if err != nil {
 		return web.Fail(err)
 	}

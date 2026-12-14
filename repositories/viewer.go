@@ -1,14 +1,10 @@
 package repositories
 
 import (
-	"context"
-
 	"go.laravel.com/db"
 	"go.laravel.com/model"
 
-	"app/enums"
 	"app/models"
-	"app/services"
 )
 
 // Viewer is a user with what decides which songs, albums and artists they see.
@@ -16,24 +12,6 @@ type Viewer struct {
 	models.User
 	IsPlus              bool
 	IncludesPublicMedia bool
-}
-
-// ViewerOf reads the license, and whether the user sees others' public media, which guests always do.
-func ViewerOf(ctx context.Context, user models.User) (Viewer, error) {
-	isPlus, err := services.IsPlus(ctx)
-	if err != nil {
-		return Viewer{}, err
-	}
-
-	viewer := Viewer{User: user, IsPlus: isPlus, IncludesPublicMedia: user.IncludesPublicMedia()}
-	if viewer.IncludesPublicMedia {
-		return viewer, nil
-	}
-
-	role, err := GetUserRole(ctx, user)
-	viewer.IncludesPublicMedia = role == enums.RoleGuest
-
-	return viewer, err
 }
 
 func accessibleSongs(viewer Viewer) func(*model.Builder[models.Song]) *model.Builder[models.Song] {

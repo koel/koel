@@ -12,6 +12,7 @@ import (
 	"app/repositories"
 	"app/resources"
 	"app/services/radio"
+	"app/services/viewers"
 )
 
 func Index(r *web.Request) *web.Response {
@@ -108,7 +109,7 @@ func Destroy(r *web.Request) *web.Response {
 }
 
 func resourceSeenBy(r *web.Request, user models.User, id string) (resources.RadioStationResource, error) {
-	viewer, err := repositories.ViewerOf(r, user)
+	viewer, err := viewers.Of(r, user)
 	if err != nil {
 		return resources.RadioStationResource{}, err
 	}

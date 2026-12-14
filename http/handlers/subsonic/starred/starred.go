@@ -10,6 +10,7 @@ import (
 	"app/models"
 	"app/repositories"
 	"app/resources/opensubsonic"
+	"app/services/viewers"
 )
 
 // Index has no episodes, which Subsonic only lists with their podcasts.
@@ -22,7 +23,7 @@ func FolderIndex(r *web.Request) *web.Response {
 }
 
 func answerWithFavorites(r *web.Request, name string) *web.Response {
-	viewer, err := repositories.ViewerOf(r, *r.User[models.User]())
+	viewer, err := viewers.Of(r, *r.User[models.User]())
 	if err != nil {
 		return web.Fail(err)
 	}

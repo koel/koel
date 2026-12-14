@@ -7,11 +7,12 @@ import (
 
 	"app/models"
 	"app/repositories"
+	"app/services/viewers"
 )
 
 func AccessAlbum(album *models.Album) auth.Ability[models.User] {
 	return func(ctx context.Context, user *models.User) error {
-		viewer, err := repositories.ViewerOf(ctx, *user)
+		viewer, err := viewers.Of(ctx, *user)
 		if !viewer.IsPlus || err != nil {
 			return err
 		}

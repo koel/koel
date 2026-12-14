@@ -9,6 +9,7 @@ import (
 	"app/policies"
 	"app/repositories"
 	"app/services/subsonic"
+	"app/services/viewers"
 	"app/support"
 )
 
@@ -21,7 +22,7 @@ type cover struct {
 var errCoverNotFound = subsonic.NotFound("Cover art not found.")
 
 func findCover(ctx context.Context, user models.User, id string) (cover, error) {
-	viewer, err := repositories.ViewerOf(ctx, user)
+	viewer, err := viewers.Of(ctx, user)
 	if err != nil {
 		return cover{}, err
 	}

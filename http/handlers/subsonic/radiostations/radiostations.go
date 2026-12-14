@@ -11,10 +11,11 @@ import (
 	"app/repositories"
 	"app/resources/opensubsonic"
 	"app/services/radio"
+	"app/services/viewers"
 )
 
 func Index(r *web.Request) *web.Response {
-	viewer, err := repositories.ViewerOf(r, *r.User[models.User]())
+	viewer, err := viewers.Of(r, *r.User[models.User]())
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -83,7 +84,7 @@ func Destroy(r *web.Request) *web.Response {
 }
 
 func getStation(r *web.Request, id string, allow func(station *models.RadioStation) auth.Ability[models.User]) (models.RadioStation, error) {
-	viewer, err := repositories.ViewerOf(r, *r.User[models.User]())
+	viewer, err := viewers.Of(r, *r.User[models.User]())
 	if err != nil {
 		return models.RadioStation{}, err
 	}

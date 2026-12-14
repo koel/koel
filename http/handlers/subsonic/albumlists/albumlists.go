@@ -9,6 +9,7 @@ import (
 	"app/models"
 	"app/repositories"
 	"app/resources/opensubsonic"
+	"app/services/viewers"
 )
 
 const defaultSize = 10
@@ -43,7 +44,7 @@ func getAlbums(r *web.Request) (repositories.Viewer, []models.Album, error) {
 		return repositories.Viewer{}, nil, err
 	}
 
-	viewer, err := repositories.ViewerOf(r, *r.User[models.User]())
+	viewer, err := viewers.Of(r, *r.User[models.User]())
 	if err != nil {
 		return repositories.Viewer{}, nil, err
 	}

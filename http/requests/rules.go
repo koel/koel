@@ -12,6 +12,7 @@ import (
 	"app/models"
 	"app/repositories"
 	"app/services/images"
+	"app/services/viewers"
 )
 
 var (
@@ -97,5 +98,5 @@ func prohibitedAlongside(other *string, name string) validation.Rule {
 }
 
 func viewerOf(r *web.Request) (repositories.Viewer, error) {
-	return repositories.ViewerOf(r, *r.User[models.User]())
+	return viewers.Of(r, *r.User[models.User]())
 }

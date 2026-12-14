@@ -13,6 +13,7 @@ import (
 	"app/models"
 	"app/repositories"
 	"app/services"
+	"app/services/viewers"
 )
 
 const dateLayout = "2006-01-02T15:04:05.000000Z"
@@ -39,7 +40,7 @@ func ViewFor(ctx context.Context, user models.User) (View, error) {
 }
 
 func viewFrom(ctx context.Context, user models.User, origin string) (View, error) {
-	viewer, err := repositories.ViewerOf(ctx, user)
+	viewer, err := viewers.Of(ctx, user)
 
 	return View{
 		Viewer: viewer,

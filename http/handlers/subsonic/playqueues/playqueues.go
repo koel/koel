@@ -9,11 +9,12 @@ import (
 	"app/repositories"
 	"app/resources/opensubsonic"
 	"app/services/queues"
+	"app/services/viewers"
 )
 
 // Show answers an empty queue without a play queue.
 func Show(r *web.Request) *web.Response {
-	viewer, err := repositories.ViewerOf(r, *r.User[models.User]())
+	viewer, err := viewers.Of(r, *r.User[models.User]())
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -36,7 +37,7 @@ func Update(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	viewer, err := repositories.ViewerOf(r, *r.User[models.User]())
+	viewer, err := viewers.Of(r, *r.User[models.User]())
 	if err != nil {
 		return web.Fail(err)
 	}

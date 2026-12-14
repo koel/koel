@@ -9,10 +9,10 @@ import (
 
 	"app/http/requests"
 	"app/models"
-	"app/repositories"
 	"app/resources"
 	"app/services/broadcasting"
 	"app/services/listeningsessions"
+	"app/services/viewers"
 )
 
 func Store(r *web.Request) *web.Response {
@@ -26,7 +26,7 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	viewer, err := repositories.ViewerOf(r, *r.User[models.User]())
+	viewer, err := viewers.Of(r, *r.User[models.User]())
 	if err != nil {
 		return web.Fail(err)
 	}

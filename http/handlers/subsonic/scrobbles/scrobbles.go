@@ -14,6 +14,7 @@ import (
 	"app/repositories"
 	"app/services/plays"
 	"app/services/scrobbling"
+	"app/services/viewers"
 )
 
 // Store counts plays, or only tells the connected services what plays now when it isn't a submission.
@@ -48,7 +49,7 @@ func Store(r *web.Request) *web.Response {
 }
 
 func getSongs(r *web.Request, ids []string) (map[string]models.Song, error) {
-	viewer, err := repositories.ViewerOf(r, *r.User[models.User]())
+	viewer, err := viewers.Of(r, *r.User[models.User]())
 	if err != nil {
 		return nil, err
 	}

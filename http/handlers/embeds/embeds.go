@@ -5,6 +5,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/models"
+	"app/policies"
 	"app/repositories"
 	"app/resources"
 	"app/services/embeds"
@@ -21,7 +22,7 @@ func Show(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	embeddable, err := embeds.FindOf(r, embed, view.Viewer)
+	embeddable, err := embeds.FindOf(r, embed, view.Viewer, policies.Embed)
 	if err != nil {
 		return web.Fail(err)
 	}

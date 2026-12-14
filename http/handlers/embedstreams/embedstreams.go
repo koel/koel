@@ -12,6 +12,7 @@ import (
 	"app/services/embeds"
 	"app/services/streaming"
 	"app/services/transcoding"
+	"app/services/viewers"
 	"app/values"
 )
 
@@ -21,12 +22,12 @@ func Show(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	owner, err := repositories.ViewerOf(r, *embed.User)
+	owner, err := viewers.Of(r, *embed.User)
 	if err != nil {
 		return web.Fail(err)
 	}
 
-	if _, err := embeds.FindOf(r, embed, owner); err != nil {
+	if _, err := embeds.FindOf(r, embed, owner, policies.Embed); err != nil {
 		return web.Fail(err)
 	}
 

@@ -13,6 +13,7 @@ import (
 	"app/enums"
 	"app/models"
 	"app/repositories"
+	"app/services/viewers"
 	"app/support"
 )
 
@@ -25,7 +26,7 @@ func (lab *lab) playlist(name string) models.Playlist {
 }
 
 func (lab *lab) songIDsIn(playlist models.Playlist) []string {
-	viewer, err := repositories.ViewerOf(lab.Context(), lab.boss)
+	viewer, err := viewers.Of(lab.Context(), lab.boss)
 	if err != nil {
 		lab.t.Fatal(err)
 	}

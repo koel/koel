@@ -14,6 +14,7 @@ import (
 	"app/enums"
 	"app/models"
 	"app/repositories"
+	"app/services/viewers"
 	"app/tests"
 	"app/values"
 )
@@ -31,7 +32,7 @@ func ruleGroup(subject, operator, value string) string {
 func smartSongs(t *testing.T, client *laraveltest.Client, user models.User, playlist models.Playlist) []string {
 	t.Helper()
 
-	viewer, err := repositories.ViewerOf(client.Context(), user)
+	viewer, err := viewers.Of(client.Context(), user)
 	if err != nil {
 		t.Fatal(err)
 	}

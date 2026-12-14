@@ -13,7 +13,6 @@ import (
 
 	"app/enums"
 	"app/models"
-	"app/policies"
 	"app/repositories"
 	"app/support"
 )
@@ -52,8 +51,10 @@ func Find(ctx context.Context, owner repositories.Viewer, embeddableType enums.E
 	return embeddable, err
 }
 
-// FindOf is what the embed plays. It fails with a 404 once its owner may no longer embed it.
-func FindOf(ctx context.Context, embed models.Embed, owner repositories.Viewer) (Embeddable, error) {
+// FindOf is what the embed plays. It fails with a 404 once its owner may no longer embed it, which mayEmbed decides.
+func FindOf(
+	ctx context.Context, embed models.Embed, owner repositories.Viewer, mayEmbed func(Embeddable) auth.Ability[models.User],
+) (Embeddable, error) {
 	var id string
 	if embed.EmbeddableID != nil {
 		id = *embed.EmbeddableID
@@ -64,7 +65,7 @@ func FindOf(ctx context.Context, embed models.Embed, owner repositories.Viewer) 
 		return Embeddable{}, err
 	}
 
-	allowed, err := auth.Allows(ctx, &owner.User, embeddable.AbilityToEmbed())
+	allowed, err := auth.Allows(ctx, &owner.User, mayEmbed(embeddable))
 	if err == nil && !allowed {
 		err = auth.DenyAsNotFound()
 	}
@@ -85,21 +86,6 @@ func (embeddable Embeddable) ID() *string {
 		return &embeddable.Artist.ID
 	default:
 		return nil
-	}
-}
-
-func (embeddable Embeddable) AbilityToEmbed() auth.Ability[models.User] {
-	switch embeddable.Type {
-	case enums.EmbedPlayable:
-		return policies.Embed(policies.AccessSong(&embeddable.Song))
-	case enums.EmbedPlaylist:
-		return policies.Embed(policies.CollaborateOnPlaylist(&embeddable.Playlist))
-	case enums.EmbedAlbum:
-		return policies.Embed(policies.AccessAlbum(&embeddable.Album))
-	case enums.EmbedArtist:
-		return policies.Embed(policies.AccessArtist(&embeddable.Artist.Artist))
-	default:
-		return policies.Embed(func(context.Context, *models.User) error { return nil })
 	}
 }
 

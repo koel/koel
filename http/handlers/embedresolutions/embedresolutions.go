@@ -6,6 +6,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/http/requests"
+	"app/policies"
 	"app/resources"
 	"app/services/embeds"
 )
@@ -26,7 +27,7 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	if err := auth.Authorize(r, embeddable.AbilityToEmbed()); err != nil {
+	if err := auth.Authorize(r, policies.Embed(embeddable)); err != nil {
 		return web.Fail(err)
 	}
 

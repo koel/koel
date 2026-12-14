@@ -14,10 +14,11 @@ import (
 	"app/resources/opensubsonic"
 	"app/services/playlists"
 	"app/services/subsonic"
+	"app/services/viewers"
 )
 
 func Index(r *web.Request) *web.Response {
-	viewer, err := repositories.ViewerOf(r, *r.User[models.User]())
+	viewer, err := viewers.Of(r, *r.User[models.User]())
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -60,7 +61,7 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	viewer, err := repositories.ViewerOf(r, *r.User[models.User]())
+	viewer, err := viewers.Of(r, *r.User[models.User]())
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -193,7 +194,7 @@ func Destroy(r *web.Request) *web.Response {
 }
 
 func getPlaylist(r *web.Request, id string, allow func(playlist *models.Playlist) auth.Ability[models.User]) (repositories.Viewer, models.Playlist, error) {
-	viewer, err := repositories.ViewerOf(r, *r.User[models.User]())
+	viewer, err := viewers.Of(r, *r.User[models.User]())
 	if err != nil {
 		return viewer, models.Playlist{}, err
 	}

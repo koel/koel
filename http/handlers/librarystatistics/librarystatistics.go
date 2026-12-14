@@ -5,12 +5,12 @@ import (
 	"go.laravel.com/web"
 
 	"app/models"
-	"app/repositories"
 	"app/services/statistics"
+	"app/services/viewers"
 )
 
 func Index(r *web.Request) *web.Response {
-	viewer, err := repositories.ViewerOf(r, *r.User[models.User]())
+	viewer, err := viewers.Of(r, *r.User[models.User]())
 	if err != nil {
 		return web.Fail(err)
 	}

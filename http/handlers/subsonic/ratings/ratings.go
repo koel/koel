@@ -11,6 +11,7 @@ import (
 	"app/repositories"
 	"app/services/ratings"
 	"app/services/subsonic"
+	"app/services/viewers"
 )
 
 // Store rates the song, album or artist with the ID, whichever the user may access. A rating of 0 clears theirs.
@@ -20,7 +21,7 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	viewer, err := repositories.ViewerOf(r, *r.User[models.User]())
+	viewer, err := viewers.Of(r, *r.User[models.User]())
 	if err != nil {
 		return web.Fail(err)
 	}

@@ -8,6 +8,7 @@ import (
 	"app/enums"
 	"app/models"
 	"app/repositories"
+	"app/services/viewers"
 )
 
 // AccessFavoriteables allows what the access ability of each item does, for items of one type.
@@ -25,7 +26,7 @@ func canAccessFavoriteables(ctx context.Context, user *models.User, itemType enu
 		return repositories.AreRadioStationsAccessibleBy(ctx, ids, *user)
 	}
 
-	viewer, err := repositories.ViewerOf(ctx, *user)
+	viewer, err := viewers.Of(ctx, *user)
 	if !viewer.IsPlus || err != nil {
 		return err == nil, err
 	}

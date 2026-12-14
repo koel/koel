@@ -8,11 +8,12 @@ import (
 	"app/repositories"
 	"app/resources/opensubsonic"
 	"app/services/library"
+	"app/services/viewers"
 	"app/values"
 )
 
 func Index(r *web.Request) *web.Response {
-	viewer, err := repositories.ViewerOf(r, *r.User[models.User]())
+	viewer, err := viewers.Of(r, *r.User[models.User]())
 	if err != nil {
 		return web.Fail(err)
 	}

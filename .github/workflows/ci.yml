@@ -75,6 +75,9 @@ jobs:
             - name: Check function complexity
               run: go run github.com/mgechev/revive@v1.17.1 -config revive.toml -set_exit_status ./...
 
+            - name: Check the layers
+              run: go run github.com/fe3dback/go-arch-lint@v1.19.3 check
+
             - name: Test on SQLite
               run: go test ./... | grep -v 'no test files'
 

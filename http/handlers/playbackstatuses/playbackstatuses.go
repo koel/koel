@@ -8,6 +8,7 @@ import (
 	"app/models"
 	"app/repositories"
 	"app/services/queues"
+	"app/services/viewers"
 )
 
 func Update(r *web.Request) *web.Response {
@@ -17,7 +18,7 @@ func Update(r *web.Request) *web.Response {
 	}
 
 	user := *r.User[models.User]()
-	viewer, err := repositories.ViewerOf(r, user)
+	viewer, err := viewers.Of(r, user)
 	if err != nil {
 		return web.Fail(err)
 	}

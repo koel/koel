@@ -10,6 +10,7 @@ import (
 	"app/models"
 	"app/repositories"
 	"app/resources/opensubsonic"
+	"app/services/viewers"
 )
 
 const defaultCount = 20
@@ -60,7 +61,7 @@ func search(r *web.Request) (matches, error) {
 		return matches{}, err
 	}
 
-	viewer, err := repositories.ViewerOf(r, *r.User[models.User]())
+	viewer, err := viewers.Of(r, *r.User[models.User]())
 	if err != nil {
 		return matches{}, err
 	}

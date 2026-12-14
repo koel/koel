@@ -21,6 +21,7 @@ import (
 	"app/services/onair"
 	"app/services/streaming"
 	"app/services/transcoding"
+	"app/services/viewers"
 	"app/values"
 )
 
@@ -259,7 +260,7 @@ func songsOf(ctx context.Context, radio models.PlaylistRadio) ([]models.Song, er
 		return nil, nil
 	}
 
-	viewer, err := repositories.ViewerOf(ctx, owner)
+	viewer, err := viewers.Of(ctx, owner)
 	if err != nil {
 		return nil, err
 	}
@@ -287,7 +288,7 @@ func favoritesOf(ctx context.Context, userID int64) ([]models.Song, error) {
 		return nil, err
 	}
 
-	viewer, err := repositories.ViewerOf(ctx, *user)
+	viewer, err := viewers.Of(ctx, *user)
 	if err != nil {
 		return nil, err
 	}

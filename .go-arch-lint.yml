@@ -1,0 +1,56 @@
+# Which layer may import which. A layer that has no entry under deps may import no other one.
+version: 3
+
+allow:
+    depOnAnyVendor: true
+    deepScan: false
+
+exclude: [node_modules]
+
+components:
+    main: { in: . }
+    bootstrap: { in: bootstrap }
+    routes: { in: routes }
+    http: { in: http/** }
+    console: { in: console }
+    jobs: { in: jobs }
+    listeners: { in: listeners }
+    events: { in: events }
+    mails: { in: mails }
+    resources: { in: resources/** }
+    policies: { in: policies }
+    assistant-tools: { in: services/assistant/tools }
+    services: { in: services/** }
+    repositories: { in: repositories }
+    models: { in: models }
+    values: { in: values }
+    enums: { in: enums }
+    config: { in: config }
+    support: { in: support }
+    database: { in: database/** }
+    tests: { in: tests/** }
+
+deps:
+    main: { mayDependOn: [bootstrap, services, database, config] }
+    bootstrap: { mayDependOn: [routes, http, console, jobs, listeners, resources, services, models, database, config] }
+    routes: { mayDependOn: [http, resources, services] }
+    http:
+        mayDependOn: [http, jobs, events, resources, policies, services, repositories, models, values, enums, config, support]
+    console: { mayDependOn: [jobs, services, repositories, models, enums, config, support] }
+    jobs: { mayDependOn: [resources, services, repositories, models, values, enums] }
+    listeners: { mayDependOn: [jobs, events, services, repositories, models] }
+    events: { mayDependOn: [models, values] }
+    mails: { mayDependOn: [services, models] }
+    resources:
+        mayDependOn: [policies, services, repositories, models, values, enums, config, support]
+    policies: { mayDependOn: [services, repositories, models, enums] }
+    assistant-tools:
+        mayDependOn: [policies, services, repositories, models, values, enums, config, support]
+    services:
+        mayDependOn: [services, events, mails, repositories, models, values, enums, config, support]
+    repositories: { mayDependOn: [models, values, enums, support] }
+    models: { mayDependOn: [values, enums, support] }
+    values: { mayDependOn: [enums, support] }
+    config: { mayDependOn: [enums] }
+    database: { mayDependOn: [database, repositories, models, values, enums, config] }
+    tests: { anyProjectDeps: true }

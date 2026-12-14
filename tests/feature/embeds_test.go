@@ -16,6 +16,7 @@ import (
 	"app/database/factories"
 	"app/enums"
 	"app/models"
+	"app/repositories"
 	"app/resources"
 	"app/tests"
 )
@@ -185,6 +186,30 @@ func TestAnEmbedStopsOnceItsOwnerLosesAccess(t *testing.T) {
 
 	song.IsPublic = false
 	if err := model.Save(client.Context(), &song); err != nil {
+		t.Fatal(err)
+	}
+
+	client.GetJSON(path).AssertNotFound()
+	client.Get(stream).AssertNotFound()
+}
+
+func TestAnEmbedStopsOnceItsOwnerBecomesAGuest(t *testing.T) {
+	client := tests.Plus(tests.New(t))
+	owner := client.Create(factories.User)
+	colleague := colleagueOf(client, owner, enums.RoleUser)
+	song := playableSongAt(client, audioFileOf(t, 1000), "audio/mpeg", 10)
+	song.OwnerID, song.IsPublic = &owner.ID, true
+	if err := model.Save(client.Context(), &song); err != nil {
+		t.Fatal(err)
+	}
+	path := embedPath(client, embedOf(client, colleague, enums.EmbedPlayable, &song.ID))
+	stream := firstStreamPath(t, client, path)
+
+	guestRole, err := repositories.GetRoleByName(client.Context(), enums.RoleGuest)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := model.Sync(client.Context(), &colleague, "roles", []int64{guestRole.ID}); err != nil {
 		t.Fatal(err)
 	}
 
