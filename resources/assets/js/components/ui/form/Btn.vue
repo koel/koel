@@ -14,7 +14,7 @@
     ref="button"
     :data-variant="variant"
     :data-size="size"
-    class="text-base text-white border border-transparent bg-k-primary px-3.5 py-2 rounded-md cursor-pointer"
+    class="inline-block text-base text-white border border-transparent bg-k-primary px-3.5 py-2 rounded-md cursor-pointer"
   >
     <slot>Click me</slot>
   </a>

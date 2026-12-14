@@ -42,7 +42,7 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	return web.JSON(resources.Theme(theme, view))
+	return web.Created(resources.Theme(theme, view))
 }
 
 func Destroy(r *web.Request) *web.Response {

@@ -30,7 +30,7 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	embed, err := embeds.FindOrCreate(r, view.Viewer.User, embeddable)
+	embed, isNew, err := embeds.FindOrCreate(r, view.Viewer.User, embeddable)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -38,6 +38,10 @@ func Store(r *web.Request) *web.Response {
 	resource, err := resources.Embed(embed, embeddable, view)
 	if err != nil {
 		return web.Fail(err)
+	}
+
+	if isNew {
+		return web.Created(resource)
 	}
 
 	return web.JSON(resource)

@@ -42,6 +42,7 @@ const (
 	useRejectedMessage      = "Passkeys can't be used from this address."
 	notRecognizedMessage    = "Passkey not recognized. It may have been removed from your account."
 	unverifiableMessage     = "Unable to verify this passkey."
+	addressRejectedMessage  = "Passkeys don't work at this address."
 	unregistrableMessage    = "Unable to register this passkey."
 	reverseProxySSOProvider = "Reverse Proxy"
 )

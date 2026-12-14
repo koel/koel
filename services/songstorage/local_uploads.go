@@ -16,6 +16,7 @@ import (
 	"go.laravel.com/str"
 	"go.laravel.com/web"
 
+	"app/enums"
 	"app/models"
 	"app/repositories"
 	"app/services/library"
@@ -31,27 +32,22 @@ const (
 
 var (
 	ErrMediaPathNotSet = &web.Error{Status: http.StatusForbidden, Message: "The media path is not set."}
-	ErrDriveMissing    = errors.New("the media folder is empty though the library has songs in it, so its drive may be missing")
+	ErrDriveMissing    = &web.Error{
+		Status:  http.StatusForbidden,
+		Message: "The media folder is missing or empty, while the library still has songs in it. Is its drive mounted?",
+	}
 )
 
 // StoreUpload puts the file in the uploader's own folder under the media path. The media path itself must be there
 // already: making it would leave an upload where a missing drive belongs, and the next scan would take the library
 // for everything else. For the same reason, it can't be the empty folder a drive is mounted on.
 func (Local) StoreUpload(ctx context.Context, localPath, name string, uploader models.User) (string, error) {
-	mediaPath, err := library.MediaPath(ctx)
+	mediaPath, err := availableMediaPath(ctx)
 	if err != nil {
 		return "", err
 	}
 
-	if mediaPath == "" {
-		return "", ErrMediaPathNotSet
-	}
-
 	folder := filepath.Join(mediaPath, models.UploadsFolderNameOf(uploader))
-	if err := requireDrive(ctx, mediaPath); err != nil {
-		return "", err
-	}
-
 	if err := os.Mkdir(folder, 0o755); err != nil && !errors.Is(err, fs.ErrExist) {
 		return "", err
 	}
@@ -64,10 +60,34 @@ func (Local) StoreUpload(ctx context.Context, localPath, name string, uploader m
 	return file.Name(), support.CopyFileInto(file, localPath)
 }
 
-func requireDrive(ctx context.Context, mediaPath string) error {
-	entries, err := os.ReadDir(mediaPath)
+// RequireMediaFolder fails when the storage keeps uploads in the media folder, and StoreUpload would refuse them there.
+func RequireMediaFolder(ctx context.Context, storage enums.SongStorageType) error {
+	if storage != enums.LocalStorage {
+		return nil
+	}
+
+	_, err := availableMediaPath(ctx)
+
+	return err
+}
+
+func availableMediaPath(ctx context.Context) (string, error) {
+	mediaPath, err := library.MediaPath(ctx)
 	if err != nil {
-		return err
+		return "", err
+	}
+
+	if mediaPath == "" {
+		return "", ErrMediaPathNotSet
+	}
+
+	return mediaPath, requireDrive(ctx, mediaPath)
+}
+
+func requireDrive(ctx context.Context, mediaPath string) error {
+	entries, readErr := os.ReadDir(mediaPath)
+	if readErr != nil && !errors.Is(readErr, fs.ErrNotExist) {
+		return readErr
 	}
 
 	if slices.ContainsFunc(entries, func(entry fs.DirEntry) bool { return !strings.HasPrefix(entry.Name(), ".") }) {
@@ -75,11 +95,15 @@ func requireDrive(ctx context.Context, mediaPath string) error {
 	}
 
 	hasSongs, err := repositories.HasLocalSongsUnderDirectory(ctx, mediaPath)
-	if hasSongs && err == nil {
+	if err != nil {
+		return err
+	}
+
+	if hasSongs {
 		return ErrDriveMissing
 	}
 
-	return err
+	return readErr
 }
 
 // createNewFile never opens a file that exists, so uploads of the same name at the same moment don't overwrite each

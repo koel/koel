@@ -68,7 +68,7 @@ func TestAUserHasOneEmbedOfEachThing(t *testing.T) {
 		{"embeddable_type": "artist", "embeddable_id": song.ArtistID},
 		{"embeddable_type": "favorites"},
 	} {
-		first := visitor.PostJSON("/api/embeds/resolve", input).AssertOK().
+		first := visitor.PostJSON("/api/embeds/resolve", input).AssertCreated().
 			AssertJSON(input).
 			AssertJSON(object{"type": "embeds", "user_id": user.PublicID}).
 			JSON[identified]()
@@ -97,9 +97,9 @@ func TestOnlyWhatAUserMayAccessIsEmbedded(t *testing.T) {
 		id             string
 		status         int
 	}{
-		{colleague, "playable", public.ID, http.StatusOK},
+		{colleague, "playable", public.ID, http.StatusCreated},
 		{colleague, "playable", private.ID, http.StatusNotFound},
-		{colleague, "album", *public.AlbumID, http.StatusOK},
+		{colleague, "album", *public.AlbumID, http.StatusCreated},
 		{colleague, "album", *private.AlbumID, http.StatusNotFound},
 		{colleague, "artist", *private.ArtistID, http.StatusNotFound},
 		{colleague, "playlist", playlist.ID, http.StatusForbidden},

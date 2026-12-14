@@ -57,7 +57,12 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	return show(r, user)
+	shown, err := show(r, user)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return web.Created(shown)
 }
 
 func Update(r *web.Request) *web.Response {
@@ -80,7 +85,12 @@ func Update(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	return show(r, user)
+	shown, err := show(r, user)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return web.JSON(shown)
 }
 
 // Destroy signs the user out now and deletes them in the background.
@@ -106,20 +116,20 @@ func managedUser(r *web.Request, ability func(*models.User) auth.Ability[models.
 	return user, auth.Authorize(r, ability(&user))
 }
 
-func show(r *web.Request, user models.User) *web.Response {
+func show(r *web.Request, user models.User) (resources.UserResource, error) {
 	if err := model.Load(r, &user, "roles"); err != nil {
-		return web.Fail(err)
+		return resources.UserResource{}, err
 	}
 
 	view, err := resources.ViewOf(r)
 	if err != nil {
-		return web.Fail(err)
+		return resources.UserResource{}, err
 	}
 
 	shown, err := resources.Users(r, []models.User{user}, view)
 	if err != nil {
-		return web.Fail(err)
+		return resources.UserResource{}, err
 	}
 
-	return web.JSON(shown[0])
+	return shown[0], nil
 }

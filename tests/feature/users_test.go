@@ -99,7 +99,7 @@ func TestAnAdminCreatesAUserInTheirOrganization(t *testing.T) {
 	boss := admin(client)
 
 	client.ActingAs(&boss).PostJSON("/api/users", newUserPayload("user")).
-		AssertOK().
+		AssertCreated().
 		AssertJSONPath("role", "user").
 		AssertJSONPath("permissions.edit", true).
 		AssertJSONMissingPath("preferences")

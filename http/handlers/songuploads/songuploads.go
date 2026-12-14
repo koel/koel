@@ -57,6 +57,10 @@ func Answer(r *web.Request, song models.Song, err error) *web.Response {
 }
 
 func queueUpload(r *web.Request, input requests.UploadSong, uploader models.User) *web.Response {
+	if err := uploads.RequireMediaFolder(r); err != nil {
+		return web.Fail(err)
+	}
+
 	staged, err := uploads.Stage(r, input.File.Path())
 	if err != nil {
 		return web.Fail(err)

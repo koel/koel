@@ -276,6 +276,13 @@ func TestAPasskeyConfirmsWhoIsAddingAnother(t *testing.T) {
 		AssertOK()
 }
 
+func TestPasskeysDoNotWorkAtAnIPAddress(t *testing.T) {
+	client := newPasskeyClient(t, laraveltest.Env(map[string]string{"APP_URL": "https://192.168.1.10"}))
+
+	client.GetJSON("/api/me/passkey-login-options").
+		AssertInvalidMessage("credential", "Passkeys don't work at this address.")
+}
+
 func TestWhoMustConfirmBeforeAddingAPasskey(t *testing.T) {
 	client := newPasskeyClient(t)
 	ssoUser := func(password *string, provider string) models.User {

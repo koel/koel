@@ -20,7 +20,7 @@ func TestAThemeIsCreatedListedAndDeletedWithItsImages(t *testing.T) {
 	theme := client.PostJSON("/api/themes", map[string]any{
 		"name": "Night", "fg_color": "#fff", "bg_color": "<script>x</script>#000", "font_size": 14.5, "font_family": `"Foo", 'Bar'`, "bg_image": pngDataURI(),
 	}).
-		AssertOK().
+		AssertCreated().
 		AssertJSONPath("properties.--color-bg", "#000").
 		AssertJSONPath("properties.--font-family", `"Foo", 'Bar'`).
 		JSON[shownTheme]()

@@ -5,6 +5,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/go-webauthn/webauthn/protocol"
 	"github.com/go-webauthn/webauthn/webauthn"
 	"go.laravel.com/config"
 	"go.laravel.com/web"
@@ -55,6 +56,10 @@ func (party RelyingParty) AllowsOrigin(origin string) bool {
 }
 
 func (party RelyingParty) webAuthn() (*webauthn.WebAuthn, error) {
+	if protocol.ValidateRPID(party.ID) != nil {
+		return nil, invalid(addressRejectedMessage)
+	}
+
 	return webauthn.New(&webauthn.Config{
 		RPID:          party.ID,
 		RPDisplayName: party.ID,

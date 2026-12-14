@@ -26,6 +26,7 @@ Koel sent stop working, so ask for a new one.
 ## Running it
 
 There is one program, `koel`. It needs no PHP, Composer, Node or web server. FFmpeg is still needed for transcoding.
+Playlist radio needs an FFmpeg with the `libmp3lame` encoder, which most builds include.
 
 - **Commands:** `php artisan <command>` becomes `koel <command>`, such as `koel koel:scan`.
 - **Web server:** `koel serve` replaces PHP-FPM. It listens on `127.0.0.1:8000`. `SERVER_HOST` and `SERVER_PORT` change
@@ -84,6 +85,8 @@ These tables start over empty, because PHP and Go store their times differently:
 encyclopedia cache, `jobs`, `failed_jobs` and `job_batches`. `broadcast_events` is new. SQLite always checks foreign
 keys, so `DB_FOREIGN_KEYS=false` has no effect.
 
+Koel doesn't record changes in the `audits` table anymore. The rows in it stay.
+
 ## Live updates and the remote control
 
 Koel sends live updates to browsers itself. Pusher and Reverb aren't used anymore, so their settings can go.
@@ -112,8 +115,13 @@ Names and defaults stay the same, except for these:
 | `QUEUE_CONNECTION` | `beanstalkd` isn't supported, and Koel doesn't start with it. Use `sync`, `database`, `redis` or `sqs`. |
 | `CACHE_DRIVER` | `file` keeps the cache in the database, so that the server, the worker and the commands share it. |
 | `LOG_CHANNEL` | `stack`, `single` and other channels of PHP Koel stop Koel from starting. Remove it to log to `storage/logs`, one file a day. |
+| `MAIL_MAILER` | `mailgun` and `postmark` stop Koel from starting. Use `smtp` with the SMTP server, username and password that Mailgun or Postmark gives you. `ses` ignores `SES_KEY` and `SES_SECRET`: set `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` and `AWS_DEFAULT_REGION` instead. |
 | `STREAMING_METHOD` | Has no effect anymore. With `x-sendfile` or `x-accel-redirect`, songs now stream the normal way. |
 | `APP_MAX_SCAN_TIME`, `MEMORY_LIMIT`, `IMAGE_DRIVER` | Have no effect anymore. |
+| `DB_CHARSET`, `DB_COLLATION`, `DB_QUEUE_RETRY_AFTER`, `REDIS_QUEUE_RETRY_AFTER`, `REDIS_PREFIX`, `REDIS_CLUSTER`, `REDIS_TIMEOUT` | Have no effect anymore. |
+| `SCOUT_PREFIX` | Has no effect anymore. Use `SEARCH_PREFIX` instead, and run `koel koel:search:import`. |
+| `SCOUT_QUEUE`, `SCOUT_IDENTIFY`, `TNTSEARCH_*` | Have no effect anymore. |
+| `MAIL_LOG_CHANNEL`, `LOG_SLACK_WEBHOOK_URL`, `AUDITING_ENABLED` | Have no effect anymore. |
 | `LARAVEL_STORAGE_PATH` | Isn't supported. Koel uses `storage/` in the folder it runs in. |
 | `PUSHER_*`, `REVERB_*` | Not used anymore. |
 | `SFTP_PORT` | Takes effect now. PHP Koel always used port 22, so check the value if you set one. |
@@ -128,8 +136,9 @@ Names and defaults stay the same, except for these:
 
 ## What behaves differently
 
-- Uploads are refused while the media folder is empty but the library has songs in it, as a drive that isn't mounted
-  looks like that.
+- Uploads are refused while the media folder is missing, or empty although the library has songs in it, as a drive that
+  isn't mounted looks like that.
+- The log viewer at `/log-viewer` is gone. The log is in `storage/logs`, in files like `laravel-2026-12-14.log`.
 - Creating an embed needs a login, and an embed with options that can't be read is refused.
 - Repeated wrong sign-ins of Subsonic clients are limited.
 - A radio station's homepage must be a web address.
@@ -139,3 +148,9 @@ Names and defaults stay the same, except for these:
 - The AI assistant can't search the web with Gemini. With OpenAI and Anthropic, it still can.
 - The AI assistant adds a radio station or podcast only from an address you typed in the chat, and asks which playlist
   you mean before it renames or deletes one of several with a similar name.
+
+For API clients:
+
+- Invalid query parameters are mostly answered with 400 instead of 422.
+- Some requests without permission, such as creating a user or uploading a song, get 403 even when their input is
+  invalid too. PHP Koel answered 422 then.

@@ -38,6 +38,8 @@ type SendmailSettings struct {
 }
 
 func configureMail(mail *config.Mail, env *config.Env) {
+	mail.Failover = []string{SMTP, "log"}
+
 	switch mailer := env.String("MAIL_MAILER", SMTP); mailer {
 	case "array":
 		mail.Mailer = "log"

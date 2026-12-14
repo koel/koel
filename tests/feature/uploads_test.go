@@ -23,6 +23,7 @@ import (
 	"app/enums"
 	"app/jobs"
 	"app/models"
+	"app/services/songstorage"
 	"app/services/uploads"
 	"app/tests"
 )
@@ -199,13 +200,25 @@ func TestAnUploadNeverCreatesAMissingMediaPath(t *testing.T) {
 }
 
 func TestAnUploadIsRefusedWhenTheDriveOfTheLibraryIsMissing(t *testing.T) {
-	test := newUploadTest(t)
-	test.Create(factories.Song, func(song *models.Song) { song.Path = filepath.Join(test.mediaPath, "song.mp3") })
+	for name, unmount := range map[string]func(mediaPath string) error{
+		"empty folder":   func(string) error { return nil },
+		"missing folder": os.Remove,
+	} {
+		t.Run(name, func(t *testing.T) {
+			test := newUploadTest(t)
+			test.Create(factories.Song, func(song *models.Song) { song.Path = filepath.Join(test.mediaPath, "song.mp3") })
+			if err := unmount(test.mediaPath); err != nil {
+				t.Fatal(err)
+			}
 
-	test.upload(t, "full.mp3", "full.mp3").AssertStatus(http.StatusBadRequest)
+			test.upload(t, "full.mp3", "full.mp3").AssertForbidden().
+				AssertJSONPath("message", songstorage.ErrDriveMissing.Message).
+				AssertReported(songstorage.ErrDriveMissing)
 
-	if entries, err := os.ReadDir(test.mediaPath); err != nil || len(entries) > 0 {
-		t.Fatalf("the upload left %v, %v", entries, err)
+			if entries, err := os.ReadDir(test.mediaPath); len(entries) > 0 || err != nil && !errors.Is(err, os.ErrNotExist) {
+				t.Fatalf("the upload left %v, %v", entries, err)
+			}
+		})
 	}
 }
 
@@ -383,6 +396,18 @@ func TestOnlyTheUploaderDecidesAboutADuplicate(t *testing.T) {
 
 	test.PostJSON("/api/duplicate-uploads/"+others.ID, nil).AssertForbidden()
 	test.DeleteJSON("/api/duplicate-uploads/"+others.ID, nil).AssertForbidden()
+}
+
+func TestAnUploadIsRefusedBeforeItGoesOnTheQueueWhenTheDriveIsMissing(t *testing.T) {
+	test := newUploadTest(t, tests.WithLiveEvents, laraveltest.Env(map[string]string{"QUEUE_CONNECTION": "database"}))
+	queued := queuetest.New(test.Client, queuetest.Only(jobs.HandleSongUpload{}))
+	test.Create(factories.Song, func(song *models.Song) { song.Path = filepath.Join(test.mediaPath, "song.mp3") })
+
+	test.upload(t, "full.mp3", "full.mp3").AssertForbidden()
+
+	if pushed := queued.Pushed[jobs.HandleSongUpload](); len(pushed) > 0 {
+		t.Fatalf("the upload went on the queue: %v", pushed)
+	}
 }
 
 func TestAnUploadIsHandledOnTheQueueWhenBrowsersHearBack(t *testing.T) {

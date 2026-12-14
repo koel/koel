@@ -133,9 +133,11 @@ func playablesOfPlaylist(ctx context.Context, owner repositories.Viewer, playlis
 	return songs, err
 }
 
-// FindOrCreate is the user's embed of the embeddable, which every later request gets too.
-func FindOrCreate(ctx context.Context, user models.User, embeddable Embeddable) (models.Embed, error) {
+// FindOrCreate is the user's embed of the embeddable, which every later request gets too. It also reports
+// whether the embed is new.
+func FindOrCreate(ctx context.Context, user models.User, embeddable Embeddable) (models.Embed, bool, error) {
 	var embed models.Embed
+	var isNew bool
 	lock := cache.Lock(support.CacheKey("create embed", strconv.FormatInt(user.ID, 10)), creationLockTime)
 
 	err := lock.BlockRun(ctx, creationLockTime, func(ctx context.Context) error {
@@ -151,9 +153,10 @@ func FindOrCreate(ctx context.Context, user models.User, embeddable Embeddable) 
 		}
 
 		embed = models.Embed{UserID: user.ID, EmbeddableType: embeddable.Type, EmbeddableID: embeddable.ID()}
+		isNew = true
 
 		return model.Create(ctx, &embed)
 	})
 
-	return embed, err
+	return embed, isNew, err
 }

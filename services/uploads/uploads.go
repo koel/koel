@@ -53,10 +53,14 @@ func failureOf(ctx context.Context, cause error) error {
 		return &FailedError{Message: "Empty file"}
 	}
 
-	// Causes with a status of their own, such as a missing row's 404, aren't reported.
-	laravel.Report(ctx, &web.Error{Status: http.StatusInternalServerError, Err: cause})
+	report(ctx, cause)
 
 	return &FailedError{Message: genericFailure}
+}
+
+// report also logs causes with a status of their own, such as a missing row's 404, which the framework leaves out.
+func report(ctx context.Context, cause error) {
+	laravel.Report(ctx, &web.Error{Status: http.StatusInternalServerError, Err: cause})
 }
 
 // DuplicateError is an upload of a file the uploader already has, which waits for them to keep or discard it.
@@ -66,6 +70,16 @@ type DuplicateError struct {
 
 func (err *DuplicateError) Error() string {
 	return "The file already exists in the uploader's library."
+}
+
+// RequireMediaFolder refuses an upload before it goes on the queue, where the uploader wouldn't hear why it failed.
+func RequireMediaFolder(ctx context.Context) error {
+	storageType := services.From(ctx).Koel.StorageDriver.UploadStorage()
+	if err := songstorage.RequireMediaFolder(ctx, storageType); err != nil {
+		return uploadError(ctx, err)
+	}
+
+	return nil
 }
 
 // Stage copies the file a request brought, which goes away with the request, to where a queued job finds it.
@@ -216,6 +230,12 @@ func (upload *upload) waitBeside(ctx context.Context, existing models.Song) erro
 
 func uploadError(ctx context.Context, err error) error {
 	if errors.Is(err, songstorage.ErrMediaPathNotSet) {
+		return err
+	}
+
+	if errors.Is(err, songstorage.ErrDriveMissing) {
+		report(ctx, err)
+
 		return err
 	}
 
