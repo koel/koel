@@ -86,8 +86,7 @@ These tables start over empty, because PHP and Go store their times differently:
 encyclopedia cache, `jobs`, `failed_jobs` and `job_batches`. `broadcast_events` is new. SQLite always checks foreign
 keys, so `DB_FOREIGN_KEYS=false` has no effect.
 
-With SQLite, a power cut or a crash of the server's system can lose the last few changes. The database itself stays
-intact. Koel doesn't wait for the disk after each change, as that made scans much slower. To have it wait, set
+SQLite doesn't wait for the disk after each change anymore, which makes scans much faster. To have it wait, set
 `DATABASE_URL=sqlite:/path/to/koel.sqlite?_synchronous=FULL`.
 
 Koel doesn't record changes in the `audits` table anymore. The rows in it stay.

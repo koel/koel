@@ -5,12 +5,10 @@ import (
 	"crypto/tls"
 	"crypto/x509"
 	"database/sql"
-	"database/sql/driver"
 	"errors"
 	"net"
 	"net/url"
 	"os"
-	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -20,7 +18,6 @@ import (
 	"go.laravel.com/db"
 	laravelmysql "go.laravel.com/db/mysql"
 	"go.laravel.com/db/sqlite"
-	modernsqlite "modernc.org/sqlite"
 )
 
 const (
@@ -28,12 +25,6 @@ const (
 	mysqlCATLSConfig  = "koel-ca"
 	sqliteFilePrefix  = "sqlite::memory:?file="
 )
-
-var sqliteSyncSetting = regexp.MustCompile(`(?i)_sync|synchronous`)
-
-func init() {
-	modernsqlite.RegisterConnectionHook(skipSyncOnCommit)
-}
 
 // MySQLDriver writes MariaDB's SQL to every server, since DB_CONNECTION=mysql may name either one. MySQL accepts it,
 // except for RETURNING, vectors, and shared locks with SKIP LOCKED or NOWAIT, so don't use those.
@@ -49,7 +40,7 @@ func (driver mysqlDriver) Open(cfg db.Config) (*sql.DB, db.Dialect, error) {
 	return pool, db.MariaDB, err
 }
 
-// SQLiteDriver opens the file of a URL that sqliteFileURL wraps.
+// SQLiteDriver opens the file of a URL that sqliteFileURL wraps, without waiting for the disk on every commit.
 var SQLiteDriver db.Driver = sqliteDriver{sqlite.Driver}
 
 type sqliteDriver struct {
@@ -57,43 +48,10 @@ type sqliteDriver struct {
 }
 
 func (driver sqliteDriver) Open(cfg db.Config) (*sql.DB, db.Dialect, error) {
-	cfg.URL = strings.TrimPrefix(cfg.URL, sqliteFilePrefix)
+	path, query, _ := strings.Cut(strings.TrimPrefix(cfg.URL, sqliteFilePrefix), "?")
+	cfg.URL = path + "?_pragma=synchronous(normal)&" + query
 
 	return driver.Driver.Open(cfg)
-}
-
-// skipSyncOnCommit needs WAL: with another journal, a power cut could break the database.
-func skipSyncOnCommit(connection modernsqlite.ExecQuerierContext, dsn string) error {
-	_, query, _ := strings.Cut(dsn, "?")
-	if sqliteSyncSetting.MatchString(query) {
-		return nil
-	}
-
-	journal, err := journalMode(connection)
-	if journal != "wal" || err != nil {
-		return err
-	}
-
-	_, err = connection.ExecContext(context.Background(), "pragma synchronous = normal", nil)
-
-	return err
-}
-
-func journalMode(connection modernsqlite.ExecQuerierContext) (string, error) {
-	rows, err := connection.QueryContext(context.Background(), "pragma journal_mode", nil)
-	if err != nil {
-		return "", err
-	}
-	defer rows.Close()
-
-	row := make([]driver.Value, 1)
-	if err := rows.Next(row); err != nil {
-		return "", err
-	}
-
-	mode, _ := row[0].(string)
-
-	return mode, nil
 }
 
 // sqliteFileURL makes a SQLite file look like an in-memory database, since the framework loads the schema dump into

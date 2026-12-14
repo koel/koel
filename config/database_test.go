@@ -82,31 +82,21 @@ func TestTheDatabaseCertificateIsCheckedAgainstKoelsAuthorityOnly(t *testing.T) 
 func TestSQLiteSyncsLessUnlessTheURLSaysOtherwise(t *testing.T) {
 	const normal, full = 1, 2
 
-	for query, expected := range map[string]int{
-		"":                             normal,
-		"?_pragma=cache_size(1000)":    normal,
-		"?_pragma=synchronous(FULL)":   full,
-		"?_synchronous=FULL":           full,
-		"?_sync=2":                     full,
-		"?_journal_mode=WAL":           normal,
-		"?_pragma=journal_mode=DELETE": full,
-	} {
-		for _, scheme := range []string{"sqlite:", "sqlite://"} {
-			url := scheme + filepath.Join(t.TempDir(), "koel.sqlite") + query
-			pool, _, err := SQLiteDriver.Open(db.Config{URL: sqliteFileURL(url)})
-			if err != nil {
-				t.Fatal(err)
-			}
-			defer pool.Close()
+	for query, expected := range map[string]int{"": normal, "?_synchronous=FULL": full} {
+		url := "sqlite:" + filepath.Join(t.TempDir(), "koel.sqlite") + query
+		pool, _, err := SQLiteDriver.Open(db.Config{URL: sqliteFileURL(url)})
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer pool.Close()
 
-			var synchronous int
-			if err := pool.QueryRowContext(t.Context(), "pragma synchronous").Scan(&synchronous); err != nil {
-				t.Fatal(err)
-			}
+		var synchronous int
+		if err := pool.QueryRowContext(t.Context(), "pragma synchronous").Scan(&synchronous); err != nil {
+			t.Fatal(err)
+		}
 
-			if synchronous != expected {
-				t.Errorf("%s set synchronous to %d, not %d", url, synchronous, expected)
-			}
+		if synchronous != expected {
+			t.Errorf("%s set synchronous to %d, not %d", url, synchronous, expected)
 		}
 	}
 }

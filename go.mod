@@ -50,7 +50,6 @@ require (
 	golang.org/x/sync v0.25.0
 	golang.org/x/text v0.45.0
 	golang.org/x/time v0.16.0
-	modernc.org/sqlite v1.62.0
 )
 
 require (
@@ -174,6 +173,7 @@ require (
 	modernc.org/libc v1.80.1 // indirect
 	modernc.org/mathutil v1.7.1 // indirect
 	modernc.org/memory v1.12.1 // indirect
+	modernc.org/sqlite v1.62.0 // indirect
 )
 
 replace go.senan.xyz/taglib => github.com/deluan/go-taglib v0.0.0-20260926163408-32d7614f30ec
