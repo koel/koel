@@ -23,6 +23,9 @@ use App\Services\SongService;
 use App\Values\Scanning\ScanConfiguration;
 use App\Values\Scanning\ScanInformation;
 use App\Values\Song\SongUpdateData;
+use Closure;
+use Illuminate\Contracts\Cache\Lock;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\File;
 use Mockery;
@@ -634,6 +637,43 @@ class SongServiceTest extends TestCase
         $this->service->updateSongs([$song->id], SongUpdateData::make(track: 2, year: 1999));
 
         self::assertSame('A2', $song->refresh()->track_label);
+    }
+
+    #[Test]
+    public function createANewSongOnlyOnceWhenAnotherScanCreatesItWhileWaiting(): void
+    {
+        $owner = create_admin();
+        $info = app(FileScanner::class)->scan(test_path('songs/full.mp3'));
+        $songCreatedByTheOtherScan = null;
+
+        $lock = Mockery::mock(Lock::class);
+        $lock->expects('block')->andReturnUsing(static function (int $seconds, Closure $callback) use (
+            $info,
+            $owner,
+            &$songCreatedByTheOtherScan,
+        ) {
+            $songCreatedByTheOtherScan = Song::factory()->for($owner, 'owner')->createOne(['path' => $info->path]);
+
+            return $callback();
+        });
+        Cache::partialMock()->expects('lock')->andReturn($lock);
+
+        $song = $this->service->createOrUpdateSongFromScan($info, ScanConfiguration::make(owner: $owner));
+
+        self::assertTrue($songCreatedByTheOtherScan->is($song));
+        self::assertSame(1, Song::query()->where('path', $info->path)->count());
+    }
+
+    #[Test]
+    public function updateAKnownSongWithoutLocking(): void
+    {
+        Dispatcher::expects('dispatch')->with(ExtractSongFolderStructureJob::class);
+        $owner = create_admin();
+        $info = app(FileScanner::class)->scan(test_path('songs/full.mp3'));
+        Song::factory()->for($owner, 'owner')->createOne(['path' => $info->path, 'mtime' => 0]);
+        Cache::partialMock()->expects('lock')->never();
+
+        $this->service->createOrUpdateSongFromScan($info, ScanConfiguration::make(owner: $owner));
     }
 
     #[Test]

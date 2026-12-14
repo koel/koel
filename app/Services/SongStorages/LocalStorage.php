@@ -9,6 +9,7 @@ use App\Helpers\Ulid;
 use App\Models\Setting;
 use App\Models\User;
 use App\Repositories\SongRepository;
+use App\Services\Upload\UploadPathClaims;
 use App\Values\UploadReference;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
@@ -18,11 +19,13 @@ class LocalStorage extends SongStorage
 {
     public function __construct(
         private readonly SongRepository $songRepository,
+        private readonly UploadPathClaims $uploadPathClaims,
     ) {}
 
     public function storeUploadedFile(string $uploadedFilePath, User $uploader): UploadReference
     {
         $destination = $this->getDestination($uploadedFilePath, $uploader);
+        $this->uploadPathClaims->claim($destination);
         File::move($uploadedFilePath, $destination);
 
         // For local storage, the "location" and "localPath" are the same.
