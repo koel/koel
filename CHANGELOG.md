@@ -60,6 +60,7 @@ What Koel in Go does better than PHP Koel, for the release notes. Setup changes 
   in a podcast episode's description.
 - Chinese and Japanese titles are found by any part of a word, and a title made only of symbols, like "÷", is found by
   typing it.
+- Words like "I'm" and "we'll" are found with or without the apostrophe: "im yours" finds "I'm Yours".
 - A search finds your own songs, albums and artists even when other users have many that match. This doesn't apply to
   Algolia and Meilisearch, which limit how many matches they give.
 - Search finds songs by their lyrics: type two words or more of a line, even with typos, and the songs show up under

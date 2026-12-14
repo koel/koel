@@ -96,7 +96,7 @@ func storedFieldsOf(index *search.Index, document search.Document) map[string]an
 	stored := map[string]any{}
 	for _, field := range index.Text() {
 		text, _ := document.Values[field.Column].(string)
-		words := strings.Join(wordsOf(text), " ")
+		words := strings.Join(wordsWithPartsOf(text), " ")
 		stored[field.Column] = words
 		stored[field.Column+wordStartsSuffix] = words
 		if whole := wholeTextOf(text); len(whole) <= maxWholeTextBytes {

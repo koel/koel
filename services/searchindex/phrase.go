@@ -51,23 +51,27 @@ func (phrase Phrase) matches(i int, word string, forgivesTypos bool) bool {
 
 // FindIn gives the line with the phrase, or else the line in which it starts, or nothing. It prefers one without typos.
 func (phrase Phrase) FindIn(lines []string) string {
-	loosest := phrase.findAcross(lines, 0, true)
+	return cmp.Or(phrase.findIn(lines, wordsOf), phrase.findIn(lines, wordPartsOf))
+}
+
+func (phrase Phrase) findIn(lines []string, split func(line string) []string) string {
+	loosest := phrase.findAcross(lines, split, 0, true)
 	if loosest == "" {
 		return ""
 	}
 
 	return cmp.Or(
-		phrase.findAcross(lines, maxWordsApart, false),
-		phrase.findAcross(lines, 0, false),
-		phrase.findAcross(lines, maxWordsApart, true),
+		phrase.findAcross(lines, split, maxWordsApart, false),
+		phrase.findAcross(lines, split, 0, false),
+		phrase.findAcross(lines, split, maxWordsApart, true),
 		loosest,
 	)
 }
 
-func (phrase Phrase) findAcross(lines []string, wordsBetweenLines int, forgivesTypos bool) string {
+func (phrase Phrase) findAcross(lines []string, split func(line string) []string, wordsBetweenLines int, forgivesTypos bool) string {
 	var words, lineOfWord []string
 	for _, line := range lines {
-		for _, word := range wordsOf(line) {
+		for _, word := range split(line) {
 			words, lineOfWord = append(words, word), append(lineOfWord, line)
 		}
 		between := make([]string, wordsBetweenLines)

@@ -19,6 +19,8 @@ func TestAPhraseIsFoundInLyrics(t *testing.T) {
 		"across lines, by the first":                   {"Early to bed\n\nand early to rise", "bed and early", "Early to bed"},
 		"rather within one line than across lines":     {"All that I\nlove, you said\nI love you", "i love you", "I love you"},
 		"rather without typos than by an earlier line": {"Save your love for me\nHave you ever", "have you", "Have you ever"},
+		"with short forms between as one word each":    {"Now I'm sure, we'll go", "now well go", "Now I'm sure, we'll go"},
+		"with an ending left out":                      {"He's got God's plan", "god plan", "He's got God's plan"},
 		"not without letters":                          {"La la la", "!!!", ""},
 	} {
 		t.Run(name, func(t *testing.T) {

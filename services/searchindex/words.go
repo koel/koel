@@ -1,6 +1,7 @@
 package searchindex
 
 import (
+	"regexp"
 	"strings"
 	"unicode"
 
@@ -10,16 +11,35 @@ import (
 
 var folding = asciifolding.New()
 
+// shortForms are words such as "I'm" and "God's".
+var shortForms = regexp.MustCompile(`\w+(?:'(?:s|t|m|d|re|ve|ll))+\b`)
+
 // Chinese and Japanese write words without spaces between them.
 var unspacedScripts = []*unicode.RangeTable{unicode.Han, unicode.Hiragana, unicode.Katakana}
 
 // wordsOf splits the text at everything but letters and digits, without case or accents. A run of Chinese or Japanese
-// becomes pairs of neighboring characters, so any part of it matches.
+// becomes pairs of neighboring characters, so any part of it matches. A short form is one word: "I'm" becomes "im".
 func wordsOf(text string) []string {
-	text = string(folding.Filter([]byte(norm.NFKC.String(text))))
+	return splitWords(shortForms.ReplaceAllStringFunc(fold(text), func(word string) string { return strings.ReplaceAll(word, "'", "") }))
+}
 
+// wordsWithPartsOf also has the parts of the short forms, last, so that they don't come between neighbors.
+func wordsWithPartsOf(text string) []string {
+	parts := strings.Join(shortForms.FindAllString(fold(text), -1), " ")
+
+	return append(wordsOf(text), splitWords(parts)...)
+}
+
+// wordPartsOf splits short forms at their apostrophes too.
+func wordPartsOf(text string) []string { return splitWords(fold(text)) }
+
+func fold(text string) string {
+	return strings.ToLower(string(folding.Filter([]byte(norm.NFKC.String(text)))))
+}
+
+func splitWords(text string) []string {
 	var words []string
-	for _, run := range strings.FieldsFunc(strings.ToLower(text), isSeparator) {
+	for _, run := range strings.FieldsFunc(text, isSeparator) {
 		words = append(words, splitUnspacedScripts([]rune(run))...)
 	}
 

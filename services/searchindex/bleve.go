@@ -20,8 +20,8 @@ import (
 )
 
 const (
-	// analysisVersion goes up whenever wordsOf splits text differently, so every index is built again.
-	analysisVersion = 1
+	// analysisVersion goes up whenever words.go splits text differently, so every index is built again.
+	analysisVersion = 2
 
 	lockTimeout       = 30 * time.Second
 	lockRetryInterval = 5 * time.Millisecond

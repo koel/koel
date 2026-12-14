@@ -99,6 +99,19 @@ func TestASearchIgnoresCaseAndAccents(t *testing.T) {
 	assertFound(t, client, "JOGA bjork", song)
 }
 
+func TestAShortFormIsFoundWithAndWithoutItsApostrophe(t *testing.T) {
+	client, _ := withSearchIndex(t)
+	yours := client.Create(factories.Song, titled("I'm Yours"))
+	plan := client.Create(factories.Song, titled("God's Plan"))
+	dont := client.Create(factories.Song, titled("Dont Stop"))
+
+	for terms, song := range map[string]models.Song{
+		"im yours": yours, "I’m yours": yours, "i m yours": yours, "god plan": plan, "don't stop": dont,
+	} {
+		assertFound(t, client, terms, song)
+	}
+}
+
 func TestExactMatchesRankAboveTypos(t *testing.T) {
 	client, _ := withSearchIndex(t)
 	client.Create(factories.Song, titled("Yesterdays"))
