@@ -8,7 +8,6 @@ import (
 	"go.laravel.com/config"
 	"go.laravel.com/db"
 	"go.laravel.com/db/postgres"
-	"go.laravel.com/db/sqlite"
 	"go.laravel.com/middleware"
 	"go.laravel.com/web"
 
@@ -57,7 +56,7 @@ func Options(files services.Files) laravel.Options {
 		}),
 		Register: register,
 
-		Drivers:    []db.Driver{sqlite.Driver, koelconfig.MySQLDriver, postgres.Driver},
+		Drivers:    []db.Driver{koelconfig.SQLiteDriver, koelconfig.MySQLDriver, postgres.Driver},
 		Migrations: migrations.All,
 		Schema:     schema.Dumps,
 		Morphs:     models.All,

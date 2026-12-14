@@ -1,3 +1,4 @@
+BEGIN;
 CREATE TABLE IF NOT EXISTS "password_resets" ("email" varchar not null, "token" varchar not null, "created_at" datetime not null);
 CREATE INDEX "password_resets_email_index" on "password_resets" ("email");
 CREATE INDEX "password_resets_token_index" on "password_resets" ("token");
@@ -301,3 +302,4 @@ INSERT INTO migrations VALUES(131,'2026_10_29_232429_make_embeddable_id_nullable
 INSERT INTO migrations VALUES(132,'2026_11_01_134750_add_track_label_to_songs_table',1);
 INSERT INTO migrations VALUES(133,'2026_11_22_170000_create_hidden_songs_table',1);
 INSERT INTO migrations VALUES(134,'2026_11_26_200441_add_title_sort_to_songs_table',1);
+COMMIT;

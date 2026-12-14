@@ -34,6 +34,9 @@ This is Koel ported to Go on the `go.laravel.com` framework. The frontend is cop
 - Don't use `InsertReturning`, `DeleteReturning`, or `SharedLock` with `SkipLocked` or `NoWait`: MySQL rejects them, and CI doesn't run on MySQL.
 - Frontend: `pnpm run typecheck`, `pnpm run check` (fix with `pnpm run check:fix`), `pnpm exec vp test run` (one file: add its path), `pnpm run build`
 - Run everything while developing: `pnpm run dev`. The page loads the frontend from Vite's dev server while that runs, and from the binary otherwise, so run `pnpm run build` before `go build` or `go run . serve` without Vite. Go tests don't need a frontend build.
+- `schema:dump` doesn't work on SQLite, since `sqliteFileURL` in `config/database.go` makes the file look like an in-memory
+  database. `sqlite-schema.sql` is wrapped in `BEGIN` and `COMMIT` by hand, so a failed installation leaves no tables: keep
+  them when you replace the file.
 - Build the release archives: `scripts/build-release.sh`
 - Run app commands: `go run . <command>` (e.g. `go run . migrate`, `go run . list`)
 

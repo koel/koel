@@ -95,15 +95,32 @@ func unescapeLeniently(text string) string {
 	return unescaped
 }
 
-// parametersOf merges the query string with a form body, takes "id[]" for "id", and leaves out blank values.
+// IsBlank tells a parameter given without a value, which Input leaves out, from a missing one.
+func IsBlank(r *web.Request, name string) bool {
+	return allParametersOf(r).Has(name) && !parametersOf(r).Has(name)
+}
+
+// parametersOf leaves out blank values.
 func parametersOf(r *web.Request) url.Values {
+	parameters := url.Values{}
+	for name, values := range allParametersOf(r) {
+		for _, value := range values {
+			if value != "" {
+				parameters.Add(name, value)
+			}
+		}
+	}
+
+	return parameters
+}
+
+// allParametersOf merges the query string with a form body, and takes "id[]" for "id".
+func allParametersOf(r *web.Request) url.Values {
 	parameters := url.Values{}
 	for _, source := range []url.Values{parseLeniently(r.URL.RawQuery), r.PostForm} {
 		for name, values := range source {
 			for _, value := range values {
-				if value = strings.TrimSpace(value); value != "" {
-					parameters.Add(strings.TrimSuffix(name, "[]"), value)
-				}
+				parameters.Add(strings.TrimSuffix(name, "[]"), strings.TrimSpace(value))
 			}
 		}
 	}

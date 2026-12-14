@@ -111,6 +111,10 @@ func Update(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
+	if rest.IsBlank(r, "comment") {
+		input.Comment = new("")
+	}
+
 	viewer, playlist, err := getPlaylist(r, input.PlaylistID, policies.CollaborateOnPlaylist)
 	if err != nil {
 		return web.Fail(err)

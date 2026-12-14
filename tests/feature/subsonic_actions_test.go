@@ -130,6 +130,31 @@ func TestAPlaylistIsMadeChangedAndDeleted(t *testing.T) {
 	assertSubsonicError(t, client.call("createPlaylist", "songId", a.ID), 10)
 }
 
+func TestABlankCommentClearsTheDescriptionOfAPlaylist(t *testing.T) {
+	client := newSubsonicClient(t)
+
+	for name, update := range map[string]func(playlistID string) *webtest.Response{
+		"in the query": func(playlistID string) *webtest.Response {
+			return client.call("updatePlaylist", "playlistId", playlistID, "comment", "", "name", "")
+		},
+		"in a form": func(playlistID string) *webtest.Response {
+			return client.Post("/rest/updatePlaylist", url.Values{
+				"f": {"json"}, "apiKey": {client.user.SubsonicAPIKey.Value}, "playlistId": {playlistID}, "comment": {""}, "name": {""},
+			})
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			playlist := client.Create(factories.PlaylistOwnedBy(client.user), func(playlist *models.Playlist) { playlist.Description = "Best of" })
+
+			assertSubsonicStatus(t, client.call("updatePlaylist", "playlistId", playlist.ID), "ok")
+			client.AssertDatabaseHas("playlists", db.Values{"id": playlist.ID, "description": "Best of"})
+
+			assertSubsonicStatus(t, update(playlist.ID), "ok")
+			client.AssertDatabaseHas("playlists", db.Values{"id": playlist.ID, "name": playlist.Name, "description": ""})
+		})
+	}
+}
+
 func TestACollaboratorChangesOnlyTheSongsOfAPlaylist(t *testing.T) {
 	app := tests.Plus(tests.New(t))
 	owner := app.Create(factories.User)
@@ -140,6 +165,7 @@ func TestACollaboratorChangesOnlyTheSongsOfAPlaylist(t *testing.T) {
 	assertSubsonicStatus(t, client.call("updatePlaylist", "playlistId", playlist.ID, "songIdToAdd", song.ID), "ok")
 	assertIDs(t, client.songsIn(t, playlist.ID), song.ID)
 	assertSubsonicError(t, client.call("updatePlaylist", "playlistId", playlist.ID, "comment", "Mine now"), 50)
+	assertSubsonicError(t, client.call("updatePlaylist", "playlistId", playlist.ID, "comment", ""), 50)
 	assertSubsonicError(t, client.call("createPlaylist", "playlistId", playlist.ID, "songId", song.ID), 50)
 	assertSubsonicError(t, client.call("deletePlaylist", "id", playlist.ID), 50)
 }

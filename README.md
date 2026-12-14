@@ -30,7 +30,7 @@ go build -o koel .
 ```
 
 Copy `koel` to an empty folder on your server, then run it there. With MySQL, MariaDB or PostgreSQL, create an empty
-database first. Creating the tables needs your database's own command, `sqlite3`, `mysql` or `psql`.
+database first. Creating the tables needs your database's own command, `mysql` or `psql`. SQLite needs neither.
 
 ```bash
 ./koel koel:init # creates .env and the tables

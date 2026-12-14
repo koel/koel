@@ -55,6 +55,10 @@ What Koel in Go does better than PHP Koel, for the release notes. Setup changes 
 - Chinese and Japanese titles are found by any part of a word, and a title made only of symbols, like "÷", is found by
   typing it.
 
+### Subsonic
+
+- Emptying a playlist's comment in a Subsonic app empties its description in Koel. Before, the old one stayed.
+
 ### Queue
 
 - The background queue works on every supported database (MariaDB, MySQL, PostgreSQL and SQLite).

@@ -10,17 +10,20 @@ import (
 	"net/url"
 	"os"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/go-sql-driver/mysql"
 	"go.laravel.com/config"
 	"go.laravel.com/db"
 	laravelmysql "go.laravel.com/db/mysql"
+	"go.laravel.com/db/sqlite"
 )
 
 const (
 	defaultConnection = "mysql"
 	mysqlCATLSConfig  = "koel-ca"
+	sqliteFilePrefix  = "sqlite::memory:?file="
 )
 
 // MySQLDriver writes MariaDB's SQL to every server, since DB_CONNECTION=mysql may name either one. MySQL accepts it,
@@ -37,12 +40,35 @@ func (driver mysqlDriver) Open(cfg db.Config) (*sql.DB, db.Dialect, error) {
 	return pool, db.MariaDB, err
 }
 
+// SQLiteDriver opens the file of a URL that sqliteFileURL wraps.
+var SQLiteDriver db.Driver = sqliteDriver{sqlite.Driver}
+
+type sqliteDriver struct {
+	db.Driver
+}
+
+func (driver sqliteDriver) Open(cfg db.Config) (*sql.DB, db.Dialect, error) {
+	cfg.URL = strings.TrimPrefix(cfg.URL, sqliteFilePrefix)
+
+	return driver.Driver.Open(cfg)
+}
+
+// sqliteFileURL makes a SQLite file look like an in-memory database, since the framework loads the schema dump into
+// any other one with the sqlite3 command, which a server may not have.
+func sqliteFileURL(connectionURL string) string {
+	if !strings.HasPrefix(connectionURL, "sqlite:") {
+		return connectionURL
+	}
+
+	return sqliteFilePrefix + connectionURL
+}
+
 func configureDatabase(database *config.Database, env *config.Env) {
 	koelName := env.String("DB_CONNECTION", defaultConnection)
 	driver := DriverName(koelName)
 
 	connection := database.Connection
-	connection.URL = env.String("DATABASE_URL", ConnectionURL(koelName, env))
+	connection.URL = sqliteFileURL(env.String("DATABASE_URL", ConnectionURL(koelName, env)))
 	connection.TimePrecision = time.Second
 	if driver == "mysql" || driver == "mariadb" {
 		connection.Init = []string{"SET NAMES utf8mb4 COLLATE utf8mb4_unicode_ci"}

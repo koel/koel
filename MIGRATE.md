@@ -78,8 +78,9 @@ Build the new binary and put it in place with `mv`, as Linux doesn't let you cop
 
 ## Database
 
-SQLite, MySQL, MariaDB and PostgreSQL work. Microsoft SQL Server doesn't. A new installation needs the database's own
-command, `sqlite3`, `mysql` or `psql`, to create the tables. Moving an existing database doesn't.
+SQLite, MySQL, MariaDB and PostgreSQL work. Microsoft SQL Server doesn't. A new installation on MySQL, MariaDB or
+PostgreSQL needs the database's own command, `mysql` or `psql`, to create the tables. SQLite and moving an existing
+database don't.
 
 These tables start over empty, because PHP and Go store their times differently: `cache`, `cache_locks`, the
 encyclopedia cache, `jobs`, `failed_jobs` and `job_batches`. `broadcast_events` is new. SQLite always checks foreign
