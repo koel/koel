@@ -42,6 +42,19 @@ class UploadTest extends TestCase
     }
 
     #[Test]
+    public function uploadToAnUnavailableMediaFolderIsRefusedWithoutRevealingItsPath(): void
+    {
+        $mediaPath = sys_get_temp_dir() . '/koel-unmounted-' . uniqid();
+        Setting::set('media_path', $mediaPath);
+        Song::factory()->createOne(['path' => "$mediaPath/Artist/song.mp3"]);
+
+        $this
+            ->postAs('/api/upload', ['file' => $this->file], create_admin())
+            ->assertForbidden()
+            ->assertDontSee($mediaPath);
+    }
+
+    #[Test]
     public function uploadSuccessful(): void
     {
         Setting::set('media_path', sandbox_path('media'));

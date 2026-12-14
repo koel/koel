@@ -42,8 +42,10 @@ class UploadSongController extends Controller
 
             /** @var Song|PendingDispatch $dispatchedResult */
             $dispatchedResult = Dispatcher::dispatch(new HandleSongUploadJob($file->getRealPath(), $user));
-        } catch (MediaPathNotSetException|MediaFolderUnavailableException $e) {
+        } catch (MediaPathNotSetException $e) {
             abort(Response::HTTP_FORBIDDEN, $e->getMessage());
+        } catch (MediaFolderUnavailableException) {
+            abort(Response::HTTP_FORBIDDEN, MediaFolderUnavailableException::PUBLIC_MESSAGE);
         }
 
         if (!$dispatchedResult instanceof Song) {
