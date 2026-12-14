@@ -10,6 +10,7 @@ import (
 	"go.laravel.com/cache"
 	"go.laravel.com/config"
 	"go.laravel.com/crypt"
+	"go.laravel.com/db"
 	"go.laravel.com/laraveltest"
 	"go.laravel.com/model"
 	"go.laravel.com/rate"
@@ -97,4 +98,29 @@ func EventsNamed(t testing.TB, client *laraveltest.Client, name string) []models
 	}
 
 	return events
+}
+
+// Committing is a context whose changes other connections see, for tests of simultaneous transactions. Such a test
+// deletes its records itself. SQLite keeps to the test's transaction, since its database is this client's alone.
+func Committing(t testing.TB, client *laraveltest.Client) context.Context {
+	t.Helper()
+
+	ctx := client.Context()
+	if db.From(ctx).Dialect() == db.SQLite {
+		return ctx
+	}
+
+	database := config.From(ctx).Database
+	connection, err := db.Open(db.Config{URL: database.Connections[database.Default].URL}, bootstrap.Options().Drivers...)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = connection.Close() })
+
+	encrypter, err := crypt.From(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	return connection.WithEncrypter(encrypter).Context(ctx)
 }

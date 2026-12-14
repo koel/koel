@@ -21,6 +21,7 @@ import (
 	"app/http/handlers/artists"
 	"app/http/handlers/artistsearches"
 	"app/http/handlers/artistsongs"
+	"app/http/handlers/assistantprompts"
 	"app/http/handlers/democredits"
 	"app/http/handlers/duplicateuploads"
 	"app/http/handlers/emailchanges"
@@ -45,6 +46,10 @@ import (
 	"app/http/handlers/licenses"
 	"app/http/handlers/likes"
 	"app/http/handlers/listenbrainztokens"
+	"app/http/handlers/listeningsessionmembers"
+	"app/http/handlers/listeningsessionplayback"
+	"app/http/handlers/listeningsessions"
+	"app/http/handlers/listeningsessionsongs"
 	"app/http/handlers/listeningstatistics"
 	"app/http/handlers/onetimetokens"
 	"app/http/handlers/othersessions"
@@ -94,6 +99,7 @@ import (
 	"app/http/handlers/users"
 	"app/http/handlers/youtubesearches"
 	"app/http/middleware"
+	"app/services/assistant"
 )
 
 var throttledEmbeds = lmiddleware.ThrottlePerMinute(60).WithBucket("embeds")
@@ -141,6 +147,7 @@ func API(route *routing.Router, cfg *config.Config) {
 		playbackRoutes(route)
 		scrobblingRoutes(route)
 		userRoutes(route)
+		assistantRoutes(route)
 		settingsRoutes(route)
 		uploadRoutes(route)
 		route.Post("/embeds/resolve", embedresolutions.Store).Middleware(middleware.EmbeddingAllowed)
@@ -345,6 +352,16 @@ func playbackRoutes(route *routing.Router) {
 	route.Post("/interaction/play", plays.Store)
 	route.Get("/events", eventstreams.Show)
 	route.Post("/remote-commands", remotecommands.Store).Limits(remoteCommands)
+
+	route.Middleware(middleware.RequiresPlus(http.StatusNotFound)).Limits(songLists).Group(func(route *routing.Router) {
+		route.Post("/listening-sessions", listeningsessions.Store)
+		route.Get("/listening-sessions/{token}", listeningsessions.Show)
+		route.Post("/listening-sessions/{token}/members", listeningsessionmembers.Store)
+		route.Delete("/listening-sessions/{token}/members", listeningsessionmembers.Destroy)
+		route.Put("/listening-sessions/{token}/playback", listeningsessionplayback.Update)
+		route.Put("/listening-sessions/{token}/songs", listeningsessionsongs.Update)
+		route.Post("/listening-sessions/{token}/song-ends", listeningsessionplayback.EndSong)
+	})
 }
 
 func scrobblingRoutes(route *routing.Router) {
@@ -387,12 +404,19 @@ func uploadRoutes(route *routing.Router) {
 	})
 }
 
+func assistantRoutes(route *routing.Router) {
+	route.Post("/ai/prompt", assistantprompts.Store).
+		Middleware(middleware.RequiresPlus(http.StatusNotFound), lmiddleware.ThrottlePerMinute(10).WithBucket("ai")).
+		Timeout(assistant.Timeout)
+}
+
 func settingsRoutes(route *routing.Router) {
 	route.Put("/settings/media-path", settings.UpdateMediaPath)
 	route.Put("/settings/youtube", settings.UpdateYouTube)
 	route.Post("/licenses/activate", licenses.Activate)
 
 	route.Middleware(middleware.RequiresPlus(http.StatusNotFound)).Group(func(route *routing.Router) {
+		route.Put("/settings/ai", settings.UpdateAI)
 		route.Put("/settings/branding", settings.UpdateBranding).Limits(images)
 		route.Get("/themes", themes.Index)
 		route.Post("/themes", themes.Store).Limits(images)

@@ -171,6 +171,22 @@ func FindAlbumOfArtistIgnoringCase(ctx context.Context, artistID, name, excluded
 		First(ctx))
 }
 
+func FindAlbumOfUserByName(ctx context.Context, user models.User, name string) (*models.Album, error) {
+	return optional(model.Query[models.Album]().WhereEq("user_id", user.ID).WhereEq("name", name).OrderBy("id").First(ctx))
+}
+
+// GetAlbumsFromYears is the standard albums released from the first year to the last.
+func GetAlbumsFromYears(ctx context.Context, viewer Viewer, firstYear, lastYear int64, limit int) ([]models.Album, error) {
+	return viewer.standardAlbums().
+		Scope(viewer.withAlbumDetails).
+		WhereBetween("year", firstYear, lastYear).
+		OrderBy("year").
+		OrderBy("name").
+		OrderBy("id").
+		Limit(limit).
+		Get(ctx)
+}
+
 func CountAlbumsOfViewer(ctx context.Context, viewer Viewer) (int, error) {
 	return viewer.standardAlbums().Count(ctx)
 }

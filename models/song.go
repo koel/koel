@@ -111,10 +111,11 @@ func (song Song) Lyrics() string {
 		return ""
 	}
 
-	return stripTags(lineBreak.ReplaceAllString(song.StoredLyrics, "\n"))
+	return StripTags(lineBreak.ReplaceAllString(song.StoredLyrics, "\n"))
 }
 
-func stripTags(text string) string {
+// StripTags leaves the text of HTML.
+func StripTags(text string) string {
 	var stripped strings.Builder
 	tokenizer := html.NewTokenizer(strings.NewReader(text))
 	for {

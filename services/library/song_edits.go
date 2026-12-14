@@ -124,6 +124,19 @@ func EditSongs(ctx context.Context, viewer repositories.Viewer, ids []string, ed
 	return result, event.Dispatch(ctx, events.LibraryChanged{OrganizationIDs: []string{viewer.OrganizationID}})
 }
 
+// UpdateLyrics changes nothing else about the song, which EditSongs would.
+func UpdateLyrics(ctx context.Context, song *models.Song, lyrics string) error {
+	if err := model.Update(ctx, song, db.Values{"lyrics": lyrics}); err != nil {
+		return err
+	}
+
+	if song.OwnerID == nil {
+		return nil
+	}
+
+	return announceLibraryChangeOfOwner(ctx, *song.OwnerID)
+}
+
 func editSongsTogether(ctx context.Context, ids []string, edit SongEdit) (SongEditResult, []*missingCover, error) {
 	songs, err := repositories.GetSongsWithEntities(ctx, ids)
 	if err != nil {

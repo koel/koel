@@ -64,6 +64,15 @@ func fillSettings(ctx context.Context, view resources.View, data *resources.Init
 	data.UsesYouTube = youTube.Enabled
 	shown["youtube"] = map[string]bool{"has_api_key": youTube.HasAPIKey}
 
+	if view.Viewer.IsPlus {
+		ai, err := settings.AIOf(ctx, view.Viewer.OrganizationID)
+		if err != nil {
+			return err
+		}
+		data.UsesAI = ai.IsUsable()
+		shown["ai"] = resources.AISettings(ai)
+	}
+
 	managesSettings, err := auth.Can(ctx, policies.UpdateSettings())
 	if !managesSettings || err != nil {
 		return err

@@ -5,9 +5,8 @@ import (
 
 	"go.laravel.com/web"
 
-	"app/enums"
 	"app/models"
-	"app/repositories"
+	"app/policies"
 	"app/services"
 )
 
@@ -15,20 +14,16 @@ import (
 // the action worked.
 func DisabledInDemo(status int) web.Middleware {
 	return web.MiddlewareFunc(func(r *web.Request, next web.Next) *web.Response {
-		if !services.From(r).Koel.IsDemo {
-			return next(r)
-		}
-
-		role, err := repositories.GetUserRole(r, *r.User[models.User]())
+		locked, err := policies.IsLockedInDemo(r, *r.User[models.User]())
 		if err != nil {
 			return web.Fail(err)
 		}
 
-		if role == enums.RoleAdmin {
-			return next(r)
+		if locked {
+			return refuseInDemo(status)
 		}
 
-		return refuseInDemo(status)
+		return next(r)
 	})
 }
 

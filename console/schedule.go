@@ -8,6 +8,7 @@ import (
 
 	"app/enums"
 	"app/services"
+	"app/services/listeningsessions"
 	"app/services/users"
 )
 
@@ -34,4 +35,9 @@ func Schedule(ctx context.Context, s *schedule.Schedule) {
 	for _, task := range tasks {
 		task.Daily().OnOneRunner().WithoutOverlappingFor(longestDailyRun)
 	}
+
+	s.Call("end-idle-listening-sessions", listeningsessions.EndIdle).
+		EveryFiveMinutes().
+		OnOneRunner().
+		WithoutOverlappingFor(5 * time.Minute)
 }

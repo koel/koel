@@ -39,6 +39,11 @@ func GetRadioStation(ctx context.Context, viewer Viewer, id string) (models.Radi
 	return viewer.radioStationsWithDetails().Find(ctx, id)
 }
 
+// FindRadioStationForViewer is nil for a station the viewer may not access.
+func FindRadioStationForViewer(ctx context.Context, viewer Viewer, id string) (*models.RadioStation, error) {
+	return optional(GetRadioStation(ctx, viewer, id))
+}
+
 func GetRadioStations(ctx context.Context, viewer Viewer) ([]models.RadioStation, error) {
 	return viewer.radioStationsWithDetails().OrderBy("id").Get(ctx)
 }

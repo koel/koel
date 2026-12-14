@@ -59,6 +59,25 @@ func GetSongForViewer(ctx context.Context, viewer Viewer, id string) (models.Son
 	return viewer.playablesWithDetails().Find(ctx, id)
 }
 
+// FindSongForViewer is nil for a song the viewer may not access.
+func FindSongForViewer(ctx context.Context, viewer Viewer, id string) (*models.Song, error) {
+	return optional(GetSongForViewer(ctx, viewer, id))
+}
+
+// SearchSongsByLyrics needs the whole phrase on SQLite, every word of it on PostgreSQL, and any word on MySQL and
+// MariaDB, which have the best matches first.
+func SearchSongsByLyrics(ctx context.Context, viewer Viewer, phrase string, limit int) ([]models.Song, error) {
+	songs := viewer.songsWithDetails()
+	if db.From(ctx).Dialect() == db.SQLite {
+		songs = songs.WhereLike("lyrics", "%"+phrase+"%", false)
+	} else {
+		terms := db.FullText{Columns: []string{"lyrics"}, Terms: phrase}
+		songs = songs.WhereFullText(terms).OrderByRelevance(terms)
+	}
+
+	return songs.OrderBy("title").OrderBy("id").Limit(limit).Get(ctx)
+}
+
 // GetSongsInGenre is the viewer's songs in the genre, or without a genre when it is nil, by title or at random.
 func GetSongsInGenre(ctx context.Context, viewer Viewer, genre *models.Genre, limit int, random bool) ([]models.Song, error) {
 	if !random {

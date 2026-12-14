@@ -1,6 +1,7 @@
 package feature_test
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 
@@ -8,9 +9,11 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/httpclienttest"
 	"go.laravel.com/laraveltest"
+	"go.laravel.com/model"
 
 	"app/config"
 	"app/database/factories"
+	"app/enums"
 	"app/models"
 	"app/services/settings"
 	"app/services/version"
@@ -155,4 +158,49 @@ func TestTheLatestVersionIsTheNewestTagCheckedOnce(t *testing.T) {
 			fake.AssertSentCount(1)
 		})
 	}
+}
+
+func TestAnAdminSetsUpTheAssistantWithAKeyThatStaysOnTheServer(t *testing.T) {
+	client := tests.Plus(tests.New(t))
+	boss := admin(client)
+	client = client.ActingAs(&boss)
+	client.GetJSON("/api/data").
+		AssertJSONPath("uses_ai", false).
+		AssertJSONPath("settings.ai.enabled", false).
+		AssertJSONPath("settings.ai.provider", nil)
+
+	stored := map[string]any{"enabled": true, "provider": "anthropic", "has_api_key": true}
+	client.PutJSON("/api/settings/ai", map[string]any{"enabled": true, "provider": "anthropic", "api_key": labKey}).
+		AssertOK().
+		AssertExactJSON(stored)
+	client.PutJSON("/api/settings/ai", map[string]any{"enabled": true, "provider": "anthropic"}).AssertOK().AssertExactJSON(stored)
+
+	data := client.GetJSON("/api/data").AssertJSONPath("uses_ai", true).AssertJSONPath("settings.ai.has_api_key", true)
+	if strings.Contains(data.Body, labKey) {
+		t.Error("the browser got the key")
+	}
+	rows, err := model.Query[models.Setting]().Get(client.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(fmt.Sprint(rows), labKey) {
+		t.Error("the key is stored as plain text")
+	}
+
+	client.PutJSON("/api/settings/ai", map[string]any{"enabled": true, "provider": "openai"}).
+		AssertUnprocessable().
+		AssertInvalid("api_key")
+	client.PutJSON("/api/settings/ai", map[string]any{"enabled": false, "provider": "openai"}).
+		AssertExactJSON(map[string]any{"enabled": false, "provider": "openai", "has_api_key": false})
+	client.GetJSON("/api/data").AssertJSONPath("uses_ai", false)
+}
+
+func TestOnlyWhoManagesSettingsSetsUpTheAssistant(t *testing.T) {
+	client := tests.Plus(tests.New(t))
+	member := client.Create(factories.UserWithRole(enums.RoleUser))
+
+	client.ActingAs(&member).
+		PutJSON("/api/settings/ai", map[string]any{"enabled": true, "provider": "openai", "api_key": labKey}).
+		AssertForbidden()
+	client.ActingAs(&member).GetJSON("/api/data").AssertJSONMissingPath("settings.ai")
 }

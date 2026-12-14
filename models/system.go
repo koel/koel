@@ -248,6 +248,24 @@ func (session ListeningSession) IsIdle(now time.Time) bool {
 	return !session.ActiveAt.After(now.Add(-ListeningSessionIdleTime))
 }
 
+func (session ListeningSession) HasMember(user User) bool {
+	return slices.ContainsFunc(session.Members, func(member User) bool { return member.ID == user.ID })
+}
+
+func (session ListeningSession) IsCurrentSong(songID string) bool {
+	return session.CurrentSongID != nil && *session.CurrentSongID == songID
+}
+
+// PositionAt is the second of the current song the session has reached. A clock that runs behind the one the anchor
+// was set by doesn't take it back.
+func (session ListeningSession) PositionAt(now time.Time) float64 {
+	if !session.IsPlaying {
+		return session.AnchorPosition
+	}
+
+	return session.AnchorPosition + float64(max(now.UnixMilli()-session.AnchoredAtMs, 0))/1000
+}
+
 // ListeningSessionSong is a song's place in a session's queue.
 type ListeningSessionSong struct {
 	ID                 int64  `json:"id"`

@@ -5,6 +5,7 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
+	"app/enums"
 	"app/models"
 	"app/services/settings"
 	"app/services/themes"
@@ -54,6 +55,23 @@ type UpdateYouTubeSettings struct {
 
 func (input *UpdateYouTubeSettings) Rules() validation.Rules {
 	return validation.For(input, rule.Field(&input.APIKey, rule.Max(500)))
+}
+
+type UpdateAISettings struct {
+	Enabled  *bool            `json:"enabled"`
+	Provider enums.AIProvider `json:"provider"`
+	APIKey   *string          `json:"api_key"`
+}
+
+func (input *UpdateAISettings) Rules(r *web.Request) (validation.Rules, error) {
+	current, err := settings.AIOf(r, r.User[models.User]().OrganizationID)
+	needsKey := input.Enabled != nil && *input.Enabled && current.KeyFor(input.Provider) == ""
+
+	return validation.For(input,
+		rule.Field(&input.Enabled, rule.Required),
+		rule.Field(&input.Provider, rule.Required, rule.In(enums.AIProviders...)),
+		rule.Field(&input.APIKey, rule.When(needsKey, rule.Required), rule.Max(500)),
+	), err
 }
 
 type StoreTheme struct {
