@@ -18,18 +18,18 @@ import (
 // GetSongsOfSmartPlaylist is up to 500 songs matching the rules, leaving out the viewer's hidden songs, within the
 // playlist's limit.
 func GetSongsOfSmartPlaylist(ctx context.Context, viewer Viewer, playlist models.Playlist) ([]models.Song, error) {
-	songs, err := viewer.songsMatchingRules(ctx, playlist).Scope(viewer.withSongDetails).Get(ctx)
+	songs, err := songsMatchingRules(ctx, viewer, playlist).Scope(withSongDetails(viewer)).Get(ctx)
 
 	return takeWithinTimeLimit(playlist, songs, func(song models.Song) float64 { return song.Length }), err
 }
 
 func getLengthsInSmartPlaylist(ctx context.Context, viewer Viewer, playlist models.Playlist) ([]float64, error) {
-	lengths, err := viewer.songsMatchingRules(ctx, playlist).Pluck[float64](ctx, "length")
+	lengths, err := songsMatchingRules(ctx, viewer, playlist).Pluck[float64](ctx, "length")
 
 	return takeWithinTimeLimit(playlist, lengths, func(length float64) float64 { return length }), err
 }
 
-func (viewer Viewer) songsMatchingRules(ctx context.Context, playlist models.Playlist) *model.Builder[models.Song] {
+func songsMatchingRules(ctx context.Context, viewer Viewer, playlist models.Playlist) *model.Builder[models.Song] {
 	groups, _ := playlist.RuleGroups()
 	limit, hasLimit := playlist.SmartPlaylistLimit()
 
@@ -39,9 +39,9 @@ func (viewer Viewer) songsMatchingRules(ctx context.Context, playlist models.Pla
 	}
 
 	matcher := ruleMatcher{Viewer: viewer, now: date.Now(ctx), dialect: db.From(ctx).Dialect()}
-	matching := viewer.unhiddenSongs().WhereGroup(matcher.matchingAnyGroup(groups))
+	matching := unhiddenSongs(viewer).WhereGroup(matcher.matchingAnyGroup(groups))
 
-	return viewer.orderSmartPlaylistSongs(matching, playlist.SmartOrder).Limit(songLimit)
+	return orderSmartPlaylistSongs(viewer, matching, playlist.SmartOrder).Limit(songLimit)
 }
 
 // takeWithinTimeLimit keeps songs from the start of the list until the next one would run past the playlist's time
@@ -65,7 +65,7 @@ func takeWithinTimeLimit[T any](playlist models.Playlist, songs []T, lengthOf fu
 
 // orderSmartPlaylistSongs orders by title when the playlist has no order. A random order has no tie-breakers, so it
 // reshuffles on every load.
-func (viewer Viewer) orderSmartPlaylistSongs(songs *model.Builder[models.Song], order *enums.SmartPlaylistOrder) *model.Builder[models.Song] {
+func orderSmartPlaylistSongs(viewer Viewer, songs *model.Builder[models.Song], order *enums.SmartPlaylistOrder) *model.Builder[models.Song] {
 	if order != nil {
 		switch *order {
 		case enums.OrderRandom:

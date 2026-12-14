@@ -15,7 +15,7 @@ const maxSearchCandidates = 1000
 
 // SearchSongs finds songs and episodes, the best matches first.
 func SearchSongs(ctx context.Context, viewer Viewer, terms string, window Window) ([]models.Song, error) {
-	ids, err := searchIDs(ctx, terms, model.Query[models.Song]().Scope(viewer.accessibleSongs), window)
+	ids, err := searchIDs(ctx, terms, model.Query[models.Song]().Scope(accessibleSongs(viewer)), window)
 	if err != nil {
 		return nil, err
 	}
@@ -24,7 +24,7 @@ func SearchSongs(ctx context.Context, viewer Viewer, terms string, window Window
 }
 
 func SearchAlbums(ctx context.Context, viewer Viewer, terms string, favoritesOnly bool, window Window) ([]models.Album, error) {
-	albums := model.Query[models.Album]().Scope(viewer.accessibleAlbums)
+	albums := model.Query[models.Album]().Scope(accessibleAlbums(viewer))
 	if favoritesOnly {
 		albums = albums.WhereHas("favorites", ofUser[models.Favorite](viewer.User))
 	}
@@ -38,7 +38,7 @@ func SearchAlbums(ctx context.Context, viewer Viewer, terms string, favoritesOnl
 }
 
 func SearchArtists(ctx context.Context, viewer Viewer, terms string, favoritesOnly bool, limit int) ([]ArtistWithCover, error) {
-	artists := model.Query[models.Artist]().Scope(viewer.accessibleArtists)
+	artists := model.Query[models.Artist]().Scope(accessibleArtists(viewer))
 	if favoritesOnly {
 		artists = artists.WhereHas("favorites", ofUser[models.Favorite](viewer.User))
 	}
@@ -52,7 +52,7 @@ func SearchArtists(ctx context.Context, viewer Viewer, terms string, favoritesOn
 }
 
 func SearchArtistsWithAlbumCounts(ctx context.Context, viewer Viewer, terms string, window Window) ([]ArtistWithAlbumCount, error) {
-	ids, err := searchIDs(ctx, terms, model.Query[models.Artist]().Scope(viewer.accessibleArtists), window)
+	ids, err := searchIDs(ctx, terms, model.Query[models.Artist]().Scope(accessibleArtists(viewer)), window)
 	if err != nil {
 		return nil, err
 	}
@@ -68,7 +68,7 @@ func SearchPodcasts(ctx context.Context, viewer Viewer, terms string, limit int)
 		return nil, err
 	}
 
-	found, err := getByIDs(ctx, viewer.subscriptionsWithDetails(), "podcast_id", ids)
+	found, err := getByIDs(ctx, subscriptionsWithDetails(viewer), "podcast_id", ids)
 	slices.SortFunc(found, func(a, b models.PodcastSubscription) int {
 		return slices.Index(ids, a.PodcastID) - slices.Index(ids, b.PodcastID)
 	})
@@ -77,7 +77,7 @@ func SearchPodcasts(ctx context.Context, viewer Viewer, terms string, limit int)
 }
 
 func SearchRadioStations(ctx context.Context, viewer Viewer, terms string, limit int) ([]models.RadioStation, error) {
-	stations := model.Query[models.RadioStation]().Scope(viewer.accessibleRadioStations)
+	stations := model.Query[models.RadioStation]().Scope(accessibleRadioStations(viewer))
 	ids, err := searchIDs(ctx, terms, stations, Window{Limit: limit})
 	if err != nil {
 		return nil, err

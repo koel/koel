@@ -67,7 +67,7 @@ func GetSongsInListeningSession(ctx context.Context, viewer Viewer, session mode
 		return nil, err
 	}
 
-	songs := model.Query[models.Song]().Scope(viewer.withSongDetails)
+	songs := model.Query[models.Song]().Scope(withSongDetails(viewer))
 
 	return getInOrder(ctx, songs, ids, func(song models.Song) string { return song.ID })
 }
@@ -82,7 +82,7 @@ func FilterExistingSongIDs(ctx context.Context, ids []string) ([]string, error) 
 func FilterSongIDsOpenToUser(ctx context.Context, viewer Viewer, ids []string) ([]string, error) {
 	viewer.IncludesPublicMedia = true
 
-	return filterSongIDs(ctx, model.Query[models.Song]().Scope(viewer.accessibleSongs), ids)
+	return filterSongIDs(ctx, model.Query[models.Song]().Scope(accessibleSongs(viewer)), ids)
 }
 
 func filterSongIDs(ctx context.Context, songs *model.Builder[models.Song], ids []string) ([]string, error) {

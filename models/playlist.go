@@ -5,7 +5,6 @@ import (
 	"slices"
 	"time"
 
-	"go.laravel.com/model"
 	"go.laravel.com/str"
 
 	"app/enums"
@@ -41,23 +40,9 @@ type Playlist struct {
 	CreatedAt      *time.Time                    `json:"created_at"`
 	UpdatedAt      *time.Time                    `json:"updated_at"`
 
-	Owners        []PlaylistMember `json:"owners,omitzero" model:"belongs_to_many,scope=PlaylistOwner"`
-	Users         []PlaylistMember `json:"users,omitzero" model:"belongs_to_many"`
-	Collaborators []PlaylistMember `json:"collaborators,omitzero" model:"belongs_to_many,scope=PlaylistCollaborator"`
-	Folders       []PlaylistFolder `json:"folders,omitzero" model:"belongs_to_many,table=playlist_playlist_folder,related_column=folder_id"`
-	Entries       []PlaylistEntry  `json:"entries,omitzero" model:"has_many"`
-}
-
-func (Playlist) OwnedByMember(q *model.Builder[Playlist]) *model.Builder[Playlist] {
-	return q.WhereEq("playlist_user.role", enums.PlaylistOwner)
-}
-
-func (User) PlaylistOwner(q *model.Builder[User]) *model.Builder[User] {
-	return q.WhereEq("playlist_user.role", enums.PlaylistOwner)
-}
-
-func (User) PlaylistCollaborator(q *model.Builder[User]) *model.Builder[User] {
-	return q.WhereEq("playlist_user.role", enums.PlaylistCollaborator)
+	Users   []PlaylistMember `json:"users,omitzero" model:"belongs_to_many"`
+	Folders []PlaylistFolder `json:"folders,omitzero" model:"belongs_to_many,table=playlist_playlist_folder,related_column=folder_id"`
+	Entries []PlaylistEntry  `json:"entries,omitzero" model:"has_many"`
 }
 
 // RuleGroups are the smart playlist's rule groups, or false when they can't be read.
@@ -84,30 +69,46 @@ func (playlist Playlist) IsSmart() bool {
 	return ok && len(groups) > 0
 }
 
-// IsCollaborative needs the collaborators loaded on Koel Plus.
+// IsCollaborative, and everything else about the playlist's members, needs its users loaded.
 func (playlist Playlist) IsCollaborative(isPlus bool) bool {
-	return isPlus && !playlist.IsSmart() && len(playlist.Collaborators) > 0
+	return isPlus && !playlist.IsSmart() && len(playlist.membersWithRole(enums.PlaylistCollaborator)) > 0
 }
 
 func (playlist Playlist) HasCollaborator(user User) bool {
-	return slices.ContainsFunc(playlist.Collaborators, func(collaborator PlaylistMember) bool { return collaborator.ID == user.ID })
+	return playlist.hasMember(user, enums.PlaylistCollaborator)
 }
 
 func (playlist Playlist) Owner() (User, bool) {
-	if len(playlist.Owners) == 0 {
+	owners := playlist.membersWithRole(enums.PlaylistOwner)
+	if len(owners) == 0 {
 		return User{}, false
 	}
 
-	return playlist.Owners[0].User, true
+	return owners[0].User, true
 }
 
-// Members are the owner and the collaborators.
+// Members are the owner, then the collaborators.
 func (playlist Playlist) Members() []PlaylistMember {
-	return slices.Concat(playlist.Owners, playlist.Collaborators)
+	return slices.Concat(playlist.membersWithRole(enums.PlaylistOwner), playlist.membersWithRole(enums.PlaylistCollaborator))
 }
 
 func (playlist Playlist) OwnedBy(user User) bool {
-	return slices.ContainsFunc(playlist.Owners, func(owner PlaylistMember) bool { return owner.ID == user.ID })
+	return playlist.hasMember(user, enums.PlaylistOwner)
+}
+
+func (playlist Playlist) hasMember(user User, role enums.PlaylistRole) bool {
+	return slices.ContainsFunc(playlist.membersWithRole(role), func(member PlaylistMember) bool { return member.ID == user.ID })
+}
+
+func (playlist Playlist) membersWithRole(role enums.PlaylistRole) []PlaylistMember {
+	var members []PlaylistMember
+	for _, member := range playlist.Users {
+		if member.Membership.Role == role {
+			members = append(members, member)
+		}
+	}
+
+	return members
 }
 
 // FolderOf is the folder the user filed the playlist in.

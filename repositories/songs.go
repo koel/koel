@@ -21,18 +21,18 @@ const (
 
 // PaginateSongs is a page of the viewer's songs, sorted by each of the sorts in turn.
 func PaginateSongs(ctx context.Context, viewer Viewer, sorts []SongSort, direction db.Direction, request PageRequest) (Page[models.Song], error) {
-	return paginateSongs(ctx, viewer, viewer.songs(), sorts, direction, request)
+	return paginateSongs(ctx, viewer, viewerSongs(viewer), sorts, direction, request)
 }
 
 // PaginateSongsInGenre is a page of the viewer's songs in the genre, or without a genre when it is nil.
 func PaginateSongsInGenre(ctx context.Context, viewer Viewer, genre *models.Genre, sorts []SongSort, direction db.Direction, request PageRequest) (Page[models.Song], error) {
-	return paginateSongs(ctx, viewer, viewer.songs().Scope(inGenre(genre)), sorts, direction, request)
+	return paginateSongs(ctx, viewer, viewerSongs(viewer).Scope(inGenre(genre)), sorts, direction, request)
 }
 
 func paginateSongs(ctx context.Context, viewer Viewer, songs *model.Builder[models.Song], sorts []SongSort, direction db.Direction, request PageRequest) (Page[models.Song], error) {
-	keys := viewer.songSortKeys(sorts, direction)
+	keys := songSortKeys(viewer, sorts, direction)
 
-	return paginate(ctx, songs.Scope(viewer.withSongDetails), keys, func(song models.Song) any { return song.ID }, request, songsPerPage)
+	return paginate(ctx, songs.Scope(withSongDetails(viewer)), keys, func(song models.Song) any { return song.ID }, request, songsPerPage)
 }
 
 func FindSong(ctx context.Context, id string) (models.Song, error) {
@@ -56,7 +56,7 @@ func songsWithoutPreview() *model.Builder[models.Song] {
 }
 
 func GetSongForViewer(ctx context.Context, viewer Viewer, id string) (models.Song, error) {
-	return viewer.playablesWithDetails().Find(ctx, id)
+	return playablesWithDetails(viewer).Find(ctx, id)
 }
 
 // FindSongForViewer is nil for a song the viewer may not access.
@@ -67,7 +67,7 @@ func FindSongForViewer(ctx context.Context, viewer Viewer, id string) (*models.S
 // SearchSongsByLyrics needs the whole phrase on SQLite, every word of it on PostgreSQL, and any word on MySQL and
 // MariaDB, which have the best matches first.
 func SearchSongsByLyrics(ctx context.Context, viewer Viewer, phrase string, limit int) ([]models.Song, error) {
-	songs := viewer.songsWithDetails()
+	songs := songsWithDetails(viewer)
 	if db.From(ctx).Dialect() == db.SQLite {
 		songs = songs.WhereLike("lyrics", "%"+phrase+"%", false)
 	} else {
@@ -81,7 +81,7 @@ func SearchSongsByLyrics(ctx context.Context, viewer Viewer, phrase string, limi
 // GetSongsInGenre is the viewer's songs in the genre, or without a genre when it is nil, by title or at random.
 func GetSongsInGenre(ctx context.Context, viewer Viewer, genre *models.Genre, limit int, random bool) ([]models.Song, error) {
 	if !random {
-		return viewer.songsWithDetails().
+		return songsWithDetails(viewer).
 			Scope(inGenre(genre)).
 			OrderBy("title_sort").
 			OrderBy("id").
@@ -107,11 +107,11 @@ func pickRandomSongIDsInGenre(ctx context.Context, viewer Viewer, genre *models.
 		}
 	}
 
-	return viewer.unhiddenSongs().Scope(inGenre(genre)).InRandomOrder().Limit(limit).Pluck[string](ctx, "id")
+	return unhiddenSongs(viewer).Scope(inGenre(genre)).InRandomOrder().Limit(limit).Pluck[string](ctx, "id")
 }
 
 func sampleGenrelessSongIDs(ctx context.Context, viewer Viewer, limit int) ([]string, error) {
-	window, err := sampleSongIDs(ctx, viewer.unhiddenSongs(), limit*genrelessRandomWindowFactor)
+	window, err := sampleSongIDs(ctx, unhiddenSongs(viewer), limit*genrelessRandomWindowFactor)
 	if err != nil {
 		return nil, err
 	}
@@ -134,14 +134,14 @@ func sampleGenrelessSongIDs(ctx context.Context, viewer Viewer, limit int) ([]st
 
 // GetSongsForQueue is the first songs of the viewer's library in the given order, leaving out hidden ones.
 func GetSongsForQueue(ctx context.Context, viewer Viewer, sorts []SongSort, direction db.Direction, limit int) ([]models.Song, error) {
-	songs := viewer.unhiddenSongs().Scope(viewer.withSongDetails)
+	songs := unhiddenSongs(viewer).Scope(withSongDetails(viewer))
 
-	return orderByKeys(songs, viewer.songSortKeys(sorts, direction)).OrderBy("id").Limit(limit).Get(ctx)
+	return orderByKeys(songs, songSortKeys(viewer, sorts, direction)).OrderBy("id").Limit(limit).Get(ctx)
 }
 
 // GetSongsInWindow is in the order of the IDs, for clients that copy the whole library.
 func GetSongsInWindow(ctx context.Context, viewer Viewer, window Window) ([]models.Song, error) {
-	ids, err := getIDsInWindow(ctx, viewer.songs().Select("id"), "songs.id", window)
+	ids, err := getIDsInWindow(ctx, viewerSongs(viewer).Select("id"), "songs.id", window)
 	if err != nil {
 		return nil, err
 	}
@@ -150,7 +150,7 @@ func GetSongsInWindow(ctx context.Context, viewer Viewer, window Window) ([]mode
 }
 
 func GetSongsInGenreInWindow(ctx context.Context, viewer Viewer, genre models.Genre, window Window) ([]models.Song, error) {
-	songs := viewer.songs().Scope(inGenre(&genre)).OrderBy("title_sort").Select("id")
+	songs := viewerSongs(viewer).Scope(inGenre(&genre)).OrderBy("title_sort").Select("id")
 	ids, err := getIDsInWindow(ctx, songs, "songs.id", window)
 	if err != nil {
 		return nil, err
@@ -165,7 +165,7 @@ func FindSongByArtistAndTitle(ctx context.Context, viewer Viewer, artistName, ti
 		return nil, nil
 	}
 
-	songs := viewer.songs()
+	songs := viewerSongs(viewer)
 	if title != "" {
 		songs = songs.WhereEq("title", title)
 	}
@@ -184,7 +184,7 @@ type SongFilter struct {
 }
 
 func GetRandomSongsMatching(ctx context.Context, viewer Viewer, filter SongFilter, limit int) ([]models.Song, error) {
-	songs := viewer.unhiddenSongs()
+	songs := unhiddenSongs(viewer)
 	if filter.Genre != nil {
 		songs = songs.Scope(inGenre(filter.Genre))
 	}
@@ -199,7 +199,7 @@ func GetRandomSongsMatching(ctx context.Context, viewer Viewer, filter SongFilte
 }
 
 func GetRandomSongs(ctx context.Context, viewer Viewer, limit int) ([]models.Song, error) {
-	return getRandomSongsAmong(ctx, viewer, viewer.unhiddenSongs(), limit)
+	return getRandomSongsAmong(ctx, viewer, unhiddenSongs(viewer), limit)
 }
 
 func getRandomSongsAmong(ctx context.Context, viewer Viewer, candidates *model.Builder[models.Song], limit int) ([]models.Song, error) {
@@ -218,31 +218,31 @@ func sampleSongIDs(ctx context.Context, candidates *model.Builder[models.Song], 
 
 // GetRecentlyPlayed is what the viewer played last, episodes included.
 func GetRecentlyPlayed(ctx context.Context, viewer Viewer, limit int) ([]models.Song, error) {
-	return viewer.playablesWithDetails().
-		Scope(viewer.playedByViewer).
+	return playablesWithDetails(viewer).
+		Scope(playedByViewer(viewer)).
 		OrderByDesc("interactions.last_played_at").
 		Limit(limit).
 		Get(ctx)
 }
 
 func GetRecentlyPlayedSongs(ctx context.Context, viewer Viewer, limit int) ([]models.Song, error) {
-	return viewer.songsWithDetails().
-		Scope(viewer.playedByViewer).
+	return songsWithDetails(viewer).
+		Scope(playedByViewer(viewer)).
 		OrderByDesc("interactions.last_played_at").
 		Limit(limit).
 		Get(ctx)
 }
 
 func GetMostPlayedSongs(ctx context.Context, viewer Viewer, limit int) ([]models.Song, error) {
-	return viewer.songsWithDetails().
-		Scope(viewer.playedByViewer).
+	return songsWithDetails(viewer).
+		Scope(playedByViewer(viewer)).
 		OrderByDesc("interactions.play_count").
 		Limit(limit).
 		Get(ctx)
 }
 
 func GetRecentlyAddedSongs(ctx context.Context, viewer Viewer, limit int) ([]models.Song, error) {
-	ids, err := viewer.songs().OrderByDesc("created_at").Limit(limit).Pluck[string](ctx, "id")
+	ids, err := viewerSongs(viewer).OrderByDesc("created_at").Limit(limit).Pluck[string](ctx, "id")
 	if err != nil {
 		return nil, err
 	}
@@ -252,7 +252,7 @@ func GetRecentlyAddedSongs(ctx context.Context, viewer Viewer, limit int) ([]mod
 
 // GetLeastPlayedSongs is songs the viewer never played, then the ones played least.
 func GetLeastPlayedSongs(ctx context.Context, viewer Viewer, limit int) ([]models.Song, error) {
-	ids, err := viewer.songs().
+	ids, err := viewerSongs(viewer).
 		WhereDoesntHave("interactions", func(interactions *model.Builder[models.Interaction]) *model.Builder[models.Interaction] {
 			return interactions.WhereEq("user_id", viewer.ID).WhereGt("play_count", 0)
 		}).
@@ -263,8 +263,8 @@ func GetLeastPlayedSongs(ctx context.Context, viewer Viewer, limit int) ([]model
 	}
 
 	if missing := limit - len(ids); missing > 0 {
-		leastPlayed, err := viewer.songs().
-			Scope(viewer.playedByViewer).
+		leastPlayed, err := viewerSongs(viewer).
+			Scope(playedByViewer(viewer)).
 			OrderBy("interactions.play_count").
 			Limit(missing).
 			Pluck[string](ctx, "id")
@@ -279,7 +279,7 @@ func GetLeastPlayedSongs(ctx context.Context, viewer Viewer, limit int) ([]model
 
 // GetNewestEpisodes is the latest episodes of the podcasts the viewer subscribes to.
 func GetNewestEpisodes(ctx context.Context, viewer Viewer, limit int) ([]models.Song, error) {
-	return viewer.playablesWithDetails().
+	return playablesWithDetails(viewer).
 		WhereExists(subscriptionToPodcastOfSong(viewer.User)).
 		OrderByDesc("created_at").
 		Limit(limit).
@@ -305,7 +305,7 @@ func GetSongsSimilarTo(ctx context.Context, viewer Viewer, songs []models.Song, 
 		return nil, err
 	}
 
-	candidates := viewer.unhiddenSongs().
+	candidates := unhiddenSongs(viewer).
 		WhereNotIn("id", songIDs).
 		WhereGroup(func(songs *model.Builder[models.Song]) *model.Builder[models.Song] {
 			return songs.
@@ -320,7 +320,7 @@ func GetSongsSimilarTo(ctx context.Context, viewer Viewer, songs []models.Song, 
 
 // GetFavoriteSongs is the viewer's favorite songs and episodes, in the order the viewer arranged them.
 func GetFavoriteSongs(ctx context.Context, viewer Viewer) ([]models.Song, error) {
-	return viewer.playablesWithDetails().
+	return playablesWithDetails(viewer).
 		WhereHas("favorites", ofUser[models.Favorite](viewer.User)).
 		OrderBySub(viewer.favoriteOf[models.Song]("songs.id").Select("favorites.position")).
 		Get(ctx)
@@ -333,7 +333,7 @@ func GetHiddenSongs(ctx context.Context, viewer Viewer) ([]models.Song, error) {
 		WhereColumn("hidden_songs.song_id", "=", "songs.id").
 		WhereEq("hidden_songs.user_id", viewer.ID)
 
-	return viewer.songsWithDetails().
+	return songsWithDetails(viewer).
 		WhereHas("hidden_songs", ofUser[models.HiddenSong](viewer.User)).
 		OrderBySubDesc(hiddenAt).
 		Get(ctx)
@@ -341,12 +341,12 @@ func GetHiddenSongs(ctx context.Context, viewer Viewer) ([]models.Song, error) {
 
 // GetAccessibleSongs is the songs and episodes among the IDs that the viewer may access, in no particular order.
 func GetAccessibleSongs(ctx context.Context, viewer Viewer, ids []string) ([]models.Song, error) {
-	return getByIDs(ctx, viewer.playablesWithDetails(), "id", ids)
+	return getByIDs(ctx, playablesWithDetails(viewer), "id", ids)
 }
 
 // FilterAccessibleSongIDs keeps the IDs of songs and episodes that the viewer may access, in the same order.
 func FilterAccessibleSongIDs(ctx context.Context, viewer Viewer, ids []string) ([]string, error) {
-	return filterIDs(ctx, model.Query[models.Song]().Scope(viewer.accessibleSongs), ids)
+	return filterIDs(ctx, model.Query[models.Song]().Scope(accessibleSongs(viewer)), ids)
 }
 
 // GetSongsByIDs is the songs and episodes among the IDs, whoever may access them.
@@ -364,7 +364,7 @@ func GetSongsWithEntities(ctx context.Context, ids []string) ([]models.Song, err
 }
 
 func GetSongsInOrder(ctx context.Context, viewer Viewer, ids []string) ([]models.Song, error) {
-	return getInOrder(ctx, viewer.playablesWithDetails(), ids, func(song models.Song) string { return song.ID })
+	return getInOrder(ctx, playablesWithDetails(viewer), ids, func(song models.Song) string { return song.ID })
 }
 
 // CountSongsAndEpisodes is how many of the IDs name a song or an episode.
@@ -378,7 +378,7 @@ func CountSongs(ctx context.Context, ids []string) (int, error) {
 }
 
 func CountAccessibleSongs(ctx context.Context, viewer Viewer, ids []string) (int, error) {
-	return countByIDs(ctx, model.Query[models.Song]().Scope(viewer.accessibleSongs), ids)
+	return countByIDs(ctx, model.Query[models.Song]().Scope(accessibleSongs(viewer)), ids)
 }
 
 func countByIDs[T any](ctx context.Context, rows *model.Builder[T], ids []string) (int, error) {
@@ -395,7 +395,7 @@ func countByIDs[T any](ctx context.Context, rows *model.Builder[T], ids []string
 }
 
 func GetSongsOnAlbum(ctx context.Context, viewer Viewer, album models.Album) ([]models.Song, error) {
-	return viewer.playablesWithDetails().
+	return playablesWithDetails(viewer).
 		WhereEq("album_id", album.ID).
 		OrderBy("disc").
 		OrderBy("track").
@@ -405,7 +405,7 @@ func GetSongsOnAlbum(ctx context.Context, viewer Viewer, album models.Album) ([]
 
 // GetSongsOfArtist is the artist's own songs, and every song on the artist's albums.
 func GetSongsOfArtist(ctx context.Context, viewer Viewer, artist models.Artist) ([]models.Song, error) {
-	return viewer.songsWithDetails().
+	return songsWithDetails(viewer).
 		WhereGroup(func(songs *model.Builder[models.Song]) *model.Builder[models.Song] {
 			return songs.WhereEq("artist_id", artist.ID).OrWhereRelationEq("album", "artist_id", artist.ID)
 		}).
@@ -418,11 +418,11 @@ func GetSongsOfArtist(ctx context.Context, viewer Viewer, artist models.Artist) 
 
 // CountSongsOfViewer is the songs the viewer can access, without episodes.
 func CountSongsOfViewer(ctx context.Context, viewer Viewer) (int, error) {
-	return viewer.songs().Count(ctx)
+	return viewerSongs(viewer).Count(ctx)
 }
 
 func GetTotalSongLength(ctx context.Context, viewer Viewer) (float64, error) {
-	return viewer.songs().Sum[float64](ctx, "length")
+	return viewerSongs(viewer).Sum[float64](ctx, "length")
 }
 
 // GetTotalSongFileSize is the bytes of every song a member of the viewer's organization owns.
@@ -467,58 +467,62 @@ func FindWaveform(ctx context.Context, song models.Song) (jsontext.Value, error)
 	return nil, nil
 }
 
-// songs is the viewer's accessible songs, without episodes.
-func (viewer Viewer) songs() *model.Builder[models.Song] {
-	return model.Query[models.Song]().WhereNull("podcast_id").Scope(viewer.accessibleSongs)
+// viewerSongs is the viewer's accessible songs, without episodes.
+func viewerSongs(viewer Viewer) *model.Builder[models.Song] {
+	return model.Query[models.Song]().WhereNull("podcast_id").Scope(accessibleSongs(viewer))
 }
 
-func (viewer Viewer) songsWithDetails() *model.Builder[models.Song] {
-	return viewer.songs().Scope(viewer.withSongDetails)
+func songsWithDetails(viewer Viewer) *model.Builder[models.Song] {
+	return viewerSongs(viewer).Scope(withSongDetails(viewer))
 }
 
-func (viewer Viewer) playablesWithDetails() *model.Builder[models.Song] {
-	return model.Query[models.Song]().Scope(viewer.accessibleSongs).Scope(viewer.withSongDetails)
+func playablesWithDetails(viewer Viewer) *model.Builder[models.Song] {
+	return model.Query[models.Song]().Scope(accessibleSongs(viewer)).Scope(withSongDetails(viewer))
 }
 
 // unhiddenSongs is the viewer's songs without the ones the viewer hid, which only Koel Plus allows.
-func (viewer Viewer) unhiddenSongs() *model.Builder[models.Song] {
+func unhiddenSongs(viewer Viewer) *model.Builder[models.Song] {
 	if !viewer.IsPlus {
-		return viewer.songs()
+		return viewerSongs(viewer)
 	}
 
-	return viewer.songs().WhereDoesntHave("hidden_songs", ofUser[models.HiddenSong](viewer.User))
+	return viewerSongs(viewer).WhereDoesntHave("hidden_songs", ofUser[models.HiddenSong](viewer.User))
 }
 
 // withSongDetails loads what a song resource shows the viewer.
-func (viewer Viewer) withSongDetails(songs *model.Builder[models.Song]) *model.Builder[models.Song] {
-	songs = songs.
-		With("album.artist", "artist", "podcast", "owner", "genres").
-		WithQuery("favorites", ofUser[models.Favorite](viewer.User)).
-		WithQuery("ratings", ofUser[models.Rating](viewer.User)).
-		WithQuery("interactions", func(interactions *model.Builder[models.Interaction]) *model.Builder[models.Interaction] {
-			return interactions.WhereEq("user_id", viewer.ID).OrderByDesc("id")
-		})
+func withSongDetails(viewer Viewer) func(*model.Builder[models.Song]) *model.Builder[models.Song] {
+	return func(songs *model.Builder[models.Song]) *model.Builder[models.Song] {
+		songs = songs.
+			With("album.artist", "artist", "podcast", "owner", "genres").
+			WithQuery("favorites", ofUser[models.Favorite](viewer.User)).
+			WithQuery("ratings", ofUser[models.Rating](viewer.User)).
+			WithQuery("interactions", func(interactions *model.Builder[models.Interaction]) *model.Builder[models.Interaction] {
+				return interactions.WhereEq("user_id", viewer.ID).OrderByDesc("id")
+			})
 
-	if !viewer.IsPlus {
-		return songs
+		if !viewer.IsPlus {
+			return songs
+		}
+
+		return songs.With("analysis").WithQuery("hidden_songs", ofUser[models.HiddenSong](viewer.User))
 	}
-
-	return songs.With("analysis").WithQuery("hidden_songs", ofUser[models.HiddenSong](viewer.User))
 }
 
 // playedByViewer joins the viewer's latest interaction with each song they played. Starting from the interactions
 // lets the database skip the songs the viewer never played.
-func (viewer Viewer) playedByViewer(songs *model.Builder[models.Song]) *model.Builder[models.Song] {
-	newer := db.Table("interactions as newer").
-		WhereColumn("newer.song_id", "=", "interactions.song_id").
-		WhereColumn("newer.user_id", "=", "interactions.user_id").
-		WhereColumn("newer.id", ">", "interactions.id")
+func playedByViewer(viewer Viewer) func(*model.Builder[models.Song]) *model.Builder[models.Song] {
+	return func(songs *model.Builder[models.Song]) *model.Builder[models.Song] {
+		newer := db.Table("interactions as newer").
+			WhereColumn("newer.song_id", "=", "interactions.song_id").
+			WhereColumn("newer.user_id", "=", "interactions.user_id").
+			WhereColumn("newer.id", ">", "interactions.id")
 
-	return songs.
-		Join("interactions", "interactions.song_id", "=", "id").
-		WhereEq("interactions.user_id", viewer.ID).
-		WhereGt("interactions.play_count", 0).
-		WhereNotExists(newer)
+		return songs.
+			Join("interactions", "interactions.song_id", "=", "id").
+			WhereEq("interactions.user_id", viewer.ID).
+			WhereGt("interactions.play_count", 0).
+			WhereNotExists(newer)
+	}
 }
 
 func inGenre(genre *models.Genre) func(*model.Builder[models.Song]) *model.Builder[models.Song] {

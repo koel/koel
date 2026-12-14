@@ -66,13 +66,13 @@ func onlyBrowsable(folders []models.Folder, user models.User) []models.Folder {
 
 // GetSongsInFolder is the songs right in the folder, or at the library's root without one.
 func GetSongsInFolder(ctx context.Context, viewer Viewer, folder *models.Folder) ([]models.Song, error) {
-	return viewer.songsWithDetails().Scope(inFolder(folder)).OrderBy("path").Limit(folderSongsLimit).Get(ctx)
+	return songsWithDetails(viewer).Scope(inFolder(folder)).OrderBy("path").Limit(folderSongsLimit).Get(ctx)
 }
 
 // PaginateLocalSongsInFolder leaves out songs in a cloud storage, which have no place on disk.
 func PaginateLocalSongsInFolder(ctx context.Context, viewer Viewer, folder *models.Folder, request PageRequest) (Page[models.Song], error) {
 	request.ByCursor = true
-	songs := viewer.songsWithDetails().Scope(storedLocally).Scope(inFolder(folder))
+	songs := songsWithDetails(viewer).Scope(storedLocally).Scope(inFolder(folder))
 	byPath := sortByColumn("path", db.Asc, func(song models.Song) any { return song.Path })
 
 	return paginate(ctx, songs, []sortKey[models.Song]{byPath}, func(song models.Song) any { return song.ID }, request, folderSongsPerPage)
@@ -97,7 +97,7 @@ func GetSongsUnderFolders(ctx context.Context, viewer Viewer, folders []models.F
 
 	var found []models.Song
 	for chunk := range slices.Chunk(ids, idsPerQuery) {
-		songs, err := viewer.songsWithDetails().WhereIn("folder_id", chunk).OrderBy("path").Limit(folderSongsLimit).Get(ctx)
+		songs, err := songsWithDetails(viewer).WhereIn("folder_id", chunk).OrderBy("path").Limit(folderSongsLimit).Get(ctx)
 		if err != nil {
 			return nil, err
 		}

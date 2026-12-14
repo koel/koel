@@ -38,7 +38,7 @@ func FindGenreMatching(ctx context.Context, text string) (*models.Genre, error) 
 
 // CountAlbumsByGenre counts, by the genre's public ID, the albums with songs of the viewer's in it.
 func CountAlbumsByGenre(ctx context.Context, viewer Viewer) (map[string]int64, error) {
-	found, err := viewer.songs().
+	found, err := viewerSongs(viewer).
 		Join("genre_song", "genre_song.song_id", "=", "id").
 		Join("genres", "genres.id", "=", "genre_song.genre_id").
 		GroupBy("genres.public_id").
@@ -57,7 +57,7 @@ func CountAlbumsByGenre(ctx context.Context, viewer Viewer) (map[string]int64, e
 		counts[genre.PublicID] = genre.AlbumCount
 	}
 
-	genreless, err := viewer.songs().Scope(inGenre(nil)).CountDistinct(ctx, "album_id")
+	genreless, err := viewerSongs(viewer).Scope(inGenre(nil)).CountDistinct(ctx, "album_id")
 	counts[models.NoGenrePublicID] = int64(genreless)
 
 	return counts, err
@@ -65,7 +65,7 @@ func CountAlbumsByGenre(ctx context.Context, viewer Viewer) (map[string]int64, e
 
 // GetGenreSummaries is the genres of the viewer's songs by name, after the songs without a genre if there are any.
 func GetGenreSummaries(ctx context.Context, viewer Viewer) ([]values.GenreSummary, error) {
-	summaries, err := viewer.songs().
+	summaries, err := viewerSongs(viewer).
 		Join("genre_song", "genre_song.song_id", "=", "id").
 		Join("genres", "genres.id", "=", "genre_song.genre_id").
 		GroupBy("genres.id", "genres.name", "genres.public_id").
@@ -87,7 +87,7 @@ func GetGenreSummaries(ctx context.Context, viewer Viewer) ([]values.GenreSummar
 
 // GetGenreSummary sums up the viewer's songs in the genre, or the ones without a genre when it is nil.
 func GetGenreSummary(ctx context.Context, viewer Viewer, genre *models.Genre) (values.GenreSummary, error) {
-	summary, err := viewer.songs().Scope(inGenre(genre)).Select().SelectRaw(genreTotals).First[values.GenreSummary](ctx)
+	summary, err := viewerSongs(viewer).Scope(inGenre(genre)).Select().SelectRaw(genreTotals).First[values.GenreSummary](ctx)
 	if err != nil {
 		return values.GenreSummary{}, err
 	}

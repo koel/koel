@@ -43,7 +43,6 @@ type User struct {
 	UpdatedAt              *time.Time                                 `json:"updated_at"`
 
 	Organization    *Organization         `json:"organization,omitzero" model:"belongs_to"`
-	OwnedPlaylists  []MemberPlaylist      `json:"owned_playlists,omitzero" model:"belongs_to_many,scope=OwnedByMember"`
 	Playlists       []MemberPlaylist      `json:"playlists,omitzero" model:"belongs_to_many"`
 	PlaylistFolders []PlaylistFolder      `json:"playlist_folders,omitzero" model:"has_many"`
 	Tokens          []PersonalAccessToken `json:"tokens,omitzero" model:"morph_many,name=tokenable"`

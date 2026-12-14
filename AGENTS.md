@@ -33,7 +33,7 @@ This is Koel ported to Go on the `go.laravel.com` framework. The frontend is cop
 - Tests use in-memory SQLite. To run them on MariaDB or PostgreSQL, as CI does, set `TEST_DB_CONNECTION` (`mariadb`, `pgsql`) and `TEST_DATABASE_URL` to a database the user may create copies of. They never read `DATABASE_URL` from `.env`. Use throwaway databases only.
 - Don't use `InsertReturning`, `DeleteReturning`, or `SharedLock` with `SkipLocked` or `NoWait`: MySQL rejects them, and CI doesn't run on MySQL.
 - Frontend: `pnpm run typecheck`, `pnpm run check` (fix with `pnpm run check:fix`), `pnpm exec vp test run` (one file: add its path), `pnpm run build`
-- Run everything while developing: `pnpm run dev`. The page loads the frontend from Vite's dev server while that runs, and from the binary otherwise, so run `pnpm run build` before `go build` or `go run . serve` without Vite. Go tests don't need a frontend build.
+- Run everything while developing: `pnpm run dev`. It builds `./koel` once after each change and restarts the server and the queue worker from it; when a build fails, they keep running the last one. The page loads the frontend from Vite's dev server while that runs, and from the binary otherwise, so run `pnpm run build` before `go build` or `go run . serve` without Vite. Go tests don't need a frontend build.
 - `schema:dump` doesn't work on SQLite, since `sqliteFileURL` in `config/database.go` makes the file look like an in-memory
   database. `sqlite-schema.sql` is wrapped in `BEGIN` and `COMMIT` by hand, so a failed installation leaves no tables: keep
   them when you replace the file.
@@ -46,6 +46,7 @@ This is Koel ported to Go on the `go.laravel.com` framework. The frontend is cop
 - When the framework lacks something, look for a maintained, non-archived Go library before writing your own.
 - Never write raw SQL where the query builder or the models can say it, in tests too.
 - Port behavior from PHP Koel, and check koel-rust for how it was ported. Keep the same environment variables, defaults, table names, column names, morph names and JSON shapes.
+- Don't give `repositories.Viewer` or a model a method that names `model.Builder[...]` in its signature, unless the framework needs it, as it does `SearchIndexed`: every package that sees the type would compile the whole builder (golang/go#56718). Write a function instead, such as `accessibleAlbums(viewer)`, which returns a scope.
 - Nullable columns are pointer fields. Models with ULID keys fill them lowercase in a `Creating` hook (`ensureULID`), as PHP Koel stores them.
 - Keep handlers thin: parse input, authorize, call a repository or service, and shape the response with a resource.
 - Write idiomatic Go: clear domain names, short functions, shallow packages. No explanatory comments in code or tests; a doc comment on an exported name only where it says something the name does not, and short.

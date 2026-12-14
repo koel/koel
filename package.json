@@ -22,10 +22,11 @@
     "test:unit": "vp test",
     "build:sw": "vp build --config vite.config.sw.js",
     "build": "vp build && pnpm run build:sw",
-    "dev": "concurrently --kill-others --names server,queue,vite --prefix-colors blue,green,magenta \"pnpm run dev:server\" \"pnpm run dev:queue\" \"pnpm run dev:vite\"",
+    "dev": "go build -o koel . && concurrently --kill-others --names build,server,queue,vite --prefix-colors yellow,blue,green,magenta \"pnpm run dev:build\" \"pnpm run dev:server\" \"pnpm run dev:queue\" \"pnpm run dev:vite\"",
     "prepare": "vp config",
-    "dev:server": "nodemon --ignore node_modules --ignore public --ignore storage --ignore tests --watch . --ext go,html,sql,mod,env --delay 300ms --signal SIGTERM --exec \"go run . serve\"",
-    "dev:queue": "nodemon --ignore node_modules --ignore public --ignore storage --ignore tests --watch . --ext go,html,sql,mod,env --delay 300ms --signal SIGTERM --exec \"go run . queue:work\"",
+    "dev:build": "nodemon --ignore node_modules --ignore public --ignore storage --ignore tests --watch . --ext go,html,sql,mod,env --delay 300ms --signal SIGTERM --exec \"go build -o koel .\"",
+    "dev:server": "nodemon --watch koel --delay 300ms --signal SIGTERM --exec \"./koel serve\"",
+    "dev:queue": "nodemon --watch koel --delay 300ms --signal SIGTERM --exec \"./koel queue:work\"",
     "dev:vite": "vp dev"
   },
   "dependencies": {

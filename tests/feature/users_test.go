@@ -296,12 +296,13 @@ func TestDeletingAUserGivesTheirScannedSongsToAnAdminAndDeletesTheRest(t *testin
 		song.Path = "s3://koel/song.mp3"
 	})
 	playlist := client.Create(factories.PlaylistOwnedBy(user))
+	collaborated := client.Create(sharedPlaylist(boss, user))
 
 	if err := users.Delete(client.Context(), user); err != nil {
 		t.Fatal(err)
 	}
 
-	client.AssertModelMissing(&user).AssertModelMissing(&uploaded).AssertModelMissing(&playlist)
+	client.AssertModelMissing(&user).AssertModelMissing(&uploaded).AssertModelMissing(&playlist).AssertModelExists(&collaborated)
 	if heir := reloadedSong(t, client, scanned.ID).OwnerID; heir == nil || *heir != boss.ID {
 		t.Fatalf("want the songs to go to admin %d, not %d who is leaving, got %v", boss.ID, leaving.ID, heir)
 	}

@@ -11,10 +11,10 @@ import (
 
 // GetPodcastSubscription is the viewer's subscription to the podcast, with the podcast as the viewer sees it.
 func GetPodcastSubscription(ctx context.Context, viewer Viewer, podcastID string) (models.PodcastSubscription, error) {
-	return viewer.subscriptionsWithDetails().WhereEq("podcast_id", podcastID).First(ctx)
+	return subscriptionsWithDetails(viewer).WhereEq("podcast_id", podcastID).First(ctx)
 }
 
-func (viewer Viewer) subscriptionsWithDetails() *model.Builder[models.PodcastSubscription] {
+func subscriptionsWithDetails(viewer Viewer) *model.Builder[models.PodcastSubscription] {
 	return model.Query[models.PodcastSubscription]().
 		Scope(ofUser[models.PodcastSubscription](viewer.User)).
 		With("podcast").
@@ -72,7 +72,7 @@ func GetAllPodcasts(ctx context.Context) ([]models.Podcast, error) {
 // GetPodcastSubscriptions is the viewer's subscriptions with the podcasts as the viewer sees them, or only the ones to
 // favorite podcasts.
 func GetPodcastSubscriptions(ctx context.Context, viewer Viewer, favoritesOnly bool) ([]models.PodcastSubscription, error) {
-	subscriptions := viewer.subscriptionsWithDetails()
+	subscriptions := subscriptionsWithDetails(viewer)
 	if favoritesOnly {
 		subscriptions = subscriptions.WhereHas("podcast.favorites", ofUser[models.Favorite](viewer.User))
 	}
@@ -81,7 +81,7 @@ func GetPodcastSubscriptions(ctx context.Context, viewer Viewer, favoritesOnly b
 }
 
 func GetRecentPodcastSubscriptions(ctx context.Context, viewer Viewer, limit int) ([]models.PodcastSubscription, error) {
-	return viewer.subscriptionsWithDetails().OrderByDesc("created_at").OrderByDesc("id").Limit(limit).Get(ctx)
+	return subscriptionsWithDetails(viewer).OrderByDesc("created_at").OrderByDesc("id").Limit(limit).Get(ctx)
 }
 
 func GetIDsOfPodcastsSubscribedToBy(ctx context.Context, user models.User) ([]string, error) {
@@ -98,7 +98,7 @@ func HasPodcastSubscribers(ctx context.Context, podcastID string) (bool, error) 
 
 // GetEpisodesOfPodcast is the podcast's episodes as the viewer sees them, the newest first.
 func GetEpisodesOfPodcast(ctx context.Context, viewer Viewer, podcastID string) ([]models.Song, error) {
-	return viewer.playablesWithDetails().
+	return playablesWithDetails(viewer).
 		WhereEq("podcast_id", podcastID).
 		OrderByDesc("created_at").
 		OrderBy("id").

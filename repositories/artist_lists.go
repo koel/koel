@@ -24,7 +24,7 @@ type albumTotals struct {
 // GetAlbumArtistsWithAppearances is every standard artist with albums, by name. Their album counts include the albums
 // of others that they appear on.
 func GetAlbumArtistsWithAppearances(ctx context.Context, viewer Viewer) ([]ArtistWithAlbumCount, error) {
-	ids, err := viewer.albumArtists().OrderBy("name").OrderBy("id").Pluck[string](ctx, "id")
+	ids, err := albumArtists(viewer).OrderBy("name").OrderBy("id").Pluck[string](ctx, "id")
 	if err != nil {
 		return nil, err
 	}
@@ -43,7 +43,7 @@ func GetAlbumArtistsWithAppearances(ctx context.Context, viewer Viewer) ([]Artis
 }
 
 func GetAlbumArtistsInWindow(ctx context.Context, viewer Viewer, window Window) ([]ArtistWithAlbumCount, error) {
-	ids, err := getIDsInWindow(ctx, viewer.albumArtists().OrderBy("name").Select("id"), "artists.id", window)
+	ids, err := getIDsInWindow(ctx, albumArtists(viewer).OrderBy("name").Select("id"), "artists.id", window)
 	if err != nil {
 		return nil, err
 	}
@@ -67,7 +67,7 @@ func GetArtistWithAlbumCount(ctx context.Context, viewer Viewer, id string) (Art
 // GetFavoriteArtists is in the order the viewer arranged them.
 func GetFavoriteArtists(ctx context.Context, viewer Viewer) ([]ArtistWithAlbumCount, error) {
 	ids, err := model.Query[models.Artist]().
-		Scope(viewer.accessibleArtists).
+		Scope(accessibleArtists(viewer)).
 		Scope(onlyStandardArtists).
 		WhereHas("favorites", ofUser[models.Favorite](viewer.User)).
 		OrderBySub(viewer.favoriteOf[models.Artist]("artists.id").Select("favorites.position")).
@@ -81,7 +81,7 @@ func GetFavoriteArtists(ctx context.Context, viewer Viewer) ([]ArtistWithAlbumCo
 }
 
 func (viewer Viewer) getArtistsWithAlbumCounts(ctx context.Context, ids []string) ([]ArtistWithAlbumCount, error) {
-	artists, err := getInOrder(ctx, viewer.artistsWithDetails(), ids, func(artist models.Artist) string { return artist.ID })
+	artists, err := getInOrder(ctx, artistsWithDetails(viewer), ids, func(artist models.Artist) string { return artist.ID })
 	if err != nil {
 		return nil, err
 	}
@@ -89,7 +89,7 @@ func (viewer Viewer) getArtistsWithAlbumCounts(ctx context.Context, ids []string
 	totals := make(map[string]albumTotals, len(artists))
 	for chunk := range chunksOfIDs(artists, func(artist models.Artist) string { return artist.ID }) {
 		found, err := model.Query[models.Album]().
-			Scope(viewer.accessibleAlbums).
+			Scope(accessibleAlbums(viewer)).
 			WhereIn("artist_id", chunk).
 			GroupBy("artist_id").
 			Select("artist_id").
@@ -126,7 +126,7 @@ func (viewer Viewer) countAppearances(ctx context.Context, artists []ArtistWithA
 	counts := make(map[string]int64, len(artists))
 	for chunk := range chunksOfIDs(artists, func(artist ArtistWithAlbumCount) string { return artist.ID }) {
 		found, err := model.Query[models.Album]().
-			Scope(viewer.accessibleAlbums).
+			Scope(accessibleAlbums(viewer)).
 			Join("songs as appearances", "appearances.album_id", "=", "id").
 			WhereIn("appearances.artist_id", chunk).
 			WhereColumn("appearances.artist_id", "!=", "albums.artist_id").

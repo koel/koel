@@ -8,7 +8,7 @@ import (
 	"app/models"
 )
 
-// The playlist abilities need the playlist's owners loaded, and CollaborateOnPlaylist its collaborators too.
+// The playlist abilities need the playlist's users loaded.
 
 func OwnPlaylist(playlist *models.Playlist) auth.Ability[models.User] {
 	return func(_ context.Context, user *models.User) error {

@@ -50,15 +50,15 @@ func ParseAlbumSort(name string) (AlbumSort, bool) {
 
 // PaginateAlbums is a page of the viewer's standard albums.
 func PaginateAlbums(ctx context.Context, viewer Viewer, sort AlbumSort, direction db.Direction, favoritesOnly bool, request PageRequest) (Page[models.Album], error) {
-	albums := viewer.standardAlbums().Scope(viewer.withAlbumDetails)
+	albums := standardAlbums(viewer).Scope(withAlbumDetails(viewer))
 	if favoritesOnly {
 		albums = albums.WhereHas("favorites", ofUser[models.Favorite](viewer.User))
 	}
 
-	return paginate(ctx, albums, viewer.albumSortKeys(sort, direction), func(album models.Album) any { return album.ID }, request, albumsPerPage)
+	return paginate(ctx, albums, albumSortKeys(viewer, sort, direction), func(album models.Album) any { return album.ID }, request, albumsPerPage)
 }
 
-func (viewer Viewer) albumSortKeys(sort AlbumSort, direction db.Direction) []sortKey[models.Album] {
+func albumSortKeys(viewer Viewer, sort AlbumSort, direction db.Direction) []sortKey[models.Album] {
 	byName := sortByColumn("name", db.Asc, func(album models.Album) any { return album.StoredName })
 
 	switch sort {
@@ -84,27 +84,27 @@ func (viewer Viewer) albumSortKeys(sort AlbumSort, direction db.Direction) []sor
 }
 
 func GetAlbumForViewer(ctx context.Context, viewer Viewer, id string) (models.Album, error) {
-	return orModelNotFound(viewer.albumsWithDetails().Find(ctx, id))
+	return orModelNotFound(albumsWithDetails(viewer).Find(ctx, id))
 }
 
 // GetStandardAlbums is the standard albums among the IDs that the viewer may access, in no particular order.
 func GetStandardAlbums(ctx context.Context, viewer Viewer, ids []string) ([]models.Album, error) {
-	return getByIDs(ctx, viewer.standardAlbums().Scope(viewer.withAlbumDetails), "id", ids)
+	return getByIDs(ctx, standardAlbums(viewer).Scope(withAlbumDetails(viewer)), "id", ids)
 }
 
 func FilterAccessibleAlbumIDs(ctx context.Context, viewer Viewer, ids []string) ([]string, error) {
-	return filterIDs(ctx, model.Query[models.Album]().Scope(viewer.accessibleAlbums), ids)
+	return filterIDs(ctx, model.Query[models.Album]().Scope(accessibleAlbums(viewer)), ids)
 }
 
 func GetAlbumsInOrder(ctx context.Context, viewer Viewer, ids []string) ([]models.Album, error) {
-	return getInOrder(ctx, viewer.albumsWithDetails(), ids, func(album models.Album) string { return album.ID })
+	return getInOrder(ctx, albumsWithDetails(viewer), ids, func(album models.Album) string { return album.ID })
 }
 
 // GetRandomAlbums picks albums through a random sample of songs.
 func GetRandomAlbums(ctx context.Context, viewer Viewer, limit int) ([]models.Album, error) {
 	var ids []string
 	for len(ids) < limit {
-		candidates := viewer.standardAlbums().
+		candidates := standardAlbums(viewer).
 			Join("songs as random_songs", "random_songs.album_id", "=", "id").
 			WhereNotIn("id", ids).
 			Select("id")
@@ -149,7 +149,7 @@ func GetRecentlyAddedAlbums(ctx context.Context, viewer Viewer, limit int) ([]mo
 
 // GetAlbumsOfArtist is the artist's albums, and albums the artist appears on.
 func GetAlbumsOfArtist(ctx context.Context, viewer Viewer, artist models.Artist) ([]models.Album, error) {
-	return viewer.albumsWithDetails().
+	return albumsWithDetails(viewer).
 		WhereGroup(func(albums *model.Builder[models.Album]) *model.Builder[models.Album] {
 			return albums.WhereEq("artist_id", artist.ID).OrWhereRelationEq("songs", "artist_id", artist.ID)
 		}).
@@ -177,8 +177,8 @@ func FindAlbumOfUserByName(ctx context.Context, user models.User, name string) (
 
 // GetAlbumsFromYears is the standard albums released from the first year to the last.
 func GetAlbumsFromYears(ctx context.Context, viewer Viewer, firstYear, lastYear int64, limit int) ([]models.Album, error) {
-	return viewer.standardAlbums().
-		Scope(viewer.withAlbumDetails).
+	return standardAlbums(viewer).
+		Scope(withAlbumDetails(viewer)).
 		WhereBetween("year", firstYear, lastYear).
 		OrderBy("year").
 		OrderBy("name").
@@ -188,22 +188,24 @@ func GetAlbumsFromYears(ctx context.Context, viewer Viewer, firstYear, lastYear 
 }
 
 func CountAlbumsOfViewer(ctx context.Context, viewer Viewer) (int, error) {
-	return viewer.standardAlbums().Count(ctx)
+	return standardAlbums(viewer).Count(ctx)
 }
 
-func (viewer Viewer) standardAlbums() *model.Builder[models.Album] {
-	return model.Query[models.Album]().WhereNe("name", models.UnknownAlbumName).Scope(viewer.accessibleAlbums)
+func standardAlbums(viewer Viewer) *model.Builder[models.Album] {
+	return model.Query[models.Album]().WhereNe("name", models.UnknownAlbumName).Scope(accessibleAlbums(viewer))
 }
 
-func (viewer Viewer) albumsWithDetails() *model.Builder[models.Album] {
-	return model.Query[models.Album]().Scope(viewer.accessibleAlbums).Scope(viewer.withAlbumDetails)
+func albumsWithDetails(viewer Viewer) *model.Builder[models.Album] {
+	return model.Query[models.Album]().Scope(accessibleAlbums(viewer)).Scope(withAlbumDetails(viewer))
 }
 
 // withAlbumDetails loads what an album resource shows the viewer.
-func (viewer Viewer) withAlbumDetails(albums *model.Builder[models.Album]) *model.Builder[models.Album] {
-	return albums.
-		With("artist").
-		WithQuery("favorites", ofUser[models.Favorite](viewer.User)).
-		WithQuery("ratings", ofUser[models.Rating](viewer.User)).
-		WithSum("songs", "length")
+func withAlbumDetails(viewer Viewer) func(*model.Builder[models.Album]) *model.Builder[models.Album] {
+	return func(albums *model.Builder[models.Album]) *model.Builder[models.Album] {
+		return albums.
+			With("artist").
+			WithQuery("favorites", ofUser[models.Favorite](viewer.User)).
+			WithQuery("ratings", ofUser[models.Rating](viewer.User)).
+			WithSum("songs", "length")
+	}
 }

@@ -48,7 +48,7 @@ func IsAlbumAccessibleBy(ctx context.Context, album models.Album, viewer Viewer)
 		return true, nil
 	}
 
-	return model.Query[models.Album]().WhereEq("id", album.ID).Scope(viewer.accessibleAlbums).Exists(ctx)
+	return model.Query[models.Album]().WhereEq("id", album.ID).Scope(accessibleAlbums(viewer)).Exists(ctx)
 }
 
 // IsArtistAccessibleBy reports whether the artist is the viewer's, or has songs or albums with public songs of
@@ -58,7 +58,7 @@ func IsArtistAccessibleBy(ctx context.Context, artist models.Artist, viewer View
 		return true, nil
 	}
 
-	return model.Query[models.Artist]().WhereEq("id", artist.ID).Scope(viewer.accessibleArtists).Exists(ctx)
+	return model.Query[models.Artist]().WhereEq("id", artist.ID).Scope(accessibleArtists(viewer)).Exists(ctx)
 }
 
 func sharedWith(user models.User) func(*model.Builder[models.Song]) *model.Builder[models.Song] {

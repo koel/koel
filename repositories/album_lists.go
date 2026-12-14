@@ -38,12 +38,12 @@ func GetAlbumsInWindow(ctx context.Context, viewer Viewer, list AlbumList, windo
 }
 
 func NewestAlbums(viewer Viewer) *db.Query {
-	return viewer.standardAlbums().OrderByDesc("created_at").Select("id")
+	return standardAlbums(viewer).OrderByDesc("created_at").Select("id")
 }
 
 // MostPlayedAlbums counts the viewer's plays of all the songs on each album.
 func MostPlayedAlbums(viewer Viewer) *db.Query {
-	return viewer.standardAlbums().
+	return standardAlbums(viewer).
 		Select("id").
 		JoinSub(viewer.playCountsBySongColumn("album_id"), "play_counts", "play_counts.album_id", "=", "albums.id").
 		OrderByDesc("play_counts.play_count")
@@ -52,7 +52,7 @@ func MostPlayedAlbums(viewer Viewer) *db.Query {
 func RecentlyPlayedAlbums(viewer Viewer) *db.Query {
 	lastPlays := viewer.lastPlaysByAlbum().WhereNotNull("songs.album_id")
 
-	return viewer.standardAlbums().
+	return standardAlbums(viewer).
 		Select("id").
 		JoinSub(lastPlays, "last_plays", "last_plays.album_id", "=", "albums.id").
 		OrderByDesc("last_plays.last_played_at")
@@ -60,7 +60,7 @@ func RecentlyPlayedAlbums(viewer Viewer) *db.Query {
 
 func (viewer Viewer) lastPlaysByAlbum() *db.Query {
 	return model.Query[models.Song]().
-		Scope(viewer.accessibleSongs).
+		Scope(accessibleSongs(viewer)).
 		Join("interactions", "interactions.song_id", "=", "id").
 		WhereEq("interactions.user_id", viewer.ID).
 		WhereNotNull("interactions.last_played_at").
@@ -72,12 +72,12 @@ func (viewer Viewer) lastPlaysByAlbum() *db.Query {
 func HighestRatedAlbums(viewer Viewer) *db.Query {
 	rating := viewer.ratingOf[models.Album]("albums.id")
 
-	return viewer.standardAlbums().WhereSub(rating, ">", 0).OrderBySubDesc(rating).OrderBy("name").Select("id")
+	return standardAlbums(viewer).WhereSub(rating, ">", 0).OrderBySubDesc(rating).OrderBy("name").Select("id")
 }
 
 // FavoriteAlbums is in the order the viewer arranged them.
 func FavoriteAlbums(viewer Viewer) *db.Query {
-	return viewer.standardAlbums().
+	return standardAlbums(viewer).
 		WhereHas("favorites", ofUser[models.Favorite](viewer.User)).
 		OrderBySub(viewer.favoriteOf[models.Album]("albums.id").Select("favorites.position")).
 		Select("id")
@@ -93,11 +93,11 @@ func GetFavoriteAlbums(ctx context.Context, viewer Viewer) ([]models.Album, erro
 }
 
 func AlbumsByName(viewer Viewer) *db.Query {
-	return viewer.standardAlbums().OrderBy("name").Select("id")
+	return standardAlbums(viewer).OrderBy("name").Select("id")
 }
 
 func AlbumsByArtistName(viewer Viewer) *db.Query {
-	return viewer.standardAlbums().OrderBy("artist_name").OrderBy("name").Select("id")
+	return standardAlbums(viewer).OrderBy("artist_name").OrderBy("name").Select("id")
 }
 
 // AlbumsOfYears starts with the first year given, which may be the later one.
@@ -108,7 +108,7 @@ func AlbumsOfYears(from, to int64) AlbumList {
 	}
 
 	return func(viewer Viewer) *db.Query {
-		return viewer.standardAlbums().
+		return standardAlbums(viewer).
 			WhereBetween("year", min(from, to), max(from, to)).
 			OrderByDirection("year", direction).
 			OrderBy("name").
@@ -118,7 +118,7 @@ func AlbumsOfYears(from, to int64) AlbumList {
 
 func AlbumsInGenre(name string) AlbumList {
 	return func(viewer Viewer) *db.Query {
-		return viewer.standardAlbums().
+		return standardAlbums(viewer).
 			WhereHas("songs", func(songs *model.Builder[models.Song]) *model.Builder[models.Song] {
 				return songs.WhereRelationEq("genres", "name", name)
 			}).
@@ -138,7 +138,7 @@ func GetAlbumListening(ctx context.Context, viewer Viewer, albums []models.Album
 	listening := make(map[string]AlbumListening, len(albums))
 	for chunk := range chunksOfIDs(albums, func(album models.Album) string { return album.ID }) {
 		counts, err := model.Query[models.Song]().
-			Scope(viewer.accessibleSongs).
+			Scope(accessibleSongs(viewer)).
 			WhereIn("album_id", chunk).
 			GroupBy("album_id").
 			Select("album_id").

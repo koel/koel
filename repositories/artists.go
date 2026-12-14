@@ -46,12 +46,12 @@ func ParseArtistSort(name string) (ArtistSort, bool) {
 
 // PaginateArtists is a page of the standard artists with albums that the viewer can access.
 func PaginateArtists(ctx context.Context, viewer Viewer, sort ArtistSort, direction db.Direction, favoritesOnly bool, request PageRequest) (Page[ArtistWithCover], error) {
-	artists := viewer.albumArtists().Scope(viewer.withArtistDetails)
+	artists := albumArtists(viewer).Scope(withArtistDetails(viewer))
 	if favoritesOnly {
 		artists = artists.WhereHas("favorites", ofUser[models.Favorite](viewer.User))
 	}
 
-	page, err := paginate(ctx, artists, viewer.artistSortKeys(sort, direction), func(artist models.Artist) any { return artist.ID }, request, artistsPerPage)
+	page, err := paginate(ctx, artists, artistSortKeys(viewer, sort, direction), func(artist models.Artist) any { return artist.ID }, request, artistsPerPage)
 	if err != nil {
 		return Page[ArtistWithCover]{}, err
 	}
@@ -65,7 +65,7 @@ func PaginateArtists(ctx context.Context, viewer Viewer, sort ArtistSort, direct
 	return covered, err
 }
 
-func (viewer Viewer) artistSortKeys(sort ArtistSort, direction db.Direction) []sortKey[models.Artist] {
+func artistSortKeys(viewer Viewer, sort ArtistSort, direction db.Direction) []sortKey[models.Artist] {
 	switch sort {
 	case SortArtistsByCreatedAt:
 		return []sortKey[models.Artist]{sortByNullableColumn("created_at", direction, func(artist models.Artist) any { return valueOrNil(artist.CreatedAt) })}
@@ -83,7 +83,7 @@ func FindArtist(ctx context.Context, id string) (models.Artist, error) {
 }
 
 func GetArtistForViewer(ctx context.Context, viewer Viewer, id string) (ArtistWithCover, error) {
-	artist, err := orModelNotFound(viewer.artistsWithDetails().Find(ctx, id))
+	artist, err := orModelNotFound(artistsWithDetails(viewer).Find(ctx, id))
 	if err != nil {
 		return ArtistWithCover{}, err
 	}
@@ -98,7 +98,7 @@ func GetArtistForViewer(ctx context.Context, viewer Viewer, id string) (ArtistWi
 
 // GetStandardArtists is the standard artists among the IDs that the viewer may access, in no particular order.
 func GetStandardArtists(ctx context.Context, viewer Viewer, ids []string) ([]ArtistWithCover, error) {
-	artists, err := getByIDs(ctx, viewer.artistsWithDetails().Scope(onlyStandardArtists), "id", ids)
+	artists, err := getByIDs(ctx, artistsWithDetails(viewer).Scope(onlyStandardArtists), "id", ids)
 	if err != nil {
 		return nil, err
 	}
@@ -107,11 +107,11 @@ func GetStandardArtists(ctx context.Context, viewer Viewer, ids []string) ([]Art
 }
 
 func FilterAccessibleArtistIDs(ctx context.Context, viewer Viewer, ids []string) ([]string, error) {
-	return filterIDs(ctx, model.Query[models.Artist]().Scope(viewer.accessibleArtists), ids)
+	return filterIDs(ctx, model.Query[models.Artist]().Scope(accessibleArtists(viewer)), ids)
 }
 
 func GetArtistsInOrder(ctx context.Context, viewer Viewer, ids []string) ([]ArtistWithCover, error) {
-	artists, err := getInOrder(ctx, viewer.artistsWithDetails(), ids, func(artist models.Artist) string { return artist.ID })
+	artists, err := getInOrder(ctx, artistsWithDetails(viewer), ids, func(artist models.Artist) string { return artist.ID })
 	if err != nil {
 		return nil, err
 	}
@@ -120,7 +120,7 @@ func GetArtistsInOrder(ctx context.Context, viewer Viewer, ids []string) ([]Arti
 }
 
 func GetRandomArtists(ctx context.Context, viewer Viewer, limit int) ([]ArtistWithCover, error) {
-	ids, err := viewer.albumArtists().InRandomOrder().Limit(limit).Pluck[string](ctx, "id")
+	ids, err := albumArtists(viewer).InRandomOrder().Limit(limit).Pluck[string](ctx, "id")
 	if err != nil {
 		return nil, err
 	}
@@ -130,7 +130,7 @@ func GetRandomArtists(ctx context.Context, viewer Viewer, limit int) ([]ArtistWi
 
 // GetMostPlayedArtists counts the viewer's plays of all the artist's songs.
 func GetMostPlayedArtists(ctx context.Context, viewer Viewer, limit int) ([]ArtistWithCover, error) {
-	ids, err := viewer.albumArtists().
+	ids, err := albumArtists(viewer).
 		Select("id").
 		JoinSub(viewer.playCountsBySongColumn("artist_id"), "play_counts", "play_counts.artist_id", "=", "artists.id").
 		OrderByDesc("play_counts.play_count").
@@ -145,7 +145,7 @@ func GetMostPlayedArtists(ctx context.Context, viewer Viewer, limit int) ([]Arti
 }
 
 func GetRecentlyAddedArtists(ctx context.Context, viewer Viewer, limit int) ([]ArtistWithCover, error) {
-	ids, err := viewer.albumArtists().OrderByDesc("created_at").OrderBy("id").Limit(limit).Pluck[string](ctx, "id")
+	ids, err := albumArtists(viewer).OrderByDesc("created_at").OrderBy("id").Limit(limit).Pluck[string](ctx, "id")
 	if err != nil {
 		return nil, err
 	}
@@ -170,23 +170,25 @@ func onlyStandardArtists(artists *model.Builder[models.Artist]) *model.Builder[m
 }
 
 func CountArtistsOfViewer(ctx context.Context, viewer Viewer) (int, error) {
-	return viewer.albumArtists().Count(ctx)
+	return albumArtists(viewer).Count(ctx)
 }
 
 // albumArtists is the viewer's standard artists who have albums.
-func (viewer Viewer) albumArtists() *model.Builder[models.Artist] {
-	return model.Query[models.Artist]().Scope(onlyStandardArtists).Has("albums").Scope(viewer.accessibleArtists)
+func albumArtists(viewer Viewer) *model.Builder[models.Artist] {
+	return model.Query[models.Artist]().Scope(onlyStandardArtists).Has("albums").Scope(accessibleArtists(viewer))
 }
 
-func (viewer Viewer) artistsWithDetails() *model.Builder[models.Artist] {
-	return model.Query[models.Artist]().Scope(viewer.accessibleArtists).Scope(viewer.withArtistDetails)
+func artistsWithDetails(viewer Viewer) *model.Builder[models.Artist] {
+	return model.Query[models.Artist]().Scope(accessibleArtists(viewer)).Scope(withArtistDetails(viewer))
 }
 
 // withArtistDetails loads what an artist resource shows the viewer, except for the album cover.
-func (viewer Viewer) withArtistDetails(artists *model.Builder[models.Artist]) *model.Builder[models.Artist] {
-	return artists.
-		WithQuery("favorites", ofUser[models.Favorite](viewer.User)).
-		WithQuery("ratings", ofUser[models.Rating](viewer.User))
+func withArtistDetails(viewer Viewer) func(*model.Builder[models.Artist]) *model.Builder[models.Artist] {
+	return func(artists *model.Builder[models.Artist]) *model.Builder[models.Artist] {
+		return artists.
+			WithQuery("favorites", ofUser[models.Favorite](viewer.User)).
+			WithQuery("ratings", ofUser[models.Rating](viewer.User))
+	}
 }
 
 // withAlbumCovers gives each artist without an image the cover of the accessible album the viewer played most, and
@@ -226,7 +228,7 @@ func getAlbumCoversByArtist(ctx context.Context, viewer Viewer, artistIDs []stri
 	}
 
 	found, err := model.Query[models.Album]().
-		Scope(viewer.accessibleAlbums).
+		Scope(accessibleAlbums(viewer)).
 		WhereIn("artist_id", artistIDs).
 		WhereNe("cover", "").
 		LeftJoin("songs", "songs.album_id", "=", "id").

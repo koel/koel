@@ -19,32 +19,34 @@ type PlaylistSong struct {
 // GetPlaylistsOfViewer is the playlists the viewer owns, and on Koel Plus the ones the viewer collaborates on too.
 func GetPlaylistsOfViewer(ctx context.Context, viewer Viewer) ([]models.Playlist, error) {
 	return model.Query[models.Playlist]().
-		Scope(viewer.accessiblePlaylists).
+		Scope(accessiblePlaylists(viewer)).
 		Scope(withMembersAndFoldersOf(viewer.User)).
 		Get(ctx)
 }
 
 func GetPlaylistsOwnedBy(ctx context.Context, user models.User) ([]models.Playlist, error) {
 	return model.Query[models.Playlist]().
-		WhereHas("owners", func(owners *model.Builder[models.PlaylistMember]) *model.Builder[models.PlaylistMember] {
-			return owners.WhereEq("users.id", user.ID)
+		WhereHas("users", func(members *model.Builder[models.User]) *model.Builder[models.User] {
+			return members.WhereEq("users.id", user.ID).WhereEq("playlist_user.role", enums.PlaylistOwner)
 		}).
 		Get(ctx)
 }
 
 func CountAccessiblePlaylists(ctx context.Context, viewer Viewer, ids []string) (int, error) {
-	return model.Query[models.Playlist]().Scope(viewer.accessiblePlaylists).WhereIn("id", ids).Count(ctx)
+	return model.Query[models.Playlist]().Scope(accessiblePlaylists(viewer)).WhereIn("id", ids).Count(ctx)
 }
 
-func (viewer Viewer) accessiblePlaylists(playlists *model.Builder[models.Playlist]) *model.Builder[models.Playlist] {
-	return playlists.WhereHas("users", func(members *model.Builder[models.User]) *model.Builder[models.User] {
-		members = members.WhereEq("users.id", viewer.ID)
-		if viewer.IsPlus {
-			return members
-		}
+func accessiblePlaylists(viewer Viewer) func(*model.Builder[models.Playlist]) *model.Builder[models.Playlist] {
+	return func(playlists *model.Builder[models.Playlist]) *model.Builder[models.Playlist] {
+		return playlists.WhereHas("users", func(members *model.Builder[models.User]) *model.Builder[models.User] {
+			members = members.WhereEq("users.id", viewer.ID)
+			if viewer.IsPlus {
+				return members
+			}
 
-		return members.WhereEq("playlist_user.role", enums.PlaylistOwner)
-	})
+			return members.WhereEq("playlist_user.role", enums.PlaylistOwner)
+		})
+	}
 }
 
 // PlaylistTotals counts only the songs that the viewer may access.
@@ -57,7 +59,7 @@ func GetPlaylistTotals(ctx context.Context, viewer Viewer, playlists []models.Pl
 	totals := make(map[string]PlaylistTotals, len(playlists))
 	for chunk := range chunksOfIDs(playlists, func(playlist models.Playlist) string { return playlist.ID }) {
 		found, err := model.Query[models.Song]().
-			Scope(viewer.accessibleSongs).
+			Scope(accessibleSongs(viewer)).
 			Join("playlist_song", "playlist_song.song_id", "=", "id").
 			WhereIn("playlist_song.playlist_id", chunk).
 			GroupBy("playlist_song.playlist_id").
@@ -114,13 +116,13 @@ func LockPlaylist(ctx context.Context, id string) error {
 }
 
 func GetPlaylistWithMembers(ctx context.Context, id string) (models.Playlist, error) {
-	return model.Query[models.Playlist]().With("owners", "collaborators").Find(ctx, id)
+	return model.Query[models.Playlist]().With("users").Find(ctx, id)
 }
 
 func withMembersAndFoldersOf(user models.User) func(*model.Builder[models.Playlist]) *model.Builder[models.Playlist] {
 	return func(playlists *model.Builder[models.Playlist]) *model.Builder[models.Playlist] {
 		return playlists.
-			With("owners", "collaborators").
+			With("users").
 			WithQuery("folders", ofUser[models.PlaylistFolder](user))
 	}
 }

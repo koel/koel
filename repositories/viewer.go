@@ -36,61 +36,69 @@ func ViewerOf(ctx context.Context, user models.User) (Viewer, error) {
 	return viewer, err
 }
 
-func (viewer Viewer) accessibleSongs(songs *model.Builder[models.Song]) *model.Builder[models.Song] {
-	if !viewer.IsPlus {
-		return songs
-	}
+func accessibleSongs(viewer Viewer) func(*model.Builder[models.Song]) *model.Builder[models.Song] {
+	return func(songs *model.Builder[models.Song]) *model.Builder[models.Song] {
+		if !viewer.IsPlus {
+			return songs
+		}
 
-	return songs.WhereGroup(func(songs *model.Builder[models.Song]) *model.Builder[models.Song] {
-		return songs.
-			WhereExists(subscriptionToPodcastOfSong(viewer.User)).
-			OrWhereGroup(func(songs *model.Builder[models.Song]) *model.Builder[models.Song] {
-				return songs.WhereNull("podcast_id").WhereGroup(viewer.ownOrShared)
-			})
-	})
+		return songs.WhereGroup(func(songs *model.Builder[models.Song]) *model.Builder[models.Song] {
+			return songs.
+				WhereExists(subscriptionToPodcastOfSong(viewer.User)).
+				OrWhereGroup(func(songs *model.Builder[models.Song]) *model.Builder[models.Song] {
+					return songs.WhereNull("podcast_id").WhereGroup(ownOrShared(viewer))
+				})
+		})
+	}
 }
 
-func (viewer Viewer) ownOrShared(songs *model.Builder[models.Song]) *model.Builder[models.Song] {
-	songs = songs.WhereEq("owner_id", viewer.ID)
-	if !viewer.IncludesPublicMedia {
-		return songs
-	}
-
-	return songs.OrWhereGroup(sharedWith(viewer.User))
-}
-
-func (viewer Viewer) accessibleAlbums(albums *model.Builder[models.Album]) *model.Builder[models.Album] {
-	if !viewer.IsPlus {
-		return albums
-	}
-
-	return albums.WhereGroup(func(albums *model.Builder[models.Album]) *model.Builder[models.Album] {
-		albums = albums.WhereEq("user_id", viewer.ID)
+func ownOrShared(viewer Viewer) func(*model.Builder[models.Song]) *model.Builder[models.Song] {
+	return func(songs *model.Builder[models.Song]) *model.Builder[models.Song] {
+		songs = songs.WhereEq("owner_id", viewer.ID)
 		if !viewer.IncludesPublicMedia {
+			return songs
+		}
+
+		return songs.OrWhereGroup(sharedWith(viewer.User))
+	}
+}
+
+func accessibleAlbums(viewer Viewer) func(*model.Builder[models.Album]) *model.Builder[models.Album] {
+	return func(albums *model.Builder[models.Album]) *model.Builder[models.Album] {
+		if !viewer.IsPlus {
 			return albums
 		}
 
-		return albums.OrWhereHas("songs", sharedWith(viewer.User))
-	})
+		return albums.WhereGroup(func(albums *model.Builder[models.Album]) *model.Builder[models.Album] {
+			albums = albums.WhereEq("user_id", viewer.ID)
+			if !viewer.IncludesPublicMedia {
+				return albums
+			}
+
+			return albums.OrWhereHas("songs", sharedWith(viewer.User))
+		})
+	}
 }
 
-func (viewer Viewer) accessibleArtists(artists *model.Builder[models.Artist]) *model.Builder[models.Artist] {
-	if !viewer.IsPlus {
-		return artists
-	}
-
-	return artists.WhereGroup(func(artists *model.Builder[models.Artist]) *model.Builder[models.Artist] {
-		artists = artists.WhereEq("user_id", viewer.ID)
-		if !viewer.IncludesPublicMedia {
+func accessibleArtists(viewer Viewer) func(*model.Builder[models.Artist]) *model.Builder[models.Artist] {
+	return func(artists *model.Builder[models.Artist]) *model.Builder[models.Artist] {
+		if !viewer.IsPlus {
 			return artists
 		}
 
-		return artists.
-			OrWhereHas("songs", sharedWith(viewer.User)).
-			OrWhereHas("albums", func(albums *model.Builder[models.Album]) *model.Builder[models.Album] {
-				return albums.WhereHas("songs", sharedWith(viewer.User))
-			})
-	})
+		return artists.WhereGroup(func(artists *model.Builder[models.Artist]) *model.Builder[models.Artist] {
+			artists = artists.WhereEq("user_id", viewer.ID)
+			if !viewer.IncludesPublicMedia {
+				return artists
+			}
+
+			return artists.
+				OrWhereHas("songs", sharedWith(viewer.User)).
+				OrWhereHas("albums", func(albums *model.Builder[models.Album]) *model.Builder[models.Album] {
+					return albums.WhereHas("songs", sharedWith(viewer.User))
+				})
+		})
+	}
 }
 
 func subscriptionToPodcastOfSong(user models.User) *db.Query {

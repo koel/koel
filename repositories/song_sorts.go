@@ -69,17 +69,17 @@ func ParseSongSorts(names string) ([]SongSort, bool) {
 	return sorts, true
 }
 
-func (viewer Viewer) songSortKeys(sorts []SongSort, direction db.Direction) []sortKey[models.Song] {
+func songSortKeys(viewer Viewer, sorts []SongSort, direction db.Direction) []sortKey[models.Song] {
 	var keys []sortKey[models.Song]
 	for _, sort := range sorts {
-		keys = append(keys, viewer.keysOfSongSort(sort, direction)...)
+		keys = append(keys, keysOfSongSort(viewer, sort, direction)...)
 	}
 
 	return keys
 }
 
 // keysOfSongSort is the sort's own key, then what breaks its ties.
-func (viewer Viewer) keysOfSongSort(sort SongSort, direction db.Direction) []sortKey[models.Song] {
+func keysOfSongSort(viewer Viewer, sort SongSort, direction db.Direction) []sortKey[models.Song] {
 	byTitle := songKeyTitle(db.Asc)
 	byPlaceOnAlbum := []sortKey[models.Song]{songKeyDisc(db.Asc), songKeyTrack(db.Asc), byTitle}
 

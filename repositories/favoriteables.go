@@ -52,12 +52,12 @@ func pluckExistingIDs[T any](ctx context.Context, rows *model.Builder[T], ids []
 
 // AreAlbumsAccessibleBy is IsAlbumAccessibleBy for several albums at once.
 func AreAlbumsAccessibleBy(ctx context.Context, ids []string, viewer Viewer) (bool, error) {
-	return areAllAmong(ctx, model.Query[models.Album]().Scope(viewer.accessibleAlbums), ids)
+	return areAllAmong(ctx, model.Query[models.Album]().Scope(accessibleAlbums(viewer)), ids)
 }
 
 // AreArtistsAccessibleBy is IsArtistAccessibleBy for several artists at once.
 func AreArtistsAccessibleBy(ctx context.Context, ids []string, viewer Viewer) (bool, error) {
-	return areAllAmong(ctx, model.Query[models.Artist]().Scope(viewer.accessibleArtists), ids)
+	return areAllAmong(ctx, model.Query[models.Artist]().Scope(accessibleArtists(viewer)), ids)
 }
 
 func ArePodcastsSubscribedToBy(ctx context.Context, ids []string, user models.User) (bool, error) {
@@ -69,7 +69,7 @@ func ArePodcastsSubscribedToBy(ctx context.Context, ids []string, user models.Us
 func AreRadioStationsAccessibleBy(ctx context.Context, ids []string, user models.User) (bool, error) {
 	viewer := Viewer{User: user, IncludesPublicMedia: true}
 
-	return areAllAmong(ctx, model.Query[models.RadioStation]().Scope(viewer.accessibleRadioStations), ids)
+	return areAllAmong(ctx, model.Query[models.RadioStation]().Scope(accessibleRadioStations(viewer)), ids)
 }
 
 func areAllAmong[T any](ctx context.Context, rows *model.Builder[T], ids []string) (bool, error) {
