@@ -80,6 +80,7 @@ type UserPreferences struct {
 	PodcastPlaybackSpeed        float64           `json:"podcast_playback_speed"`
 	NormalizeVolume             bool              `json:"normalize_volume"`
 	ShowWaveform                bool              `json:"show_waveform"`
+	ShowListenTogetherGlow      bool              `json:"show_listen_together_glow"`
 	LyricsZoomLevel             int64             `json:"lyrics_zoom_level"`
 	Visualizer                  any               `json:"visualizer"`
 	ActiveExtraPanelTab         *string           `json:"active_extra_panel_tab"`
@@ -131,6 +132,7 @@ func ParseUserPreferences(stored map[string]jsontext.Value, defaultTranscodeQual
 		PodcastPlaybackSpeed:        preferences.playbackSpeed("podcast_playback_speed"),
 		NormalizeVolume:             preferences.bool("normalize_volume", true),
 		ShowWaveform:                preferences.bool("show_waveform", true),
+		ShowListenTogetherGlow:      preferences.bool("show_listen_together_glow", true),
 		LyricsZoomLevel:             int64(preferences.float("lyrics_zoom_level", 1)),
 		Visualizer:                  preferences.raw("visualizer", "default"),
 		ActiveExtraPanelTab:         preferences.extraPanelTab(),

@@ -53,6 +53,7 @@ export const defaultPreferences: UserPreferences = {
   podcast_playback_speed: 1,
   normalize_volume: true,
   show_waveform: true,
+  show_listen_together_glow: true,
   home_blocks_order: [],
 }
 

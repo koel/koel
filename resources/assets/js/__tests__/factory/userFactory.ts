@@ -15,6 +15,7 @@ const preferences: UserPreferences = {
   podcast_playback_speed: 1,
   normalize_volume: true,
   show_waveform: true,
+  show_listen_together_glow: true,
   artists_view_mode: 'grid',
   albums_view_mode: 'grid',
   radio_stations_view_mode: 'grid',

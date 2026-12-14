@@ -567,6 +567,7 @@ interface UserPreferences extends Record<string, any> {
   podcast_playback_speed: number
   normalize_volume: boolean
   show_waveform: boolean
+  show_listen_together_glow: boolean
   lastfm_session_key?: string
   listenbrainz_token?: string
   home_blocks_order: string[]

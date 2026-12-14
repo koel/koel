@@ -12,6 +12,7 @@ import type { Component } from 'vue'
 import { computed, toRef } from 'vue'
 import { Filter } from '@/config/hooks'
 import { applyFilters } from '@/hooks'
+import { socketService } from '@/services/socketService'
 import { commonStore } from '@/stores/commonStore'
 import { useAuthorization } from '@/composables/useAuthorization'
 import { useKoelPlus } from '@/composables/useKoelPlus'
@@ -92,6 +93,9 @@ const rows = computed(() =>
           toggleRow('normalize_volume', 'Play songs at about the same volume'),
           toggleRow('show_waveform', 'Show waveform during playback'),
         ]
+      : []),
+    ...(isPlus.value && socketService.reachesBrowsers()
+      ? [toggleRow('show_listen_together_glow', 'Glow while listening together')]
       : []),
     { id: 'crossfade', component: CrossfadePreferenceRow },
   ]),

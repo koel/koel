@@ -201,7 +201,7 @@ footer {
     padding: calc(100vh - 9rem) 5vw 0;
     @apply bg-none;
 
-    &.hide-controls :not(.fullscreen-backdrop, .up-next, .up-next *) {
+    &.hide-controls :not(.fullscreen-backdrop, .up-next, .up-next *, .listen-together-glow, .listen-together-glow *) {
       transition: opacity 2s ease-in-out !important; /* overriding all children's custom transition, if any */
       @apply opacity-0;
     }

@@ -22,6 +22,7 @@ func TestStoredPreferencesAreReadAsPHPReadsThem(t *testing.T) {
 		{"make_uploads_public", `"on"`, `true`},
 		{"include_public_media", `"0"`, `false`},
 		{"include_public_media", `null`, `true`},
+		{"show_listen_together_glow", `null`, `true`},
 		{"crossfade_duration", `"5 seconds"`, `5`},
 		{"crossfade_duration", `99`, `0`},
 		{"music_playback_speed", `3`, `1`},

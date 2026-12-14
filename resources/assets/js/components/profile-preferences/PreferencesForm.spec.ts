@@ -4,6 +4,7 @@ import { defineComponent } from 'vue'
 import { createHarness } from '@/__tests__/TestHarness'
 import { Filter } from '@/config/hooks'
 import { addFilter, type HookHandle, removeFilter } from '@/hooks'
+import { socketService } from '@/services/socketService'
 import { commonStore } from '@/stores/commonStore'
 import { preferenceStore as preferences } from '@/stores/preferenceStore'
 import Component, { type PreferenceRow } from './PreferencesForm.vue'
@@ -86,5 +87,21 @@ describe('preferencesForm', () => {
       expect(container.querySelector('[name="make_uploads_public"]')).not.toBeNull()
       expect(container.querySelector('[name="include_public_media"]')).not.toBeNull()
     })
+  })
+  it.each([true, false])('offers the glow to Plus users only if live updates reach them (%s)', async reachable => {
+    h.mock(socketService, 'reachesBrowsers').mockReturnValue(reachable)
+
+    await h.withPlusEdition(() => {
+      const { container } = h.render(Component)
+
+      expect(Boolean(container.querySelector('[name="show_listen_together_glow"]'))).toBe(reachable)
+    })
+  })
+
+  it('does not offer the glow without Plus', () => {
+    h.mock(socketService, 'reachesBrowsers').mockReturnValue(true)
+    const { container } = h.render(Component)
+
+    expect(container.querySelector('[name="show_listen_together_glow"]')).toBeNull()
   })
 })

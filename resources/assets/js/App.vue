@@ -20,6 +20,7 @@
     <MainWrapper />
     <LyricsOverlay />
     <AppFooter />
+    <ListenTogetherGlow />
     <SupportKoel />
     <AiAssistantScreen v-if="commonStore.state.uses_ai" v-show="isCurrentScreen('AI')" />
     <DropZone v-show="showDropZone" @close="showDropZone = false" />
@@ -79,6 +80,7 @@ const HotkeyListener = defineAsyncComponent(() => import('@/components/utils/Hot
 const Auth = defineAsyncComponent(() => import('@/components/auth/Auth.vue'))
 const MainWrapper = defineAsyncComponent(() => import('@/components/layout/main-wrapper/index.vue'))
 const LyricsOverlay = defineAsyncComponent(() => import('@/components/ui/lyrics/LyricsOverlay.vue'))
+const ListenTogetherGlow = defineAsyncComponent(() => import('@/components/listen-together/ListenTogetherGlow.vue'))
 const SupportKoel = defineAsyncComponent(() => import('@/components/meta/SupportKoel.vue'))
 const AiAssistantScreen = defineAsyncComponent(() => import('@/components/ai/AiAssistantScreen.vue'))
 const DropZone = defineAsyncComponent(() => import('@/components/ui/upload/DropZone.vue'))

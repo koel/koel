@@ -1,0 +1,106 @@
+.listen-together-glow {
+  --size: 20px;
+  --strong: rgb(0 0 0 / 0.85);
+  --medium: rgb(0 0 0 / 0.3825);
+  --faint: rgb(0 0 0 / 0.119);
+  --fade:
+    var(--strong), var(--medium) calc(var(--size) * 0.3), var(--faint) calc(var(--size) * 0.65), transparent var(--size);
+  --fade-from-both-ends:
+    var(--fade), transparent calc(100% - var(--size)), var(--faint) calc(100% - var(--size) * 0.65),
+    var(--medium) calc(100% - var(--size) * 0.3), var(--strong);
+
+  span {
+    @apply absolute;
+
+    background: conic-gradient(
+      from 45deg,
+      #00c2ff,
+      #4d5dff,
+      #b030ff,
+      #ff2bd6,
+      #ff2d55,
+      #ff7a00,
+      #ffd000,
+      #2bff5e,
+      #00ffd0,
+      #00c2ff
+    );
+    background-size: 100vw 100dvh;
+
+    animation:
+      listen-together-glow-pulse 6s steps(15) infinite,
+      listen-together-glow-drift 20s steps(400) infinite;
+
+    @media (prefers-reduced-motion: reduce) {
+      animation: none;
+    }
+  }
+
+  .top,
+  .bottom {
+    @apply inset-x-0;
+
+    height: var(--size);
+  }
+
+  .left,
+  .right {
+    width: var(--size);
+    top: var(--size);
+    bottom: var(--size);
+  }
+
+  .top {
+    @apply top-0;
+
+    mask: linear-gradient(to right, var(--fade-from-both-ends)), linear-gradient(to bottom, var(--fade));
+  }
+
+  .bottom {
+    @apply bottom-0;
+
+    background-position: bottom;
+    mask: linear-gradient(to right, var(--fade-from-both-ends)), linear-gradient(to top, var(--fade));
+  }
+
+  .left {
+    @apply left-0;
+
+    background-position: 0 calc(var(--size) * -1);
+    mask: linear-gradient(to right, var(--fade));
+  }
+
+  .right {
+    @apply right-0;
+
+    background-position: 100% calc(var(--size) * -1);
+    mask: linear-gradient(to left, var(--fade));
+  }
+}
+
+@keyframes listen-together-glow-pulse {
+  12.5%,
+  87.5% {
+    opacity: 0.955;
+  }
+
+  25%,
+  75% {
+    opacity: 0.825;
+  }
+
+  37.5%,
+  62.5% {
+    opacity: 0.695;
+  }
+
+  50% {
+    opacity: 0.65;
+  }
+}
+
+@keyframes listen-together-glow-drift {
+  to {
+    filter: hue-rotate(360deg);
+  }
+}

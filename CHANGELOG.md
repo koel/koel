@@ -24,8 +24,9 @@ What Koel in Go does better than PHP Koel, for the release notes. Setup changes 
   while you're in a session. Everyone who joins hears the same song at the same moment, and anyone can play, pause, skip,
   seek or change the queue for all. Members can play the session's songs even when the songs aren't shared with them,
   but can't open, favorite, download or add those songs to playlists. Your own queue comes back when you leave, and a
-  reloaded page takes its place in the session again. Whoever started the session can end it for everyone. Listen
-  Together needs live updates, so it's offered only when they reach the browser.
+  reloaded page takes its place in the session again. Whoever started the session can end it for everyone. While you're
+  in a session, the window's edge glows softly in moving colors, which a preference turns off. Listen Together needs live
+  updates, so it's offered only when they reach the browser.
 
 ### Playlist radio
 
