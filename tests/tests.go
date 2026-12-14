@@ -28,7 +28,7 @@ const LatestVersion = "v999.0.0"
 // New builds a test application on in-memory SQLite, or on the database TEST_DB_CONNECTION and TEST_DATABASE_URL
 // name.
 func New(t testing.TB, with ...laraveltest.Option) *laraveltest.Client {
-	options := bootstrap.Options()
+	options := bootstrap.Options(files())
 	options.Env = config.NewEnv(map[string]string{
 		"APP_KEY":               crypt.GenerateKey(crypt.AES256CBC),
 		"APP_ENV":               "testing",
@@ -111,7 +111,7 @@ func Committing(t testing.TB, client *laraveltest.Client) context.Context {
 	}
 
 	database := config.From(ctx).Database
-	connection, err := db.Open(db.Config{URL: database.Connections[database.Default].URL}, bootstrap.Options().Drivers...)
+	connection, err := db.Open(db.Config{URL: database.Connections[database.Default].URL}, bootstrap.Options(files()).Drivers...)
 	if err != nil {
 		t.Fatal(err)
 	}

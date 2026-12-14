@@ -1,10 +1,11 @@
 # Koel in Go
 
-This is Koel ported to Go on the `go.laravel.com` framework. PHP Koel (koel/koel) is the source of truth for behavior, and the Rust port (koel/koel-rust) is the reference for how each area was ported. Both share one database: the schema dumps in `database/schema/` come from koel-rust, and the migrations in `database/migrations/` keep koel-rust's names, so a database moves between the three without changes.
+This is Koel ported to Go on the `go.laravel.com` framework. The frontend is copied from koel-rust at `c29fa9d`, in the same layout, so its changes can be copied over. PHP Koel (koel/koel) is the source of truth for behavior, and the Rust port (koel/koel-rust) is the reference for how each area was ported. Both share one database: the schema dumps in `database/schema/` come from koel-rust, and the migrations in `database/migrations/` keep koel-rust's names, so a database moves between the three without changes.
 
 ## Project Layout
 
-- `main.go`, `bootstrap/` — the application's options: drivers, migrations, schema dumps, morphs, mailers, middleware and commands.
+- `main.go` — compiles `public/` and `.env.example` into the binary. `bootstrap/` — the application's options: drivers, migrations, schema dumps, morphs, mailers, middleware and commands.
+- `resources/assets/` — the Vue frontend, with its conventions in `resources/assets/js/AGENTS.md`. `pnpm run build` writes it to `public/build` and `public/sw.js`, and `services/frontend/` serves it from the binary.
 - `config/` — Koel's settings, read from the same environment variables (and with the same defaults) as PHP Koel, and mapped onto the framework's configuration.
 - `routes/` — route definitions.
 - `http/handlers/` — request handlers, one package per resource. `http/requests/` — typed request inputs. `http/middleware/` — request guards and other middleware.
@@ -31,6 +32,9 @@ This is Koel ported to Go on the `go.laravel.com` framework. PHP Koel (koel/koel
 - Test: `go test ./...` (one test: `go test ./tests/unit -run TestName`)
 - Tests use in-memory SQLite. To run them on MariaDB or PostgreSQL, as CI does, set `TEST_DB_CONNECTION` (`mariadb`, `pgsql`) and `TEST_DATABASE_URL` to a database the user may create copies of. They never read `DATABASE_URL` from `.env`. Use throwaway databases only.
 - Don't use `InsertReturning`, `DeleteReturning`, or `SharedLock` with `SkipLocked` or `NoWait`: MySQL rejects them, and CI doesn't run on MySQL.
+- Frontend: `pnpm run typecheck`, `pnpm run check` (fix with `pnpm run check:fix`), `pnpm exec vp test run` (one file: add its path), `pnpm run build`
+- Run everything while developing: `pnpm run dev`. The page loads the frontend from Vite's dev server while that runs, and from the binary otherwise, so run `pnpm run build` before `go build` or `go run . serve` without Vite. Go tests don't need a frontend build.
+- Build the release archives: `scripts/build-release.sh`
 - Run app commands: `go run . <command>` (e.g. `go run . migrate`, `go run . list`)
 
 ## Conventions
@@ -43,4 +47,5 @@ This is Koel ported to Go on the `go.laravel.com` framework. PHP Koel (koel/koel
 - Keep handlers thin: parse input, authorize, call a repository or service, and shape the response with a resource.
 - Write idiomatic Go: clear domain names, short functions, shallow packages. No explanatory comments in code or tests; a doc comment on an exported name only where it says something the name does not, and short.
 - Tests: one test per branch our code takes, named for the behavior. Don't test the framework, and don't cover the same branch twice.
+- A change to how admins set Koel up goes into `MIGRATE.md`, and an improvement over PHP Koel into `CHANGELOG.md`, in the same commit.
 - Commits and PR titles use Conventional Commits. Never mention any hosted service anywhere: code, comments, docs, commits or PRs. No AI attribution in commits or PRs.

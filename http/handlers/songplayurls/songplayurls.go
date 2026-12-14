@@ -8,6 +8,7 @@ import (
 	"app/models"
 	"app/policies"
 	"app/repositories"
+	"app/services"
 	"app/services/audiourls"
 )
 
@@ -26,7 +27,7 @@ func Show(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	url, err := audiourls.SongPlayURL(r, song, *r.User[models.User](), options.Transcode, options.Lossless, r.Root())
+	url, err := audiourls.SongPlayURL(r, song, *r.User[models.User](), options.Transcode, options.Lossless, services.OriginOf(r))
 	if err != nil {
 		return web.Fail(err)
 	}

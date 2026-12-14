@@ -141,7 +141,7 @@ func ConnectURL(ctx context.Context, user models.User) (string, error) {
 		return "", err
 	}
 
-	query := url.Values{"api_key": {services.From(ctx).Koel.LastFMAPIKey}, "cb": {callback}}
+	query := url.Values{"api_key": {services.From(ctx).Koel.LastFMAPIKey}, "cb": {services.From(ctx).Koel.SecureURL(callback)}}
 
 	return authorizationURL + "?" + query.Encode(), nil
 }

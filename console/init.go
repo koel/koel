@@ -2,12 +2,15 @@ package console
 
 import (
 	"context"
+	"encoding/json/v2"
 	"errors"
 	"flag"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"runtime"
+	"strings"
 
 	"go.laravel.com/cache"
 	"go.laravel.com/config"
@@ -17,6 +20,7 @@ import (
 
 	"app/models"
 	"app/services"
+	"app/services/images"
 	"app/services/library"
 	"app/services/users"
 	"app/support"
@@ -26,6 +30,7 @@ const (
 	docsURL        = "https://docs.koel.dev"
 	appKeyVariable = "APP_KEY"
 	sponsorURL     = "https://github.com/users/phanan/sponsorship"
+	placeholderURL = "https://your.koel.host"
 )
 
 var (
@@ -43,12 +48,23 @@ func (*Init) Description() string { return "Install or upgrade Koel" }
 
 func (command *Init) Flags(flags *flag.FlagSet) {
 	flags.BoolVar(&command.withoutScheduler, "no-scheduler", false, "Do not install scheduler")
-	flags.Bool("no-assets", false, "Accepted for existing install scripts; Koel has no front-end assets to compile")
+	flags.Bool("no-assets", false, "Accepted for existing install scripts; Koel comes with its front-end assets")
 }
 
 func (command *Init) Run(ctx context.Context, c *console.Console) error {
 	c.Line("KOEL INSTALLATION WIZARD")
 	c.Infof("Remember, you can always install/upgrade manually using the guide at %s", docsURL)
+
+	isNewEnv, err := createEnvFile(ctx)
+	if err != nil {
+		return reportFailedInstallation(c, err)
+	}
+
+	if isNewEnv {
+		c.Step("Created .env")
+
+		return services.From(ctx).RunAgain(ctx, nil)
+	}
 
 	changed, err := prepareEnvironment(ctx, c)
 	if err != nil {
@@ -65,6 +81,22 @@ func (command *Init) Run(ctx context.Context, c *console.Console) error {
 	}
 
 	return reportInstallation(ctx, c, isFirstInstall)
+}
+
+// createEnvFile returns false when there's a .env already. A new one is for its owner only, as it will hold secrets.
+func createEnvFile(ctx context.Context) (bool, error) {
+	file, err := os.OpenFile(envPath(ctx), os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600)
+	if errors.Is(err, fs.ErrExist) {
+		return false, nil
+	}
+
+	if err != nil {
+		return false, err
+	}
+
+	_, err = file.Write(services.From(ctx).ExampleEnv)
+
+	return true, errors.Join(err, file.Close())
 }
 
 // prepareEnvironment names the variables it changed in .env. This process and its environment still have the old
@@ -126,6 +158,8 @@ func (command *Init) install(ctx context.Context, c *console.Console) (bool, err
 		c.Step("Created default admin account")
 	}
 
+	moveLegacyFiles(ctx, c)
+
 	if err := setMediaPath(ctx, c); err != nil {
 		return false, err
 	}
@@ -136,7 +170,52 @@ func (command *Init) install(ctx context.Context, c *console.Console) (bool, err
 		}
 	}
 
-	return !hasUsers, nil
+	_, err = announceBuild(ctx)
+
+	return !hasUsers, err
+}
+
+// moveLegacyFiles cleans up after old versions of Koel. What it can't move is no reason to stop the upgrade.
+func moveLegacyFiles(ctx context.Context, c *console.Console) {
+	count, err := images.MoveLegacyImages(ctx)
+	if err != nil {
+		c.Warnf("Some images in public/img/storage could not be moved and stay there: %s", err)
+	} else if count > 0 {
+		c.Step(fmt.Sprintf("Moved %d legacy image(s)", count))
+	}
+
+	if err := removeLegacyManifests(ctx); err != nil {
+		c.Warnf("The old web app manifests could not be removed: %s", err)
+	}
+}
+
+// removeLegacyManifests removes the files that old versions came with, unless someone edited them.
+func removeLegacyManifests(ctx context.Context) error {
+	for _, name := range []string{"manifest.json", "manifest-remote.json"} {
+		path := filepath.Join(config.From(ctx).App.BasePath, "public", name)
+
+		contents, err := os.ReadFile(path)
+		if errors.Is(err, fs.ErrNotExist) {
+			continue
+		}
+
+		if err != nil {
+			return err
+		}
+
+		var manifest struct {
+			StartURL string `json:"start_url"`
+		}
+		if json.Unmarshal(contents, &manifest) != nil || !strings.HasPrefix(manifest.StartURL, placeholderURL) {
+			continue
+		}
+
+		if err := os.Remove(path); err != nil {
+			return err
+		}
+	}
+
+	return nil
 }
 
 // setUpDatabase tries each connection in a new process that reads .env again, and adds the variables it changed.

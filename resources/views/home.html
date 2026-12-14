@@ -1,0 +1,13 @@
+{{template "app" .}}
+
+{{define "scripts"}}
+    <script>
+        Object.assign(window.KOEL, {{.App}});
+        {{if .DemoAccount}}
+        window.KOEL.demo_account = {{.DemoAccount}};
+        {{else if .AuthToken}}
+        window.KOEL.auth_token = {{.AuthToken}};
+        {{end}}
+    </script>
+    {{vite "resources/assets/js/app.ts"}}
+{{end}}

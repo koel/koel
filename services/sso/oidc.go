@@ -87,7 +87,7 @@ func openIDConnectClient(r *web.Request) (*oauth2.Config, *oidc.Provider, error)
 		ClientID:     config.OIDCClientID,
 		ClientSecret: config.OIDCClientSecret,
 		Endpoint:     provider.Endpoint(),
-		RedirectURL:  urls.To(r, "/auth/"+OpenIDConnectProvider+"/callback"),
+		RedirectURL:  services.From(r).Koel.SecureURL(urls.To(r, "/auth/"+OpenIDConnectProvider+"/callback")),
 		Scopes:       []string{oidc.ScopeOpenID, "email", "profile"},
 	}, provider, nil
 }

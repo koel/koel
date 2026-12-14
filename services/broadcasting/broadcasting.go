@@ -15,7 +15,10 @@ import (
 	"app/services"
 )
 
-const libraryChanged = "library.changed"
+const (
+	libraryChanged = "library.changed"
+	appUpdated     = "app.updated"
+)
 
 func SendToUser(ctx context.Context, user models.User, name string, payload any) error {
 	return store(ctx, models.BroadcastEvent{UserID: &user.ID, Name: name}, payload)
@@ -24,6 +27,11 @@ func SendToUser(ctx context.Context, user models.User, name string, payload any)
 // AnnounceLibraryChange makes the organization's open tabs reload what they show of its library.
 func AnnounceLibraryChange(ctx context.Context, organizationID string) error {
 	return store(ctx, models.BroadcastEvent{OrganizationID: &organizationID, Name: libraryChanged}, map[string]any{})
+}
+
+// AnnounceBuild tells every open tab, of every user, that the server runs another version.
+func AnnounceBuild(ctx context.Context, build string) error {
+	return store(ctx, models.BroadcastEvent{Name: appUpdated}, map[string]string{"build": build})
 }
 
 // RelayRemoteCommand sends a remote-control command from one of the user's browsers to their other ones.

@@ -7,3 +7,9 @@
 /storage/logs/*
 !/storage/logs/.gitignore
 /storage/search
+/node_modules
+/public/build/*
+!/public/build/.gitkeep
+/public/hot
+/stats.html
+/dist

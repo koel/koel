@@ -1,6 +1,7 @@
 package unit_test
 
 import (
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -19,6 +20,7 @@ import (
 	"app/http/middleware"
 	"app/models"
 	"app/services/audiourls"
+	"app/services/license"
 	"app/services/sso"
 	"app/services/twofactor"
 	"app/tests"
@@ -128,6 +130,14 @@ func TestAProxyRequestWithoutTheUserHeaderLogsNoOneIn(t *testing.T) {
 	}
 }
 
+func TestARepeatedProxyUserHeaderNamesNoOne(t *testing.T) {
+	header := http.Header{"Remote-User": {"visitor@koel.dev", "admin@koel.dev"}}
+
+	if user := sso.UserOfProxyHeaders(header, koelconfig.SSO{ProxyAuthUserHeader: "remote-user"}); user != nil {
+		t.Fatalf("got user %+v", user)
+	}
+}
+
 func TestAnEmailIdentifierIsKeptAsTheEmailAndNamesTheUserWithoutAPreferredName(t *testing.T) {
 	user := sso.UserOfProxyHeaders(http.Header{"Remote-User": {"phan@koel.dev"}}, koelconfig.SSO{
 		ProxyAuthUserHeader:          "remote-user",
@@ -170,12 +180,11 @@ func TestASignedAudioLinkForAnUnknownUserIsNotFound(t *testing.T) {
 
 func TestANewSSOUserCannotGetARoleOnlyKoelPlusOffers(t *testing.T) {
 	client := tests.New(t)
-	request := web.NewRequest(httptest.NewRequest(http.MethodGet, "/auth/google/callback", nil)).WithContext(client.Context())
 
 	_, err := sso.CreateOrUpdateUser(client.Context(), sso.User{Provider: sso.Google, ID: "google-2", Email: "phan@koel.dev", Name: "Phan"}, enums.RoleManager)
 
-	if status, message := web.StatusOf(err), web.PublicMessage(request, err); status != http.StatusInternalServerError || message != "This feature is only available in Koel Plus." {
-		t.Fatalf("got %d %q", status, message)
+	if !errors.Is(err, license.ErrPlusRequired) {
+		t.Fatalf("got %v", err)
 	}
 
 	client.AssertDatabaseCount("users", 0)

@@ -1,12 +1,20 @@
 package config
 
-import "go.laravel.com/config"
+import (
+	"strings"
 
-func configureSocial(social *config.Social, env *config.Env) {
+	"go.laravel.com/config"
+)
+
+func configureSocial(cfg *config.Config, env *config.Env) {
 	sso := SSOFromEnv(env)
 	if sso.GoogleClientID == "" || sso.GoogleClientSecret == "" {
 		return
 	}
 
-	social.Google = &config.OAuthClient{ClientID: sso.GoogleClientID, ClientSecret: sso.GoogleClientSecret}
+	cfg.Social.Google = &config.OAuthClient{ClientID: sso.GoogleClientID, ClientSecret: sso.GoogleClientSecret}
+
+	if koel := KoelFromEnv(env); koel.ForcesHTTPS {
+		cfg.Social.Google.RedirectURI = strings.TrimRight(koel.SecureURL(cfg.App.URL), "/") + "/auth/google/callback"
+	}
 }

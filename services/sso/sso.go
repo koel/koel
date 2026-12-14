@@ -54,10 +54,11 @@ func UserOfProfile(profile social.Profile, provider string) *User {
 	return &user
 }
 
-// UserOfProxyHeaders returns nil when the user header is missing.
+// UserOfProxyHeaders returns nil when the user header is missing, or repeated because the proxy let a
+// visitor's own through.
 func UserOfProxyHeaders(header http.Header, config koelconfig.SSO) *User {
 	identifier := header.Get(config.ProxyAuthUserHeader)
-	if identifier == "" {
+	if identifier == "" || len(header.Values(config.ProxyAuthUserHeader)) > 1 {
 		return nil
 	}
 

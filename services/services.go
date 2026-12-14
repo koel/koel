@@ -3,6 +3,7 @@ package services
 
 import (
 	"context"
+	"io/fs"
 	"net/http"
 	"sync/atomic"
 
@@ -11,9 +12,11 @@ import (
 	"go.laravel.com/config"
 	"go.laravel.com/httpclient"
 	"go.laravel.com/rate"
+	"go.laravel.com/web"
 
 	koelconfig "app/config"
 	"app/services/eventstreams"
+	"app/services/frontend"
 	"app/services/license"
 	"app/services/onair"
 	"app/services/remotedisk"
@@ -34,6 +37,10 @@ type Services struct {
 	SFTP      koelconfig.SFTP
 	WebDAV    koelconfig.WebDAV
 	License   license.Service
+	Frontend  *frontend.Frontend
+
+	// ExampleEnv is the .env that a new installation starts with.
+	ExampleEnv []byte
 
 	// CustomPreferences are kept and shown next to Koel's own user preferences.
 	CustomPreferences values.CustomPreferences
@@ -68,7 +75,8 @@ type Services struct {
 	OpenIDConnectProvider atomic.Pointer[oidc.Provider]
 }
 
-func New(env *config.Env, app *laravel.App) Services {
+// New takes the files that are compiled into the binary.
+func New(env *config.Env, app *laravel.App, files Files) Services {
 	dropbox, sftp, webdav := koelconfig.DropboxFromEnv(env), koelconfig.SFTPFromEnv(env), koelconfig.WebDAVFromEnv(env)
 
 	return Services{
@@ -87,6 +95,8 @@ func New(env *config.Env, app *laravel.App) Services {
 		DiskTransport:   http.DefaultTransport,
 		UploadSigner:    remotedisk.NewUploadSigner(koelconfig.S3FromEnv(env)),
 		License:         license.Stored{},
+		Frontend:        frontend.New(files.Public),
+		ExampleEnv:      files.ExampleEnv,
 		RunAgain:        terminal.RunAgain,
 		SafeHTTP:        safehttp.NewClient(),
 		RadiosOnAir:     onair.NewStations(),
@@ -96,8 +106,19 @@ func New(env *config.Env, app *laravel.App) Services {
 	}
 }
 
+// Files are the ones compiled into the binary.
+type Files struct {
+	Public     fs.FS
+	ExampleEnv []byte
+}
+
 func From(ctx context.Context) *Services {
 	return laravel.ServicesOf[*Services](ctx)
+}
+
+// OriginOf is the scheme and host that links in the response start with, such as https://music.example.com.
+func OriginOf(r *web.Request) string {
+	return From(r).Koel.SecureURL(r.Root())
 }
 
 func IsPlus(ctx context.Context) (bool, error) {

@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>{{block "title" .}}{{.Koel.Branding.Name}}{{end}}</title>
+
+    <meta name="description" content="Music streaming solution that works.">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="mobile-web-app-capable" content="yes">
+
+    <meta name="theme-color" content="#111111">
+    <meta name="msapplication-navbutton-color" content="#111111">
+
+    <link rel="stylesheet" href="{{.StaticURL}}css/layer-order.css">
+
+    <link rel="manifest" crossorigin="use-credentials" href="{{.Koel.BaseURL}}{{block "manifest" .}}manifest.json{{end}}" />
+    <meta name="msapplication-config" content="{{.StaticURL}}browserconfig.xml" />
+    {{with .Koel.Branding.Logo}}
+    <link rel="icon" href="{{.}}">
+    <link rel="apple-touch-icon" href="{{.}}">
+    {{else}}
+    <link rel="icon" type="image/x-icon" href="{{.StaticURL}}img/favicon.ico" />
+    <link rel="icon" href="{{.StaticURL}}img/icon.png">
+    <link rel="apple-touch-icon" href="{{.StaticURL}}img/icon.png">
+    {{end}}
+
+    <script>
+        // Work around for "global is not defined" error with local-storage.js
+        window.global = window
+    </script>
+</head>
+<body class="text-k-fg-70">
+<div id="app"></div>
+
+<script>
+    window.KOEL = {{.Koel}};
+</script>
+
+{{block "scripts" .}}{{end}}
+</body>
+</html>

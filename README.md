@@ -1,4 +1,4 @@
-# koel [![Frontend Unit Tests](https://github.com/koel/koel/actions/workflows/unit-frontend.yml/badge.svg)](https://github.com/koel/koel/actions/workflows/unit-frontend.yml) ![Code Quality](https://scrutinizer-ci.com/g/phanan/koel/badges/quality-score.png?b=master) [![OpenCollective](https://opencollective.com/koel/backers/badge.svg)](#sponsors-and-backers) [![OpenCollective](https://opencollective.com/koel/sponsors/badge.svg)](#sponsors-and-backers)
+# koel [![CI](https://github.com/koel/koel-go/actions/workflows/ci.yml/badge.svg)](https://github.com/koel/koel-go/actions/workflows/ci.yml) [![OpenCollective](https://opencollective.com/koel/backers/badge.svg)](#sponsors-and-backers) [![OpenCollective](https://opencollective.com/koel/sponsors/badge.svg)](#sponsors-and-backers)
 
 ![Showcase](https://user-images.githubusercontent.com/8056274/115028055-bc02a280-9ec4-11eb-991c-69cd2a45b69c.png)
 
@@ -21,12 +21,30 @@ anyone else.
 
 ## Install and Upgrade Guide
 
-For system requirements, installation/upgrade guides, troubleshooting etc., head over to
-the [Official Documentation](https://docs.koel.dev).
+This is Koel in Go: one program, with no PHP, Composer or web server to set up. To build it, you need
+[Go](https://go.dev/), [Node.js](https://nodejs.org/) and [pnpm](https://pnpm.io/):
+
+```bash
+pnpm install && pnpm run build
+go build -o koel .
+```
+
+Copy `koel` to an empty folder on your server, then run it there. With MySQL, MariaDB or PostgreSQL, create an empty
+database first. Creating the tables needs your database's own command, `sqlite3`, `mysql` or `psql`.
+
+```bash
+./koel koel:init # creates .env and the tables
+./koel serve
+```
+
+Coming from PHP Koel? See [Moving from PHP Koel](MIGRATE.md). To learn how to use and configure Koel, head over to the
+[Official Documentation](https://docs.koel.dev). Its installation and upgrade guides are for PHP Koel.
 
 ## Development
 
-See the [Development Guide](https://docs.koel.dev/development).
+`pnpm install && pnpm run dev` starts Koel, a queue worker and Vite, and restarts them as you change the code. Koel reads
+its settings from `.env`, which `go run . koel:init --no-scheduler` creates. Set `APP_ENV=local`
+and `APP_DEBUG=true` there. See [AGENTS.md](AGENTS.md) for the project's layout, checks and conventions.
 
 ## Koel Player
 

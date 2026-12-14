@@ -3,7 +3,7 @@ package migrations
 import "go.laravel.com/db"
 
 var All = []db.Migration{
-	{Name: "2026_12_06_000001_rebuild_cache_table", Run: rebuildCacheTable},
+	{Name: "2026_12_06_000001_rebuild_cache_table", Run: requirePHPMigrations(rebuildCacheTable)},
 	{Name: "2026_12_06_000002_rebuild_cache_locks_table", Run: rebuildCacheLocksTable},
 	{Name: "2026_12_06_000003_rebuild_encyclopedia_cache_table", Run: rebuildEncyclopediaCacheTable},
 	{Name: "2026_12_08_000001_store_cache_expirations_as_datetimes", Run: storeCacheExpirationsAsDatetimes},

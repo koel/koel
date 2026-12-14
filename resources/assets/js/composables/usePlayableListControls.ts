@@ -1,0 +1,31 @@
+import { merge } from 'lodash-es'
+import { reactive } from 'vue'
+
+import PlayableListControls from '@/components/playable/playable-list/PlayableListControls.vue'
+
+export const usePlayableListControls = (
+  screen: ScreenName,
+  configOverrides: Partial<PlayableListControlsConfig> | (() => Partial<PlayableListControlsConfig>) = {},
+) => {
+  const defaults: PlayableListControlsConfig = {
+    clearQueue: screen === 'Queue',
+    refresh: ['Playlist', 'Songs'].includes(screen),
+    filter: [
+      'Queue',
+      'Artist',
+      'Album',
+      'Favorites',
+      'RecentlyPlayed',
+      'Playlist',
+      'Search.Playables',
+      'OfflineSongs',
+    ].includes(screen),
+  }
+
+  const config = merge(defaults, typeof configOverrides === 'function' ? configOverrides() : configOverrides)
+
+  return {
+    PlayableListControls,
+    config: reactive(config),
+  }
+}

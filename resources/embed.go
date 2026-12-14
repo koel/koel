@@ -10,6 +10,7 @@ import (
 	"app/enums"
 	"app/models"
 	"app/repositories"
+	"app/services"
 	"app/services/embeds"
 	"app/values"
 )
@@ -81,8 +82,10 @@ type EmbedLinks struct {
 }
 
 func (links EmbedLinks) streamURL(ctx context.Context, song models.Song) (string, error) {
-	return urls.TemporarySignedRoute(ctx, EmbedStreamRoute, embedStreamLifetime,
+	link, err := urls.TemporarySignedRoute(ctx, EmbedStreamRoute, embedStreamLifetime,
 		"embed", links.EmbedID, "song", song.ID, "options", links.EncryptedOptions)
+
+	return services.From(ctx).Koel.SecureURL(link), err
 }
 
 func Embedded(

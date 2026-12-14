@@ -6,6 +6,8 @@ import "go.laravel.com/config"
 
 // Configure maps Koel's environment variables onto the framework's settings.
 func Configure(cfg *config.Config, env *config.Env) {
+	configureDebugging(&cfg.App)
+	configureSession(&cfg.Session, env)
 	configureDatabase(&cfg.Database, env)
 	configureCache(&cfg.Cache, env)
 	configureFilesystems(&cfg.Filesystems, env)
@@ -15,7 +17,18 @@ func Configure(cfg *config.Config, env *config.Env) {
 	configureBroadcasting(&cfg.Broadcasting)
 	configureQueue(&cfg.Queue, env)
 	configureLog(&cfg.Log, env)
-	configureSocial(&cfg.Social, env)
+	configureSocial(cfg, env)
+}
+
+// configureDebugging keeps error details from visitors of PHP Koel's installations, whose .env turns debug mode on.
+func configureDebugging(app *config.App) {
+	app.Debug = app.Debug && app.Env == "local"
+}
+
+func configureSession(session *config.Session, env *config.Env) {
+	if KoelFromEnv(env).ForcesHTTPS {
+		session.Secure = config.SecureAlways
+	}
 }
 
 func isSet(env *config.Env, name string) bool {

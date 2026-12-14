@@ -13,6 +13,8 @@ var All = []laravel.Command{
 	&SyncPodcasts{},
 	&Init{},
 	&InstallScheduler{},
+	&AnnounceUpdate{},
+	&Release{},
 	&SetUpStorage{},
 	&SetUpLocalStorage{},
 	&SetUpS3Storage{},

@@ -1,0 +1,74 @@
+# Changelog
+
+What Koel in Go does better than PHP Koel, for the release notes. Setup changes for admins moving over are in
+[MIGRATE.md](MIGRATE.md).
+
+## Unreleased
+
+### Live updates without Pusher
+
+- Live updates and the remote control now work out of the box. Koel sends them to browsers itself, so there's no
+  Pusher account or Reverb server to set up.
+- The AI assistant's replies appear as they're written, instead of after the whole answer is ready.
+- Songs added to or removed from the library show up in open tabs: the screen you're on reloads right away, and
+  others reload when you open them. This covers changes from the folder watcher, scans and other users. Only tabs
+  that show the changed library reload.
+- New podcast episodes found by the daily sync show up in open tabs of everyone subscribed.
+- Collaborative playlists stay in step: when a member adds, removes or reorders songs, the others see it without
+  reloading.
+
+### Listen Together
+
+- Koel Plus users can listen together with others in their Koel. Start a session from the Current Queue screen to
+  share your queue and copy an invite link. The screen shows who is listening, and the footer's queue icon lights up
+  while you're in a session. Everyone who joins hears the same song at the same moment, and anyone can play, pause, skip,
+  seek or change the queue for all. Members can play the session's songs even when the songs aren't shared with them,
+  but can't open, favorite, download or add those songs to playlists. Your own queue comes back when you leave, and a
+  reloaded page takes its place in the session again. Listen Together needs live updates, so it's offered only when
+  they reach the browser.
+
+### Playlist radio
+
+- A playlist can play as a radio station: the radio button next to Play, or Share → Broadcast as Radio, copies a link
+  that VLC, car stereos and radio apps can tune in to, with no login. While it's on air, a light runs around the
+  button's border, and clicking it copies the link again or stops the station. Everyone hears the same song at the
+  same moment, and players show what's on. The station plays the playlist in a new shuffled order on each loop, picks
+  up changes to a smart playlist on each loop, and uses no CPU while nobody listens. Stopping the radio cuts off its
+  link.
+- Favorites can play as a radio station too, from the same button or the Favorites screen's menu. Songs you like or
+  unlike join or leave the station on its next loop.
+
+### Library
+
+- Saving the media folder in Settings scans it in the background and shows how far the scan has got. A large library
+  no longer times out the request, and you can keep using Koel while it scans.
+- Scans read several files at once, 4 by default, so a large library is scanned faster. `SCAN_JOBS` sets the number,
+  and `koel koel:scan --jobs` overrides it for one run.
+- `koel koel:watch` watches the media folder and keeps the library in step, with nothing else to install. It
+  replaces the `inotifywait` setup.
+
+### Search
+
+- Search forgives typos and finds a word as you type it, out of the box: Koel keeps its own search index, with no
+  Algolia or Meilisearch to set up. Exact matches rank first, and a match in a song's title or artist ranks above one
+  in a podcast episode's description.
+- Chinese and Japanese titles are found by any part of a word, and a title made only of symbols, like "÷", is found by
+  typing it.
+
+### Queue
+
+- The background queue works on every supported database (MariaDB, MySQL, PostgreSQL and SQLite).
+- With a queue worker running, scrobbles and "now playing" updates no longer slow down the player.
+- `koel koel:doctor` reports a queued job stuck for more than 5 minutes, and jobs that failed in the last day.
+
+### Interface
+
+- Song lists drop the "Add To…" button. Right-click the songs, or tap a row's "…" button, and choose Add To. The menu
+  has the same choices.
+
+### Running Koel
+
+- One `koel` binary: no PHP, extensions or Composer to install.
+- The binary carries the web app's files and page templates, so updating Koel is copying one file. It sends the
+  files compressed, and browsers keep them until the next update.
+- Pages have plain URLs like `/albums` instead of `/#/albums`, with no web server setup. Old `/#/` links still work.

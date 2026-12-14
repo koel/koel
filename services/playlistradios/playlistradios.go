@@ -54,7 +54,9 @@ func Stop(ctx context.Context, radio *models.PlaylistRadio) error {
 }
 
 func StreamURL(ctx context.Context, radio models.PlaylistRadio) (string, error) {
-	return urls.Route(ctx, StreamRoute, "token", radio.Token, "file", StreamFile)
+	link, err := urls.Route(ctx, StreamRoute, "token", radio.Token, "file", StreamFile)
+
+	return services.From(ctx).Koel.SecureURL(link), err
 }
 
 // TuneIn listens to the station until it or ctx ends.

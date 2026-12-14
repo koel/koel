@@ -1,0 +1,41 @@
+@property --live-border-angle {
+  syntax: '<angle>';
+  initial-value: 0deg;
+  inherits: false;
+}
+
+@utility live-border {
+  position: relative;
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    padding: 1px;
+    border-radius: inherit;
+    background: conic-gradient(
+      from var(--live-border-angle),
+      rgb(255 95 109 / 0) 0%,
+      rgb(255 95 109) 10%,
+      rgb(232 121 249) 37.5%,
+      rgb(56 189 248) 65%,
+      rgb(56 189 248 / 0) 75% 100%
+    );
+    mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    mask-composite: exclude;
+    pointer-events: none;
+    animation: live-border-spin 3s linear infinite;
+
+    @media (prefers-reduced-motion: reduce) {
+      animation: none;
+    }
+  }
+}
+
+@keyframes live-border-spin {
+  to {
+    --live-border-angle: 360deg;
+  }
+}

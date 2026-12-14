@@ -12,6 +12,28 @@ import (
 	"go.laravel.com/db"
 )
 
+func TestErrorDetailsShowInLocalDevelopmentOnly(t *testing.T) {
+	for environment, want := range map[config.Environment]bool{"local": true, "production": false} {
+		cfg := config.Config{App: config.App{Env: environment, Debug: true}}
+
+		Configure(&cfg, config.NewEnv(nil))
+
+		if cfg.App.Debug != want {
+			t.Errorf("%s: debug is %t", environment, cfg.App.Debug)
+		}
+	}
+}
+
+func TestForcedHTTPSMakesCookiesSecure(t *testing.T) {
+	var cfg config.Config
+
+	Configure(&cfg, config.NewEnv(map[string]string{"FORCE_HTTPS": "true"}))
+
+	if cfg.Session.Secure != config.SecureAlways {
+		t.Errorf("got %v", cfg.Session.Secure)
+	}
+}
+
 func TestKoelVariablesSpellOutAPostgresConnection(t *testing.T) {
 	env := config.NewEnv(map[string]string{"DB_HOST": "db.local", "DB_DATABASE": "koel", "DB_USERNAME": "koel"})
 

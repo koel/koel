@@ -1,7 +1,11 @@
 package bootstrap
 
 import (
+	"context"
+	"html/template"
+
 	laravel "go.laravel.com"
+	"go.laravel.com/config"
 	"go.laravel.com/db"
 	"go.laravel.com/db/postgres"
 	"go.laravel.com/db/sqlite"
@@ -12,6 +16,7 @@ import (
 	"app/console"
 	"app/database/migrations"
 	"app/database/schema"
+	koelmiddleware "app/http/middleware"
 	"app/jobs"
 	"app/listeners"
 	"app/models"
@@ -29,7 +34,7 @@ var ticks = []laravel.Tick{
 	broadcasting.PruneEvents(),
 }
 
-func Options() laravel.Options {
+func Options(files services.Files) laravel.Options {
 	return laravel.Options{
 		Routes: laravel.Routes{
 			Web:    routes.Web,
@@ -39,10 +44,17 @@ func Options() laravel.Options {
 
 		Views:  resources.Views,
 		Errors: web.Errors{Render: renderError},
+		ViewFuncs: func(ctx context.Context) template.FuncMap {
+			return template.FuncMap{"vite": func(entries ...string) (template.HTML, error) {
+				return services.From(ctx).Frontend.Tags(ctx, entries...)
+			}}
+		},
 
 		Configure: koelconfig.Configure,
-		Services:  laravel.BuildServices(services.New),
-		Register:  register,
+		Services: laravel.BuildServices(func(env *config.Env, app *laravel.App) services.Services {
+			return services.New(env, app, files)
+		}),
+		Register: register,
 
 		Drivers:    []db.Driver{sqlite.Driver, koelconfig.MySQLDriver, postgres.Driver},
 		Migrations: migrations.All,
@@ -77,6 +89,10 @@ func register(app *laravel.Registrar) error {
 		} else {
 			m.Remove(middleware.TrustHosts{})
 		}
+
+		m.Global.Prepend(koelmiddleware.FramedEmbeds)
+		m.Global.Append(koelmiddleware.FrontendFiles)
+		m.API.Prepend(koelmiddleware.BuildHeader)
 	})
 
 	return nil

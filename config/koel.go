@@ -121,6 +121,15 @@ func (koel Koel) ArtifactPath(subPath string) string {
 	return filepath.Join(root, strings.TrimLeft(subPath, string(filepath.Separator)))
 }
 
+// SecureURL turns the link into an https one when FORCE_HTTPS says that Koel is behind HTTPS without seeing it.
+func (koel Koel) SecureURL(link string) string {
+	if address, isPlain := strings.CutPrefix(link, "http://"); isPlain && koel.ForcesHTTPS {
+		return "https://" + address
+	}
+
+	return link
+}
+
 func (koel Koel) StaticURL(origin, name string) string {
 	name = strings.TrimSpace(strings.TrimLeft(name, "/"))
 	if koel.CDNURL != "" {

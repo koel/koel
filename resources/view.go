@@ -30,7 +30,7 @@ type View struct {
 }
 
 func ViewOf(r *web.Request) (View, error) {
-	return viewFrom(r, *r.User[models.User](), r.Root())
+	return viewFrom(r, *r.User[models.User](), services.OriginOf(r))
 }
 
 // ViewFor shows resources to the user outside a request, with links to the app's own URL.
@@ -60,12 +60,12 @@ func viewFrom(ctx context.Context, user models.User, origin string) (View, error
 
 // ViewOfOwner shows a visitor what its owner put on another site, as the owner sees it.
 func ViewOfOwner(r *web.Request, owner models.User) (View, error) {
-	return viewFrom(r, owner, r.Root())
+	return viewFrom(r, owner, services.OriginOf(r))
 }
 
 // GuestView shows what doesn't depend on a viewer to someone who isn't logged in.
 func GuestView(r *web.Request) View {
-	return View{koel: services.From(r).Koel, origin: r.Root()}
+	return View{koel: services.From(r).Koel, origin: services.OriginOf(r)}
 }
 
 func (view View) imageURL(fileName *string) *string {

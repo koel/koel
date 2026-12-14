@@ -8,6 +8,8 @@ import (
 	"github.com/go-webauthn/webauthn/webauthn"
 	"go.laravel.com/config"
 	"go.laravel.com/web"
+
+	"app/services"
 )
 
 const ceremonyTimeout = time.Minute
@@ -29,7 +31,7 @@ func RelyingPartyOf(r *web.Request) RelyingParty {
 	party := RelyingParty{ID: parsed.Hostname(), Origins: []string{originOf(parsed)}}
 
 	if host := r.Hostname(); host == party.ID || strings.HasSuffix(host, "."+party.ID) {
-		if requestURL, err := url.Parse(r.Root()); err == nil {
+		if requestURL, err := url.Parse(services.OriginOf(r)); err == nil {
 			party.Origins = append(party.Origins, originOf(requestURL))
 		}
 	}

@@ -11,12 +11,14 @@ import (
 	"app/http/handlers/demosessions"
 	"app/http/handlers/dropboxauthorizations"
 	"app/http/handlers/embedstreams"
+	"app/http/handlers/home"
 	"app/http/handlers/itunessongs"
 	"app/http/handlers/lastfmcallbacks"
-	"app/http/handlers/passwordresets"
+	"app/http/handlers/manifests"
 	"app/http/handlers/play"
 	"app/http/handlers/playlistradiostreams"
 	"app/http/handlers/radiostreams"
+	"app/http/handlers/remote"
 	"app/http/handlers/songdownloads"
 	"app/http/handlers/sso"
 	"app/http/middleware"
@@ -29,6 +31,12 @@ import (
 const audioTimeout = 10 * time.Minute
 
 func Web(route *routing.Router, cfg *config.Config) {
+	route.Get("/", home.Show)
+	route.Get("/remote", remote.Show)
+	route.Get("/manifest.json", manifests.Show)
+	route.Get("/manifest-remote.json", manifests.ShowRemote)
+	route.Fallback(home.ShowDeepLink)
+
 	route.Middleware(middleware.AudioTokens).
 		Without(lmiddleware.EncryptCookies{}, lmiddleware.StartSession{}, lmiddleware.ValidateCSRFToken{}).
 		Group(func(route *routing.Router) {
@@ -54,7 +62,8 @@ func Web(route *routing.Router, cfg *config.Config) {
 
 	subsonicRoutes(route)
 
-	route.Get("/reset-password/{token}", passwordresets.Show).Name("password.reset")
+	// The framework builds its reset links with this name, though Koel mails its own.
+	route.Get("/reset-password/{token}", home.ShowDeepLink).Name("password.reset")
 
 	route.Get("/lastfm/callback", lastfmcallbacks.Show).Name(lastfm.CallbackRoute)
 

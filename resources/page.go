@@ -4,6 +4,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/repositories"
+	"app/services"
 )
 
 // PageResource is a page of a list, in the shape of Laravel's paginated resource collections.
@@ -39,7 +40,7 @@ type NumberedPageMeta struct {
 
 // Page needs data to hold the page's items as resources.
 func Page[M, T any](r *web.Request, page repositories.Page[M], data []T) PageResource[T] {
-	path := r.Root() + r.URL.Path
+	path := services.OriginOf(r) + r.URL.Path
 
 	if page.Numbered == nil {
 		return cursorPage(path, page, data)

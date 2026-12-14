@@ -1,0 +1,9 @@
+{{template "app" .}}
+
+{{define "title"}}{{.Koel.Branding.Name}} - Remote Controller{{end}}
+
+{{define "manifest"}}manifest-remote.json{{end}}
+
+{{define "scripts"}}
+    {{vite "resources/assets/js/remote/app.ts"}}
+{{end}}

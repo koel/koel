@@ -5,6 +5,7 @@ go 1.27.5
 require (
 	charm.land/fantasy v0.48.4
 	code.dny.dev/ssrf v0.3.0
+	github.com/Masterminds/semver/v3 v3.5.0
 	github.com/algolia/algoliasearch-client-go/v4 v4.55.0
 	github.com/anthonynsimon/bild v0.17.1
 	github.com/aws/aws-sdk-go-v2 v1.49.1
@@ -25,6 +26,7 @@ require (
 	github.com/google/uuid v1.6.0
 	github.com/jackc/puddle/v2 v2.2.3
 	github.com/joho/godotenv v1.5.1
+	github.com/klauspost/compress v1.20.5
 	github.com/kolesa-team/go-webp/v2 v2.1.0
 	github.com/maruel/natural v1.3.2
 	github.com/microcosm-cc/bluemonday v1.0.27
@@ -173,3 +175,5 @@ require (
 )
 
 replace go.senan.xyz/taglib => github.com/deluan/go-taglib v0.0.0-20260926163408-32d7614f30ec
+
+ignore node_modules
