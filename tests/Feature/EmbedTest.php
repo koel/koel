@@ -106,6 +106,15 @@ class EmbedTest extends TestCase
     }
 
     #[Test]
+    public function getPayloadRefusesUnreadableOptions(): void
+    {
+        $song = Song::factory()->createOne();
+        $embed = Embed::factory()->for($song->owner)->embedding($song)->createOne();
+
+        $this->getJson("api/embeds/{$embed->id}/unreadable")->assertNotFound();
+    }
+
+    #[Test]
     public function getPayloadThrowsNotFoundIfEmbeddableIsNotAvailableAnyMore(): void
     {
         $song = Song::factory()->createOne();

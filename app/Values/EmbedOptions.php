@@ -2,11 +2,11 @@
 
 namespace App\Values;
 
+use App\Exceptions\UnreadableEmbedOptionsException;
 use App\Facades\License;
 use Illuminate\Contracts\Support\Arrayable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
-use Throwable;
 
 class EmbedOptions implements Arrayable
 {
@@ -29,17 +29,15 @@ class EmbedOptions implements Arrayable
 
     public static function fromEncrypted(string $encrypted): self
     {
-        try {
-            $array = decrypt($encrypted);
+        $array = rescue(static fn () => decrypt($encrypted), report: false);
 
-            return new self(
-                theme: Arr::get($array, 'theme', 'classic'),
-                layout: Arr::get($array, 'layout', 'full'),
-                preview: Arr::get($array, 'preview', false),
-            );
-        } catch (Throwable) {
-            return self::make();
-        }
+        throw_unless(is_array($array), UnreadableEmbedOptionsException::create());
+
+        return new self(
+            theme: Arr::get($array, 'theme', 'classic'),
+            layout: Arr::get($array, 'layout', 'full'),
+            preview: Arr::get($array, 'preview', false),
+        );
     }
 
     public static function fromRequest(Request $request): self

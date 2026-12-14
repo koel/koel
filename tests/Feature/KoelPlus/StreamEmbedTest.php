@@ -58,4 +58,18 @@ class StreamEmbedTest extends PlusTestCase
 
         $this->get(self::makeStreamUrl($song, previewMode: false))->assertNoContent();
     }
+
+    #[Test]
+    public function refuseToStreamWithUnreadableOptions(): void
+    {
+        $song = Song::factory()->for(create_user(), 'owner')->createOne(['storage' => SongStorageType::LOCAL]);
+        $embed = Embed::factory()->for($song->owner)->embedding($song)->createOne();
+        $this->mock(LocalStreamerAdapter::class)->expects('stream')->never();
+
+        $this->get(URL::temporarySignedRoute('embeds.stream', now()->addDay(), [
+            'embed' => $embed->id,
+            'song' => $song->id,
+            'options' => 'unreadable',
+        ]))->assertNotFound();
+    }
 }

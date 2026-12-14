@@ -2,6 +2,7 @@
 
 namespace Tests\Unit\Values;
 
+use App\Exceptions\UnreadableEmbedOptionsException;
 use App\Values\EmbedOptions;
 use Illuminate\Http\Request;
 use Mockery;
@@ -44,13 +45,19 @@ class EmbedOptionsTest extends TestCase
     }
 
     #[Test]
-    public function invalidEncryptedResolvesIntoDefault(): void
+    public function refuseUnreadableOptions(): void
     {
-        $options = EmbedOptions::fromEncrypted('foo');
+        $this->expectException(UnreadableEmbedOptionsException::class);
 
-        self::assertSame('classic', $options->theme);
-        self::assertSame('full', $options->layout);
-        self::assertFalse($options->preview);
+        EmbedOptions::fromEncrypted('foo');
+    }
+
+    #[Test]
+    public function refuseOptionsThatAreNotAList(): void
+    {
+        $this->expectException(UnreadableEmbedOptionsException::class);
+
+        EmbedOptions::fromEncrypted(encrypt('preview'));
     }
 
     #[Test]

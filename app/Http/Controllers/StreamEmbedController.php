@@ -17,9 +17,8 @@ class StreamEmbedController extends Controller
 
     public function __invoke(Request $request, Embed $embed, Song $song)
     {
-        $adapter = $song->preview && EmbedOptions::fromRequest($request)->preview
-            ? $this->previewStreamerAdapter
-            : null;
+        $options = EmbedOptions::fromRequest($request);
+        $adapter = $song->preview && $options->preview ? $this->previewStreamerAdapter : null;
 
         return (new Streamer(song: $song, adapter: $adapter))->stream();
     }
