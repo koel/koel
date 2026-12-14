@@ -31,6 +31,7 @@ This is Koel ported to Go on the `go.laravel.com` framework. The frontend is cop
 - Layers: `go-arch-lint check` (CI pins the version in `.github/workflows/ci.yml`). `.go-arch-lint.yml` says which layer may import which.
 - Vulnerabilities: `go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...`, after changing a dependency (CI runs it weekly and on dependency changes)
 - Test: `go test ./...` (one test: `go test ./tests/unit -run TestName`)
+- Data races: `go test -race ./console ./services/...` (CI runs it). After changing code that runs goroutines, also run `go test -race ./...`, which takes several minutes. On Linux, `-race` needs cgo and a C compiler.
 - Tests use in-memory SQLite. To run them on MariaDB or PostgreSQL, as CI does, set `TEST_DB_CONNECTION` (`mariadb`, `pgsql`) and `TEST_DATABASE_URL` to a database the user may create copies of. They never read `DATABASE_URL` from `.env`. Use throwaway databases only.
 - Don't use `InsertReturning`, `DeleteReturning`, or `SharedLock` with `SkipLocked` or `NoWait`: MySQL rejects them, and CI doesn't run on MySQL.
 - Frontend: `pnpm run typecheck`, `pnpm run check` (fix with `pnpm run check:fix`), `pnpm exec vp test run` (one file: add its path), `pnpm run build`

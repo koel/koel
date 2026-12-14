@@ -81,6 +81,9 @@ jobs:
             - name: Test on SQLite
               run: go test ./... | grep -v 'no test files'
 
+            - name: Look for data races on SQLite
+              run: go test -race ./console ./services/... | grep -v 'no test files'
+
             - name: Test on MariaDB
               run: go test ./... | grep -v 'no test files'
               env:
