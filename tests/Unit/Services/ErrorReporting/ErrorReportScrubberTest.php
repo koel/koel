@@ -63,6 +63,16 @@ class ErrorReportScrubberTest extends TestCase
             'query string token' => ['GET /play?token=abc123&x=1', 'GET /play?token=[Filtered]&x=1'],
             'api key with a colon' => ['api_key: abc123', 'api_key: [Filtered]'],
             'quoted secret' => ['secret="a b c"', 'secret=[Filtered]'],
+            'quoted secret with an escaped quote' => ['secret="a \" b" rest', 'secret=[Filtered] rest'],
+            'json field' => ['{"password":"hunter2","user":"jo"}', '{"password":[Filtered],"user":"jo"}'],
+            'compound name' => [
+                'access_token=abc123 db_password=hunter2',
+                'access_token=[Filtered] db_password=[Filtered]',
+            ],
+            'url query' => [
+                'cURL error 7 for https://ws.audioscrobbler.com/2.0/?method=auth.getSession&api_sig=abc123 failed',
+                'cURL error 7 for https://ws.audioscrobbler.com/2.0/?[Filtered] failed',
+            ],
             'nothing secret' => ['Song not found', 'Song not found'],
         ];
     }
