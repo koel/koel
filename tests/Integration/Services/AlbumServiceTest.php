@@ -327,4 +327,17 @@ class AlbumServiceTest extends TestCase
 
         self::assertSame('small.webp', $album->refresh()->small_cover);
     }
+
+    #[Test]
+    public function keepTheSmallCoverAnAlbumAlreadyHasForTheSameCover(): void
+    {
+        $album = Album::factory()->createOne(['cover' => 'cover.webp', 'small_cover' => 'small.webp']);
+        $outdatedCopy = Album::query()->find($album->id);
+        $outdatedCopy->small_cover = null;
+        $this->imageStorage->expects('storeImage')->never();
+
+        $this->service->generateAlbumSmallCover($outdatedCopy);
+
+        self::assertSame('small.webp', $album->refresh()->small_cover);
+    }
 }
