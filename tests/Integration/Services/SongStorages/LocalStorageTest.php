@@ -2,8 +2,10 @@
 
 namespace Tests\Integration\Services\SongStorages;
 
+use App\Exceptions\MediaFolderUnavailableException;
 use App\Exceptions\MediaPathNotSetException;
 use App\Models\Setting;
+use App\Models\Song;
 use App\Services\SongStorages\LocalStorage;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\File;
@@ -47,6 +49,52 @@ class LocalStorageTest extends TestCase
 
         self::assertSame(sandbox_path("media/__KOEL_UPLOADS_\${$user->id}__/full.mp3"), $reference->location);
         self::assertSame($reference->location, $reference->localPath);
+    }
+
+    #[Test]
+    public function refuseUploadsToAnEmptyMediaFolderWhileTheLibraryHasSongsInIt(): void
+    {
+        $mediaPath = sys_get_temp_dir() . '/koel-unmounted-' . uniqid();
+        File::ensureDirectoryExists($mediaPath);
+        Setting::set('media_path', $mediaPath);
+        Song::factory()->createOne(['path' => "$mediaPath/Artist/song.mp3"]);
+        File::copy(test_path('songs/full.mp3'), artifact_path('tmp/random/full.mp3'));
+
+        try {
+            $this->service->storeUploadedFile(artifact_path('tmp/random/full.mp3'), create_user());
+            self::fail('The upload went through.');
+        } catch (MediaFolderUnavailableException) {
+            self::assertTrue(File::isEmptyDirectory($mediaPath));
+        } finally {
+            File::deleteDirectory($mediaPath);
+        }
+    }
+
+    #[Test]
+    public function refuseUploadsToAMissingMediaFolderWhileTheLibraryHasSongsInIt(): void
+    {
+        $mediaPath = sys_get_temp_dir() . '/koel-missing-' . uniqid();
+        Setting::set('media_path', $mediaPath);
+        Song::factory()->createOne(['path' => "$mediaPath/Artist/song.mp3"]);
+        File::copy(test_path('songs/full.mp3'), artifact_path('tmp/random/full.mp3'));
+
+        $this->expectException(MediaFolderUnavailableException::class);
+
+        $this->service->storeUploadedFile(artifact_path('tmp/random/full.mp3'), create_user());
+    }
+
+    #[Test]
+    public function acceptTheFirstUploadIntoAnEmptyLibrary(): void
+    {
+        $mediaPath = sys_get_temp_dir() . '/koel-new-' . uniqid();
+        File::ensureDirectoryExists($mediaPath);
+        Setting::set('media_path', $mediaPath);
+        File::copy(test_path('songs/full.mp3'), artifact_path('tmp/random/full.mp3'));
+
+        $reference = $this->service->storeUploadedFile(artifact_path('tmp/random/full.mp3'), create_user());
+
+        self::assertFileExists($reference->localPath);
+        File::deleteDirectory($mediaPath);
     }
 
     #[Test]

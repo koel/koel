@@ -3,10 +3,12 @@
 namespace App\Services\SongStorages;
 
 use App\Enums\SongStorageType;
+use App\Exceptions\MediaFolderUnavailableException;
 use App\Exceptions\MediaPathNotSetException;
 use App\Helpers\Ulid;
 use App\Models\Setting;
 use App\Models\User;
+use App\Repositories\SongRepository;
 use App\Values\UploadReference;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
@@ -14,6 +16,10 @@ use RuntimeException;
 
 class LocalStorage extends SongStorage
 {
+    public function __construct(
+        private readonly SongRepository $songRepository,
+    ) {}
+
     public function storeUploadedFile(string $uploadedFilePath, User $uploader): UploadReference
     {
         $destination = $this->getDestination($uploadedFilePath, $uploader);
@@ -38,6 +44,11 @@ class LocalStorage extends SongStorage
         $mediaPath = Setting::get('media_path');
 
         throw_unless((bool) $mediaPath, MediaPathNotSetException::class);
+
+        throw_if(
+            self::isMissingOrEmpty($mediaPath) && $this->songRepository->hasLocallyStoredSongsIn($mediaPath),
+            MediaFolderUnavailableException::create($mediaPath),
+        );
 
         $dir = "$mediaPath/__KOEL_UPLOADS_\${$uploader->id}__/";
         File::ensureDirectoryExists($dir);
@@ -104,5 +115,10 @@ class LocalStorage extends SongStorage
     public function getStorageType(): SongStorageType
     {
         return SongStorageType::LOCAL;
+    }
+
+    private static function isMissingOrEmpty(string $directory): bool
+    {
+        return !File::isDirectory($directory) || File::isEmptyDirectory($directory, ignoreDotFiles: true);
     }
 }

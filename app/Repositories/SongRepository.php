@@ -155,6 +155,14 @@ class SongRepository extends Repository implements ScoutableRepository
         return Song::query()->storedLocally()->exists();
     }
 
+    public function hasLocallyStoredSongsIn(string $directory): bool
+    {
+        return Song::query()
+            ->storedLocally()
+            ->where('songs.path', 'like', rtrim($directory, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . '%')
+            ->exists();
+    }
+
     public function getRecentlyAdded(int $count = 8, ?User $scopedUser = null): Collection
     {
         $scopedUser ??= $this->auth->user();
