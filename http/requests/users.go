@@ -23,7 +23,7 @@ import (
 func AssignableRole(r *web.Request, name string) (enums.Role, error) {
 	role, err := enums.ParseRole(name)
 	if err != nil {
-		return "", invalidRole("The selected role is invalid.")
+		return "", invalid("role", "The selected role is invalid.")
 	}
 
 	isPlus, err := services.IsPlus(r)
@@ -32,7 +32,7 @@ func AssignableRole(r *web.Request, name string) (enums.Role, error) {
 	}
 
 	if !role.IsAvailable(isPlus) {
-		return "", invalidRole(fmt.Sprintf("Invalid role %s.", role))
+		return "", invalid("role", fmt.Sprintf("Invalid role %s.", role))
 	}
 
 	ownRole, err := repositories.GetUserRole(r, *r.User[models.User]())
@@ -41,14 +41,10 @@ func AssignableRole(r *web.Request, name string) (enums.Role, error) {
 	}
 
 	if !ownRole.CanManage(role) {
-		return "", invalidRole(fmt.Sprintf("The role %s is not manageable by the current user's role %s.", role, ownRole))
+		return "", invalid("role", fmt.Sprintf("The role %s is not manageable by the current user's role %s.", role, ownRole))
 	}
 
 	return role, nil
-}
-
-func invalidRole(message string) error {
-	return &web.InputError{Fields: validation.Errors{{Field: "role", Messages: []string{message}}}}
 }
 
 type StoreUser struct {

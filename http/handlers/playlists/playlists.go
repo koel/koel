@@ -3,7 +3,6 @@ package playlists
 import (
 	"net/http"
 
-	"go.laravel.com/auth"
 	"go.laravel.com/web"
 
 	"app/http/requests"
@@ -48,7 +47,7 @@ func Store(r *web.Request) *web.Response {
 }
 
 func Update(r *web.Request) *web.Response {
-	playlist, err := ownPlaylist(r)
+	playlist, err := requests.AuthorizedPlaylist(r, policies.OwnPlaylist)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -71,7 +70,7 @@ func Update(r *web.Request) *web.Response {
 }
 
 func Destroy(r *web.Request) *web.Response {
-	playlist, err := ownPlaylist(r)
+	playlist, err := requests.AuthorizedPlaylist(r, policies.OwnPlaylist)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -81,15 +80,6 @@ func Destroy(r *web.Request) *web.Response {
 	}
 
 	return web.NoContent()
-}
-
-func ownPlaylist(r *web.Request) (models.Playlist, error) {
-	playlist, err := repositories.GetPlaylistForUser(r, *r.User[models.User](), r.PathValue("playlist"))
-	if err != nil {
-		return playlist, err
-	}
-
-	return playlist, auth.Authorize(r, policies.OwnPlaylist(&playlist))
 }
 
 func resourceOf(r *web.Request, id string) (resources.PlaylistResource, error) {

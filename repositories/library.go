@@ -79,10 +79,6 @@ func GetSongsUnderDirectory(ctx context.Context, directory string) ([]models.Son
 	}), nil
 }
 
-func DuplicateUploadExistsAt(ctx context.Context, location string) (bool, error) {
-	return model.Query[models.DuplicateUpload]().WhereEq("location", location).Exists(ctx)
-}
-
 func HasLocallyStoredSongs(ctx context.Context) (bool, error) {
 	return localSongs().Exists(ctx)
 }
@@ -227,10 +223,6 @@ func GetScannedFiles(ctx context.Context, scanID string, resultType *enums.ScanR
 	}
 
 	return query.OrderBy("id").Get(ctx)
-}
-
-func FindFolderByHash(ctx context.Context, hash string) (*models.Folder, error) {
-	return optional(model.Query[models.Folder]().WhereEq("hash", hash).First(ctx))
 }
 
 func FindFirstAdminInOrganization(ctx context.Context, organizationID string) (*models.User, error) {

@@ -26,8 +26,7 @@ import (
 )
 
 const (
-	temporaryFolder = "tmp"
-	longestKeyName  = longestFileName - len(".bak")
+	longestKeyName = longestFileName - len(".bak")
 
 	// copyLockTime is how long a copy blocks the next one when Koel is stopped meanwhile. Until then, it's kept locked.
 	copyLockTime     = 2 * time.Minute
@@ -79,7 +78,7 @@ func (remote remote) LocalFile(ctx context.Context, path string) (string, func()
 // download copies the file to the folder that koel:clean-up-temp-files empties, in case Koel is stopped before it
 // removes the copy.
 func (remote remote) download(ctx context.Context, path string) (string, error) {
-	destination := services.From(ctx).Koel.ArtifactPath(filepath.Join(temporaryFolder, str.ULID()+shortExtension(path)))
+	destination := services.From(ctx).Koel.TemporaryPath(str.ULID() + shortExtension(path))
 	if err := os.MkdirAll(filepath.Dir(destination), 0o755); err != nil {
 		return "", err
 	}
@@ -145,7 +144,7 @@ type FileServer struct {
 func (server FileServer) PlayableSource(ctx context.Context, path string) (values.StreamSource, error) {
 	sum := sha1.Sum([]byte(string(server.storage) + ":" + path))
 	name := "stream_" + hex.EncodeToString(sum[:]) + shortExtension(path)
-	reusableCopy := services.From(ctx).Koel.ArtifactPath(filepath.Join(temporaryFolder, name))
+	reusableCopy := services.From(ctx).Koel.TemporaryPath(name)
 
 	if isReusable(reusableCopy) {
 		return values.FileSource(reusableCopy), nil
@@ -230,17 +229,9 @@ func (server FileServer) Delete(ctx context.Context, path string, backup bool) e
 
 // newKey is a name no other upload has, which starts with who uploaded the file.
 func newKey(name string, uploader models.User) string {
-	prefix := publicIDOf(uploader) + "__" + str.ULID() + "__"
+	prefix := support.ValueOf(uploader.PublicID) + "__" + str.ULID() + "__"
 
 	return prefix + safeFileName(name, longestKeyName-len(prefix))
-}
-
-func publicIDOf(user models.User) string {
-	if user.PublicID == nil {
-		return ""
-	}
-
-	return *user.PublicID
 }
 
 // OriginalFileName is the name the uploaded file had.

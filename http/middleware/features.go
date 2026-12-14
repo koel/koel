@@ -5,50 +5,33 @@ import (
 
 	"go.laravel.com/web"
 
+	"app/config"
 	"app/services"
 )
 
-// DownloadsAllowed hides the routes when ALLOW_DOWNLOAD is off.
-var DownloadsAllowed = web.MiddlewareFunc(func(r *web.Request, next web.Next) *web.Response {
-	if !services.From(r).Koel.AllowsDownload {
-		return web.Abort(http.StatusNotFound)
+var (
+	// DownloadsAllowed hides the routes when ALLOW_DOWNLOAD is off.
+	DownloadsAllowed = hiddenUnless(func(koel config.Koel) bool { return koel.AllowsDownload })
+
+	// RadioEnabled hides the routes when RADIO_ENABLED is off.
+	RadioEnabled = hiddenUnless(func(koel config.Koel) bool { return koel.UsesRadio })
+
+	// PodcastsEnabled hides the routes when PODCASTS_ENABLED is off.
+	PodcastsEnabled = hiddenUnless(func(koel config.Koel) bool { return koel.UsesPodcasts })
+
+	// EmbeddingAllowed hides the routes when EMBED_ENABLED is off.
+	EmbeddingAllowed = hiddenUnless(func(koel config.Koel) bool { return koel.AllowsEmbedding })
+
+	// ITunesEnabled hides the routes when USE_ITUNES is off.
+	ITunesEnabled = hiddenUnless(func(koel config.Koel) bool { return koel.UsesITunes })
+)
+
+func hiddenUnless(isOn func(config.Koel) bool) web.MiddlewareFunc {
+	return func(r *web.Request, next web.Next) *web.Response {
+		if !isOn(services.From(r).Koel) {
+			return web.Abort(http.StatusNotFound)
+		}
+
+		return next(r)
 	}
-
-	return next(r)
-})
-
-// RadioEnabled hides the routes when RADIO_ENABLED is off.
-var RadioEnabled = web.MiddlewareFunc(func(r *web.Request, next web.Next) *web.Response {
-	if !services.From(r).Koel.UsesRadio {
-		return web.Abort(http.StatusNotFound)
-	}
-
-	return next(r)
-})
-
-// PodcastsEnabled hides the routes when PODCASTS_ENABLED is off.
-var PodcastsEnabled = web.MiddlewareFunc(func(r *web.Request, next web.Next) *web.Response {
-	if !services.From(r).Koel.UsesPodcasts {
-		return web.Abort(http.StatusNotFound)
-	}
-
-	return next(r)
-})
-
-// EmbeddingAllowed hides the routes when EMBED_ENABLED is off.
-var EmbeddingAllowed = web.MiddlewareFunc(func(r *web.Request, next web.Next) *web.Response {
-	if !services.From(r).Koel.AllowsEmbedding {
-		return web.Abort(http.StatusNotFound)
-	}
-
-	return next(r)
-})
-
-// ITunesEnabled hides the routes when USE_ITUNES is off.
-var ITunesEnabled = web.MiddlewareFunc(func(r *web.Request, next web.Next) *web.Response {
-	if !services.From(r).Koel.UsesITunes {
-		return web.Abort(http.StatusNotFound)
-	}
-
-	return next(r)
-})
+}

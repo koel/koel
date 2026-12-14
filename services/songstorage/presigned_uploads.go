@@ -71,7 +71,7 @@ func CompleteUpload(ctx context.Context, key string, uploader models.User) (stri
 	}
 
 	match := pendingKey.FindStringSubmatch(key)
-	if match == nil || match[2] == "" || match[2] != publicIDOf(uploader) {
+	if match == nil || match[2] == "" || match[2] != support.ValueOf(uploader.PublicID) {
 		return "", ErrNotUploadersKey
 	}
 

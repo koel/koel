@@ -17,12 +17,7 @@ func AccessArtist(artist *models.Artist) auth.Ability[models.User] {
 			return err
 		}
 
-		accessible, err := repositories.IsArtistAccessibleBy(ctx, *artist, viewer)
-		if err != nil {
-			return err
-		}
-
-		return auth.Allow(accessible)
+		return denyUnless(repositories.IsArtistAccessibleBy(ctx, *artist, viewer))
 	}
 }
 
@@ -68,12 +63,7 @@ func MergeArtists(source, target *models.Artist) auth.Ability[models.User] {
 			return nil
 		}
 
-		owned, err := ownsMergedAlbums(ctx, user, source, target)
-		if err != nil {
-			return err
-		}
-
-		return auth.Allow(owned)
+		return denyUnless(ownsMergedAlbums(ctx, user, source, target))
 	}
 }
 

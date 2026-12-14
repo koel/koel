@@ -13,11 +13,6 @@ import (
 	"app/models"
 )
 
-// FirstUser is the user who has been around the longest.
-func FirstUser(ctx context.Context) (models.User, error) {
-	return model.Query[models.User]().OrderBy("id").First(ctx)
-}
-
 func CountUsers(ctx context.Context) (int, error) {
 	return model.Query[models.User]().Count(ctx)
 }

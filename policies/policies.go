@@ -4,11 +4,21 @@ package policies
 import (
 	"context"
 
+	"go.laravel.com/auth"
+
 	"app/enums"
 	"app/models"
 	"app/repositories"
 	"app/services"
 )
+
+func denyUnless(allowed bool, err error) error {
+	if err != nil {
+		return err
+	}
+
+	return auth.Allow(allowed)
+}
 
 func hasPermission(ctx context.Context, user *models.User, permission enums.Permission) (bool, error) {
 	return repositories.UserHasPermission(ctx, *user, permission)

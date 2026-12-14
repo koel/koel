@@ -70,7 +70,7 @@ func changePreferences(
 	user models.User,
 	change func(stored values.StoredPreferences, defaultTranscodeQuality int) (values.StoredPreferences, error),
 ) error {
-	transcodeQuality := services.From(ctx).Koel.DefaultTranscodeQuality()
+	transcodeQuality := services.From(ctx).Streaming.BitRate()
 
 	return db.TransactionWithAttempts(ctx, preferenceUpdateAttempts, func(ctx context.Context) error {
 		locked, err := model.Query[models.User]().LockForUpdate().Find(ctx, user.ID)

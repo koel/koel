@@ -1,12 +1,9 @@
 package config
 
 import (
-	"cmp"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"slices"
-	"strconv"
 	"strings"
 
 	"go.laravel.com/config"
@@ -52,9 +49,6 @@ type Koel struct {
 	UsesPodcasts                   bool
 	UsesRadio                      bool
 	LyricsServiceList              string
-	FFmpegPath                     string
-	TranscodeBitRate               string
-	OutputBitRate                  string
 	GravatarURL                    string
 	GravatarDefault                string
 	IsDemo                         bool
@@ -100,9 +94,6 @@ func KoelFromEnv(env *config.Env) Koel {
 		UsesPodcasts:                   env.Bool("PODCASTS_ENABLED", true),
 		UsesRadio:                      env.Bool("RADIO_ENABLED", true),
 		LyricsServiceList:              env.String("LYRICS_SERVICES", "genius,azlyrics,musixmatch,lrclib"),
-		FFmpegPath:                     env.String("FFMPEG_PATH", ""),
-		TranscodeBitRate:               env.String("TRANSCODE_BIT_RATE", ""),
-		OutputBitRate:                  env.String("OUTPUT_BIT_RATE", ""),
 		GravatarURL:                    env.String("GRAVATAR_URL", "https://www.gravatar.com/avatar"),
 		GravatarDefault:                env.String("GRAVATAR_DEFAULT", "robohash"),
 		IsDemo:                         env.Bool("KOEL_DEMO", false),
@@ -119,6 +110,11 @@ func (koel Koel) ArtifactPath(subPath string) string {
 	}
 
 	return filepath.Join(root, strings.TrimLeft(subPath, string(filepath.Separator)))
+}
+
+// TemporaryPath is where Koel keeps files it needs for a moment. koel:clean-up-temp-files removes the ones left behind.
+func (koel Koel) TemporaryPath(name string) string {
+	return koel.ArtifactPath(filepath.Join("tmp", name))
 }
 
 // SecureURL turns the link into an https one when FORCE_HTTPS says that Koel is behind HTTPS without seeing it.
@@ -210,20 +206,6 @@ func (koel Koel) LyricsServices() []string {
 	services := strings.Split(strings.ReplaceAll(strings.ToLower(koel.LyricsServiceList), " ", ""), ",")
 
 	return slices.DeleteFunc(services, func(service string) bool { return service == "" })
-}
-
-func (koel Koel) DefaultTranscodeQuality() int {
-	if quality, err := strconv.Atoi(cmp.Or(koel.TranscodeBitRate, koel.OutputBitRate)); err == nil {
-		return quality
-	}
-
-	return 128
-}
-
-func (koel Koel) SupportsTranscoding() bool {
-	_, err := exec.LookPath(cmp.Or(koel.FFmpegPath, "ffmpeg"))
-
-	return err == nil
 }
 
 func trustedProxies(env *config.Env) []string {

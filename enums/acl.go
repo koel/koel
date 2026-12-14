@@ -25,17 +25,6 @@ func ParseRole(name string) (Role, error) {
 	return "", errors.New("isn't a role: use admin, manager, user or guest")
 }
 
-func AvailableRoles(isPlus bool) []Role {
-	var roles []Role
-	for _, role := range allRoles {
-		if role.IsAvailable(isPlus) {
-			roles = append(roles, role)
-		}
-	}
-
-	return roles
-}
-
 func (role Role) Label() string {
 	switch role {
 	case RoleAdmin:

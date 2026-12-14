@@ -91,7 +91,7 @@ func (command *CleanUpTempFiles) Run(ctx context.Context, c *console.Console) er
 	oldest := date.Now(ctx).Add(-time.Duration(command.age) * time.Minute)
 	deleted := 0
 
-	for _, path := range filesModifiedBefore(services.From(ctx).Koel.ArtifactPath("tmp"), oldest) {
+	for _, path := range filesModifiedBefore(services.From(ctx).Koel.TemporaryPath(""), oldest) {
 		if err := os.Remove(path); err != nil {
 			laravel.Report(ctx, err)
 

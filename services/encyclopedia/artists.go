@@ -12,6 +12,7 @@ import (
 	"app/services/musicbrainz"
 	"app/services/spotify"
 	"app/services/wikimedia"
+	"app/support"
 	"app/values"
 )
 
@@ -94,7 +95,7 @@ func findArtistImage(ctx context.Context, artist models.Artist, encyclopediaImag
 	if wikidataID != nil {
 		image, err := wikimedia.FindImage(ctx, *wikidataID)
 		if image != nil || err != nil {
-			return orEmpty(image), err
+			return support.ValueOf(image), err
 		}
 	}
 
@@ -102,5 +103,5 @@ func findArtistImage(ctx context.Context, artist models.Artist, encyclopediaImag
 		return spotify.FindArtistImage(ctx, artist.Name())
 	}
 
-	return orEmpty(encyclopediaImage), nil
+	return support.ValueOf(encyclopediaImage), nil
 }

@@ -38,8 +38,8 @@ func (ai AI) KeyFor(provider enums.AIProvider) string {
 
 // AIOf gives no provider for an unknown one, and no key for one that no longer decrypts.
 func AIOf(ctx context.Context, organizationID string) (AI, error) {
-	var stored storedAI
-	if err := read(ctx, aiKey, organizationID, &stored); err != nil {
+	stored, err := read[storedAI](ctx, aiKey, organizationID)
+	if err != nil {
 		return AI{}, err
 	}
 

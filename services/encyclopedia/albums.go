@@ -16,6 +16,7 @@ import (
 	"app/services/musicbrainz"
 	"app/services/spotify"
 	"app/services/wikimedia"
+	"app/support"
 	"app/values"
 )
 
@@ -137,15 +138,7 @@ func findAlbumCover(ctx context.Context, album models.Album, encyclopediaCover *
 		return spotify.FindAlbumCover(ctx, album.Name(), album.Artist.Name())
 	}
 
-	return orEmpty(encyclopediaCover), nil
-}
-
-func orEmpty(text *string) string {
-	if text == nil {
-		return ""
-	}
-
-	return *text
+	return support.ValueOf(encyclopediaCover), nil
 }
 
 func reportUnlessBusy(ctx context.Context, err error) error {

@@ -3,7 +3,6 @@ package console
 import (
 	"context"
 	"flag"
-	"fmt"
 	"sync"
 
 	laravel "go.laravel.com"
@@ -50,7 +49,7 @@ func (command *SyncPodcasts) Run(ctx context.Context, c *console.Console) error 
 	}
 
 	jobs := min(max(command.jobs, 1), len(all))
-	c.Info(fmt.Sprintf("Syncing %d podcast(s) with %d parallel workers.", len(all), jobs))
+	c.Infof("Syncing %d podcast(s) with %d parallel workers.", len(all), jobs)
 
 	var printing sync.Mutex
 
@@ -62,12 +61,12 @@ func (command *SyncPodcasts) Run(ctx context.Context, c *console.Console) error 
 
 		switch {
 		case err != nil:
-			c.Error(fmt.Sprintf(`Error syncing "%s": %s`, podcast.Title, err))
+			c.Errorf(`Error syncing "%s": %s`, podcast.Title, err)
 			laravel.Report(ctx, err)
 		case synced:
-			c.Info(fmt.Sprintf(`Synced "%s"`, podcast.Title))
+			c.Infof(`Synced "%s"`, podcast.Title)
 		default:
-			c.Warn(fmt.Sprintf(`Skipped "%s" (feed not updated recently)`, podcast.Title))
+			c.Warnf(`Skipped "%s" (feed not updated recently)`, podcast.Title)
 		}
 
 		return ctx.Err()

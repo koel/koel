@@ -127,7 +127,7 @@ func StoreMissingAlbumCover(ctx context.Context, album *models.Album, imageURL s
 		}
 
 		album.Cover, album.SmallCover = stored.Cover, stored.SmallCover
-		if valueOf(album.Cover) != "" {
+		if support.ValueOf(album.Cover) != "" {
 			return nil
 		}
 

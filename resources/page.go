@@ -5,6 +5,7 @@ import (
 
 	"app/repositories"
 	"app/services"
+	"app/support"
 )
 
 // PageResource is a page of a list, in the shape of Laravel's paginated resource collections.
@@ -63,8 +64,8 @@ func Page[M, T any](r *web.Request, page repositories.Page[M], data []T) PageRes
 		Data: data,
 		Links: PageLinks{
 			First: new(numbered.URL(1)),
-			Prev:  nilIfEmpty(numbered.PreviousPageURL()),
-			Next:  nilIfEmpty(numbered.NextPageURL()),
+			Prev:  support.NilIfZero(numbered.PreviousPageURL()),
+			Next:  support.NilIfZero(numbered.NextPageURL()),
 		},
 		Meta: meta,
 	}
@@ -72,19 +73,11 @@ func Page[M, T any](r *web.Request, page repositories.Page[M], data []T) PageRes
 
 func cursorPage[M, T any](path string, page repositories.Page[M], data []T) PageResource[T] {
 	resource := PageResource[T]{Data: data}
-	meta := CursorPageMeta{Path: path, PerPage: page.PerPage, NextCursor: nilIfEmpty(page.NextCursor)}
+	meta := CursorPageMeta{Path: path, PerPage: page.PerPage, NextCursor: support.NilIfZero(page.NextCursor)}
 	if meta.NextCursor != nil {
 		resource.Links.Next = new(path + "?cursor=" + page.NextCursor)
 	}
 	resource.Meta = meta
 
 	return resource
-}
-
-func nilIfEmpty(text string) *string {
-	if text == "" {
-		return nil
-	}
-
-	return &text
 }

@@ -42,11 +42,6 @@ func (model SmartPlaylistModel) IsText() bool {
 	return slices.Contains([]SmartPlaylistModel{SmartAlbumName, SmartArtistName, SmartGenre, SmartTitle}, model)
 }
 
-// IsScopedToUser reports whether matching a song depends on the user's own ratings, favorites and playlists.
-func (model SmartPlaylistModel) IsScopedToUser() bool {
-	return slices.Contains([]SmartPlaylistModel{SmartFavorite, SmartPlaylist, SmartRating}, model)
-}
-
 func (model SmartPlaylistModel) SupportsOperator(operator SmartPlaylistOperator) bool {
 	switch model {
 	case SmartFavorite, SmartPlaylist:

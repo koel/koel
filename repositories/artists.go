@@ -78,10 +78,6 @@ func artistSortKeys(viewer Viewer, sort ArtistSort, direction db.Direction) []so
 	}
 }
 
-func FindArtist(ctx context.Context, id string) (models.Artist, error) {
-	return model.Query[models.Artist]().Find(ctx, id)
-}
-
 func GetArtistForViewer(ctx context.Context, viewer Viewer, id string) (ArtistWithCover, error) {
 	artist, err := orModelNotFound(artistsWithDetails(viewer).Find(ctx, id))
 	if err != nil {
@@ -98,7 +94,7 @@ func GetArtistForViewer(ctx context.Context, viewer Viewer, id string) (ArtistWi
 
 // GetStandardArtists is the standard artists among the IDs that the viewer may access, in no particular order.
 func GetStandardArtists(ctx context.Context, viewer Viewer, ids []string) ([]ArtistWithCover, error) {
-	artists, err := getByIDs(ctx, artistsWithDetails(viewer).Scope(onlyStandardArtists), "id", ids)
+	artists, err := getByIDs(ctx, artistsWithDetails(viewer).Scope(models.OnlyStandardArtists), "id", ids)
 	if err != nil {
 		return nil, err
 	}
@@ -165,17 +161,13 @@ func FindOtherArtistWithName(ctx context.Context, artist models.Artist, name str
 		First(ctx))
 }
 
-func onlyStandardArtists(artists *model.Builder[models.Artist]) *model.Builder[models.Artist] {
-	return artists.WhereNotIn("name", []string{models.UnknownArtistName, models.VariousArtistName})
-}
-
 func CountArtistsOfViewer(ctx context.Context, viewer Viewer) (int, error) {
 	return albumArtists(viewer).Count(ctx)
 }
 
 // albumArtists is the viewer's standard artists who have albums.
 func albumArtists(viewer Viewer) *model.Builder[models.Artist] {
-	return model.Query[models.Artist]().Scope(onlyStandardArtists).Has("albums").Scope(accessibleArtists(viewer))
+	return model.Query[models.Artist]().Scope(models.OnlyStandardArtists).Has("albums").Scope(accessibleArtists(viewer))
 }
 
 func artistsWithDetails(viewer Viewer) *model.Builder[models.Artist] {

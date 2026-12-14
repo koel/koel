@@ -17,6 +17,7 @@ import (
 	"go.laravel.com/str"
 
 	"app/services"
+	"app/support"
 	"app/values"
 )
 
@@ -98,9 +99,9 @@ func feedOf(channel *rss.Feed) feed {
 		categories:  categoriesOf(itunes.Categories),
 		metadata: values.PodcastMetadata{
 			Locked:    textOf(channel.Extensions, "locked") == "yes",
-			GUID:      filled(textOf(channel.Extensions, "guid")),
-			Author:    filled(str.Take(itunes.Author, maxTextLength)),
-			Copyright: filled(channel.Copyright),
+			GUID:      support.NilIfZero(textOf(channel.Extensions, "guid")),
+			Author:    support.NilIfZero(str.Take(itunes.Author, maxTextLength)),
+			Copyright: support.NilIfZero(channel.Copyright),
 			Txts:      []values.Txt{},
 			Fundings:  []values.Funding{},
 			Type:      oneOf(itunes.Type, "episodic", "serial"),
@@ -158,10 +159,10 @@ func episodeOf(item *rss.Item) (episode, bool) {
 		enclosureURL: item.Enclosure.URL,
 		publishedAt:  item.PubDateParsed,
 		metadata: values.EpisodeMetadata{
-			Link:        filled(item.Link),
-			Description: filled(str.Take(item.Description, maxDescriptionLength)),
+			Link:        support.NilIfZero(item.Link),
+			Description: support.NilIfZero(str.Take(item.Description, maxDescriptionLength)),
 			Duration:    duration,
-			Image:       filled(itunes.Image),
+			Image:       support.NilIfZero(itunes.Image),
 			Explicit:    new(itunes.Explicit == "true"),
 			Transcripts: []values.Transcript{},
 			Episode:     leadingInteger(itunes.Episode),
@@ -223,14 +224,6 @@ func attribute(element ext.Extension, name string) *string {
 	}
 
 	return &value
-}
-
-func filled(text string) *string {
-	if text == "" {
-		return nil
-	}
-
-	return &text
 }
 
 func oneOf(text string, known ...string) *string {

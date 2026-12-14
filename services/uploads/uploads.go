@@ -33,10 +33,9 @@ import (
 )
 
 const (
-	genericFailure    = "The file could not be processed."
-	processingTime    = 10 * time.Minute
-	sameFileWaitTime  = time.Minute
-	stagedFilesFolder = "tmp"
+	genericFailure   = "The file could not be processed."
+	processingTime   = 10 * time.Minute
+	sameFileWaitTime = time.Minute
 )
 
 // FailedError is an upload Koel took back, with a message the uploader may see.
@@ -84,7 +83,7 @@ func RequireMediaFolder(ctx context.Context) error {
 
 // Stage copies the file a request brought, which goes away with the request, to where a queued job finds it.
 func Stage(ctx context.Context, path string) (string, error) {
-	staged := services.From(ctx).Koel.ArtifactPath(filepath.Join(stagedFilesFolder, str.ULID()))
+	staged := services.From(ctx).Koel.TemporaryPath(str.ULID())
 	if err := os.MkdirAll(filepath.Dir(staged), 0o755); err != nil {
 		return "", err
 	}
@@ -310,7 +309,7 @@ func (upload *upload) announce(ctx context.Context, song models.Song) {
 }
 
 func preferencesOf(ctx context.Context, user models.User) values.UserPreferences {
-	return user.Preferences(services.From(ctx).Koel.DefaultTranscodeQuality())
+	return user.Preferences(services.From(ctx).Streaming.BitRate())
 }
 
 // hashesOf is the hash scans store now, and the MD5 hash songs of older Koel versions still have.

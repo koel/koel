@@ -42,9 +42,9 @@ const (
 
 // SessionKey is empty until Koel has Last.fm's credentials and the user connects their account.
 func SessionKey(ctx context.Context, user models.User) string {
-	koel := services.From(ctx).Koel
-	stored := user.Preferences(koel.DefaultTranscodeQuality()).LastFMSessionKey
-	if !koel.HasLastFMCredentials() || stored == nil {
+	settings := services.From(ctx)
+	stored := user.Preferences(settings.Streaming.BitRate()).LastFMSessionKey
+	if !settings.Koel.HasLastFMCredentials() || stored == nil {
 		return ""
 	}
 

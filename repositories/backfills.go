@@ -45,7 +45,7 @@ func LazyGetArtistsWithoutMBID(ctx context.Context) iter.Seq2[models.Artist, err
 }
 
 func artistsWithoutMBID() *model.Builder[models.Artist] {
-	return model.Query[models.Artist]().Scope(onlyStandardArtists).WhereNull("mbid")
+	return model.Query[models.Artist]().Scope(models.OnlyStandardArtists).WhereNull("mbid")
 }
 
 // CountAlbumsWithIncompleteMBIDs is the albums that lack an identifier, or have a song that lacks one.
@@ -70,7 +70,7 @@ func albumsWithIncompleteMBIDs() *model.Builder[models.Album] {
 
 func LazyGetStandardArtistsWithoutImage(ctx context.Context) iter.Seq2[models.Artist, error] {
 	return model.Query[models.Artist]().
-		Scope(onlyStandardArtists).
+		Scope(models.OnlyStandardArtists).
 		WhereGroup(func(artists *model.Builder[models.Artist]) *model.Builder[models.Artist] {
 			return artists.WhereNull("image").OrWhere("image", "=", "")
 		}).

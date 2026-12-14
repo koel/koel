@@ -184,10 +184,7 @@ func withSongs(ctx context.Context, viewer Viewer, entries []models.PlaylistEntr
 		return nil, err
 	}
 
-	songsByID := make(map[string]models.Song, len(songs))
-	for _, song := range songs {
-		songsByID[song.ID] = song
-	}
+	songsByID := keyBy(songs, func(song models.Song) string { return song.ID })
 
 	var playlistSongs []PlaylistSong
 	for _, entry := range entries {

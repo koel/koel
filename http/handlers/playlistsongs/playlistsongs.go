@@ -119,17 +119,12 @@ func Move(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	user := *r.User[models.User]()
-	playlist, err := repositories.GetPlaylistForUser(r, user, r.PathValue("playlist"))
+	playlist, err := requests.AuthorizedPlaylist(r, policies.CollaborateOnPlaylist)
 	if err != nil {
 		return web.Fail(err)
 	}
 
-	if err := auth.Authorize(r, policies.CollaborateOnPlaylist(&playlist)); err != nil {
-		return web.Fail(err)
-	}
-
-	if err := playlists.MoveSongs(r, playlist, user, input.Songs, input.Target, input.Placement); err != nil {
+	if err := playlists.MoveSongs(r, playlist, *r.User[models.User](), input.Songs, input.Target, input.Placement); err != nil {
 		return web.Fail(err)
 	}
 

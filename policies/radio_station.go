@@ -25,12 +25,7 @@ func AccessRadioStation(station *models.RadioStation) auth.Ability[models.User] 
 			return auth.Allow(false)
 		}
 
-		sameOrganization, err := repositories.IsRadioStationOwnerInOrganization(ctx, *station, user.OrganizationID)
-		if err != nil {
-			return err
-		}
-
-		return auth.Allow(sameOrganization)
+		return denyUnless(repositories.IsRadioStationOwnerInOrganization(ctx, *station, user.OrganizationID))
 	}
 }
 
@@ -46,22 +41,12 @@ func EditRadioStation(station *models.RadioStation) auth.Ability[models.User] {
 			return denyUnless(manages, err)
 		}
 
-		sameOrganization, err := repositories.IsRadioStationOwnerInOrganization(ctx, *station, user.OrganizationID)
-
-		return denyUnless(sameOrganization, err)
+		return denyUnless(repositories.IsRadioStationOwnerInOrganization(ctx, *station, user.OrganizationID))
 	}
 }
 
 func DeleteRadioStation(station *models.RadioStation) auth.Ability[models.User] {
 	return EditRadioStation(station)
-}
-
-func denyUnless(allowed bool, err error) error {
-	if err != nil {
-		return err
-	}
-
-	return auth.Allow(allowed)
 }
 
 // CanEditAccessibleRadioStation is EditRadioStation for a station the user may access, which is always one of their

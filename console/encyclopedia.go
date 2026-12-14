@@ -7,6 +7,7 @@ import (
 
 	"go.laravel.com/console"
 	"go.laravel.com/str"
+	"go.laravel.com/task"
 
 	"app/repositories"
 	"app/services"
@@ -217,10 +218,5 @@ func reportArtwork(c *console.Console, name string, image *string) {
 }
 
 func (command *FetchArtwork) pause(ctx context.Context) error {
-	select {
-	case <-ctx.Done():
-		return ctx.Err()
-	case <-time.After(time.Duration(command.delay) * time.Second):
-		return nil
-	}
+	return task.Sleep(ctx, time.Duration(command.delay)*time.Second)
 }

@@ -9,6 +9,7 @@ import (
 	"app/policies"
 	"app/resources"
 	"app/services/settings"
+	"app/support"
 )
 
 func UpdateBranding(r *web.Request) *web.Response {
@@ -39,7 +40,7 @@ func UpdateYouTube(r *web.Request) *web.Response {
 	}
 
 	organizationID := r.User[models.User]().OrganizationID
-	if err := settings.UpdateYouTubeAPIKey(r, organizationID, textOf(input.APIKey)); err != nil {
+	if err := settings.UpdateYouTubeAPIKey(r, organizationID, support.ValueOf(input.APIKey)); err != nil {
 		return web.Fail(err)
 	}
 
@@ -64,19 +65,11 @@ func UpdateAI(r *web.Request) *web.Response {
 	ai, err := settings.UpdateAI(r, r.User[models.User]().OrganizationID, settings.AI{
 		Enabled:  *input.Enabled,
 		Provider: input.Provider,
-		APIKey:   textOf(input.APIKey),
+		APIKey:   support.ValueOf(input.APIKey),
 	})
 	if err != nil {
 		return web.Fail(err)
 	}
 
 	return web.JSON(resources.AISettings(ai))
-}
-
-func textOf(text *string) string {
-	if text == nil {
-		return ""
-	}
-
-	return *text
 }

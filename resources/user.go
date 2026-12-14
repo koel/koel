@@ -106,7 +106,7 @@ func currentUserDetails(ctx context.Context, user models.User, view View) (Curre
 		return CurrentUserDetails{}, err
 	}
 
-	preferences := user.Preferences(view.koel.DefaultTranscodeQuality())
+	preferences := user.Preferences(services.From(ctx).Streaming.BitRate())
 	preferences.LastFMSessionKey = decrypted(ctx, preferences.LastFMSessionKey)
 	preferences.ListenBrainzToken = decrypted(ctx, preferences.ListenBrainzToken)
 

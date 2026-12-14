@@ -2,7 +2,6 @@ package repositories
 
 import (
 	"context"
-	"slices"
 	"time"
 
 	"go.laravel.com/model"
@@ -74,7 +73,7 @@ func GetSongsInListeningSession(ctx context.Context, viewer Viewer, session mode
 
 // FilterExistingSongIDs keeps the IDs that still name a song or an episode, in order.
 func FilterExistingSongIDs(ctx context.Context, ids []string) ([]string, error) {
-	return filterSongIDs(ctx, model.Query[models.Song](), ids)
+	return filterIDs(ctx, model.Query[models.Song](), ids)
 }
 
 // FilterSongIDsOpenToUser keeps the IDs of the songs and episodes the user may open, in order and each once. Public
@@ -82,29 +81,5 @@ func FilterExistingSongIDs(ctx context.Context, ids []string) ([]string, error) 
 func FilterSongIDsOpenToUser(ctx context.Context, viewer Viewer, ids []string) ([]string, error) {
 	viewer.IncludesPublicMedia = true
 
-	return filterSongIDs(ctx, model.Query[models.Song]().Scope(accessibleSongs(viewer)), ids)
-}
-
-func filterSongIDs(ctx context.Context, songs *model.Builder[models.Song], ids []string) ([]string, error) {
-	found := make(map[string]bool, len(ids))
-	for chunk := range slices.Chunk(ids, idsPerQuery) {
-		matches, err := songs.WhereIn("id", chunk).Pluck[string](ctx, "id")
-		if err != nil {
-			return nil, err
-		}
-
-		for _, id := range matches {
-			found[id] = true
-		}
-	}
-
-	kept := make([]string, 0, len(found))
-	for _, id := range ids {
-		if found[id] {
-			kept = append(kept, id)
-			delete(found, id)
-		}
-	}
-
-	return kept, nil
+	return filterIDs(ctx, model.Query[models.Song]().Scope(accessibleSongs(viewer)), ids)
 }

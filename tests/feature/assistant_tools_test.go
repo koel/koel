@@ -13,6 +13,7 @@ import (
 	"app/enums"
 	"app/models"
 	"app/repositories"
+	"app/support"
 )
 
 func (lab *lab) song(title string, states ...func(*models.Song)) models.Song {
@@ -102,17 +103,9 @@ func TestTheAssistantSuggestsSimilarSongsBeforePlayingThem(t *testing.T) {
 	lab.assertUse(`Found 1 song(s) similar to "River". Ask the user if they want to play or queue them.`, "PlaySimilarSongs", map[string]any{"preview": true}, context).
 		AssertJSONPath("action", "suggest_songs").
 		AssertJSONPath("data.songs.0.id", similar.ID).
-		AssertJSONPath("data.list", "1. **Carey** — "+textOrEmpty(similar.ArtistName))
+		AssertJSONPath("data.list", "1. **Carey** — "+support.ValueOf(similar.ArtistName))
 	lab.assertUse(`Playing 1 song(s) similar to "River".`, "PlaySimilarSongs", nil, context).
 		AssertJSONPath("action", "play_songs")
-}
-
-func textOrEmpty(text *string) string {
-	if text == nil {
-		return ""
-	}
-
-	return *text
 }
 
 func TestTheAssistantFavoritesThePlayingSongOrWhatItFinds(t *testing.T) {
@@ -213,7 +206,7 @@ func TestTheAssistantEditsDetailsAndLyrics(t *testing.T) {
 		AssertJSONPath("action", "update_artist").
 		AssertJSONPath("data.artist.name", "Joni Mitchell")
 
-	lab.assertUse(fmt.Sprintf(`No lyrics available for "River" by %s.`, textOrEmpty(song.ArtistName)), "GetLyrics", nil, context)
+	lab.assertUse(fmt.Sprintf(`No lyrics available for "River" by %s.`, support.ValueOf(song.ArtistName)), "GetLyrics", nil, context)
 	lab.use("UpdateSongLyrics", map[string]any{"lyrics": "[00:01.00] It's coming on Christmas"}, context)
 	_, response := lab.use("GetLyrics", map[string]any{"query": "River"})
 	response.AssertJSONPath("action", "show_lyrics").AssertJSONPath("data.lyrics", "[00:01.00] It's coming on Christmas")

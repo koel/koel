@@ -39,11 +39,7 @@ func getInOrder[T any](ctx context.Context, rows *model.Builder[T], ids []string
 		return nil, err
 	}
 
-	rowsByID := make(map[string]T, len(found))
-	for _, row := range found {
-		rowsByID[idOf(row)] = row
-	}
-
+	rowsByID := keyBy(found, idOf)
 	ordered := make([]T, 0, len(found))
 	for _, id := range ids {
 		if row, ok := rowsByID[id]; ok {

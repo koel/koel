@@ -5,6 +5,8 @@ import (
 	"html"
 	"strings"
 	"time"
+
+	"go.laravel.com/model"
 )
 
 const (
@@ -60,6 +62,11 @@ func (artist Artist) IsStandard() bool {
 
 func IsStandardArtistName(name string) bool {
 	return name != UnknownArtistName && name != VariousArtistName
+}
+
+// OnlyStandardArtists leaves out Unknown Artist and Various Artists.
+func OnlyStandardArtists(artists *model.Builder[Artist]) *model.Builder[Artist] {
+	return artists.WhereNotIn("name", []string{UnknownArtistName, VariousArtistName})
 }
 
 // NormalizeArtistName names a blank artist unknown, and "VA" Various Artists.

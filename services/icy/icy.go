@@ -9,6 +9,8 @@ import (
 	"regexp"
 	"strings"
 	"unicode/utf8"
+
+	"app/support"
 )
 
 const (
@@ -117,23 +119,11 @@ func (writer *Writer) metadataOf(title string) []byte {
 
 	writer.sentTitle = &title
 
-	text := titlePrefix + truncate(title, maxTitleLength) + titleSuffix
+	text := titlePrefix + support.TruncateToBytes(title, maxTitleLength) + titleSuffix
 	units := (len(text) + unit - 1) / unit
 	metadata := make([]byte, 1+units*unit)
 	metadata[0] = byte(units)
 	copy(metadata[1:], text)
 
 	return metadata
-}
-
-func truncate(text string, size int) string {
-	if len(text) <= size {
-		return text
-	}
-
-	for !utf8.RuneStart(text[size]) {
-		size--
-	}
-
-	return text[:size]
 }

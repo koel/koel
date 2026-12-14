@@ -49,10 +49,10 @@ func Scan(
 	scanned := make(chan error, 1)
 
 	go func() {
-		_, err := task.Map(search.Muted(ctx), files.Paths, max(jobs, 1), func(ctx context.Context, path string) (struct{}, error) {
+		err := task.Each(search.Muted(ctx), files.Paths, max(jobs, 1), func(ctx context.Context, path string) error {
 			results <- HandleFile(ctx, path, config)
 
-			return struct{}{}, nil
+			return nil
 		})
 		close(results)
 		scanned <- err
@@ -168,7 +168,7 @@ func handleFile(ctx context.Context, path string, config ScanConfiguration) (Sca
 			return skipped, err
 		}
 
-		waiting, err := repositories.DuplicateUploadExistsAt(ctx, path)
+		waiting, err := repositories.HasDuplicateUploadAt(ctx, path)
 		if waiting || err != nil {
 			return skipped, err
 		}

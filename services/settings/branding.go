@@ -29,8 +29,8 @@ func BrandingOf(ctx context.Context, organizationID string) (Branding, error) {
 		return Branding{Name: appName}, err
 	}
 
-	var stored Branding
-	if err := read(ctx, brandingKey, organizationID, &stored); err != nil {
+	stored, err := read[Branding](ctx, brandingKey, organizationID)
+	if err != nil {
 		return Branding{}, err
 	}
 

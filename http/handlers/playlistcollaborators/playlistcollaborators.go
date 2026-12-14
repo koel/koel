@@ -3,7 +3,6 @@ package playlistcollaborators
 import (
 	"net/http"
 
-	"go.laravel.com/auth"
 	"go.laravel.com/model"
 	"go.laravel.com/web"
 
@@ -21,7 +20,7 @@ func Index(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	playlist, err := authorizedPlaylist(r, policies.CollaborateOnPlaylist)
+	playlist, err := requests.AuthorizedPlaylist(r, policies.CollaborateOnPlaylist)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -40,7 +39,7 @@ func Destroy(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	playlist, err := authorizedPlaylist(r, policies.OwnPlaylist)
+	playlist, err := requests.AuthorizedPlaylist(r, policies.OwnPlaylist)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -59,7 +58,7 @@ func Destroy(r *web.Request) *web.Response {
 
 // Invite answers with a token that lets whoever holds it join the playlist.
 func Invite(r *web.Request) *web.Response {
-	playlist, err := authorizedPlaylist(r, policies.InvitePlaylistCollaborators)
+	playlist, err := requests.AuthorizedPlaylist(r, policies.InvitePlaylistCollaborators)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -94,13 +93,4 @@ func Accept(r *web.Request) *web.Response {
 	}
 
 	return web.JSON(resources.Playlist(playlist, view))
-}
-
-func authorizedPlaylist(r *web.Request, ability func(*models.Playlist) auth.Ability[models.User]) (models.Playlist, error) {
-	playlist, err := repositories.GetPlaylistForUser(r, *r.User[models.User](), r.PathValue("playlist"))
-	if err != nil {
-		return playlist, err
-	}
-
-	return playlist, auth.Authorize(r, ability(&playlist))
 }

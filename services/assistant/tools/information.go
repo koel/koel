@@ -11,6 +11,7 @@ import (
 	"app/repositories"
 	"app/services/encyclopedia"
 	"app/services/statistics"
+	"app/support"
 	"app/values"
 )
 
@@ -45,7 +46,7 @@ func (prompt *Prompt) describeAlbum(ctx context.Context, input albumNameInput) (
 
 	var tracks []string
 	for i, track := range information.Tracks {
-		tracks = append(tracks, fmt.Sprintf("%d. %s", i+1, textOf(track.Title)))
+		tracks = append(tracks, fmt.Sprintf("%d. %s", i+1, support.ValueOf(track.Title)))
 	}
 
 	var trackListing string
@@ -57,7 +58,7 @@ func (prompt *Prompt) describeAlbum(ctx context.Context, input albumNameInput) (
 }
 
 func moreInfo(url *string) string {
-	if textOf(url) == "" {
+	if support.ValueOf(url) == "" {
 		return ""
 	}
 
@@ -124,8 +125,8 @@ func (prompt *Prompt) describeCurrentSong(ctx context.Context, _ noInput) (strin
 		}
 	}
 
-	add("Artist", textOf(song.ArtistName))
-	add("Album", textOf(song.AlbumName))
+	add("Artist", support.ValueOf(song.ArtistName))
+	add("Album", support.ValueOf(song.AlbumName))
 	if song.Year != nil && *song.Year != 0 {
 		add("Year", fmt.Sprint(*song.Year))
 	}
@@ -216,7 +217,7 @@ func (prompt *Prompt) describeTopSongs(ctx context.Context, ranked []values.Rank
 	songs, err := repositories.GetSongsInOrder(ctx, prompt.Viewer, ids)
 
 	return describeEach(top(songs), func(song models.Song) string {
-		return fmt.Sprintf("%s by %s (%d play(s))", song.Title(), textOf(song.ArtistName), plays[song.ID])
+		return fmt.Sprintf("%s by %s (%d play(s))", song.Title(), support.ValueOf(song.ArtistName), plays[song.ID])
 	}), err
 }
 
@@ -234,7 +235,7 @@ func (prompt *Prompt) describeTopAlbums(ctx context.Context, ranked []values.Ran
 	albums, err := repositories.GetAlbumsInOrder(ctx, prompt.Viewer, ids)
 
 	return describeEach(top(albums), func(album models.Album) string {
-		return fmt.Sprintf("%s by %s (%s)", album.Name(), textOf(album.ArtistName), duration(listeningTimes[album.ID]))
+		return fmt.Sprintf("%s by %s (%s)", album.Name(), support.ValueOf(album.ArtistName), duration(listeningTimes[album.ID]))
 	}), err
 }
 

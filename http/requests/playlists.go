@@ -4,17 +4,30 @@ import (
 	"context"
 	"encoding/json/v2"
 
+	"go.laravel.com/auth"
 	"go.laravel.com/validation"
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
 	"app/enums"
 	"app/models"
+	"app/repositories"
 	"app/services/playlists"
+	"app/support"
 	"app/values"
 )
 
 const longestFolderName = 191
+
+// AuthorizedPlaylist is the playlist in the path, when the ability allows the user to have it.
+func AuthorizedPlaylist(r *web.Request, ability func(*models.Playlist) auth.Ability[models.User]) (models.Playlist, error) {
+	playlist, err := repositories.GetPlaylistForUser(r, *r.User[models.User](), r.PathValue("playlist"))
+	if err != nil {
+		return playlist, err
+	}
+
+	return playlist, auth.Authorize(r, ability(&playlist))
+}
 
 type SmartPlaylistLimit struct {
 	Value int64                        `json:"value"`
@@ -107,7 +120,7 @@ func (input *StorePlaylist) Details() playlists.Details {
 
 	return playlists.Details{
 		Name:        input.Name,
-		Description: textOrEmpty(input.Description),
+		Description: support.ValueOf(input.Description),
 		RuleGroups:  groups,
 		FolderID:    input.FolderID,
 		FolderName:  input.FolderName,
@@ -146,7 +159,7 @@ func (input *UpdatePlaylist) Details() playlists.Details {
 
 	return playlists.Details{
 		Name:        input.Name,
-		Description: textOrEmpty(input.Description),
+		Description: support.ValueOf(input.Description),
 		RuleGroups:  groups,
 		FolderID:    input.FolderID,
 		FolderName:  input.FolderName,
@@ -161,14 +174,6 @@ func (input *UpdatePlaylist) Selection() *playlists.Selection {
 	}
 
 	return &playlists.Selection{Limit: input.Limit.Value.value(), Order: input.Order.Value}
-}
-
-func textOrEmpty(text *string) string {
-	if text == nil {
-		return ""
-	}
-
-	return *text
 }
 
 type AddPlaylistSongs struct {

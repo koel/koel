@@ -1,9 +1,9 @@
 package playlistradios
 
 import (
-	"go.laravel.com/auth"
 	"go.laravel.com/web"
 
+	"app/http/requests"
 	"app/models"
 	"app/policies"
 	"app/repositories"
@@ -11,7 +11,7 @@ import (
 )
 
 func Show(r *web.Request) *web.Response {
-	playlist, err := ownPlaylist(r)
+	playlist, err := requests.AuthorizedPlaylist(r, policies.OwnPlaylist)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -25,7 +25,7 @@ func Show(r *web.Request) *web.Response {
 }
 
 func Store(r *web.Request) *web.Response {
-	playlist, err := ownPlaylist(r)
+	playlist, err := requests.AuthorizedPlaylist(r, policies.OwnPlaylist)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -39,7 +39,7 @@ func Store(r *web.Request) *web.Response {
 }
 
 func Destroy(r *web.Request) *web.Response {
-	playlist, err := ownPlaylist(r)
+	playlist, err := requests.AuthorizedPlaylist(r, policies.OwnPlaylist)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -70,13 +70,4 @@ func Link(r *web.Request, radio *models.PlaylistRadio) *web.Response {
 	}
 
 	return web.JSON(map[string]any{"url": url})
-}
-
-func ownPlaylist(r *web.Request) (models.Playlist, error) {
-	playlist, err := repositories.GetPlaylistForUser(r, *r.User[models.User](), r.PathValue("playlist"))
-	if err != nil {
-		return playlist, err
-	}
-
-	return playlist, auth.Authorize(r, policies.OwnPlaylist(&playlist))
 }

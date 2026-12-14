@@ -2,6 +2,7 @@ package passkeys
 
 import (
 	"net/url"
+	"slices"
 	"strings"
 	"time"
 
@@ -46,13 +47,7 @@ func (party RelyingParty) AllowsOrigin(origin string) bool {
 		return false
 	}
 
-	for _, allowed := range party.Origins {
-		if allowed == originOf(parsed) {
-			return true
-		}
-	}
-
-	return false
+	return slices.Contains(party.Origins, originOf(parsed))
 }
 
 func (party RelyingParty) webAuthn() (*webauthn.WebAuthn, error) {

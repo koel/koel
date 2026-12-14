@@ -145,11 +145,3 @@ func first[T any](found []T, err error) (*T, error) {
 
 	return &found[0], nil
 }
-
-func textOf(text *string) string {
-	if text == nil {
-		return ""
-	}
-
-	return *text
-}

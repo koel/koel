@@ -181,7 +181,7 @@ func moveLegacyFiles(ctx context.Context, c *console.Console) {
 	if err != nil {
 		c.Warnf("Some images in public/img/storage could not be moved and stay there: %s", err)
 	} else if count > 0 {
-		c.Step(fmt.Sprintf("Moved %d legacy image(s)", count))
+		c.Stepf("Moved %d legacy image(s)", count)
 	}
 
 	if err := removeLegacyManifests(ctx); err != nil {
@@ -299,7 +299,7 @@ func setMediaPath(ctx context.Context, c *console.Console) error {
 	}
 
 	configured := services.From(ctx).Koel.MediaPath
-	if configured != "" && !isReadableDirectory(configured) {
+	if configured != "" && !library.IsReadableDirectory(configured) {
 		c.Warnf("The path %s does not exist or not readable. Skipping.", configured)
 		configured = ""
 	}
@@ -308,7 +308,7 @@ func setMediaPath(ctx context.Context, c *console.Console) error {
 		console.Hint("You can leave it blank and set it later via the web interface."),
 		console.Default(configured),
 		console.Validate(func(path string) error {
-			if path != "" && !isReadableDirectory(path) {
+			if path != "" && !library.IsReadableDirectory(path) {
 				return errors.New("the path does not exist or is not readable")
 			}
 
@@ -322,12 +322,6 @@ func setMediaPath(ctx context.Context, c *console.Console) error {
 	_, err = library.UpdateMediaPath(ctx, path)
 
 	return err
-}
-
-func isReadableDirectory(path string) bool {
-	_, err := os.ReadDir(path)
-
-	return err == nil
 }
 
 func reportFailedInstallation(c *console.Console, err error) error {

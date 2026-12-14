@@ -35,7 +35,7 @@ func SongPlayURL(
 	losslessFormats []enums.LosslessFormat,
 	origin string,
 ) (string, error) {
-	parameters := url.Values{"user": {publicID(user)}}
+	parameters := url.Values{"user": {support.ValueOf(user.PublicID)}}
 	path := "/play/" + song.ID
 
 	if transcodes {
@@ -57,7 +57,7 @@ func SongPlayURL(
 }
 
 func SongDownloadURL(ctx context.Context, song models.Song, user models.User, origin string) (string, error) {
-	parameters := url.Values{"songs[0]": {song.ID}, "user": {publicID(user)}}
+	parameters := url.Values{"songs[0]": {song.ID}, "user": {support.ValueOf(user.PublicID)}}
 
 	link, err := SignRelative(ctx, "/download/songs", parameters, 0)
 	if err != nil {
@@ -68,20 +68,12 @@ func SongDownloadURL(ctx context.Context, song models.Song, user models.User, or
 }
 
 func RadioStreamURL(ctx context.Context, station models.RadioStation, user models.User, origin string) (string, error) {
-	link, err := SignRelative(ctx, "/radio/stream/"+station.ID, url.Values{"user": {publicID(user)}}, 0)
+	link, err := SignRelative(ctx, "/radio/stream/"+station.ID, url.Values{"user": {support.ValueOf(user.PublicID)}}, 0)
 	if err != nil {
 		return "", err
 	}
 
 	return services.From(ctx).Koel.StaticURL(origin, link), nil
-}
-
-func publicID(user models.User) string {
-	if user.PublicID == nil {
-		return ""
-	}
-
-	return *user.PublicID
 }
 
 // SignRelative signs the link for the playback time and half an hour more.

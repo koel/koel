@@ -14,10 +14,11 @@ import (
 	"app/services/library"
 	"app/services/lookups"
 	"app/services/musicbrainz"
+	"app/support"
 )
 
 func FillArtist(ctx context.Context, artist *models.Artist) error {
-	if !musicbrainz.IsEnabled(ctx) || !artist.IsStandard() || isFilled(artist.MBID) {
+	if !musicbrainz.IsEnabled(ctx) || !artist.IsStandard() || support.ValueOf(artist.MBID) != "" {
 		return nil
 	}
 
@@ -63,7 +64,7 @@ func reportUnlessBusy(ctx context.Context, err error) error {
 }
 
 func fillAlbumAndSongs(ctx context.Context, album *models.Album) error {
-	if !isFilled(album.MBID) {
+	if support.ValueOf(album.MBID) == "" {
 		found, err := musicbrainz.FindReleaseMBIDs(ctx, album.Name(), album.Artist.Name())
 		if found == nil || err != nil {
 			return err
@@ -131,7 +132,7 @@ func normalizeTitle(title string) string {
 }
 
 func fillYear(ctx context.Context, album *models.Album) error {
-	if !isFilled(album.MBID) || album.Year != nil && *album.Year != 0 {
+	if support.ValueOf(album.MBID) == "" || album.Year != nil && *album.Year != 0 {
 		return nil
 	}
 
@@ -149,8 +150,4 @@ func fillYear(ctx context.Context, album *models.Album) error {
 	}
 
 	return err
-}
-
-func isFilled(mbid *string) bool {
-	return mbid != nil && *mbid != ""
 }

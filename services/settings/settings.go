@@ -5,7 +5,6 @@ import (
 	"context"
 	"encoding/json/jsontext"
 	"encoding/json/v2"
-	"reflect"
 
 	"go.laravel.com/model"
 
@@ -14,18 +13,19 @@ import (
 	"app/values"
 )
 
-// read leaves the target at its zero value without a stored value, and for one of another shape.
-func read(ctx context.Context, key, organizationID string, target any) error {
+// read is the zero value without a stored value, and for one of another shape.
+func read[T any](ctx context.Context, key, organizationID string) (T, error) {
 	setting, err := repositories.FindOrganizationSetting(ctx, key, organizationID)
 	if setting == nil || err != nil {
-		return err
+		return *new(T), err
 	}
 
-	if json.Unmarshal(setting.Value.V, target) != nil {
-		reflect.ValueOf(target).Elem().SetZero()
+	var stored T
+	if json.Unmarshal(setting.Value.V, &stored) != nil {
+		return *new(T), nil
 	}
 
-	return nil
+	return stored, nil
 }
 
 func write(ctx context.Context, key, organizationID string, value any) error {

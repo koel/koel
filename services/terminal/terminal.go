@@ -29,7 +29,7 @@ func RunAgain(ctx context.Context, withoutVariables []string) error {
 	})
 
 	err = again.Run()
-	if exited := new(exec.ExitError); errors.As(err, &exited) {
+	if exited, ok := errors.AsType[*exec.ExitError](err); ok {
 		return console.Exit(exited.ExitCode())
 	}
 

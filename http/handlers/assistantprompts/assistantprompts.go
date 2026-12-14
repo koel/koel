@@ -14,6 +14,7 @@ import (
 	"app/resources"
 	"app/services/assistant"
 	"app/services/settings"
+	"app/support"
 )
 
 const eventStream = "text/event-stream"
@@ -49,8 +50,8 @@ func Store(r *web.Request) *web.Response {
 		Viewer:                view.Viewer,
 		AI:                    ai,
 		Conversation:          conversation,
-		CurrentSongID:         textOf(input.CurrentSongID),
-		CurrentRadioStationID: textOf(input.CurrentRadioStationID),
+		CurrentSongID:         support.ValueOf(input.CurrentSongID),
+		CurrentRadioStationID: support.ValueOf(input.CurrentRadioStationID),
 	}
 
 	if r.Prefers("application/json", eventStream) == eventStream {
@@ -110,12 +111,4 @@ func streamReply(r *web.Request, question assistant.Question, view resources.Vie
 
 		return send(web.Event{Name: "failure", Data: resources.AssistantFailure(message)})
 	}}.Response()
-}
-
-func textOf(text *string) string {
-	if text == nil {
-		return ""
-	}
-
-	return *text
 }

@@ -9,14 +9,13 @@ import (
 	"app/http/requests"
 	"app/models"
 	"app/services/login"
-	"app/services/sso"
 	"app/services/tokens"
 )
 
 // Update ends every other session, so the response carries a fresh API token.
 func Update(r *web.Request) *web.Response {
 	user := r.User[models.User]()
-	if user.SSOProvider != nil && *user.SSOProvider == sso.ReverseProxy {
+	if user.IsLoggedInByProxy() {
 		return web.Abortf(http.StatusForbidden, "Password is managed by your SSO provider.")
 	}
 

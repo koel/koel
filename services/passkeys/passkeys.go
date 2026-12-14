@@ -11,10 +11,10 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"uuid"
 
 	"github.com/go-webauthn/webauthn/protocol"
 	"github.com/go-webauthn/webauthn/webauthn"
-	"github.com/google/uuid"
 	"go.laravel.com/cache"
 	"go.laravel.com/config"
 	"go.laravel.com/date"
@@ -39,12 +39,11 @@ const (
 	confirmationState = "passkey confirmation state"
 	registrationState = "passkey registration state"
 
-	useRejectedMessage      = "Passkeys can't be used from this address."
-	notRecognizedMessage    = "Passkey not recognized. It may have been removed from your account."
-	unverifiableMessage     = "Unable to verify this passkey."
-	addressRejectedMessage  = "Passkeys don't work at this address."
-	unregistrableMessage    = "Unable to register this passkey."
-	reverseProxySSOProvider = "Reverse Proxy"
+	useRejectedMessage     = "Passkeys can't be used from this address."
+	notRecognizedMessage   = "Passkey not recognized. It may have been removed from your account."
+	unverifiableMessage    = "Unable to verify this passkey."
+	addressRejectedMessage = "Passkeys don't work at this address."
+	unregistrableMessage   = "Unable to register this passkey."
 )
 
 // LoginOptions is what the browser needs to log in with a passkey, and the token that ties the answer to it.
@@ -413,9 +412,9 @@ func recordOf(credential webauthn.Credential, userHandle []byte) values.Credenti
 		transports = append(transports, string(transport))
 	}
 
-	aaguid := uuid.Nil.String()
-	if parsed, err := uuid.FromBytes(credential.Authenticator.AAGUID); err == nil {
-		aaguid = parsed.String()
+	aaguid := uuid.Nil()
+	if stored := credential.Authenticator.AAGUID; len(stored) == len(aaguid) {
+		aaguid = uuid.UUID(stored)
 	}
 
 	return values.CredentialRecord{
@@ -424,7 +423,7 @@ func recordOf(credential webauthn.Credential, userHandle []byte) values.Credenti
 		Transports:            transports,
 		AttestationType:       "none",
 		TrustPath:             []byte("[]"),
-		AAGUID:                aaguid,
+		AAGUID:                aaguid.String(),
 		CredentialPublicKey:   encode(credential.PublicKey),
 		UserHandle:            encode(userHandle),
 		Counter:               credential.Authenticator.SignCount,
@@ -435,7 +434,7 @@ func recordOf(credential webauthn.Credential, userHandle []byte) values.Credenti
 }
 
 func hasNothingToConfirmWith(ctx context.Context, user models.User) (bool, error) {
-	hasNoPassword := user.SSOProvider != nil && *user.SSOProvider == reverseProxySSOProvider || !user.HasPassword()
+	hasNoPassword := user.IsLoggedInByProxy() || !user.HasPassword()
 	if !hasNoPassword {
 		return false, nil
 	}

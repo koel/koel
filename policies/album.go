@@ -16,12 +16,7 @@ func AccessAlbum(album *models.Album) auth.Ability[models.User] {
 			return err
 		}
 
-		accessible, err := repositories.IsAlbumAccessibleBy(ctx, *album, viewer)
-		if err != nil {
-			return err
-		}
-
-		return auth.Allow(accessible)
+		return denyUnless(repositories.IsAlbumAccessibleBy(ctx, *album, viewer))
 	}
 }
 

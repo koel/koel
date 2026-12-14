@@ -63,12 +63,7 @@ func deleteDirectoryRecord(ctx context.Context, path string) error {
 		return err
 	}
 
-	ids := make([]string, len(songs))
-	for i, song := range songs {
-		ids[i] = song.ID
-	}
-
-	_, err = deleteSongs(ctx, ids)
+	_, err = deleteSongs(ctx, idsOf(songs))
 
 	return err
 }

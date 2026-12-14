@@ -1,10 +1,5 @@
 package enums
 
-import (
-	"errors"
-	"slices"
-)
-
 // ScanTag is a tag or file property a scan can leave as the song has it.
 type ScanTag string
 
@@ -38,12 +33,4 @@ var UserScanTags = []ScanTag{
 var AllScanTags = []ScanTag{
 	TagTitle, TagTitleSort, TagAlbum, TagArtist, TagAlbumArtist, TagTrack, TagTrackLabel, TagDisc, TagYear, TagGenre,
 	TagLyrics, TagCover, TagMBID, TagLength, TagPath, TagHash, TagMtime, TagMimeType, TagFileSize,
-}
-
-func ParseScanTag(name string) (ScanTag, error) {
-	if tag := ScanTag(name); slices.Contains(AllScanTags, tag) {
-		return tag, nil
-	}
-
-	return "", errors.New("isn't a tag a scan knows")
 }

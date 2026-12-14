@@ -15,6 +15,7 @@ import (
 	"app/models"
 	"app/repositories"
 	"app/services"
+	"app/support"
 )
 
 const (
@@ -82,7 +83,7 @@ func getOrCreate[T any](
 
 	existing, err := find(ctx)
 	if existing != nil || err != nil {
-		return valueOf(existing), err
+		return support.ValueOf(existing), err
 	}
 
 	err = cache.Lock(lockName, creationLockTime).BlockRun(ctx, creationLockTime, func(ctx context.Context) error {
@@ -114,15 +115,6 @@ func whileHolding(ctx context.Context, lock *cache.AtomicLock, wait time.Duratio
 	defer lock.Release(ctx)
 
 	return work(ctx)
-}
-
-func valueOf[T any](pointer *T) T {
-	var zero T
-	if pointer == nil {
-		return zero
-	}
-
-	return *pointer
 }
 
 func setArtistMBIDIfMissing(ctx context.Context, artist *models.Artist, mbid *string) error {

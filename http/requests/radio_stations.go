@@ -7,6 +7,7 @@ import (
 
 	"app/models"
 	"app/services/radio"
+	"app/support"
 )
 
 const longestStationName = 191
@@ -46,7 +47,7 @@ func (input *SaveRadioStation) Details() radio.Details {
 	return radio.Details{
 		URL:         input.URL,
 		Name:        input.Name,
-		Description: textOrEmpty(input.Description),
+		Description: support.ValueOf(input.Description),
 		IsPublic:    input.IsPublic != nil && *input.IsPublic,
 		HomepageURL: input.HomepageURL,
 		Logo:        input.Logo,

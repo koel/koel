@@ -13,6 +13,7 @@ import (
 	"app/models"
 	"app/repositories"
 	"app/services/library"
+	"app/support"
 	"app/values"
 )
 
@@ -69,7 +70,7 @@ func (prompt *Prompt) listMatches(ctx context.Context, input findInput) ([]strin
 	songs, err := repositories.SearchSongs(ctx, prompt.Viewer, input.Query, repositories.Window{Limit: mostFound})
 
 	return describeEach(songs, func(song models.Song) string {
-		return fmt.Sprintf("%s by %s, on %s", song.Title(), textOf(song.ArtistName), textOf(song.AlbumName))
+		return fmt.Sprintf("%s by %s, on %s", song.Title(), support.ValueOf(song.ArtistName), support.ValueOf(song.AlbumName))
 	}), err
 }
 
@@ -104,7 +105,7 @@ func (prompt *Prompt) listAlbums(ctx context.Context, input findInput) ([]string
 	}
 
 	return describeEach(albums, func(album models.Album) string {
-		line := fmt.Sprintf("%s by %s", album.Name(), textOf(album.ArtistName))
+		line := fmt.Sprintf("%s by %s", album.Name(), support.ValueOf(album.ArtistName))
 		if album.Year != nil && *album.Year != 0 {
 			line += fmt.Sprintf(" (%d)", *album.Year)
 		}

@@ -50,8 +50,8 @@ func UpdateYouTubeAPIKey(ctx context.Context, organizationID, apiKey string) err
 
 // storedYouTubeAPIKey is empty for a key that no longer decrypts.
 func storedYouTubeAPIKey(ctx context.Context, organizationID string) (string, error) {
-	var encrypted string
-	if err := read(ctx, youTubeAPIKeyKey, organizationID, &encrypted); encrypted == "" || err != nil {
+	encrypted, err := read[string](ctx, youTubeAPIKeyKey, organizationID)
+	if encrypted == "" || err != nil {
 		return "", err
 	}
 

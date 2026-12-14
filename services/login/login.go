@@ -141,7 +141,7 @@ func SendResetPasswordLink(r *web.Request, email string) error {
 // and logs the user out everywhere.
 func ResetPassword(r *web.Request, email, password, token string) (bool, error) {
 	user, err := auth.ResetPassword[models.User](r, email, token, password)
-	if inputError := new(web.InputError); errors.As(err, &inputError) {
+	if _, isRefused := errors.AsType[*web.InputError](err); isRefused {
 		return false, nil
 	}
 

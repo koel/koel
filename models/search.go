@@ -42,9 +42,8 @@ type ArtistDocument struct {
 	Name string `search:"text"`
 }
 
-// SearchIndexed leaves out Unknown Artist and Various Artists.
 func (Artist) SearchIndexed(artists *model.Builder[Artist]) *model.Builder[Artist] {
-	return artists.WhereNotIn("name", []string{UnknownArtistName, VariousArtistName})
+	return OnlyStandardArtists(artists)
 }
 
 func (artist Artist) SearchDocument(context.Context) (ArtistDocument, error) {

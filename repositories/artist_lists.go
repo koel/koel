@@ -6,6 +6,7 @@ import (
 	"go.laravel.com/model"
 
 	"app/models"
+	"app/support"
 )
 
 // ArtistWithAlbumCount has the cover of some album to show for an artist without an image.
@@ -68,7 +69,7 @@ func GetArtistWithAlbumCount(ctx context.Context, viewer Viewer, id string) (Art
 func GetFavoriteArtists(ctx context.Context, viewer Viewer) ([]ArtistWithAlbumCount, error) {
 	ids, err := model.Query[models.Artist]().
 		Scope(accessibleArtists(viewer)).
-		Scope(onlyStandardArtists).
+		Scope(models.OnlyStandardArtists).
 		WhereHas("favorites", ofUser[models.Favorite](viewer.User)).
 		OrderBySub(viewer.favoriteOf[models.Artist]("artists.id").Select("favorites.position")).
 		OrderBy("id").
@@ -110,15 +111,11 @@ func (viewer Viewer) getArtistsWithAlbumCounts(ctx context.Context, ids []string
 		counted[i] = ArtistWithAlbumCount{
 			Artist:     artist,
 			AlbumCount: total.AlbumCount,
-			HasCover:   isFilled(artist.Image) || isFilled(total.Cover),
+			HasCover:   support.ValueOf(artist.Image) != "" || support.ValueOf(total.Cover) != "",
 		}
 	}
 
 	return counted, nil
-}
-
-func isFilled(text *string) bool {
-	return text != nil && *text != ""
 }
 
 // countAppearances counts, by artist, the albums of other artists with a song of theirs.

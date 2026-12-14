@@ -9,6 +9,7 @@ import (
 	"app/policies"
 	"app/repositories"
 	"app/services/subsonic"
+	"app/support"
 )
 
 // cover is a stored image, or the address of a podcast's one. Without either, Koel's default cover stands in.
@@ -31,7 +32,7 @@ func findCover(ctx context.Context, user models.User, id string) (cover, error) 
 	}
 
 	if len(albums) > 0 {
-		return cover{FileName: textOrEmpty(albums[0].Cover)}, nil
+		return cover{FileName: support.ValueOf(albums[0].Cover)}, nil
 	}
 
 	artists, err := repositories.GetArtistsInOrder(ctx, viewer, []string{id})
@@ -40,11 +41,11 @@ func findCover(ctx context.Context, user models.User, id string) (cover, error) 
 	}
 
 	if len(artists) > 0 {
-		if image := textOrEmpty(artists[0].Image); image != "" {
+		if image := support.ValueOf(artists[0].Image); image != "" {
 			return cover{FileName: image}, nil
 		}
 
-		return cover{FileName: textOrEmpty(artists[0].AlbumCover)}, nil
+		return cover{FileName: support.ValueOf(artists[0].AlbumCover)}, nil
 	}
 
 	podcast, err := repositories.FindSubscribedPodcast(ctx, user, id)
@@ -73,13 +74,5 @@ func findPlaylistCover(ctx context.Context, user models.User, id string) (cover,
 		return cover{}, err
 	}
 
-	return cover{FileName: textOrEmpty(playlist.Cover)}, nil
-}
-
-func textOrEmpty(text *string) string {
-	if text == nil {
-		return ""
-	}
-
-	return *text
+	return cover{FileName: support.ValueOf(playlist.Cover)}, nil
 }

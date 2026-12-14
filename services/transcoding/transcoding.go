@@ -154,7 +154,7 @@ func createInCloud(
 	preview *values.PreviewSection,
 	localSource string,
 ) (values.StreamSource, error) {
-	temporary := services.From(ctx).Koel.ArtifactPath("tmp/" + str.ULID() + ".m4a")
+	temporary := services.From(ctx).Koel.TemporaryPath(str.ULID() + ".m4a")
 	defer os.Remove(temporary)
 
 	if err := Transcode(ctx, localSource, temporary, bitRate, preview); err != nil {

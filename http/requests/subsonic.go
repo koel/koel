@@ -10,6 +10,7 @@ import (
 
 	"app/models"
 	"app/services/radio"
+	"app/support"
 )
 
 // The inputs of the Subsonic API have its own parameter names. rest.Input reads them.
@@ -268,7 +269,7 @@ func (input *UpdateSubsonicRadioStation) DetailsOf(station models.RadioStation) 
 	return radio.Details{
 		URL:         input.StreamURL,
 		Name:        input.Name,
-		Description: textOrEmpty(station.Description),
+		Description: support.ValueOf(station.Description),
 		IsPublic:    station.IsPublic,
 		HomepageURL: cmp.Or(withWebScheme(input.HomepageURL), station.HomepageURL),
 	}

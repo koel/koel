@@ -343,15 +343,7 @@ func numberLabeledTracksInLabelOrder(ctx context.Context, albumID string, disc i
 	}
 
 	slices.SortStableFunc(tracks, func(first, second models.Song) int {
-		firstLabel, secondLabel := strings.ToLower(*first.TrackLabel), strings.ToLower(*second.TrackLabel)
-		switch {
-		case natural.Less(firstLabel, secondLabel):
-			return -1
-		case natural.Less(secondLabel, firstLabel):
-			return 1
-		default:
-			return 0
-		}
+		return natural.Compare(strings.ToLower(*first.TrackLabel), strings.ToLower(*second.TrackLabel))
 	})
 
 	for i := range tracks {

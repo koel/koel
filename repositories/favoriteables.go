@@ -14,40 +14,16 @@ import (
 func GetIDsOfFavoriteables(ctx context.Context, itemType enums.FavoriteableType, ids []string) ([]string, error) {
 	switch itemType {
 	case enums.FavoriteAlbum:
-		return pluckExistingIDs(ctx, model.Query[models.Album](), ids)
+		return filterIDs(ctx, model.Query[models.Album](), ids)
 	case enums.FavoriteArtist:
-		return pluckExistingIDs(ctx, model.Query[models.Artist](), ids)
+		return filterIDs(ctx, model.Query[models.Artist](), ids)
 	case enums.FavoritePodcast:
-		return pluckExistingIDs(ctx, model.Query[models.Podcast](), ids)
+		return filterIDs(ctx, model.Query[models.Podcast](), ids)
 	case enums.FavoriteRadioStation:
-		return pluckExistingIDs(ctx, model.Query[models.RadioStation](), ids)
+		return filterIDs(ctx, model.Query[models.RadioStation](), ids)
 	default:
-		return pluckExistingIDs(ctx, model.Query[models.Song](), ids)
+		return filterIDs(ctx, model.Query[models.Song](), ids)
 	}
-}
-
-func pluckExistingIDs[T any](ctx context.Context, rows *model.Builder[T], ids []string) ([]string, error) {
-	exists := make(map[string]bool, len(ids))
-	for chunk := range slices.Chunk(ids, idsPerQuery) {
-		found, err := rows.WhereIn("id", chunk).Pluck[string](ctx, "id")
-		if err != nil {
-			return nil, err
-		}
-
-		for _, id := range found {
-			exists[id] = true
-		}
-	}
-
-	var existing []string
-	for _, id := range ids {
-		if exists[id] {
-			existing = append(existing, id)
-			delete(exists, id)
-		}
-	}
-
-	return existing, nil
 }
 
 // AreAlbumsAccessibleBy is IsAlbumAccessibleBy for several albums at once.

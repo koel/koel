@@ -9,6 +9,7 @@ import (
 	"app/models"
 	"app/repositories"
 	"app/services/assistant/actions"
+	"app/support"
 )
 
 const (
@@ -353,7 +354,7 @@ func (prompt *Prompt) playSimilarSongs(ctx context.Context, input playSimilarInp
 
 	lines := make([]string, len(songs))
 	for i, similar := range songs {
-		lines[i] = fmt.Sprintf("%d. **%s** — %s", i+1, similar.Title(), textOf(similar.ArtistName))
+		lines[i] = fmt.Sprintf("%d. **%s** — %s", i+1, similar.Title(), support.ValueOf(similar.ArtistName))
 	}
 	prompt.Action = actions.SuggestSongs{Songs: songs, List: strings.Join(lines, "\n")}
 

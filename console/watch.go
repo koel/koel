@@ -125,14 +125,12 @@ func (folder *watchedMediaFolder) keepLibraryInStep(ctx context.Context, c *cons
 
 func (folder *watchedMediaFolder) streamChanges(ctx context.Context) <-chan []library.WatchEvent {
 	changes := make(chan []library.WatchEvent)
-	go func() {
-		_ = folder.watcher.Run(ctx, func(events []library.WatchEvent) {
-			select {
-			case changes <- events:
-			case <-ctx.Done():
-			}
-		})
-	}()
+	go folder.watcher.Run(ctx, func(events []library.WatchEvent) {
+		select {
+		case changes <- events:
+		case <-ctx.Done():
+		}
+	})
 
 	return changes
 }

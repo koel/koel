@@ -34,7 +34,7 @@ func Show(r *web.Request) *web.Response {
 	request := streaming.Request{ClientLosslessFormats: options.Lossless}
 	if transcode, _ := strconv.Atoi(r.PathValue("transcode")); transcode != 0 {
 		request.Transcodes = true
-		request.BitRate = r.User[models.User]().TranscodeQuality(services.From(r).Koel.DefaultTranscodeQuality())
+		request.BitRate = r.User[models.User]().TranscodeQuality(services.From(r).Streaming.BitRate())
 	}
 
 	source, err := streaming.SourceOf(r, song, request)

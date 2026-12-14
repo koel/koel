@@ -141,7 +141,7 @@ func setUpLocalStorage(ctx context.Context, c *console.Console) error {
 	mediaPath, err := c.Ask(ctx, "Enter the absolute path to your media files",
 		console.Default(current),
 		console.Validate(func(path string) error {
-			if path == "" || !isReadableDirectory(path) || tryWriting(path) != nil {
+			if path == "" || !library.IsReadableDirectory(path) || tryWriting(path) != nil {
 				return errors.New("the path you entered is not read- and/or writeable. Please check and try again")
 			}
 

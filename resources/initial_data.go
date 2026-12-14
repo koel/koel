@@ -1,10 +1,12 @@
 package resources
 
 import (
+	"context"
 	"os"
 
 	"app/config"
 	"app/enums"
+	"app/services"
 	"app/services/license"
 )
 
@@ -62,7 +64,7 @@ func KoelPlus(details license.Details, isActive bool) KoelPlusResource {
 }
 
 // InitialData is the part that Koel's configuration decides. The handler fills in the viewer's.
-func InitialData(view View) InitialDataResource {
+func InitialData(ctx context.Context, view View) InitialDataResource {
 	koel := view.koel
 	isPlus := view.Viewer.IsPlus
 
@@ -81,7 +83,7 @@ func InitialData(view View) InitialDataResource {
 		UsesRadio:                koel.UsesRadio,
 		LyricsServices:           koel.LyricsServices(),
 		SupportsBatchDownloading: true,
-		SupportsTranscoding:      koel.SupportsTranscoding(),
+		SupportsTranscoding:      services.From(ctx).Streaming.FFmpegPath() != "",
 		CDNURL:                   koel.StaticURL(view.origin, ""),
 		CurrentVersion:           config.Version,
 		LatestVersion:            config.Version,

@@ -220,6 +220,14 @@ func TestFLACNeedsTranscodingUnlessTurnedOff(t *testing.T) {
 	}
 }
 
+func TestATranscodeBitRateOfZeroLeavesTheBitRateToTheOutputOne(t *testing.T) {
+	streaming := StreamingFromEnv(config.NewEnv(map[string]string{"TRANSCODE_BIT_RATE": "0", "OUTPUT_BIT_RATE": "192"}))
+
+	if got := streaming.BitRate(); got != 192 {
+		t.Errorf("the bit rate is %d", got)
+	}
+}
+
 func TestKoelSearchDriversPickAnEngine(t *testing.T) {
 	cases := []struct {
 		env    map[string]string

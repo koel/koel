@@ -89,7 +89,7 @@ func (watcher *Watcher) UnwatchAll() {
 }
 
 // Run hands the paths that have been quiet for the quiet period to handle, until ctx ends.
-func (watcher *Watcher) Run(ctx context.Context, handle func([]WatchEvent)) error {
+func (watcher *Watcher) Run(ctx context.Context, handle func([]WatchEvent)) {
 	pending := pendingChanges{}
 	ticker := time.NewTicker(watcher.quietPeriod / 2)
 	defer ticker.Stop()
@@ -97,17 +97,17 @@ func (watcher *Watcher) Run(ctx context.Context, handle func([]WatchEvent)) erro
 	for {
 		select {
 		case <-ctx.Done():
-			return nil
+			return
 		case change, open := <-watcher.notifier.Events:
 			if !open {
-				return nil
+				return
 			}
 
 			watcher.watchCreatedFolder(ctx, change)
 			pending.note(change.Name, change.Op, false)
 		case err, open := <-watcher.notifier.Errors:
 			if !open {
-				return nil
+				return
 			}
 
 			if errors.Is(err, fsnotify.ErrEventOverflow) {

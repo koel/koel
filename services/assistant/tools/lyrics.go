@@ -10,6 +10,7 @@ import (
 	"app/policies"
 	"app/services/assistant/actions"
 	"app/services/library"
+	"app/support"
 )
 
 const songNotFound = "Could not find the song. Please specify a title or make sure a song is currently playing."
@@ -30,7 +31,7 @@ func (prompt *Prompt) showLyrics(ctx context.Context, input lyricsInput) (string
 
 	lyrics := song.Lyrics()
 	if lyrics == "" {
-		reply := fmt.Sprintf(`No lyrics available for "%s" by %s.`, song.Title(), textOf(song.ArtistName))
+		reply := fmt.Sprintf(`No lyrics available for "%s" by %s.`, song.Title(), support.ValueOf(song.ArtistName))
 		if prompt.SearchesWeb {
 			reply += " Ask the user if they would like you to search the web for the lyrics."
 		}
@@ -39,7 +40,7 @@ func (prompt *Prompt) showLyrics(ctx context.Context, input lyricsInput) (string
 	}
 	prompt.Action = actions.ShowLyrics{Lyrics: lyrics}
 
-	return fmt.Sprintf(`Here are the lyrics for "%s" by %s.`, song.Title(), textOf(song.ArtistName)), nil
+	return fmt.Sprintf(`Here are the lyrics for "%s" by %s.`, song.Title(), support.ValueOf(song.ArtistName)), nil
 }
 
 type newLyricsInput struct {
@@ -71,5 +72,5 @@ func (prompt *Prompt) updateLyrics(ctx context.Context, input newLyricsInput) (s
 	}
 	prompt.Action = actions.UpdateLyrics{Song: *song}
 
-	return fmt.Sprintf(`Here are the lyrics for "%s" by %s.`, song.Title(), textOf(song.ArtistName)), nil
+	return fmt.Sprintf(`Here are the lyrics for "%s" by %s.`, song.Title(), support.ValueOf(song.ArtistName)), nil
 }

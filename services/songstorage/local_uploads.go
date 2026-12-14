@@ -11,7 +11,6 @@ import (
 	"slices"
 	"strings"
 	"unicode"
-	"unicode/utf8"
 
 	"go.laravel.com/str"
 	"go.laravel.com/web"
@@ -161,17 +160,5 @@ func safeFileName(name string, longest int) string {
 		extension = ""
 	}
 
-	return truncate(strings.TrimSuffix(name, extension), longest-len(extension)) + extension
-}
-
-func truncate(text string, size int) string {
-	if len(text) <= size {
-		return text
-	}
-
-	for !utf8.RuneStart(text[size]) {
-		size--
-	}
-
-	return text[:size]
+	return support.TruncateToBytes(strings.TrimSuffix(name, extension), longest-len(extension)) + extension
 }

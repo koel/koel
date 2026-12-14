@@ -9,6 +9,7 @@ import (
 	"app/models"
 	"app/services/settings"
 	"app/services/themes"
+	"app/support"
 	"app/values"
 )
 
@@ -94,12 +95,12 @@ func (input *StoreTheme) Rules() validation.Rules {
 func (input *StoreTheme) Design() themes.Design {
 	design := themes.Design{
 		Name:            input.Name,
-		BackgroundImage: textOrEmpty(input.BackgroundImage),
+		BackgroundImage: support.ValueOf(input.BackgroundImage),
 		Properties: values.ThemeProperties{
-			FgColor:        textOrEmpty(input.FgColor),
-			BgColor:        textOrEmpty(input.BgColor),
-			HighlightColor: textOrEmpty(input.HighlightColor),
-			FontFamily:     textOrEmpty(input.FontFamily),
+			FgColor:        support.ValueOf(input.FgColor),
+			BgColor:        support.ValueOf(input.BgColor),
+			HighlightColor: support.ValueOf(input.HighlightColor),
+			FontFamily:     support.ValueOf(input.FontFamily),
 		},
 	}
 	if input.FontSize != nil {

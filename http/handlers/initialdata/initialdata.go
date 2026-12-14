@@ -24,7 +24,7 @@ func Show(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	data := resources.InitialData(view)
+	data := resources.InitialData(r, view)
 	for _, fill := range []func(context.Context, resources.View, *resources.InitialDataResource) error{
 		fillSettings,
 		fillPlaylists,

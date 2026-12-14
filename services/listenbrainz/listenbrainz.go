@@ -11,6 +11,7 @@ import (
 
 	"app/models"
 	"app/services"
+	"app/support"
 )
 
 const clientName = "Koel"
@@ -44,7 +45,7 @@ type additionalInfo struct {
 
 // Token is empty until the user connects their account.
 func Token(ctx context.Context, user models.User) string {
-	stored := user.Preferences(services.From(ctx).Koel.DefaultTranscodeQuality()).ListenBrainzToken
+	stored := user.Preferences(services.From(ctx).Streaming.BitRate()).ListenBrainzToken
 	if stored == nil {
 		return ""
 	}
@@ -80,33 +81,25 @@ func trackOf(song models.Song) track {
 		Title:  song.Title(),
 		AdditionalInfo: additionalInfo{
 			Duration:         int64(math.Round(song.Length * 1000)),
-			TrackNumber:      valueOf(song.Track),
-			RecordingMBID:    valueOf(song.MBID),
+			TrackNumber:      support.ValueOf(song.Track),
+			RecordingMBID:    support.ValueOf(song.MBID),
 			MediaPlayer:      clientName,
 			SubmissionClient: clientName,
 		},
 	}
 
-	if mbid := valueOf(song.Artist.MBID); mbid != "" {
+	if mbid := support.ValueOf(song.Artist.MBID); mbid != "" {
 		metadata.AdditionalInfo.ArtistMBIDs = []string{mbid}
 	}
 
 	if song.Album != nil {
-		metadata.AdditionalInfo.ReleaseMBID = valueOf(song.Album.MBID)
+		metadata.AdditionalInfo.ReleaseMBID = support.ValueOf(song.Album.MBID)
 		if song.Album.IsStandard() {
 			metadata.Album = song.Album.Name()
 		}
 	}
 
 	return metadata
-}
-
-func valueOf[T any](value *T) T {
-	if value == nil {
-		return *new(T)
-	}
-
-	return *value
 }
 
 // IsValidToken takes a token it can't ask ListenBrainz about for an invalid one.

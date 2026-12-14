@@ -22,10 +22,6 @@ func CollaborateOnPlaylist(playlist *models.Playlist) auth.Ability[models.User] 
 	}
 }
 
-func EditPlaylist(playlist *models.Playlist) auth.Ability[models.User] {
-	return OwnPlaylist(playlist)
-}
-
 func DeletePlaylist(playlist *models.Playlist) auth.Ability[models.User] {
 	return OwnPlaylist(playlist)
 }

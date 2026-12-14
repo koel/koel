@@ -30,12 +30,7 @@ func StreamSong(song *models.Song) auth.Ability[models.User] {
 			return err
 		}
 
-		queued, err := repositories.IsSongQueuedForSessionMember(ctx, song.ID, *user, date.Now(ctx))
-		if err != nil {
-			return err
-		}
-
-		return auth.Allow(queued)
+		return denyUnless(repositories.IsSongQueuedForSessionMember(ctx, song.ID, *user, date.Now(ctx)))
 	}
 }
 

@@ -96,7 +96,7 @@ func FindArtistMBID(ctx context.Context, name string) (*string, error) {
 			return nil, err
 		}
 
-		return filled(found.Artists[0].ID), nil
+		return support.NilIfZero(found.Artists[0].ID), nil
 	})
 }
 
@@ -187,7 +187,7 @@ func FindReleaseGroupMBID(ctx context.Context, releaseMBID string) (*string, err
 	return lookups.Remember(ctx, key, support.Forever, func(ctx context.Context) (*string, error) {
 		found, err := getRelease(ctx, releaseMBID, releaseGroupDetails)
 
-		return filled(found.ReleaseGroup.ID), err
+		return support.NilIfZero(found.ReleaseGroup.ID), err
 	})
 }
 
@@ -239,12 +239,4 @@ func artistMBIDKey(name string) string {
 // phrase quotes text for MusicBrainz's Lucene search.
 func phrase(text string) string {
 	return `"` + strings.NewReplacer(`\`, `\\`, `"`, `\"`).Replace(text) + `"`
-}
-
-func filled(text string) *string {
-	if text == "" {
-		return nil
-	}
-
-	return &text
 }

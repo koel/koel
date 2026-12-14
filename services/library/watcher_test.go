@@ -45,7 +45,7 @@ func runWatcher(t *testing.T, watcher *Watcher) <-chan []WatchEvent {
 	batches := make(chan []WatchEvent, 16)
 	finished := make(chan struct{})
 	go func() {
-		_ = watcher.Run(ctx, func(batch []WatchEvent) { batches <- batch })
+		watcher.Run(ctx, func(batch []WatchEvent) { batches <- batch })
 		close(finished)
 	}()
 
