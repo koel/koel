@@ -110,6 +110,63 @@ func StoreAlbumCover(ctx context.Context, album *models.Album, image []byte) (st
 	return fileName, model.Update(ctx, album, map[string]any{"cover": fileName})
 }
 
+// StoreMissingAlbumCover keeps a cover the album got since it was loaded.
+func StoreMissingAlbumCover(ctx context.Context, album *models.Album, imageURL string) error {
+	fileName, err := images.StoreFromURL(ctx, imageURL, images.DefaultWritingConfig)
+	if err != nil {
+		return err
+	}
+
+	lock := cache.Lock("album:cover:"+album.ID, coverLockTime)
+	isStored := false
+
+	err = lock.BlockRun(ctx, coverLockTime, func(ctx context.Context) error {
+		stored, err := repositories.FindAlbum(ctx, album.ID)
+		if stored == nil || err != nil {
+			return err
+		}
+
+		album.Cover, album.SmallCover = stored.Cover, stored.SmallCover
+		if valueOf(album.Cover) != "" {
+			return nil
+		}
+
+		isStored = true
+
+		return model.Update(ctx, album, map[string]any{"cover": fileName})
+	})
+
+	return deleteUnused(ctx, fileName, isStored, err)
+}
+
+// StoreMissingArtistImage keeps an image the artist got since it was loaded.
+func StoreMissingArtistImage(ctx context.Context, artist *models.Artist, imageURL string) error {
+	fileName, err := images.StoreFromURL(ctx, imageURL, images.DefaultWritingConfig)
+	if err != nil {
+		return err
+	}
+
+	stored, err := model.Query[models.Artist]().
+		WhereEq("id", artist.ID).
+		WhereGroup(func(artists *model.Builder[models.Artist]) *model.Builder[models.Artist] {
+			return artists.WhereNull("image").OrWhere("image", "=", "")
+		}).
+		Update(ctx, map[string]any{"image": fileName})
+	if stored > 0 {
+		artist.Image = &fileName
+	}
+
+	return deleteUnused(ctx, fileName, stored > 0, err)
+}
+
+func deleteUnused(ctx context.Context, fileName string, isUsed bool, err error) error {
+	if isUsed && err == nil {
+		return nil
+	}
+
+	return errors.Join(err, images.Delete(context.WithoutCancel(ctx), fileName))
+}
+
 // setMissingAlbumCoverFromScan locks the album, so parallel scans of its songs store one cover.
 func setMissingAlbumCoverFromScan(ctx context.Context, album *models.Album, info ScanInformation) error {
 	hasCover, err := images.Exists(ctx, album.Cover)

@@ -3,9 +3,11 @@ package version
 
 import (
 	"context"
+	"fmt"
 	"time"
 
 	"go.laravel.com/cache"
+	frameworkconfig "go.laravel.com/config"
 	"go.laravel.com/httpclient"
 
 	"app/config"
@@ -33,4 +35,11 @@ func Latest(ctx context.Context) (string, error) {
 
 		return tags[0].Name, nil
 	})
+}
+
+// UserAgent identifies this Koel to the services that ask who their clients are.
+func UserAgent(ctx context.Context) string {
+	app := frameworkconfig.From(ctx).App
+
+	return fmt.Sprintf("%s/%s( %s )", app.Name, config.Version, app.URL)
 }

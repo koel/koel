@@ -60,12 +60,12 @@ func scanFolder(t *testing.T, client *laraveltest.Client, folder string, config 
 		t.Fatal(err)
 	}
 
-	paths, err := library.GatherFiles(ctx, folder)
+	files, err := library.GatherFiles(ctx, folder)
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	summary, err := library.Scan(ctx, paths, config, jobs, func(library.ScanResult) {})
+	summary, err := library.Scan(ctx, files, config, jobs, func(library.ScanResult) {})
 	if err != nil {
 		t.Fatal(err)
 	}

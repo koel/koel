@@ -6,12 +6,10 @@ import (
 
 	"go.laravel.com/db"
 	"go.laravel.com/event"
-	"go.laravel.com/model"
 
 	"app/events"
 	"app/models"
 	"app/repositories"
-	"app/services/searchindex"
 	"app/values"
 )
 
@@ -45,21 +43,49 @@ func deleteSongBatch(ctx context.Context, ids []string) ([]models.Song, error) {
 		return nil, err
 	}
 
-	return songs, db.Transaction(ctx, func(ctx context.Context) error {
-		if _, err := deleteSongs(ctx, ids); err != nil {
-			return err
-		}
+	return songs, retryConflicts(ctx, func() error {
+		return db.Transaction(ctx, func(ctx context.Context) error {
+			if _, err := deleteSongs(ctx, ids); err != nil {
+				return err
+			}
 
-		if err := pruneAlbumsAndArtistsOfSongs(ctx, songs); err != nil {
-			return err
-		}
+			if err := pruneAlbumsAndArtistsOfSongs(ctx, songs); err != nil {
+				return err
+			}
 
-		if _, err := pruneGenres(ctx); err != nil {
-			return err
-		}
+			if _, err := pruneGenres(ctx); err != nil {
+				return err
+			}
 
-		return event.Dispatch(ctx, songsDeleted(songs, transcodes))
+			return event.Dispatch(ctx, songsDeleted(songs, transcodes))
+		})
 	})
+}
+
+// ForgetSongAt deletes the record of a song that couldn't be stored completely, along with what it leaves empty, and
+// leaves the file to the caller.
+func ForgetSongAt(ctx context.Context, path string, owner models.User) error {
+	song, err := repositories.FindSongByPath(ctx, path)
+	if err != nil {
+		return err
+	}
+
+	if song != nil {
+		err := retryConflicts(ctx, func() error {
+			return db.Transaction(ctx, func(ctx context.Context) error {
+				if _, err := deleteSongs(ctx, []string{song.ID}); err != nil {
+					return err
+				}
+
+				return pruneAlbumsAndArtistsOfSongs(ctx, []models.Song{*song})
+			})
+		})
+		if err != nil {
+			return err
+		}
+	}
+
+	return event.Dispatch(ctx, events.LibraryChanged{OrganizationIDs: []string{owner.OrganizationID}})
 }
 
 func songsDeleted(songs []models.Song, transcodes []models.Transcode) events.SongsDeleted {
@@ -106,7 +132,7 @@ func pruneAlbumsAndArtistsOfSongs(ctx context.Context, songs []models.Song) erro
 		artistIDs = append(artistIDs, album.ArtistID)
 	}
 
-	if err := deleteByIDs[models.Album](ctx, model.Keys(albums)); err != nil {
+	if _, err := deleteEmptyAlbums(ctx, albums); err != nil {
 		return err
 	}
 
@@ -115,20 +141,9 @@ func pruneAlbumsAndArtistsOfSongs(ctx context.Context, songs []models.Song) erro
 		return err
 	}
 
-	if err := deleteByIDs[models.Artist](ctx, model.Keys(artists)); err != nil {
-		return err
-	}
+	_, err = deleteEmptyArtists(ctx, artists)
 
-	return searchindex.SyncAfterCommit(ctx, albums, artists)
-}
-
-func pruneGenres(ctx context.Context) ([]models.Genre, error) {
-	genres, err := repositories.GetEmptyGenres(ctx)
-	if err != nil {
-		return nil, err
-	}
-
-	return genres, deleteByIDs[models.Genre](ctx, model.Keys(genres))
+	return err
 }
 
 func dispatchLibraryChangeOfOwners(ctx context.Context, songs []models.Song) error {

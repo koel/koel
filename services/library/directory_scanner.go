@@ -8,8 +8,10 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"time"
 
 	laravel "go.laravel.com"
+	"go.laravel.com/date"
 	"go.laravel.com/event"
 	"go.laravel.com/search"
 	"go.laravel.com/task"
@@ -29,7 +31,7 @@ var acceptedAudioExtensions = []string{
 // Scan scans the files jobs at a time, telling onProgress of each, then removes the songs whose files it didn't find.
 func Scan(
 	ctx context.Context,
-	paths []string,
+	files MediaFiles,
 	config ScanConfiguration,
 	jobs int,
 	onProgress func(ScanResult),
@@ -47,7 +49,7 @@ func Scan(
 	scanned := make(chan error, 1)
 
 	go func() {
-		_, err := task.Map(search.Muted(ctx), paths, max(jobs, 1), func(ctx context.Context, path string) (struct{}, error) {
+		_, err := task.Map(search.Muted(ctx), files.Paths, max(jobs, 1), func(ctx context.Context, path string) (struct{}, error) {
 			results <- HandleFile(ctx, path, config)
 
 			return struct{}{}, nil
@@ -82,6 +84,7 @@ func Scan(
 
 	return summary, event.Dispatch(ctx, events.MediaScanCompleted{
 		ScanID:         summary.ScanID,
+		ListedAt:       files.ListedAt,
 		SuccessCount:   summary.SuccessCount,
 		SkippedCount:   summary.SkippedCount,
 		ErrorCount:     summary.ErrorCount,
@@ -92,23 +95,29 @@ func Scan(
 // ScanMediaFolder scans the whole media folder, as Settings starts it: the songs belong to the owner and are public.
 // onProgress hears how many of how many files are scanned.
 func ScanMediaFolder(ctx context.Context, mediaPath string, config ScanConfiguration, onProgress func(scanned, total int)) (ScanSummary, error) {
-	paths, err := GatherFiles(ctx, mediaPath)
+	files, err := GatherFiles(ctx, mediaPath)
 	if err != nil {
 		return ScanSummary{}, err
 	}
 
 	scanned := 0
 
-	return Scan(ctx, paths, config, services.From(ctx).Koel.ScanJobs, func(ScanResult) {
+	return Scan(ctx, files, config, services.From(ctx).Koel.ScanJobs, func(ScanResult) {
 		scanned++
-		onProgress(scanned, len(paths))
+		onProgress(scanned, len(files.Paths))
 	})
+}
+
+// MediaFiles is what was in a folder at the time it was listed, or added while it was.
+type MediaFiles struct {
+	Paths    []string
+	ListedAt time.Time
 }
 
 // GatherFiles finds the audio files under the directory by extension, following links and skipping unreadable
 // folders.
-func GatherFiles(ctx context.Context, directory string) ([]string, error) {
-	var paths []string
+func GatherFiles(ctx context.Context, directory string) (MediaFiles, error) {
+	files := MediaFiles{ListedAt: date.Now(ctx)}
 	var found sync.Mutex
 
 	err := walkMediaTree(directory, services.From(ctx).Koel.IgnoresDotFiles, func(path string, mode fs.FileMode) {
@@ -117,16 +126,16 @@ func GatherFiles(ctx context.Context, directory string) ([]string, error) {
 		}
 
 		found.Lock()
-		paths = append(paths, path)
+		files.Paths = append(files.Paths, path)
 		found.Unlock()
 	})
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
-		return nil, err
+		return MediaFiles{}, err
 	}
 
-	slices.Sort(paths)
+	slices.Sort(files.Paths)
 
-	return paths, nil
+	return files, nil
 }
 
 func HasAcceptedExtension(path string) bool {

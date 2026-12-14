@@ -200,15 +200,15 @@ func TestGatheringFollowsLinksToCanonicalPathsWithoutLooping(t *testing.T) {
 		}
 	}
 
-	paths, err := library.GatherFiles(client.Context(), media)
+	files, err := library.GatherFiles(client.Context(), media)
 	if err != nil {
 		t.Fatal(err)
 	}
 
 	want := []string{filepath.Join(elsewhere, "Album", "linked.mp3"), filepath.Join(media, "own.mp3")}
 	slices.Sort(want)
-	if !slices.Equal(paths, want) {
-		t.Errorf("gathered %v", paths)
+	if !slices.Equal(files.Paths, want) {
+		t.Errorf("gathered %v", files.Paths)
 	}
 }
 

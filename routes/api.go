@@ -10,20 +10,30 @@ import (
 	"go.laravel.com/web"
 
 	"app/http/handlers/acceptedinvitations"
+	"app/http/handlers/albuminformation"
 	"app/http/handlers/albums"
 	"app/http/handlers/albumsearches"
 	"app/http/handlers/albumsongs"
 	"app/http/handlers/albumthumbnails"
 	"app/http/handlers/artistalbums"
+	"app/http/handlers/artistevents"
+	"app/http/handlers/artistinformation"
 	"app/http/handlers/artists"
 	"app/http/handlers/artistsearches"
 	"app/http/handlers/artistsongs"
+	"app/http/handlers/democredits"
+	"app/http/handlers/duplicateuploads"
 	"app/http/handlers/emailchanges"
+	"app/http/handlers/embedoptions"
+	"app/http/handlers/embedresolutions"
+	"app/http/handlers/embeds"
 	"app/http/handlers/equalizerpresets"
 	"app/http/handlers/favoritemoves"
 	"app/http/handlers/favorites"
 	"app/http/handlers/favoritesradios"
 	"app/http/handlers/favoritetoggles"
+	"app/http/handlers/folders"
+	"app/http/handlers/foldersongs"
 	"app/http/handlers/genres"
 	"app/http/handlers/genresongs"
 	"app/http/handlers/hiddensongs"
@@ -41,6 +51,7 @@ import (
 	"app/http/handlers/passkeys"
 	"app/http/handlers/passwordresets"
 	"app/http/handlers/passwords"
+	"app/http/handlers/ping"
 	"app/http/handlers/playbackstatuses"
 	"app/http/handlers/playlistcollaborators"
 	"app/http/handlers/playlistfolderplaylists"
@@ -69,6 +80,7 @@ import (
 	"app/http/handlers/songplayurls"
 	"app/http/handlers/songs"
 	"app/http/handlers/songsearches"
+	"app/http/handlers/songuploads"
 	"app/http/handlers/songvisibility"
 	"app/http/handlers/songwaveforms"
 	"app/http/handlers/subsonicapikeys"
@@ -76,10 +88,20 @@ import (
 	"app/http/handlers/twofactor"
 	"app/http/handlers/twofactorchallenges"
 	"app/http/handlers/users"
+	"app/http/handlers/youtubesearches"
 	"app/http/middleware"
 )
 
+var throttledEmbeds = lmiddleware.ThrottlePerMinute(60).WithBucket("embeds")
+
 func API(route *routing.Router, cfg *config.Config) {
+	route.Get("/ping", ping.Show)
+	route.Get("/demo/credits", democredits.Index)
+
+	route.Middleware(middleware.EmbeddingAllowed, throttledEmbeds).Group(func(route *routing.Router) {
+		route.Get("/embeds/{embed}/{options}", embeds.Show)
+	})
+
 	route.Middleware(lmiddleware.ThrottlePerMinute(10).WithBucket("login")).Group(func(route *routing.Router) {
 		route.Post("/me", sessions.Store)
 		route.Post("/me/otp", onetimetokens.Store)
@@ -116,6 +138,10 @@ func API(route *routing.Router, cfg *config.Config) {
 		scrobblingRoutes(route)
 		userRoutes(route)
 		settingsRoutes(route)
+		uploadRoutes(route)
+		route.Post("/embeds/resolve", embedresolutions.Store).Middleware(middleware.EmbeddingAllowed)
+		route.Post("/embed-options", embedoptions.Store).Middleware(middleware.EmbeddingAllowed, throttledEmbeds)
+		route.Get("/youtube/search/song/{song}", youtubesearches.Show)
 
 		route.Get("/search", searches.Index)
 		route.Get("/search/songs", songsearches.Index)
@@ -168,6 +194,10 @@ func songRoutes(route *routing.Router) {
 		route.Get("/songs/hidden", hiddensongs.Index)
 		route.Post("/songs/hide", hiddensongs.Store)
 		route.Post("/songs/unhide", hiddensongs.Destroy)
+		route.Post("/songs/by-folders", foldersongs.ByFolders)
+		route.Get("/songs/in-folder", foldersongs.Index)
+		route.Get("/browse/folders", folders.Index)
+		route.Get("/browse/songs", foldersongs.Paginate)
 		route.Put("/songs/publicize", songvisibility.Publicize)
 		route.Put("/songs/privatize", songvisibility.Privatize)
 		route.Get("/songs/{song}/waveform", songwaveforms.Show).
@@ -194,6 +224,7 @@ func albumAndArtistRoutes(route *routing.Router) {
 	route.Get("/albums/{album}/songs", albumsongs.Index)
 	route.Get("/albums/{album}/thumbnail", albumthumbnails.Show)
 	route.Get("/album/{album}/thumbnail", albumthumbnails.Show)
+	route.Get("/albums/{album}/information", albuminformation.Show)
 
 	route.Get("/artists/random", artists.Random)
 	route.Limits(images).Resource("artists", routing.Resource{
@@ -203,6 +234,8 @@ func albumAndArtistRoutes(route *routing.Router) {
 	})
 	route.Get("/artists/{artist}/albums", artistalbums.Index).Name("artists.albums.index")
 	route.Get("/artists/{artist}/songs", artistsongs.Index)
+	route.Get("/artists/{artist}/information", artistinformation.Show)
+	route.Get("/artists/{artist}/events", artistevents.Index).Middleware(middleware.RequiresPlus(http.StatusNotFound))
 }
 
 func playlistRoutes(route *routing.Router) {
@@ -325,6 +358,21 @@ func userRoutes(route *routing.Router) {
 		route.Patch(path+"/{user}", users.Update)
 		route.Delete(path+"/{user}", users.Destroy)
 	}
+}
+
+// uploads are read before the handler runs and count toward the route's timeout, so a slow connection needs no limit.
+var uploads = web.Limits{Uploads: 2 << 30, Files: 1}
+
+func uploadRoutes(route *routing.Router) {
+	route.Get("/duplicate-uploads", duplicateuploads.Index)
+
+	route.Middleware(middleware.DisabledInDemo(http.StatusForbidden)).Timeout(0).Group(func(route *routing.Router) {
+		route.Post("/upload", songuploads.Store).Middleware(middleware.MayUpload).Limits(uploads)
+		route.Post("/duplicate-uploads", duplicateuploads.KeepAll)
+		route.Delete("/duplicate-uploads", duplicateuploads.DestroyAll)
+		route.Post("/duplicate-uploads/{duplicate_upload}", duplicateuploads.Keep)
+		route.Delete("/duplicate-uploads/{duplicate_upload}", duplicateuploads.Destroy)
+	})
 }
 
 func settingsRoutes(route *routing.Router) {

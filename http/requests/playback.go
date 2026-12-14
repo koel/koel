@@ -35,3 +35,16 @@ type DownloadSongs struct {
 func (input *DownloadSongs) Rules() validation.Rules {
 	return validation.For(input, rule.Field(&input.Songs, rule.Required, rule.Size(1)))
 }
+
+// ITunesSong names the song to find, next to the token the guard reads.
+type ITunesSong struct {
+	Title    string `json:"q"`
+	APIToken string `json:"api_token"`
+}
+
+func (song *ITunesSong) Rules() validation.Rules {
+	return validation.For(song,
+		rule.Field(&song.Title, rule.Required),
+		rule.Field(&song.APIToken, rule.Required),
+	)
+}

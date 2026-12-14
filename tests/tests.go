@@ -11,6 +11,7 @@ import (
 	"go.laravel.com/config"
 	"go.laravel.com/crypt"
 	"go.laravel.com/laraveltest"
+	"go.laravel.com/rate"
 
 	"app/bootstrap"
 	"app/database/factories"
@@ -48,6 +49,8 @@ func New(t testing.TB, with ...laraveltest.Option) *laraveltest.Client {
 	})
 
 	client := laraveltest.New(t, options, append([]laraveltest.Option{laraveltest.RefreshDatabase}, with...)...)
+
+	services.From(client.Context()).MusicBrainzLimit = rate.PerSecond(1000)
 
 	if err := cache.Put(client.Context(), version.LatestCacheKey, LatestVersion, time.Hour); err != nil {
 		t.Fatal(err)

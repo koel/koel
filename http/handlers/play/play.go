@@ -43,6 +43,11 @@ func Show(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
+	return Audio(source, song)
+}
+
+// Audio answers with the song's audio from the source.
+func Audio(source values.StreamSource, song models.Song) *web.Response {
 	if source.IsRedirect() {
 		return web.Redirect(source.RedirectURL)
 	}

@@ -9,6 +9,7 @@ require (
 	github.com/blevesearch/bleve/v2 v2.6.4
 	github.com/charlievieth/fastwalk v1.0.14
 	github.com/coreos/go-oidc/v3 v3.22.0
+	github.com/elliotchance/phpserialize v1.4.0
 	github.com/fsnotify/fsnotify v1.10.1
 	github.com/fxamacker/cbor/v2 v2.10.0
 	github.com/gen2brain/gav1d v0.4.1
@@ -23,6 +24,7 @@ require (
 	github.com/mmcdole/gofeed v1.7.0
 	github.com/pquerna/otp v1.5.0
 	github.com/wneessen/go-mail v0.8.2
+	github.com/x-way/crawlerdetect v0.2.33
 	github.com/zeebo/xxh3 v1.2.0
 	go.etcd.io/bbolt v1.4.0
 	go.laravel.com v0.3.0

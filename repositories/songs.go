@@ -447,3 +447,8 @@ func inGenre(genre *models.Genre) func(*model.Builder[models.Song]) *model.Build
 		return songs.WhereRelationEq("genres", "id", genre.ID)
 	}
 }
+
+// GetAllSongsOnAlbum is the album's songs whoever may see them.
+func GetAllSongsOnAlbum(ctx context.Context, album models.Album) ([]models.Song, error) {
+	return model.Query[models.Song]().WhereEq("album_id", album.ID).Get(ctx)
+}

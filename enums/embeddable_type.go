@@ -10,3 +10,10 @@ const (
 	EmbedArtist    EmbeddableType = "artist"
 	EmbedFavorites EmbeddableType = "favorites"
 )
+
+type EmbedLayout string
+
+const (
+	FullEmbed    EmbedLayout = "full"
+	CompactEmbed EmbedLayout = "compact"
+)

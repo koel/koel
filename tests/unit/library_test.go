@@ -11,6 +11,7 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 
 	"go.laravel.com/db"
 	"go.laravel.com/laraveltest"
@@ -21,6 +22,7 @@ import (
 	"app/database/factories"
 	"app/jobs"
 	"app/models"
+	"app/repositories"
 	"app/services/images"
 	"app/services/library"
 	"app/tests"
@@ -431,6 +433,8 @@ func TestPruningRemovesEmptyAlbumsArtistsAndGenres(t *testing.T) {
 	if err := model.Attach(client.Context(), &song, "genres", usedGenre.ID); err != nil {
 		t.Fatal(err)
 	}
+	client.Travel(2 * time.Minute)
+	newAlbum := client.Create(factories.Album)
 
 	if _, err := library.Prune(client.Context(), false); err != nil {
 		t.Fatal(err)
@@ -440,12 +444,40 @@ func TestPruningRemovesEmptyAlbumsArtistsAndGenres(t *testing.T) {
 	client.AssertDatabaseMissing("artists", db.Values{"id": emptyAlbum.ArtistID})
 	client.AssertDatabaseMissing("genres", db.Values{"id": emptyGenre.ID})
 	client.AssertDatabaseHas("albums", db.Values{"id": *song.AlbumID})
+	client.AssertDatabaseHas("albums", db.Values{"id": newAlbum.ID})
 	client.AssertDatabaseHas("genres", db.Values{"id": usedGenre.ID})
+}
+
+func TestWhatGainedASongSinceItWasFoundEmptyIsNotPruned(t *testing.T) {
+	client := tests.New(t)
+	ctx := client.Context()
+	empty := client.Create(factories.Album)
+	song := client.Create(factories.Song)
+	genre := client.Create(factories.Genre)
+	if err := model.Attach(ctx, &song, "genres", genre.ID); err != nil {
+		t.Fatal(err)
+	}
+
+	albums, err := repositories.LockEmptyAlbums(ctx, []string{empty.ID, *song.AlbumID})
+	if err != nil || len(albums) != 1 || albums[0].ID != empty.ID {
+		t.Errorf("the empty albums are %v, %v", albums, err)
+	}
+
+	artists, err := repositories.LockEmptyArtists(ctx, []string{empty.ArtistID, *song.ArtistID})
+	if err != nil || len(artists) != 0 {
+		t.Errorf("the empty artists are %v, %v", artists, err)
+	}
+
+	genres, err := repositories.LockEmptyGenres(ctx, []int64{genre.ID})
+	if err != nil || len(genres) != 0 {
+		t.Errorf("the empty genres are %v, %v", genres, err)
+	}
 }
 
 func TestADryRunPruneDeletesNothing(t *testing.T) {
 	client := tests.New(t)
 	emptyAlbum := client.Create(factories.Album)
+	client.Travel(2 * time.Minute)
 
 	result, err := library.Prune(client.Context(), true)
 	if err != nil {

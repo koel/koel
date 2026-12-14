@@ -19,4 +19,12 @@ var All = []laravel.Command{
 	&SetUserRole{},
 	&ChangePassword{},
 	&ShowSubsonicAPIKey{},
+	&Tidy{},
+	&Prune{},
+	&CleanUpTempFiles{},
+	&CleanUpDuplicateUploads{},
+	&GenerateSmallCovers{},
+	&FillFileSizes{},
+	&FetchMBIDs{},
+	&FetchArtwork{},
 }

@@ -2,11 +2,13 @@ package library
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 	"time"
 
 	"go.laravel.com/cache"
+	"go.laravel.com/db"
 	"go.laravel.com/model"
 	"go.laravel.com/str"
 
@@ -15,7 +17,14 @@ import (
 	"app/services"
 )
 
-const creationLockTime = 10 * time.Second
+const (
+	creationLockTime = 10 * time.Second
+	writeAttempts    = 10
+
+	// mariaDBRecordChanged is its error for a row that changed since the transaction first read, which it tells clients to
+	// handle like a deadlock.
+	mariaDBRecordChanged = "1020"
+)
 
 // GetOrCreateArtist finds the artist by name, among the user's artists on Koel Plus, or creates it.
 func GetOrCreateArtist(ctx context.Context, userID int64, name string) (models.Artist, error) {
@@ -62,21 +71,6 @@ func GetOrCreateAlbum(ctx context.Context, artist models.Artist, name string) (m
 	return getOrCreate(ctx, fmt.Sprintf("album:create:%s:%s", artist.ID, strings.ToLower(name)), find, create)
 }
 
-func GetOrCreateGenre(ctx context.Context, name string) (models.Genre, error) {
-	name = strings.TrimSpace(name)
-
-	find := func(ctx context.Context) (*models.Genre, error) {
-		return repositories.FindGenreByName(ctx, name)
-	}
-	create := func(ctx context.Context) (models.Genre, error) {
-		genre := models.Genre{PublicID: strings.ToLower(str.ULID()), Name: name}
-
-		return genre, model.Create(ctx, &genre)
-	}
-
-	return getOrCreate(ctx, "genre:create:"+strings.ToLower(name), find, create)
-}
-
 // getOrCreate looks again under the lock, so parallel scans of one album make it once.
 func getOrCreate[T any](
 	ctx context.Context,
@@ -121,7 +115,7 @@ func valueOf[T any](pointer *T) T {
 }
 
 func setArtistMBIDIfMissing(ctx context.Context, artist *models.Artist, mbid *string) error {
-	stored, err := setMBIDIfMissing[models.Artist](ctx, artist.ID, artist.MBID, mbid)
+	stored, err := SetMBIDIfMissing[models.Artist](ctx, artist.ID, artist.MBID, mbid)
 	if stored {
 		artist.MBID = mbid
 	}
@@ -130,7 +124,7 @@ func setArtistMBIDIfMissing(ctx context.Context, artist *models.Artist, mbid *st
 }
 
 func setAlbumMBIDIfMissing(ctx context.Context, album *models.Album, mbid *string) error {
-	stored, err := setMBIDIfMissing[models.Album](ctx, album.ID, album.MBID, mbid)
+	stored, err := SetMBIDIfMissing[models.Album](ctx, album.ID, album.MBID, mbid)
 	if stored {
 		album.MBID = mbid
 	}
@@ -138,8 +132,8 @@ func setAlbumMBIDIfMissing(ctx context.Context, album *models.Album, mbid *strin
 	return err
 }
 
-// setMBIDIfMissing never replaces an MBID, not even one another scan stored a moment ago.
-func setMBIDIfMissing[M any](ctx context.Context, id string, current, mbid *string) (bool, error) {
+// SetMBIDIfMissing never replaces an MBID, not even one another scan stored a moment ago.
+func SetMBIDIfMissing[M any](ctx context.Context, id string, current, mbid *string) (bool, error) {
 	if mbid == nil || *mbid == "" || current != nil {
 		return false, nil
 	}
@@ -149,12 +143,88 @@ func setMBIDIfMissing[M any](ctx context.Context, id string, current, mbid *stri
 	return stored > 0, err
 }
 
+// retryConflicts writes again when another request got in the way, such as a Prune that removed an artist, an album or a
+// genre before its first song was on it.
+func retryConflicts(ctx context.Context, write func() error) error {
+	for range writeAttempts - 1 {
+		if err := write(); !isConflict(ctx, err) {
+			return err
+		}
+	}
+
+	return write()
+}
+
+func isConflict(ctx context.Context, err error) bool {
+	failure := db.FailureOf(err)
+	if failure == db.ForeignKeyViolation || db.IsNotFound(err) {
+		return true
+	}
+
+	// These end the whole transaction, so only its outermost caller can start again.
+	if db.InTransaction(ctx) {
+		return false
+	}
+
+	query, ok := errors.AsType[*db.QueryError](err)
+
+	return failure == db.Deadlock || ok && query.Code == mariaDBRecordChanged
+}
+
+// writeGenres creates the missing genres and puts them on the song in one go, so no Prune sees them without a song.
+func writeGenres(ctx context.Context, song *models.Song, genres string) error {
+	return retryConflicts(ctx, func() error {
+		return transactionCreatingGenres(ctx, genres, func(ctx context.Context) error {
+			return syncGenres(ctx, song, genres)
+		})
+	})
+}
+
+// transactionCreatingGenres keeps the missing genres locked until the transaction has ended, since others can't find
+// them before that and would create them again.
+func transactionCreatingGenres(ctx context.Context, genres string, write func(context.Context) error) error {
+	names := models.GenreNames(strings.ToLower(genres))
+
+	return whileLockingMissingGenres(ctx, names, func(ctx context.Context) error {
+		return db.Transaction(ctx, write)
+	})
+}
+
+func whileLockingMissingGenres(ctx context.Context, names []string, write func(context.Context) error) error {
+	if len(names) == 0 {
+		return write(ctx)
+	}
+
+	writeLockingOthers := func(ctx context.Context) error {
+		return whileLockingMissingGenres(ctx, names[1:], write)
+	}
+
+	genre, err := repositories.FindGenreByName(ctx, names[0])
+	if err != nil {
+		return err
+	}
+
+	if genre != nil {
+		return writeLockingOthers(ctx)
+	}
+
+	return cache.Lock("genre:create:"+names[0], creationLockTime).BlockRun(ctx, creationLockTime, writeLockingOthers)
+}
+
+// syncGenres needs the transaction of transactionCreatingGenres.
 func syncGenres(ctx context.Context, song *models.Song, genres string) error {
 	var ids []int64
 	for _, name := range models.GenreNames(genres) {
-		genre, err := GetOrCreateGenre(ctx, name)
+		genre, err := repositories.FindGenreByName(ctx, name)
 		if err != nil {
 			return err
+		}
+
+		if genre == nil {
+			genre = &models.Genre{PublicID: strings.ToLower(str.ULID()), Name: name}
+			if err := model.Create(ctx, genre); err != nil {
+				return err
+			}
 		}
 
 		ids = append(ids, genre.ID)

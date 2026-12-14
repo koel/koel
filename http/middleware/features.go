@@ -34,3 +34,21 @@ var PodcastsEnabled = web.MiddlewareFunc(func(r *web.Request, next web.Next) *we
 
 	return next(r)
 })
+
+// EmbeddingAllowed hides the routes when EMBED_ENABLED is off.
+var EmbeddingAllowed = web.MiddlewareFunc(func(r *web.Request, next web.Next) *web.Response {
+	if !services.From(r).Koel.AllowsEmbedding {
+		return web.Abort(http.StatusNotFound)
+	}
+
+	return next(r)
+})
+
+// ITunesEnabled hides the routes when USE_ITUNES is off.
+var ITunesEnabled = web.MiddlewareFunc(func(r *web.Request, next web.Next) *web.Response {
+	if !services.From(r).Koel.UsesITunes {
+		return web.Abort(http.StatusNotFound)
+	}
+
+	return next(r)
+})

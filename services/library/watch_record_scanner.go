@@ -82,7 +82,7 @@ func scanDirectoryRecord(ctx context.Context, path string, config ScanConfigurat
 	indexer := &scannedSongIndexer{}
 	defer indexer.flush(ctx)
 
-	for _, file := range files {
+	for _, file := range files.Paths {
 		indexer.add(ctx, HandleFile(search.Muted(ctx), file, config))
 	}
 

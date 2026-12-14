@@ -2,6 +2,7 @@ package feature_test
 
 import (
 	"testing"
+	"time"
 
 	"go.laravel.com/laraveltest"
 	"go.laravel.com/search"
@@ -34,6 +35,7 @@ func TestAScanIndexesTheSongsWithTheirAlbumsAndArtistsAndDropsMissingOnes(t *tes
 
 	missing := client.Create(factories.Song, titled("Gone Missing"))
 	configureMediaPath(t, client, mediaFolder(t))
+	client.Travel(time.Minute)
 
 	client.Command("koel:scan").AssertSuccessful()
 
@@ -67,6 +69,7 @@ func TestPruningDropsTheRemovedAlbumsAndArtistsFromTheIndex(t *testing.T) {
 	client, _ := withSearchIndex(t)
 	artist := client.Create(factories.Artist, named("Radiohead"))
 	client.Create(factories.Album.For("artist", artist))
+	client.Travel(2 * time.Minute)
 
 	if _, err := library.Prune(client.Context(), false); err != nil {
 		t.Fatal(err)

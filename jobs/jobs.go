@@ -14,5 +14,8 @@ var All = []any{
 	UpdateNowPlaying{},
 	SyncLovesToLastFM{},
 	DeleteUser{},
+	HandleSongUpload{},
+	FetchAlbumInformation{},
+	FetchArtistInformation{},
 	DeleteUnsubscribedPodcast{},
 }

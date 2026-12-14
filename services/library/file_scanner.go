@@ -69,6 +69,11 @@ type ScanInformation struct {
 
 // ReadFile reads a media file's tags and properties with TagLib.
 func ReadFile(path string) (ScanInformation, error) {
+	return ReadUploadedFile(path, filepath.Base(path))
+}
+
+// ReadUploadedFile titles an untagged file by the name its uploader gave it.
+func ReadUploadedFile(path, name string) (ScanInformation, error) {
 	file, err := taglib.OpenReadOnly(path)
 	if err != nil {
 		return ScanInformation{}, fmt.Errorf("unreadable media file: %w", err)
@@ -95,7 +100,7 @@ func ReadFile(path string) (ScanInformation, error) {
 	track, trackLabel := readTrack(trackTag)
 
 	info := ScanInformation{
-		Title:           decodedTag(tags.textOr("TITLE", strings.TrimSuffix(filepath.Base(path), filepath.Ext(path)))),
+		Title:           decodedTag(tags.textOr("TITLE", strings.TrimSuffix(name, filepath.Ext(name)))),
 		AlbumName:       decodedTag(tags.textOr("ALBUM", models.UnknownAlbumName)),
 		ArtistName:      decodedTag(tags.textOr("ARTIST", models.UnknownArtistName)),
 		AlbumArtistName: html.UnescapeString(albumArtistName(tags)),
@@ -136,6 +141,19 @@ func ReadFile(path string) (ScanInformation, error) {
 	info.Lyrics = readLyrics(file, tags, path)
 
 	return info, nil
+}
+
+// IsAudio reports whether the contents are audio Koel can read.
+func IsAudio(content io.ReadSeeker) (bool, error) {
+	file, err := taglib.OpenStream(content)
+	if errors.Is(err, taglib.ErrInvalidFile) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+
+	return true, file.Close()
 }
 
 type fileTags map[string][]string

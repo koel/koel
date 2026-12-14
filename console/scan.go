@@ -129,19 +129,19 @@ func scanLibrary(ctx context.Context, c *console.Console, mediaPath string, conf
 		c.Infof("Ignoring tag(s): %s", strings.Join(names, ", "))
 	}
 
-	paths, err := library.GatherFiles(ctx, mediaPath)
+	files, err := library.GatherFiles(ctx, mediaPath)
 	if err != nil {
 		return err
 	}
 
 	var summary library.ScanSummary
 	if c.Verbosity >= console.Verbose {
-		summary, err = library.Scan(ctx, paths, config, jobs, func(result library.ScanResult) {
+		summary, err = library.Scan(ctx, files, config, jobs, func(result library.ScanResult) {
 			c.Markup(describeResult(result, mediaPath))
 		})
 	} else {
-		progress := c.Progress(len(paths), "Scanning")
-		summary, err = library.Scan(ctx, paths, config, jobs, func(library.ScanResult) { progress.Advance(1) })
+		progress := c.Progress(len(files.Paths), "Scanning")
+		summary, err = library.Scan(ctx, files, config, jobs, func(library.ScanResult) { progress.Advance(1) })
 		if err != nil {
 			progress.Fail("Scanning failed.")
 		} else {

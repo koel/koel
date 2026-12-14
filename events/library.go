@@ -2,6 +2,8 @@
 package events
 
 import (
+	"time"
+
 	"app/models"
 	"app/values"
 )
@@ -14,6 +16,7 @@ type LibraryChanged struct {
 
 type MediaScanCompleted struct {
 	ScanID         string
+	ListedAt       time.Time
 	SuccessCount   int
 	SkippedCount   int
 	ErrorCount     int

@@ -28,30 +28,32 @@ func CreateOrUpdateSongFromScan(ctx context.Context, info ScanInformation, confi
 
 	keeps := func(tag enums.ScanTag) bool { return existing != nil && config.IgnoresTag(tag) }
 
-	artist, album, err := writeScannedArtistAndAlbum(ctx, existing, info, config, keeps)
+	var song models.Song
+	var album models.Album
+	err = retryConflicts(ctx, func() error {
+		var err error
+		song, album, err = writeScannedSongOnAlbum(ctx, existing, info, config, keeps)
+
+		return err
+	})
 	if err != nil {
 		return models.Song{}, err
 	}
 
-	values := scannedSongValues(info, keeps, existing)
-	values["album_id"] = album.ID
-	values["artist_id"] = artist.ID
-	values["album_name"] = album.Name()
-	values["artist_name"] = artist.Name()
-	_, updatesTrack := values["track"]
-
-	song, err := writeScannedSong(ctx, existing, values, info, config)
-	if err != nil {
-		return models.Song{}, err
-	}
-
-	if !keeps(enums.TagGenre) && genresChanged(existing, info.Genre) {
-		if err := syncGenres(ctx, &song, info.Genre); err != nil {
+	// Storing a cover takes long, and a new album without songs may be pruned meanwhile.
+	if !config.IgnoresTag(enums.TagCover) {
+		if err := setMissingAlbumCoverFromScan(ctx, &album, info); err != nil {
 			return models.Song{}, err
 		}
 	}
 
-	if song.TrackLabel != nil && updatesTrack {
+	if !keeps(enums.TagGenre) && genresChanged(existing, info.Genre) {
+		if err := writeGenres(ctx, &song, info.Genre); err != nil {
+			return models.Song{}, err
+		}
+	}
+
+	if song.TrackLabel != nil && !keeps(enums.TagTrack) {
 		if err := numberLabeledTracksInLabelOrder(ctx, album.ID, song.Disc); err != nil {
 			return models.Song{}, err
 		}
@@ -68,6 +70,29 @@ func CreateOrUpdateSongFromScan(ctx context.Context, info ScanInformation, confi
 	}
 
 	return song, nil
+}
+
+func writeScannedSongOnAlbum(
+	ctx context.Context,
+	existing *models.Song,
+	info ScanInformation,
+	config ScanConfiguration,
+	keeps func(enums.ScanTag) bool,
+) (models.Song, models.Album, error) {
+	artist, album, err := writeScannedArtistAndAlbum(ctx, existing, info, config, keeps)
+	if err != nil {
+		return models.Song{}, models.Album{}, err
+	}
+
+	values := scannedSongValues(info, keeps, existing)
+	values["album_id"] = album.ID
+	values["artist_id"] = artist.ID
+	values["album_name"] = album.Name()
+	values["artist_name"] = artist.Name()
+
+	song, err := writeScannedSong(ctx, existing, values, info, config)
+
+	return song, album, err
 }
 
 func writeScannedArtistAndAlbum(
@@ -99,12 +124,6 @@ func writeScannedArtistAndAlbum(
 
 	if err := fillMBIDs(ctx, info, keeps, &artist, &albumArtist, &album); err != nil {
 		return models.Artist{}, models.Album{}, err
-	}
-
-	if !config.IgnoresTag(enums.TagCover) {
-		if err := setMissingAlbumCoverFromScan(ctx, &album, info); err != nil {
-			return models.Artist{}, models.Album{}, err
-		}
 	}
 
 	return artist, album, nil

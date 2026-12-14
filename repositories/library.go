@@ -87,9 +87,14 @@ func HasLocallyStoredSongs(ctx context.Context) (bool, error) {
 	return localSongs().Exists(ctx)
 }
 
+func HasLocalSongsUnderDirectory(ctx context.Context, directory string) (bool, error) {
+	return localSongs().WhereLike("path", directory+"/%", true).Exists(ctx)
+}
+
 // GetIDsOfLocalSongsMissingFromScan is the local songs whose files the scan didn't find. A scan that found nothing
-// misses nothing, so an unreadable media folder never empties the library.
-func GetIDsOfLocalSongsMissingFromScan(ctx context.Context, scanID string) ([]string, error) {
+// misses nothing, so an unreadable media folder never empties the library. Songs added since the files were listed, such
+// as uploads, aren't missing either.
+func GetIDsOfLocalSongsMissingFromScan(ctx context.Context, scanID string, listedAt time.Time) ([]string, error) {
 	validFilesOfScan := func() *db.Query {
 		return db.Table("scanned_files").
 			WhereEq("scanned_files.scan_id", scanID).
@@ -97,6 +102,9 @@ func GetIDsOfLocalSongsMissingFromScan(ctx context.Context, scanID string) ([]st
 	}
 
 	return localSongs().
+		Scope(func(songs *model.Builder[models.Song]) *model.Builder[models.Song] {
+			return createdBefore(songs, listedAt.Truncate(time.Second))
+		}).
 		WhereExists(validFilesOfScan()).
 		WhereNotExists(validFilesOfScan().WhereColumn("scanned_files.path_hash", "=", "songs.path_hash")).
 		Pluck[string](ctx, "id")
@@ -107,19 +115,27 @@ func GetLocalSongsWithoutFolder(ctx context.Context) ([]models.Song, error) {
 }
 
 func localSongs() *model.Builder[models.Song] {
-	return model.Query[models.Song]().
-		WhereGroup(func(storage *model.Builder[models.Song]) *model.Builder[models.Song] {
-			return storage.WhereNull("storage").OrWhereEq("storage", string(enums.LocalStorage))
-		}).
-		WhereNull("podcast_id")
+	return model.Query[models.Song]().Scope(storedLocally).WhereNull("podcast_id")
 }
 
-func GetEmptyAlbums(ctx context.Context) ([]models.Album, error) {
-	return model.Query[models.Album]().DoesntHave("songs").Get(ctx)
+func storedLocally(songs *model.Builder[models.Song]) *model.Builder[models.Song] {
+	return songs.WhereGroup(func(storage *model.Builder[models.Song]) *model.Builder[models.Song] {
+		return storage.WhereNull("storage").OrWhereEq("storage", string(enums.LocalStorage))
+	})
 }
 
-func GetEmptyArtists(ctx context.Context) ([]models.Artist, error) {
-	return model.Query[models.Artist]().DoesntHave("songs").DoesntHave("albums").Get(ctx)
+func GetEmptyAlbumsCreatedBefore(ctx context.Context, moment time.Time) ([]models.Album, error) {
+	return createdBefore(model.Query[models.Album]().DoesntHave("songs"), moment).Get(ctx)
+}
+
+func GetEmptyArtistsCreatedBefore(ctx context.Context, moment time.Time) ([]models.Artist, error) {
+	return createdBefore(model.Query[models.Artist]().DoesntHave("songs").DoesntHave("albums"), moment).Get(ctx)
+}
+
+func createdBefore[M any](rows *model.Builder[M], moment time.Time) *model.Builder[M] {
+	return rows.WhereGroup(func(rows *model.Builder[M]) *model.Builder[M] {
+		return rows.WhereNull("created_at").OrWhereLt("created_at", moment)
+	})
 }
 
 // GetEmptyAlbumsAmong is the albums among the IDs that no song is on.
@@ -130,6 +146,73 @@ func GetEmptyAlbumsAmong(ctx context.Context, ids []string) ([]models.Album, err
 // GetEmptyArtistsAmong is the artists among the IDs without any song or album.
 func GetEmptyArtistsAmong(ctx context.Context, ids []string) ([]models.Artist, error) {
 	return getByIDs(ctx, model.Query[models.Artist]().DoesntHave("songs").DoesntHave("albums"), "id", ids)
+}
+
+// LockEmptyAlbums is the albums among the IDs that no song is on, not even one another request added a moment ago. No
+// song gets on them until the transaction ends.
+func LockEmptyAlbums(ctx context.Context, ids []string) ([]models.Album, error) {
+	return lockUnused[models.Album](ctx, ids, func(ctx context.Context, ids []string) ([]string, error) {
+		return model.Query[models.Song]().WhereIn("album_id", ids).SharedLock().Pluck[string](ctx, "album_id")
+	})
+}
+
+// LockAlbum keeps songs from getting on the album until the transaction ends.
+func LockAlbum(ctx context.Context, id string) error {
+	_, err := model.Query[models.Album]().WhereEq("id", id).LockForUpdate().First(ctx)
+
+	return err
+}
+
+// LockArtist is LockAlbum for an artist's songs and albums.
+func LockArtist(ctx context.Context, id string) error {
+	_, err := model.Query[models.Artist]().WhereEq("id", id).LockForUpdate().First(ctx)
+
+	return err
+}
+
+// LockEmptyArtists is LockEmptyAlbums for artists without any song or album.
+func LockEmptyArtists(ctx context.Context, ids []string) ([]models.Artist, error) {
+	return lockUnused[models.Artist](ctx, ids, func(ctx context.Context, ids []string) ([]string, error) {
+		ofSongs, err := model.Query[models.Song]().WhereIn("artist_id", ids).SharedLock().Pluck[string](ctx, "artist_id")
+		if err != nil {
+			return nil, err
+		}
+
+		ofAlbums, err := model.Query[models.Album]().WhereIn("artist_id", ids).SharedLock().Pluck[string](ctx, "artist_id")
+
+		return append(ofSongs, ofAlbums...), err
+	})
+}
+
+// LockEmptyGenres is LockEmptyAlbums for genres.
+func LockEmptyGenres(ctx context.Context, ids []int64) ([]models.Genre, error) {
+	return lockUnused[models.Genre](ctx, ids, func(ctx context.Context, ids []int64) ([]int64, error) {
+		return db.Table("genre_song").WhereIn("genre_id", ids).SharedLock().Pluck[int64](ctx, "genre_id")
+	})
+}
+
+// lockUnused reads with locks only, since MariaDB otherwise answers from a snapshot that may miss the latest songs.
+func lockUnused[T, ID any](ctx context.Context, ids []ID, getUsed func(ctx context.Context, ids []ID) ([]ID, error)) ([]T, error) {
+	var unused []T
+	for chunk := range slices.Chunk(ids, idsPerQuery) {
+		if _, err := model.Query[T]().WhereIn("id", chunk).OrderBy("id").LockForUpdate().Get(ctx); err != nil {
+			return nil, err
+		}
+
+		used, err := getUsed(ctx, chunk)
+		if err != nil {
+			return nil, err
+		}
+
+		rows, err := model.Query[T]().WhereIn("id", chunk).WhereNotIn("id", used).LockForUpdate().Get(ctx)
+		if err != nil {
+			return nil, err
+		}
+
+		unused = append(unused, rows...)
+	}
+
+	return unused, nil
 }
 
 func GetEmptyGenres(ctx context.Context) ([]models.Genre, error) {

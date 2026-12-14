@@ -9,6 +9,7 @@ import (
 	laravel "go.laravel.com"
 	"go.laravel.com/config"
 	"go.laravel.com/httpclient"
+	"go.laravel.com/rate"
 
 	koelconfig "app/config"
 	"app/services/license"
@@ -41,6 +42,9 @@ type Services struct {
 	// SafeHTTP is for the addresses that users type in, and the ones that feeds and stations lead to.
 	SafeHTTP *httpclient.Client
 
+	// MusicBrainzLimit is the rate MusicBrainz allows an IP address, shared by every process of the installation.
+	MusicBrainzLimit rate.Limit
+
 	// RadiosOnAir are the playlist radios that someone listens to.
 	RadiosOnAir *onair.Stations
 
@@ -64,6 +68,8 @@ func New(env *config.Env, app *laravel.App) Services {
 		RunAgain:        terminal.RunAgain,
 		SafeHTTP:        safehttp.NewClient(),
 		RadiosOnAir:     onair.NewStations(),
+
+		MusicBrainzLimit: rate.PerSecond(1),
 	}
 }
 

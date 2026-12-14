@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"go.laravel.com/date"
 	"go.laravel.com/db"
 	"go.laravel.com/eventtest"
 	"go.laravel.com/laraveltest"
@@ -161,6 +162,9 @@ func TestAScanRemovesOnlyTheLocalSongsItDidNotFind(t *testing.T) {
 	inTheCloud := client.Create(factories.Song, func(song *models.Song) { song.Storage = new(enums.S3Storage) })
 	podcast := client.Create(factories.Podcast)
 	episode := client.Create(factories.Song, func(song *models.Song) { song.PodcastID = &podcast.ID })
+	client.Travel(time.Minute)
+	listedAt := date.Now(client.Context())
+	addedMeanwhile := client.Create(factories.Song)
 	recorder, err := library.StartScan(client.Context())
 	if err != nil {
 		t.Fatal(err)
@@ -179,7 +183,7 @@ func TestAScanRemovesOnlyTheLocalSongsItDidNotFind(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	deleted, err := library.DeleteLocalSongsMissingFromScan(client.Context(), summary.ScanID)
+	deleted, err := library.DeleteLocalSongsMissingFromScan(client.Context(), summary.ScanID, listedAt)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -189,7 +193,7 @@ func TestAScanRemovesOnlyTheLocalSongsItDidNotFind(t *testing.T) {
 	}
 
 	client.AssertDatabaseMissing("songs", db.Values{"id": missing.ID})
-	for _, kept := range []models.Song{found, inTheCloud, episode} {
+	for _, kept := range []models.Song{found, inTheCloud, episode, addedMeanwhile} {
 		client.AssertDatabaseHas("songs", db.Values{"id": kept.ID})
 	}
 }

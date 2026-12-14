@@ -1,0 +1,125 @@
+package songstorage
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"io/fs"
+	"net/http"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"unicode/utf8"
+
+	"go.laravel.com/str"
+	"go.laravel.com/web"
+
+	"app/models"
+	"app/repositories"
+	"app/services/library"
+	"app/support"
+)
+
+const (
+	longestFileName = 255
+	prefixLength    = 6
+	namingAttempts  = 10
+)
+
+var (
+	ErrMediaPathNotSet = &web.Error{Status: http.StatusForbidden, Message: "The media path is not set."}
+	ErrDriveMissing    = errors.New("the media folder is empty though the library has songs in it, so its drive may be missing")
+)
+
+// StoreUpload puts the file in the uploader's own folder under the media path. The media path itself must be there
+// already: making it would leave an upload where a missing drive belongs, and the next scan would take the library
+// for everything else. For the same reason, it can't be the empty folder a drive is mounted on.
+func (Local) StoreUpload(ctx context.Context, path, name string, uploader models.User) (string, error) {
+	mediaPath, err := library.MediaPath(ctx)
+	if err != nil {
+		return "", err
+	}
+
+	if mediaPath == "" {
+		return "", ErrMediaPathNotSet
+	}
+
+	folder := filepath.Join(mediaPath, models.UploadsFolderNameOf(uploader))
+	if err := requireDrive(ctx, mediaPath); err != nil {
+		return "", err
+	}
+
+	if err := os.Mkdir(folder, 0o755); err != nil && !errors.Is(err, fs.ErrExist) {
+		return "", err
+	}
+
+	file, err := createNewFile(folder, safeFileName(name))
+	if err != nil {
+		return "", err
+	}
+
+	return file.Name(), support.CopyFileInto(file, path)
+}
+
+func requireDrive(ctx context.Context, mediaPath string) error {
+	entries, err := os.ReadDir(mediaPath)
+	if err != nil {
+		return err
+	}
+
+	if slices.ContainsFunc(entries, func(entry fs.DirEntry) bool { return !strings.HasPrefix(entry.Name(), ".") }) {
+		return nil
+	}
+
+	hasSongs, err := repositories.HasLocalSongsUnderDirectory(ctx, mediaPath)
+	if hasSongs && err == nil {
+		return ErrDriveMissing
+	}
+
+	return err
+}
+
+// createNewFile never opens a file that exists, so uploads of the same name at the same moment don't overwrite each
+// other: all but the first get a random prefix.
+func createNewFile(folder, name string) (*os.File, error) {
+	candidate := name
+	for range namingAttempts {
+		file, err := os.OpenFile(filepath.Join(folder, candidate), os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o644)
+		if !errors.Is(err, fs.ErrExist) {
+			return file, err
+		}
+
+		candidate = strings.ToLower(str.Random(prefixLength)) + "_" + name
+	}
+
+	return nil, fmt.Errorf("songstorage: no free name for %s in %s", name, folder)
+}
+
+// safeFileName keeps the name the browser gave, without folders, and short enough for a prefix.
+func safeFileName(name string) string {
+	name = strings.ToValidUTF8(name[strings.LastIndexAny(name, `/\`)+1:], "")
+	if strings.Trim(name, ". ") == "" {
+		return str.ULID()
+	}
+
+	extension := filepath.Ext(name)
+	longest := longestFileName - prefixLength - len("_")
+	if len(extension) > longest/2 {
+		extension = ""
+	}
+
+	return truncate(strings.TrimSuffix(name, extension), longest-len(extension)) + extension
+}
+
+func truncate(text string, size int) string {
+	if len(text) <= size {
+		return text
+	}
+
+	for !utf8.RuneStart(text[size]) {
+		size--
+	}
+
+	return text[:size]
+}

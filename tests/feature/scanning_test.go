@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"testing"
+	"time"
 
 	"go.laravel.com/broadcasttest"
 	"go.laravel.com/db"
@@ -71,6 +72,7 @@ func TestSettingTheMediaPathScansIt(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	client.Travel(time.Minute)
 	client.ActingAs(&owner).PutJSON("/api/settings/media-path", map[string]any{"path": folder}).AssertNoContent()
 
 	client.AssertDatabaseCount("songs", 1)
@@ -82,6 +84,7 @@ func TestAnEmptyScanKeepsTheLibrary(t *testing.T) {
 	owner := admin(client)
 
 	client.ActingAs(&owner).PutJSON("/api/settings/media-path", map[string]any{"path": mediaFolder(t)}).AssertNoContent()
+	client.Travel(time.Minute)
 	client.ActingAs(&owner).PutJSON("/api/settings/media-path", map[string]any{"path": tempFolder(t)}).AssertNoContent()
 
 	client.AssertDatabaseCount("songs", 2)

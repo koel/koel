@@ -16,6 +16,7 @@ import (
 
 	"app/models"
 	"app/services"
+	"app/services/safehttp"
 	"app/support"
 )
 
@@ -23,8 +24,6 @@ const (
 	streamabilityTimeout = 10 * time.Second
 	downloadTimeout      = 10 * time.Minute
 	maxEpisodeSize       = 4 << 30
-
-	browserUserAgent = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36"
 )
 
 var errEpisodeTooLarge = errors.New("the episode's file is too large")
@@ -35,7 +34,7 @@ var errEpisodeTooLarge = errors.New("the episode's file is too large")
 func FindStreamableURL(ctx context.Context, episode models.Song) string {
 	client := services.From(ctx).SafeHTTP.
 		Timeout(streamabilityTimeout).
-		UserAgent(browserUserAgent).
+		UserAgent(safehttp.BrowserUserAgent).
 		Header("Origin", "*")
 
 	for _, method := range []string{http.MethodOptions, http.MethodHead} {

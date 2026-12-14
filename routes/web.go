@@ -8,6 +8,9 @@ import (
 	lmiddleware "go.laravel.com/middleware"
 	"go.laravel.com/routing"
 
+	"app/http/handlers/demosessions"
+	"app/http/handlers/embedstreams"
+	"app/http/handlers/itunessongs"
 	"app/http/handlers/lastfmcallbacks"
 	"app/http/handlers/passwordresets"
 	"app/http/handlers/play"
@@ -16,6 +19,7 @@ import (
 	"app/http/handlers/songdownloads"
 	"app/http/handlers/sso"
 	"app/http/middleware"
+	"app/resources"
 	"app/services/lastfm"
 	"app/services/playlistradios"
 )
@@ -32,6 +36,14 @@ func Web(route *routing.Router, cfg *config.Config) {
 			route.Get("/radio/stream/{radio_station}", radiostreams.Show).Middleware(middleware.RadioEnabled)
 		})
 
+	route.Middleware(middleware.EmbeddingAllowed, lmiddleware.ValidateSignature{}, throttledEmbeds).
+		Without(lmiddleware.EncryptCookies{}, lmiddleware.StartSession{}, lmiddleware.ValidateCSRFToken{}).
+		Get("/embeds/{embed}/stream/{song}/{options}", embedstreams.Show).
+		Name(resources.EmbedStreamRoute).
+		Timeout(audioTimeout)
+
+	route.Get("/demo/new-session", demosessions.Create).Middleware(lmiddleware.ThrottlePerMinute(10))
+
 	// Go's router refuses "stream.mp3" in the pattern, as it can't tell which of the two radio routes is meant then.
 	route.Get("/radio/{token}/{file}", playlistradiostreams.Show).
 		Where("file", routing.In(playlistradios.StreamFile)).
@@ -42,6 +54,8 @@ func Web(route *routing.Router, cfg *config.Config) {
 	route.Get("/reset-password/{token}", passwordresets.Show).Name("password.reset")
 
 	route.Get("/lastfm/callback", lastfmcallbacks.Show).Name(lastfm.CallbackRoute)
+
+	route.Get("/itunes/song/{album}", itunessongs.Show).Middleware(middleware.AudioTokens, middleware.ITunesEnabled)
 
 	route.Get("/auth/{provider}/redirect", sso.Redirect)
 	route.Get("/auth/{provider}/callback", sso.Callback).Middleware(middleware.RequiresPlus(http.StatusNotFound))

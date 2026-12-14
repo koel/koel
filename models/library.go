@@ -38,6 +38,11 @@ func (folder Folder) UploaderID() (int64, bool) {
 	return uploaderIDOfName(folder.Name())
 }
 
+// UploadsFolderNameOf is the folder under the media path that holds the user's uploads.
+func UploadsFolderNameOf(user User) string {
+	return uploadsFolderPrefix + strconv.FormatInt(user.ID, 10) + uploadsFolderSuffix
+}
+
 func IsUploadsFolderName(name string) bool {
 	_, ok := uploaderIDOfName(name)
 
@@ -62,11 +67,13 @@ func (folder Folder) IsUploadsFolder() bool {
 	return ok
 }
 
-// IsBrowsableBy reports whether the user may browse the folder: someone else's uploads folder is off limits.
+// IsBrowsableBy reports whether the user may browse the folder: someone else's uploads folder, with everything in it,
+// is off limits.
 func (folder Folder) IsBrowsableBy(user User) bool {
-	uploaderID, ok := folder.UploaderID()
+	topFolder, _, _ := strings.Cut(folder.Path, "/")
+	uploaderID, isUploads := uploaderIDOfName(topFolder)
 
-	return !ok || uploaderID == user.ID
+	return !isUploads || uploaderID == user.ID
 }
 
 // NoGenrePublicID and NoGenreName stand for the songs without a genre.

@@ -35,7 +35,7 @@ func DeleteNonExistingRecordsPostScan(ctx context.Context, event events.MediaSca
 		}
 	}
 
-	deleted, err := library.DeleteLocalSongsMissingFromScan(ctx, event.ScanID)
+	deleted, err := library.DeleteLocalSongsMissingFromScan(ctx, event.ScanID, event.ListedAt)
 	if err != nil {
 		return err
 	}

@@ -27,6 +27,13 @@ func YouTubeOf(ctx context.Context, organizationID string) (YouTube, error) {
 	}, err
 }
 
+// YouTubeAPIKeyOf is the organization's own key, or else the one for the whole install. It's empty without either.
+func YouTubeAPIKeyOf(ctx context.Context, organizationID string) (string, error) {
+	apiKey, err := storedYouTubeAPIKey(ctx, organizationID)
+
+	return cmp.Or(apiKey, services.From(ctx).Koel.YouTubeAPIKey), err
+}
+
 // UpdateYouTubeAPIKey stores the key encrypted. An empty one clears it.
 func UpdateYouTubeAPIKey(ctx context.Context, organizationID, apiKey string) error {
 	if apiKey == "" {

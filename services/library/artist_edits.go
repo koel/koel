@@ -48,8 +48,10 @@ func EditArtist(ctx context.Context, artist *models.Artist, edit ArtistEdit) (*m
 // MergeArtists moves the source's songs, albums, favorites and ratings to the target and deletes the source. An album
 // named like one of the target's merges into it.
 func MergeArtists(ctx context.Context, source, target models.Artist) error {
-	err := db.Transaction(ctx, func(ctx context.Context) error {
-		return mergeArtist(ctx, source, target)
+	err := retryConflicts(ctx, func() error {
+		return db.Transaction(ctx, func(ctx context.Context) error {
+			return mergeArtist(ctx, source, target)
+		})
 	})
 	if err != nil {
 		return err
@@ -63,6 +65,10 @@ func MergeArtists(ctx context.Context, source, target models.Artist) error {
 }
 
 func mergeArtist(ctx context.Context, source, target models.Artist) error {
+	if err := repositories.LockArtist(ctx, source.ID); err != nil {
+		return err
+	}
+
 	if err := mergeAlbumsNamedAlike(ctx, source, target); err != nil {
 		return err
 	}

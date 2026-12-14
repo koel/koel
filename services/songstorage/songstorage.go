@@ -7,6 +7,7 @@ import (
 	"os"
 
 	"app/enums"
+	"app/models"
 	"app/services"
 	"app/values"
 )
@@ -18,6 +19,12 @@ type Storage interface {
 
 	// LocalFile is the song at the location as a file on this machine, and the function that cleans it up.
 	LocalFile(ctx context.Context, location string) (string, func(), error)
+
+	// StoreUpload keeps a copy of the file at the path for the uploader, under a name close to the given one, and gives
+	// its location.
+	StoreUpload(ctx context.Context, path, name string, uploader models.User) (string, error)
+
+	FileSize(ctx context.Context, location string) (int64, error)
 
 	// Delete removes the song at the location, keeping a copy next to it when asked to back it up.
 	Delete(ctx context.Context, location string, backup bool) error

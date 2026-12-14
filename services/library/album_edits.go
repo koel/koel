@@ -52,8 +52,10 @@ func sanitizedDescription(description validation.Sometimes[*string]) validation.
 // MergeAlbums moves the source's songs, favorites and ratings to the target, which keeps its own details, and
 // deletes the source.
 func MergeAlbums(ctx context.Context, source, target models.Album) error {
-	err := db.Transaction(ctx, func(ctx context.Context) error {
-		return mergeAlbum(ctx, source, target)
+	err := retryConflicts(ctx, func() error {
+		return db.Transaction(ctx, func(ctx context.Context) error {
+			return mergeAlbum(ctx, source, target)
+		})
 	})
 	if err != nil {
 		return err
@@ -67,6 +69,10 @@ func MergeAlbums(ctx context.Context, source, target models.Album) error {
 }
 
 func mergeAlbum(ctx context.Context, source, target models.Album) error {
+	if err := repositories.LockAlbum(ctx, source.ID); err != nil {
+		return err
+	}
+
 	_, err := model.Related[models.Song](&source, "songs").
 		Update(ctx, db.Values{"album_id": target.ID, "album_name": target.Name()})
 	if err != nil {

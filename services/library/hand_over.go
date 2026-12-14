@@ -23,30 +23,32 @@ func HandOverScannedLibraryOf(ctx context.Context, user models.User) error {
 		return err
 	}
 
-	return db.Transaction(ctx, func(ctx context.Context) error {
-		heir, err := repositories.LockHeirOfUser(ctx, user)
-		if heir == nil || err != nil {
-			return err
-		}
+	return retryConflicts(ctx, func() error {
+		return db.Transaction(ctx, func(ctx context.Context) error {
+			heir, err := repositories.LockHeirOfUser(ctx, user)
+			if heir == nil || err != nil {
+				return err
+			}
 
-		songIDs, err := repositories.GetIDsOfScannedSongsOwnedBy(ctx, user)
-		if err != nil {
-			return err
-		}
+			songIDs, err := repositories.GetIDsOfScannedSongsOwnedBy(ctx, user)
+			if err != nil {
+				return err
+			}
 
-		if err := setColumn[models.Song](ctx, songIDs, "owner_id", heir.ID); err != nil {
-			return err
-		}
+			if err := setColumn[models.Song](ctx, songIDs, "owner_id", heir.ID); err != nil {
+				return err
+			}
 
-		if err := handOverArtists(ctx, user, *heir, isPlus); err != nil {
-			return err
-		}
+			if err := handOverArtists(ctx, user, *heir, isPlus); err != nil {
+				return err
+			}
 
-		if err := handOverAlbums(ctx, user, *heir, isPlus); err != nil {
-			return err
-		}
+			if err := handOverAlbums(ctx, user, *heir, isPlus); err != nil {
+				return err
+			}
 
-		return event.Dispatch(ctx, events.LibraryChanged{OrganizationIDs: []string{user.OrganizationID}})
+			return event.Dispatch(ctx, events.LibraryChanged{OrganizationIDs: []string{user.OrganizationID}})
+		})
 	})
 }
 
