@@ -16,6 +16,23 @@ func SaveSongs(ctx context.Context, user models.User, songIDs []string) error {
 	return saveState(ctx, user, db.Values{"song_ids": values.Lenient[[]string]{V: songIDs}})
 }
 
+// PlayQueue is the whole queue of a client that saves everything at once, with the second the current song is at.
+type PlayQueue struct {
+	SongIDs       []string
+	CurrentSongID *string
+	Position      int64
+	ClientName    *string
+}
+
+func SavePlayQueue(ctx context.Context, user models.User, queue PlayQueue) error {
+	return saveState(ctx, user, db.Values{
+		"song_ids":          values.Lenient[[]string]{V: queue.SongIDs},
+		"current_song_id":   queue.CurrentSongID,
+		"playback_position": queue.Position,
+		"changed_by":        queue.ClientName,
+	})
+}
+
 // SavePlaybackStatus remembers the song the user plays and the second they're at. A podcast's subscription remembers
 // it for each of its episodes.
 func SavePlaybackStatus(ctx context.Context, user models.User, song models.Song, position int64) error {

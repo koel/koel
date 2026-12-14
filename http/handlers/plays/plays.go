@@ -5,8 +5,10 @@ import (
 	"net/http"
 
 	"go.laravel.com/auth"
+	"go.laravel.com/event"
 	"go.laravel.com/web"
 
+	"app/events"
 	"app/http/requests"
 	"app/models"
 	"app/policies"
@@ -30,8 +32,13 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	interaction, isFirst, err := plays.Register(r, *r.User[models.User](), song)
+	user := *r.User[models.User]()
+	interaction, isFirst, err := plays.Register(r, user, song)
 	if err != nil {
+		return web.Fail(err)
+	}
+
+	if err := event.Dispatch(r, events.PlaybackStarted{User: user, Song: song}); err != nil {
 		return web.Fail(err)
 	}
 

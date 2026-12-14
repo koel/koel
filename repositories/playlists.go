@@ -47,9 +47,63 @@ func (viewer Viewer) accessiblePlaylists(playlists *model.Builder[models.Playlis
 	})
 }
 
+// PlaylistTotals counts only the songs that the viewer may access.
+type PlaylistTotals struct {
+	SongCount int64
+	Length    float64
+}
+
+func GetPlaylistTotals(ctx context.Context, viewer Viewer, playlists []models.Playlist) (map[string]PlaylistTotals, error) {
+	totals := make(map[string]PlaylistTotals, len(playlists))
+	for chunk := range chunksOfIDs(playlists, func(playlist models.Playlist) string { return playlist.ID }) {
+		found, err := model.Query[models.Song]().
+			Scope(viewer.accessibleSongs).
+			Join("playlist_song", "playlist_song.song_id", "=", "id").
+			WhereIn("playlist_song.playlist_id", chunk).
+			GroupBy("playlist_song.playlist_id").
+			Select("playlist_song.playlist_id").
+			SelectRaw("COUNT(*) AS song_count, SUM(songs.length) AS length").
+			Get[struct {
+			PlaylistID string
+			PlaylistTotals
+		}](ctx)
+		if err != nil {
+			return nil, err
+		}
+
+		for _, playlist := range found {
+			totals[playlist.PlaylistID] = playlist.PlaylistTotals
+		}
+	}
+
+	for _, playlist := range playlists {
+		if !playlist.IsSmart() {
+			continue
+		}
+
+		lengths, err := getLengthsInSmartPlaylist(ctx, viewer, playlist)
+		if err != nil {
+			return nil, err
+		}
+
+		total := PlaylistTotals{SongCount: int64(len(lengths))}
+		for _, length := range lengths {
+			total.Length += length
+		}
+		totals[playlist.ID] = total
+	}
+
+	return totals, nil
+}
+
 // GetPlaylistForUser is the playlist with its members, and the folder the user filed it in.
 func GetPlaylistForUser(ctx context.Context, user models.User, id string) (models.Playlist, error) {
 	return orModelNotFound(model.Query[models.Playlist]().Scope(withMembersAndFoldersOf(user)).Find(ctx, id))
+}
+
+// FindPlaylistForUser is nil when there is no such playlist.
+func FindPlaylistForUser(ctx context.Context, user models.User, id string) (*models.Playlist, error) {
+	return optional(model.Query[models.Playlist]().Scope(withMembersAndFoldersOf(user)).Find(ctx, id))
 }
 
 // LockPlaylist keeps other transactions from locking the playlist until this one ends.

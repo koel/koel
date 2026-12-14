@@ -15,6 +15,26 @@ import (
 	"app/services/library"
 )
 
+// ReplaceSongs makes the songs the playlist's only ones. It shares them with the other members as AddSongs does.
+func ReplaceSongs(ctx context.Context, playlist models.Playlist, replacer models.User, songIDs []string, isPlus bool) error {
+	if playlist.IsSmart() {
+		return ErrSmartPlaylist
+	}
+
+	err := changeSongs(ctx, playlist, func(ctx context.Context) error {
+		if _, err := entriesOf(playlist).Delete(ctx); err != nil {
+			return err
+		}
+
+		return appendSharedSongs(ctx, playlist, replacer, songIDs, isPlus)
+	})
+	if err != nil {
+		return err
+	}
+
+	return announceContentChange(ctx, playlist, replacer)
+}
+
 // AddSongs adds the songs to the end of the playlist, leaving the ones it holds already where they are. In a
 // collaborative playlist, the adder's songs become public, so the other members can play them.
 func AddSongs(ctx context.Context, playlist models.Playlist, adder models.User, songIDs []string, isPlus bool) error {
@@ -31,21 +51,25 @@ func AddSongs(ctx context.Context, playlist models.Playlist, adder models.User, 
 			}
 		}
 
-		if err := appendSongs(ctx, playlist, adder, newIDs); err != nil {
-			return err
-		}
-
-		if !playlist.IsCollaborative(isPlus) {
-			return nil
-		}
-
-		return library.PublicizePlaylistSongsOf(ctx, playlist, adder)
+		return appendSharedSongs(ctx, playlist, adder, newIDs, isPlus)
 	})
 	if err != nil {
 		return err
 	}
 
 	return announceContentChange(ctx, playlist, adder)
+}
+
+func appendSharedSongs(ctx context.Context, playlist models.Playlist, adder models.User, songIDs []string, isPlus bool) error {
+	if err := appendSongs(ctx, playlist, adder, songIDs); err != nil {
+		return err
+	}
+
+	if !playlist.IsCollaborative(isPlus) {
+		return nil
+	}
+
+	return library.PublicizePlaylistSongsOf(ctx, playlist, adder)
 }
 
 // changeSongs makes simultaneous changes wait for each other. The lock comes before any other read, since MariaDB

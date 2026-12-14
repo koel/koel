@@ -85,6 +85,11 @@ func Get(ctx context.Context, fileName string) ([]byte, error) {
 	return contents, err
 }
 
+// Location is the disk and the path to serve the image from.
+func Location(ctx context.Context, fileName string) (*storage.Disk, string) {
+	return storage.Use(disk), key(ctx, fileName)
+}
+
 func Delete(ctx context.Context, fileNames ...string) error {
 	for _, fileName := range fileNames {
 		if fileName == "" {

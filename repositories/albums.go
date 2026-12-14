@@ -92,6 +92,10 @@ func GetStandardAlbums(ctx context.Context, viewer Viewer, ids []string) ([]mode
 	return getByIDs(ctx, viewer.standardAlbums().Scope(viewer.withAlbumDetails), "id", ids)
 }
 
+func FilterAccessibleAlbumIDs(ctx context.Context, viewer Viewer, ids []string) ([]string, error) {
+	return filterIDs(ctx, model.Query[models.Album]().Scope(viewer.accessibleAlbums), ids)
+}
+
 func GetAlbumsInOrder(ctx context.Context, viewer Viewer, ids []string) ([]models.Album, error) {
 	return getInOrder(ctx, viewer.albumsWithDetails(), ids, func(album models.Album) string { return album.ID })
 }
@@ -125,20 +129,8 @@ func GetRandomAlbums(ctx context.Context, viewer Viewer, limit int) ([]models.Al
 	return GetAlbumsInOrder(ctx, viewer, ids)
 }
 
-// GetMostPlayedAlbums counts the viewer's plays of all the songs on each album.
 func GetMostPlayedAlbums(ctx context.Context, viewer Viewer, limit int) ([]models.Album, error) {
-	ids, err := viewer.standardAlbums().
-		Select("id").
-		JoinSub(viewer.playCountsBySongColumn("album_id"), "play_counts", "play_counts.album_id", "=", "albums.id").
-		OrderByDesc("play_counts.play_count").
-		OrderBy("albums.id").
-		Limit(limit).
-		Pluck[string](ctx, "albums.id")
-	if err != nil {
-		return nil, err
-	}
-
-	return GetAlbumsInOrder(ctx, viewer, ids)
+	return GetAlbumsInWindow(ctx, viewer, MostPlayedAlbums, Window{Limit: limit})
 }
 
 func (viewer Viewer) playCountsBySongColumn(column string) *db.Query {
@@ -152,12 +144,7 @@ func (viewer Viewer) playCountsBySongColumn(column string) *db.Query {
 }
 
 func GetRecentlyAddedAlbums(ctx context.Context, viewer Viewer, limit int) ([]models.Album, error) {
-	ids, err := viewer.standardAlbums().OrderByDesc("created_at").OrderBy("id").Limit(limit).Pluck[string](ctx, "id")
-	if err != nil {
-		return nil, err
-	}
-
-	return GetAlbumsInOrder(ctx, viewer, ids)
+	return GetAlbumsInWindow(ctx, viewer, NewestAlbums, Window{Limit: limit})
 }
 
 // GetAlbumsOfArtist is the artist's albums, and albums the artist appears on.

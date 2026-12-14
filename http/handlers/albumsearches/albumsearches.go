@@ -26,7 +26,7 @@ func Index(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	albums, err := repositories.SearchAlbums(r, view.Viewer, keywords, input.FavoritesOnly, limit)
+	albums, err := repositories.SearchAlbums(r, view.Viewer, keywords, input.FavoritesOnly, repositories.Window{Limit: limit})
 	if err != nil {
 		return web.Fail(err)
 	}

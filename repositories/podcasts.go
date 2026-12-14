@@ -3,6 +3,7 @@ package repositories
 import (
 	"context"
 
+	"go.laravel.com/db"
 	"go.laravel.com/model"
 
 	"app/models"
@@ -26,6 +27,20 @@ func FindPodcastSubscription(ctx context.Context, user models.User, podcastID st
 		WhereEq("user_id", user.ID).
 		WhereEq("podcast_id", podcastID).
 		First(ctx))
+}
+
+func FindSubscribedPodcast(ctx context.Context, user models.User, id string) (*models.Podcast, error) {
+	return optional(model.Query[models.Podcast]().WhereExists(subscriptionToPodcast(user)).Find(ctx, id))
+}
+
+func GetSubscribedPodcasts(ctx context.Context, user models.User) ([]models.Podcast, error) {
+	return model.Query[models.Podcast]().WhereExists(subscriptionToPodcast(user)).OrderBy("title").OrderBy("id").Get(ctx)
+}
+
+func subscriptionToPodcast(user models.User) *db.Query {
+	return db.Table("podcast_user").
+		WhereColumn("podcast_user.podcast_id", "=", "podcasts.id").
+		WhereEq("podcast_user.user_id", user.ID)
 }
 
 func CountPodcastSubscriptionsOfViewer(ctx context.Context, viewer Viewer) (int, error) {
@@ -88,6 +103,25 @@ func GetEpisodesOfPodcast(ctx context.Context, viewer Viewer, podcastID string) 
 		OrderByDesc("created_at").
 		OrderBy("id").
 		Get(ctx)
+}
+
+// GetEpisodesOfPodcasts is the episodes of each podcast by its ID, the newest first.
+func GetEpisodesOfPodcasts(ctx context.Context, podcastIDs []string) (map[string][]models.Song, error) {
+	found, err := model.Query[models.Song]().
+		WhereIn("podcast_id", podcastIDs).
+		OrderByDesc("created_at").
+		OrderBy("id").
+		Get(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	episodes := make(map[string][]models.Song, len(podcastIDs))
+	for _, episode := range found {
+		episodes[*episode.PodcastID] = append(episodes[*episode.PodcastID], episode)
+	}
+
+	return episodes, nil
 }
 
 func GetEpisodeIDs(ctx context.Context, podcastID string) ([]string, error) {

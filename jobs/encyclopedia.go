@@ -10,6 +10,7 @@ import (
 	"app/models"
 	"app/services/encyclopedia"
 	"app/services/musicbrainz"
+	"app/values"
 )
 
 const turnsWait = 30 * time.Second
@@ -20,6 +21,31 @@ var lookUpOptions = queue.Options{
 	RetryFor:    time.Hour,
 	MaxErrors:   3,
 	Timeout:     2 * time.Minute,
+}
+
+// LookUpAlbum gives what is known right away. The queue finds the rest when MusicBrainz is too busy. It needs the
+// album's artist loaded.
+func LookUpAlbum(ctx context.Context, album *models.Album) (*values.AlbumInformation, error) {
+	information, busy := encyclopedia.OfAlbum(ctx, album)
+	if busy == nil || !musicbrainz.CanQueueLookups(ctx) {
+		return information, nil
+	}
+
+	_, err := queue.Dispatch(ctx, FetchAlbumInformation{Album: *album})
+
+	return information, err
+}
+
+// LookUpArtist is LookUpAlbum for an artist.
+func LookUpArtist(ctx context.Context, artist *models.Artist) (*values.ArtistInformation, error) {
+	information, busy := encyclopedia.OfArtist(ctx, artist)
+	if busy == nil || !musicbrainz.CanQueueLookups(ctx) {
+		return information, nil
+	}
+
+	_, err := queue.Dispatch(ctx, FetchArtistInformation{Artist: *artist})
+
+	return information, err
 }
 
 type FetchAlbumInformation struct {

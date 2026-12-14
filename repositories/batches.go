@@ -2,6 +2,7 @@ package repositories
 
 import (
 	"context"
+	"iter"
 	"math/rand/v2"
 	"slices"
 	"strings"
@@ -54,6 +55,31 @@ func getInOrder[T any](ctx context.Context, rows *model.Builder[T], ids []string
 	return ordered, nil
 }
 
+// filterIDs keeps the IDs that name one of the rows, each once, in the same order.
+func filterIDs[T any](ctx context.Context, rows *model.Builder[T], ids []string) ([]string, error) {
+	isFound := make(map[string]bool, len(ids))
+	for chunk := range slices.Chunk(ids, idsPerQuery) {
+		found, err := rows.WhereIn("id", chunk).Pluck[string](ctx, "id")
+		if err != nil {
+			return nil, err
+		}
+
+		for _, id := range found {
+			isFound[id] = true
+		}
+	}
+
+	var filtered []string
+	for _, id := range ids {
+		if isFound[id] {
+			filtered = append(filtered, id)
+			delete(isFound, id)
+		}
+	}
+
+	return filtered, nil
+}
+
 // pluckFromRandomHash samples IDs from a random point of a hash column, wrapping around to its start, which is much
 // faster than sorting every row at random.
 func pluckFromRandomHash(ctx context.Context, rows *db.Query, hashColumn, idColumn string, limit int) ([]string, error) {
@@ -69,6 +95,16 @@ func pluckFromRandomHash(ctx context.Context, rows *db.Query, hashColumn, idColu
 	ids = append(ids, before...)
 
 	return ids[:min(len(ids), limit)], err
+}
+
+// chunksOfIDs splits the rows' IDs into lists short enough for one query.
+func chunksOfIDs[T any](rows []T, idOf func(row T) string) iter.Seq[[]string] {
+	ids := make([]string, len(rows))
+	for i, row := range rows {
+		ids[i] = idOf(row)
+	}
+
+	return slices.Chunk(ids, idsPerQuery)
 }
 
 func shuffle[T any](items []T) {

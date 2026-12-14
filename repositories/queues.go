@@ -2,6 +2,7 @@ package repositories
 
 import (
 	"context"
+	"time"
 
 	"go.laravel.com/model"
 
@@ -13,6 +14,8 @@ type QueueState struct {
 	Songs            []models.Song
 	CurrentSong      *models.Song
 	PlaybackPosition int64
+	ChangedAt        *time.Time
+	ChangedBy        *string
 }
 
 // GetQueueStateOfViewer is empty for a viewer without a stored queue.
@@ -22,7 +25,11 @@ func GetQueueStateOfViewer(ctx context.Context, viewer Viewer) (QueueState, erro
 		return QueueState{}, err
 	}
 
-	state := QueueState{PlaybackPosition: stored.PlaybackPosition}
+	state := QueueState{
+		PlaybackPosition: stored.PlaybackPosition,
+		ChangedAt:        stored.UpdatedAt,
+		ChangedBy:        stored.ChangedBy,
+	}
 	if state.Songs, err = GetSongsInOrder(ctx, viewer, stored.SongIDs.V); err != nil {
 		return QueueState{}, err
 	}

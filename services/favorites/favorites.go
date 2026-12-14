@@ -46,6 +46,26 @@ func Toggle(ctx context.Context, user models.User, itemType enums.FavoriteableTy
 	})
 }
 
+// Change is Add or Remove.
+type Change func(ctx context.Context, user models.User, itemType enums.FavoriteableType, ids []string) error
+
+// ChangeTogether changes items of several types, or none of them when one change fails.
+func ChangeTogether(ctx context.Context, user models.User, change Change, idsByType map[enums.FavoriteableType][]string) error {
+	return db.Transaction(ctx, func(ctx context.Context) error {
+		for itemType, ids := range idsByType {
+			if len(ids) == 0 {
+				continue
+			}
+
+			if err := change(ctx, user, itemType, ids); err != nil {
+				return err
+			}
+		}
+
+		return nil
+	})
+}
+
 // Add puts the items after the user's other favorites, in order. One that's a favorite already moves there too.
 func Add(ctx context.Context, user models.User, itemType enums.FavoriteableType, ids []string) error {
 	return db.Transaction(ctx, func(ctx context.Context) error {

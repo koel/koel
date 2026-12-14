@@ -18,6 +18,10 @@ func AlbumInformation(r *web.Request, album models.Album, information *values.Al
 		return nothingKnown{}
 	}
 
+	return WithStoredCover(r, album, *information)
+}
+
+func WithStoredCover(r *web.Request, album models.Album, information values.AlbumInformation) values.AlbumInformation {
 	if cover := GuestView(r).imageURL(album.Cover); cover != nil {
 		information.Cover = cover
 	}
@@ -31,6 +35,10 @@ func ArtistInformation(r *web.Request, artist models.Artist, information *values
 		return nothingKnown{}
 	}
 
+	return WithStoredImage(r, artist, *information)
+}
+
+func WithStoredImage(r *web.Request, artist models.Artist, information values.ArtistInformation) values.ArtistInformation {
 	if image := GuestView(r).imageURL(artist.Image); image != nil {
 		information.Image = image
 	}

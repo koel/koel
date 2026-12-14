@@ -30,6 +30,17 @@ func FindUserByEmail(ctx context.Context, email string) (*models.User, error) {
 	return optional(model.Query[models.User]().WhereEq("email", email).First(ctx))
 }
 
+func FindUserBySubsonicAPIKeyHash(ctx context.Context, hash string) (*models.User, error) {
+	return optional(model.Query[models.User]().WhereEq("subsonic_api_key_hash", hash).First(ctx))
+}
+
+func FindUserByEmailInOrganization(ctx context.Context, email, organizationID string) (*models.User, error) {
+	return optional(model.Query[models.User]().
+		WhereEq("email", email).
+		WhereEq("organization_id", organizationID).
+		First(ctx))
+}
+
 func GetUsersByIDs(ctx context.Context, ids []int64) (map[int64]models.User, error) {
 	users, err := model.Query[models.User]().WhereIn("id", ids).Get(ctx)
 

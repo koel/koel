@@ -5,7 +5,7 @@ import (
 	"go.laravel.com/auth"
 	"go.laravel.com/web"
 
-	"app/http/handlers/play"
+	"app/http/audio"
 	"app/models"
 	"app/policies"
 	"app/repositories"
@@ -44,7 +44,7 @@ func Show(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	return play.Audio(source, song)
+	return audio.Response(source, song)
 }
 
 func sourceOf(r *web.Request, song models.Song, isPlus bool) (values.StreamSource, error) {

@@ -8,9 +8,15 @@ import (
 	"go.laravel.com/auth"
 	"go.laravel.com/db"
 	"go.laravel.com/web"
+
+	"app/http/rest"
 )
 
 func renderError(r *web.Request, err error) *web.Response {
+	if res := rest.RenderError(r, err); res != nil {
+		return res
+	}
+
 	if res := renderMissingRow(r, err); res != nil {
 		return res
 	}
@@ -28,9 +34,9 @@ func renderMissingRow(r *web.Request, err error) *web.Response {
 }
 
 // renderUnauthenticated sends an app asking for JSON a 401 with an error, and a browser to the home page, which
-// shows the login form. Subsonic clients get their own answers.
+// shows the login form.
 func renderUnauthenticated(r *web.Request, err error) *web.Response {
-	if !errors.Is(err, auth.ErrUnauthenticated) || strings.HasPrefix(r.URL.Path, "/rest/") {
+	if !errors.Is(err, auth.ErrUnauthenticated) {
 		return nil
 	}
 

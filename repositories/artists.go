@@ -2,6 +2,8 @@ package repositories
 
 import (
 	"context"
+	"maps"
+	"slices"
 
 	"go.laravel.com/db"
 	"go.laravel.com/model"
@@ -104,6 +106,10 @@ func GetStandardArtists(ctx context.Context, viewer Viewer, ids []string) ([]Art
 	return withAlbumCovers(ctx, viewer, artists)
 }
 
+func FilterAccessibleArtistIDs(ctx context.Context, viewer Viewer, ids []string) ([]string, error) {
+	return filterIDs(ctx, model.Query[models.Artist]().Scope(viewer.accessibleArtists), ids)
+}
+
 func GetArtistsInOrder(ctx context.Context, viewer Viewer, ids []string) ([]ArtistWithCover, error) {
 	artists, err := getInOrder(ctx, viewer.artistsWithDetails(), ids, func(artist models.Artist) string { return artist.ID })
 	if err != nil {
@@ -194,11 +200,12 @@ func withAlbumCovers(ctx context.Context, viewer Viewer, artists []models.Artist
 	}
 
 	covers := map[string]string{}
-	if len(ids) > 0 {
-		var err error
-		if covers, err = getAlbumCoversByArtist(ctx, viewer, ids); err != nil {
+	for chunk := range slices.Chunk(ids, idsPerQuery) {
+		found, err := getAlbumCoversByArtist(ctx, viewer, chunk)
+		if err != nil {
 			return nil, err
 		}
+		maps.Copy(covers, found)
 	}
 
 	withCovers := make([]ArtistWithCover, len(artists))

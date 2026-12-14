@@ -77,10 +77,15 @@ type SubsonicAPIKey struct {
 
 func NewSubsonicAPIKey(ctx context.Context) SubsonicAPIKey {
 	key := str.UUID()
+
+	return SubsonicAPIKey{Encrypted: crypt.NewEncrypted(key), Hash: HashSubsonicAPIKey(ctx, key)}
+}
+
+func HashSubsonicAPIKey(ctx context.Context, key string) string {
 	mac := hmac.New(sha256.New, []byte(config.From(ctx).App.Key))
 	mac.Write([]byte(key))
 
-	return SubsonicAPIKey{Encrypted: crypt.NewEncrypted(key), Hash: hex.EncodeToString(mac.Sum(nil))}
+	return hex.EncodeToString(mac.Sum(nil))
 }
 
 func (user User) IsProspect() bool {

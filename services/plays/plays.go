@@ -6,10 +6,8 @@ import (
 
 	"go.laravel.com/date"
 	"go.laravel.com/db"
-	"go.laravel.com/event"
 	"go.laravel.com/model"
 
-	"app/events"
 	"app/models"
 	"app/repositories"
 	"app/services/statistics"
@@ -36,11 +34,8 @@ func Register(ctx context.Context, user models.User, song models.Song) (interact
 		}
 
 		changes := db.Values{"last_played_at": now, "play_count": interaction.PlayCount + 1}
-		if err := model.Update(ctx, &interaction, changes); err != nil {
-			return err
-		}
 
-		return event.Dispatch(ctx, events.PlaybackStarted{User: user, Song: song})
+		return model.Update(ctx, &interaction, changes)
 	})
 	if song.IsEpisode() || err != nil {
 		return interaction, isFirst, err

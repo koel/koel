@@ -6,6 +6,7 @@ import (
 	"go.laravel.com/auth"
 	"go.laravel.com/web"
 
+	"app/http/audio"
 	"app/http/requests"
 	"app/policies"
 	"app/repositories"
@@ -36,9 +37,5 @@ func Show(r *web.Request) *web.Response {
 		return web.Abort(http.StatusNotFound)
 	}
 
-	if source.IsRedirect() {
-		return web.Redirect(source.RedirectURL)
-	}
-
-	return web.Download(source.Path, "")
+	return audio.Attachment(*source)
 }

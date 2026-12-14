@@ -22,10 +22,7 @@ type SaveRadioStation struct {
 
 // Rules let a user add each URL once. The station the route names may keep its own.
 func (input *SaveRadioStation) Rules(r *web.Request) (validation.Rules, error) {
-	unused := rule.Unique("radio_stations", "url").Where("user_id", r.User[models.User]().ID)
-	if id := r.PathValue("radio_station"); id != "" {
-		unused = unused.Ignore(id)
-	}
+	unused := unusedStationURL(r, r.PathValue("radio_station"))
 
 	return validation.For(input,
 		rule.Field(&input.URL, rule.Bail, rule.Required, rule.URL, unused, publicURL, audioStream),
@@ -33,6 +30,16 @@ func (input *SaveRadioStation) Rules(r *web.Request) (validation.Rules, error) {
 		rule.Field(&input.Logo, imageData),
 		rule.Field(&input.HomepageURL, rule.URL),
 	), nil
+}
+
+// unusedStationURL lets the station with the ID, if any, keep its URL.
+func unusedStationURL(r *web.Request, id string) validation.Rule {
+	unused := rule.Unique("radio_stations", "url").Where("user_id", r.User[models.User]().ID)
+	if id != "" {
+		unused = unused.Ignore(id)
+	}
+
+	return unused
 }
 
 func (input *SaveRadioStation) Details() radio.Details {

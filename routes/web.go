@@ -51,6 +51,8 @@ func Web(route *routing.Router, cfg *config.Config) {
 		Middleware(lmiddleware.ThrottlePerMinute(60).WithBucket("playlist-radio")).
 		Without(lmiddleware.EncryptCookies{}, lmiddleware.StartSession{}, lmiddleware.ValidateCSRFToken{})
 
+	subsonicRoutes(route)
+
 	route.Get("/reset-password/{token}", passwordresets.Show).Name("password.reset")
 
 	route.Get("/lastfm/callback", lastfmcallbacks.Show).Name(lastfm.CallbackRoute)

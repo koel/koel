@@ -18,6 +18,18 @@ import (
 // GetSongsOfSmartPlaylist is up to 500 songs matching the rules, leaving out the viewer's hidden songs, within the
 // playlist's limit.
 func GetSongsOfSmartPlaylist(ctx context.Context, viewer Viewer, playlist models.Playlist) ([]models.Song, error) {
+	songs, err := viewer.songsMatchingRules(ctx, playlist).Scope(viewer.withSongDetails).Get(ctx)
+
+	return takeWithinTimeLimit(playlist, songs, func(song models.Song) float64 { return song.Length }), err
+}
+
+func getLengthsInSmartPlaylist(ctx context.Context, viewer Viewer, playlist models.Playlist) ([]float64, error) {
+	lengths, err := viewer.songsMatchingRules(ctx, playlist).Pluck[float64](ctx, "length")
+
+	return takeWithinTimeLimit(playlist, lengths, func(length float64) float64 { return length }), err
+}
+
+func (viewer Viewer) songsMatchingRules(ctx context.Context, playlist models.Playlist) *model.Builder[models.Song] {
 	groups, _ := playlist.RuleGroups()
 	limit, hasLimit := playlist.SmartPlaylistLimit()
 
@@ -27,23 +39,23 @@ func GetSongsOfSmartPlaylist(ctx context.Context, viewer Viewer, playlist models
 	}
 
 	matcher := ruleMatcher{Viewer: viewer, now: date.Now(ctx), dialect: db.From(ctx).Dialect()}
-	matching := viewer.unhiddenSongs().
-		Scope(viewer.withSongDetails).
-		WhereGroup(matcher.matchingAnyGroup(groups))
+	matching := viewer.unhiddenSongs().WhereGroup(matcher.matchingAnyGroup(groups))
 
-	songs, err := viewer.orderSmartPlaylistSongs(matching, playlist.SmartOrder).Limit(songLimit).Get(ctx)
-	if seconds, ok := limit.Seconds(); ok && hasLimit {
-		songs = takeWithinSeconds(songs, seconds)
-	}
-
-	return songs, err
+	return viewer.orderSmartPlaylistSongs(matching, playlist.SmartOrder).Limit(songLimit)
 }
 
-// takeWithinSeconds keeps songs from the start of the list until the next one would run past the time limit.
-func takeWithinSeconds(songs []models.Song, seconds float64) []models.Song {
+// takeWithinTimeLimit keeps songs from the start of the list until the next one would run past the playlist's time
+// limit, if it has one.
+func takeWithinTimeLimit[T any](playlist models.Playlist, songs []T, lengthOf func(song T) float64) []T {
+	limit, hasLimit := playlist.SmartPlaylistLimit()
+	seconds, isTime := limit.Seconds()
+	if !hasLimit || !isTime {
+		return songs
+	}
+
 	total := 0.0
 	for i, song := range songs {
-		if total += song.Length; total > seconds {
+		if total += lengthOf(song); total > seconds {
 			return songs[:i]
 		}
 	}

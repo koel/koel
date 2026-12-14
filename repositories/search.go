@@ -4,7 +4,6 @@ import (
 	"context"
 	"slices"
 
-	"go.laravel.com/db"
 	"go.laravel.com/model"
 	"go.laravel.com/search"
 
@@ -15,8 +14,8 @@ import (
 const maxSearchCandidates = 1000
 
 // SearchSongs finds songs and episodes, the best matches first.
-func SearchSongs(ctx context.Context, viewer Viewer, terms string, limit int) ([]models.Song, error) {
-	ids, err := searchIDs(ctx, terms, model.Query[models.Song]().Scope(viewer.accessibleSongs), limit)
+func SearchSongs(ctx context.Context, viewer Viewer, terms string, window Window) ([]models.Song, error) {
+	ids, err := searchIDs(ctx, terms, model.Query[models.Song]().Scope(viewer.accessibleSongs), window)
 	if err != nil {
 		return nil, err
 	}
@@ -24,13 +23,13 @@ func SearchSongs(ctx context.Context, viewer Viewer, terms string, limit int) ([
 	return GetSongsInOrder(ctx, viewer, ids)
 }
 
-func SearchAlbums(ctx context.Context, viewer Viewer, terms string, favoritesOnly bool, limit int) ([]models.Album, error) {
+func SearchAlbums(ctx context.Context, viewer Viewer, terms string, favoritesOnly bool, window Window) ([]models.Album, error) {
 	albums := model.Query[models.Album]().Scope(viewer.accessibleAlbums)
 	if favoritesOnly {
 		albums = albums.WhereHas("favorites", ofUser[models.Favorite](viewer.User))
 	}
 
-	ids, err := searchIDs(ctx, terms, albums, limit)
+	ids, err := searchIDs(ctx, terms, albums, window)
 	if err != nil {
 		return nil, err
 	}
@@ -44,7 +43,7 @@ func SearchArtists(ctx context.Context, viewer Viewer, terms string, favoritesOn
 		artists = artists.WhereHas("favorites", ofUser[models.Favorite](viewer.User))
 	}
 
-	ids, err := searchIDs(ctx, terms, artists, limit)
+	ids, err := searchIDs(ctx, terms, artists, Window{Limit: limit})
 	if err != nil {
 		return nil, err
 	}
@@ -52,13 +51,19 @@ func SearchArtists(ctx context.Context, viewer Viewer, terms string, favoritesOn
 	return GetArtistsInOrder(ctx, viewer, ids)
 }
 
+func SearchArtistsWithAlbumCounts(ctx context.Context, viewer Viewer, terms string, window Window) ([]ArtistWithAlbumCount, error) {
+	ids, err := searchIDs(ctx, terms, model.Query[models.Artist]().Scope(viewer.accessibleArtists), window)
+	if err != nil {
+		return nil, err
+	}
+
+	return viewer.getArtistsWithAlbumCounts(ctx, ids)
+}
+
 // SearchPodcasts finds podcasts the viewer subscribes to.
 func SearchPodcasts(ctx context.Context, viewer Viewer, terms string, limit int) ([]models.PodcastSubscription, error) {
-	subscriptions := db.Table("podcast_user").
-		WhereColumn("podcast_user.podcast_id", "=", "podcasts.id").
-		WhereEq("podcast_user.user_id", viewer.ID)
-
-	ids, err := searchIDs(ctx, terms, model.Query[models.Podcast]().WhereExists(subscriptions), limit)
+	podcasts := model.Query[models.Podcast]().WhereExists(subscriptionToPodcast(viewer.User))
+	ids, err := searchIDs(ctx, terms, podcasts, Window{Limit: limit})
 	if err != nil {
 		return nil, err
 	}
@@ -73,7 +78,7 @@ func SearchPodcasts(ctx context.Context, viewer Viewer, terms string, limit int)
 
 func SearchRadioStations(ctx context.Context, viewer Viewer, terms string, limit int) ([]models.RadioStation, error) {
 	stations := model.Query[models.RadioStation]().Scope(viewer.accessibleRadioStations)
-	ids, err := searchIDs(ctx, terms, stations, limit)
+	ids, err := searchIDs(ctx, terms, stations, Window{Limit: limit})
 	if err != nil {
 		return nil, err
 	}
@@ -90,30 +95,26 @@ func TrySearching(ctx context.Context) error {
 }
 
 // searchIDs is the IDs of the accessible rows that match best.
-func searchIDs[T any](ctx context.Context, terms string, accessible *model.Builder[T], limit int) ([]string, error) {
+func searchIDs[T any](ctx context.Context, terms string, accessible *model.Builder[T], window Window) ([]string, error) {
+	if window.Limit == 0 {
+		return nil, nil
+	}
+
 	keys, err := search.Query[T](terms).Limit(maxSearchCandidates).Keys(ctx)
 	if err != nil {
 		return nil, err
 	}
 
-	isAccessible := make(map[any]bool, len(keys))
-	for chunk := range slices.Chunk(keys, idsPerQuery) {
-		ids, err := accessible.WhereIn("id", chunk).Pluck[string](ctx, "id")
-		if err != nil {
-			return nil, err
-		}
-
-		for _, id := range ids {
-			isAccessible[id] = true
-		}
+	matches := make([]string, len(keys))
+	for i, key := range keys {
+		matches[i], _ = key.(string)
 	}
 
-	var ids []string
-	for _, key := range keys {
-		if id, _ := key.(string); isAccessible[id] && len(ids) < limit {
-			ids = append(ids, id)
-		}
+	ids, err := filterIDs(ctx, accessible, matches)
+	if err != nil {
+		return nil, err
 	}
+	ids = ids[min(window.Offset, len(ids)):]
 
-	return ids, nil
+	return ids[:min(window.Limit, len(ids))], nil
 }

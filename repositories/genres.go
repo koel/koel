@@ -26,6 +26,43 @@ func FindGenreByRouteKey(ctx context.Context, key string) (*models.Genre, error)
 	return &genre, nil
 }
 
+// FindGenreMatching prefers the genre of exactly that name over the first one whose name contains the text.
+func FindGenreMatching(ctx context.Context, text string) (*models.Genre, error) {
+	genre, err := FindGenreByName(ctx, text)
+	if genre != nil || err != nil {
+		return genre, err
+	}
+
+	return optional(model.Query[models.Genre]().WhereLike("name", "%"+text+"%", false).OrderBy("name").First(ctx))
+}
+
+// CountAlbumsByGenre counts, by the genre's public ID, the albums with songs of the viewer's in it.
+func CountAlbumsByGenre(ctx context.Context, viewer Viewer) (map[string]int64, error) {
+	found, err := viewer.songs().
+		Join("genre_song", "genre_song.song_id", "=", "id").
+		Join("genres", "genres.id", "=", "genre_song.genre_id").
+		GroupBy("genres.public_id").
+		Select("genres.public_id").
+		SelectRaw("COUNT(DISTINCT songs.album_id) AS album_count").
+		Get[struct {
+		PublicID   string
+		AlbumCount int64
+	}](ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	counts := make(map[string]int64, len(found)+1)
+	for _, genre := range found {
+		counts[genre.PublicID] = genre.AlbumCount
+	}
+
+	genreless, err := viewer.songs().Scope(inGenre(nil)).CountDistinct(ctx, "album_id")
+	counts[models.NoGenrePublicID] = int64(genreless)
+
+	return counts, err
+}
+
 // GetGenreSummaries is the genres of the viewer's songs by name, after the songs without a genre if there are any.
 func GetGenreSummaries(ctx context.Context, viewer Viewer) ([]values.GenreSummary, error) {
 	summaries, err := viewer.songs().

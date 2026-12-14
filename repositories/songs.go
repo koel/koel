@@ -120,6 +120,65 @@ func GetSongsForQueue(ctx context.Context, viewer Viewer, sorts []SongSort, dire
 	return orderByKeys(songs, viewer.songSortKeys(sorts, direction)).OrderBy("id").Limit(limit).Get(ctx)
 }
 
+// GetSongsInWindow is in the order of the IDs, for clients that copy the whole library.
+func GetSongsInWindow(ctx context.Context, viewer Viewer, window Window) ([]models.Song, error) {
+	ids, err := getIDsInWindow(ctx, viewer.songs().Select("id"), "songs.id", window)
+	if err != nil {
+		return nil, err
+	}
+
+	return GetSongsInOrder(ctx, viewer, ids)
+}
+
+func GetSongsInGenreInWindow(ctx context.Context, viewer Viewer, genre models.Genre, window Window) ([]models.Song, error) {
+	songs := viewer.songs().Scope(inGenre(&genre)).OrderBy("title_sort").Select("id")
+	ids, err := getIDsInWindow(ctx, songs, "songs.id", window)
+	if err != nil {
+		return nil, err
+	}
+
+	return GetSongsInOrder(ctx, viewer, ids)
+}
+
+// FindSongByArtistAndTitle matches the exact names, or only the one that isn't empty.
+func FindSongByArtistAndTitle(ctx context.Context, viewer Viewer, artistName, title string) (*models.Song, error) {
+	if artistName == "" && title == "" {
+		return nil, nil
+	}
+
+	songs := viewer.songs()
+	if title != "" {
+		songs = songs.WhereEq("title", title)
+	}
+	if artistName != "" {
+		songs = songs.WhereRelationEq("artist", "name", artistName)
+	}
+
+	return optional(songs.OrderBy("id").First(ctx))
+}
+
+// SongFilter leaves out what is nil.
+type SongFilter struct {
+	Genre    *models.Genre
+	FromYear *int64
+	ToYear   *int64
+}
+
+func GetRandomSongsMatching(ctx context.Context, viewer Viewer, filter SongFilter, limit int) ([]models.Song, error) {
+	songs := viewer.unhiddenSongs()
+	if filter.Genre != nil {
+		songs = songs.Scope(inGenre(filter.Genre))
+	}
+	if filter.FromYear != nil {
+		songs = songs.WhereGe("year", *filter.FromYear)
+	}
+	if filter.ToYear != nil {
+		songs = songs.WhereLe("year", *filter.ToYear)
+	}
+
+	return getRandomSongsAmong(ctx, viewer, songs, limit)
+}
+
 func GetRandomSongs(ctx context.Context, viewer Viewer, limit int) ([]models.Song, error) {
 	return getRandomSongsAmong(ctx, viewer, viewer.unhiddenSongs(), limit)
 }
@@ -264,6 +323,11 @@ func GetHiddenSongs(ctx context.Context, viewer Viewer) ([]models.Song, error) {
 // GetAccessibleSongs is the songs and episodes among the IDs that the viewer may access, in no particular order.
 func GetAccessibleSongs(ctx context.Context, viewer Viewer, ids []string) ([]models.Song, error) {
 	return getByIDs(ctx, viewer.playablesWithDetails(), "id", ids)
+}
+
+// FilterAccessibleSongIDs keeps the IDs of songs and episodes that the viewer may access, in the same order.
+func FilterAccessibleSongIDs(ctx context.Context, viewer Viewer, ids []string) ([]string, error) {
+	return filterIDs(ctx, model.Query[models.Song]().Scope(viewer.accessibleSongs), ids)
 }
 
 // GetSongsByIDs is the songs and episodes among the IDs, whoever may access them.

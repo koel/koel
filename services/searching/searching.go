@@ -26,7 +26,7 @@ func SearchExcerpt(ctx context.Context, viewer repositories.Viewer, terms string
 	var excerpt Excerpt
 	var err error
 
-	if excerpt.Songs, err = repositories.SearchSongs(ctx, viewer, terms, excerptLimit); err != nil {
+	if excerpt.Songs, err = repositories.SearchSongs(ctx, viewer, terms, repositories.Window{Limit: excerptLimit}); err != nil {
 		laravel.Report(ctx, err)
 	}
 
@@ -34,7 +34,7 @@ func SearchExcerpt(ctx context.Context, viewer repositories.Viewer, terms string
 		laravel.Report(ctx, err)
 	}
 
-	if excerpt.Albums, err = repositories.SearchAlbums(ctx, viewer, terms, false, excerptLimit); err != nil {
+	if excerpt.Albums, err = repositories.SearchAlbums(ctx, viewer, terms, false, repositories.Window{Limit: excerptLimit}); err != nil {
 		laravel.Report(ctx, err)
 	}
 
