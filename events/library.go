@@ -27,9 +27,11 @@ func (event MediaScanCompleted) HasValidFiles() bool {
 	return event.SuccessCount+event.SkippedCount > 0
 }
 
-// SongScanned says a scan read a song's file, which stays on this machine.
+// SongScanned says Koel read a song's file. TemporaryCopy is the file while the event runs, for a song that isn't
+// stored on this server.
 type SongScanned struct {
-	Song models.Song
+	Song          models.Song
+	TemporaryCopy string
 }
 
 // SongsDeleted says the records of the songs are gone, with the files they and their transcodes leave behind.

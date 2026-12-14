@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"unicode"
 	"unicode/utf8"
 
 	"go.laravel.com/str"
@@ -24,6 +25,7 @@ import (
 const (
 	longestFileName = 255
 	prefixLength    = 6
+	longestName     = longestFileName - prefixLength - len("_")
 	namingAttempts  = 10
 )
 
@@ -35,7 +37,7 @@ var (
 // StoreUpload puts the file in the uploader's own folder under the media path. The media path itself must be there
 // already: making it would leave an upload where a missing drive belongs, and the next scan would take the library
 // for everything else. For the same reason, it can't be the empty folder a drive is mounted on.
-func (Local) StoreUpload(ctx context.Context, path, name string, uploader models.User) (string, error) {
+func (Local) StoreUpload(ctx context.Context, localPath, name string, uploader models.User) (string, error) {
 	mediaPath, err := library.MediaPath(ctx)
 	if err != nil {
 		return "", err
@@ -54,12 +56,12 @@ func (Local) StoreUpload(ctx context.Context, path, name string, uploader models
 		return "", err
 	}
 
-	file, err := createNewFile(folder, safeFileName(name))
+	file, err := createNewFile(folder, safeFileName(name, longestName))
 	if err != nil {
 		return "", err
 	}
 
-	return file.Name(), support.CopyFileInto(file, path)
+	return file.Name(), support.CopyFileInto(file, localPath)
 }
 
 func requireDrive(ctx context.Context, mediaPath string) error {
@@ -96,15 +98,22 @@ func createNewFile(folder, name string) (*os.File, error) {
 	return nil, fmt.Errorf("songstorage: no free name for %s in %s", name, folder)
 }
 
-// safeFileName keeps the name the browser gave, without folders, and short enough for a prefix.
-func safeFileName(name string) string {
+// safeFileName keeps the name the browser gave, without folders and control characters, in no more bytes than the
+// longest.
+func safeFileName(name string, longest int) string {
 	name = strings.ToValidUTF8(name[strings.LastIndexAny(name, `/\`)+1:], "")
+	name = strings.Map(func(character rune) rune {
+		if unicode.IsControl(character) {
+			return -1
+		}
+
+		return character
+	}, name)
 	if strings.Trim(name, ". ") == "" {
 		return str.ULID()
 	}
 
 	extension := filepath.Ext(name)
-	longest := longestFileName - prefixLength - len("_")
 	if len(extension) > longest/2 {
 		extension = ""
 	}

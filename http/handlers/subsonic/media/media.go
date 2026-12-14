@@ -66,7 +66,7 @@ func Download(r *web.Request) *web.Response {
 		return web.Fail(subsonic.ErrNotFound)
 	}
 
-	return audio.Attachment(*source)
+	return audio.Attachment(r, *source)
 }
 
 func getSong(r *web.Request, id string) (models.Song, error) {

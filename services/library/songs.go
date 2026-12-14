@@ -278,6 +278,9 @@ func writeScannedSong(
 		AlbumID:      new(values["album_id"].(string)),
 		AlbumName:    new(values["album_name"].(string)),
 	}
+	if info.Storage != enums.LocalStorage {
+		song.Storage = &info.Storage
+	}
 
 	return song, model.Create(ctx, &song)
 }

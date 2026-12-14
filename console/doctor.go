@@ -205,8 +205,7 @@ func checkDatabaseAndStorage(ctx context.Context, report *setupReport) {
 	case storage == enums.LocalStorage:
 		checkLocalStorage(ctx, report, label)
 	default:
-		_, err := songstorage.For(storage)
-		report.outcome(label, err)
+		report.outcome(label, songstorage.TryWriting(ctx, storage))
 	}
 }
 

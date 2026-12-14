@@ -2,6 +2,7 @@
 package audio
 
 import (
+	"os"
 	"strings"
 
 	"go.laravel.com/web"
@@ -24,12 +25,16 @@ func Response(source values.StreamSource, song models.Song) *web.Response {
 }
 
 // Attachment is for clients that keep the file.
-func Attachment(source values.StreamSource) *web.Response {
+func Attachment(r *web.Request, source values.StreamSource) *web.Response {
 	if source.IsRedirect() {
 		return web.Redirect(source.RedirectURL)
 	}
 
-	return web.Download(source.Path, "")
+	if source.IsTemporary {
+		r.OnFinish(func() { _ = os.Remove(source.Path) })
+	}
+
+	return web.Download(source.Path, source.FileName)
 }
 
 // inlineFile names the file, which web.File doesn't.
@@ -46,7 +51,7 @@ func contentTypeOf(source values.StreamSource, song models.Song) string {
 		return "audio/mpeg"
 	}
 
-	if source.Path != song.Path {
+	if source.IsTranscode {
 		return "audio/m4a"
 	}
 

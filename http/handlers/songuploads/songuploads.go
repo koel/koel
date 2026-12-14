@@ -29,6 +29,12 @@ func Store(r *web.Request) *web.Response {
 	}
 
 	song, err := uploads.Handle(r, input.File.Path(), input.File.Name, uploader)
+
+	return Answer(r, song, err)
+}
+
+// Answer tells the browser what became of its upload.
+func Answer(r *web.Request, song models.Song, err error) *web.Response {
 	if duplicate, ok := errors.AsType[*uploads.DuplicateError](err); ok {
 		return web.JSON(resources.DuplicateUpload(duplicate.Upload)).WithStatus(http.StatusConflict)
 	}

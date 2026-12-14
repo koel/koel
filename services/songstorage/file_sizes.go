@@ -43,16 +43,13 @@ func FillMissingFileSize(ctx context.Context, song models.Song) (FileSizeOutcome
 }
 
 func fileSizeOf(ctx context.Context, song models.Song) (int64, error) {
-	storage, err := For(song.StorageType())
-	if err != nil {
-		return 0, err
-	}
+	storage := song.StorageType()
 
-	return storage.FileSize(ctx, song.StorageType().PathOf(song.Path))
+	return For(ctx, storage).FileSize(ctx, storage.PathOf(song.Path))
 }
 
-func (Local) FileSize(_ context.Context, location string) (int64, error) {
-	info, err := os.Stat(location)
+func (Local) FileSize(_ context.Context, path string) (int64, error) {
+	info, err := os.Stat(path)
 	if err != nil {
 		return 0, err
 	}

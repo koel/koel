@@ -2,7 +2,6 @@ package uploads
 
 import (
 	"context"
-	"path/filepath"
 
 	"go.laravel.com/cache"
 	"go.laravel.com/db"
@@ -12,7 +11,6 @@ import (
 	"app/events"
 	"app/models"
 	"app/repositories"
-	"app/services"
 	"app/services/songstorage"
 	"app/values"
 )
@@ -44,28 +42,37 @@ func KeepDuplicates(ctx context.Context, uploads []models.DuplicateUpload) ([]mo
 	return kept, nil
 }
 
-func keep(ctx context.Context, upload models.DuplicateUpload) (models.Song, error) {
-	storage, err := songstorage.For(services.From(ctx).Koel.StorageDriver)
+func keep(ctx context.Context, duplicate models.DuplicateUpload) (models.Song, error) {
+	storage := songstorage.For(ctx, duplicate.Storage)
+	path, cleanUp, err := storage.LocalFile(ctx, duplicate.Storage.PathOf(duplicate.Location))
 	if err != nil {
-		return models.Song{}, err
+		return models.Song{}, failureOf(ctx, err)
+	}
+	defer cleanUp()
+
+	upload := &upload{
+		storageType: duplicate.Storage,
+		storage:     storage,
+		uploader:    *duplicate.User,
+		name:        songstorage.OriginalFileName(duplicate.Location),
+		path:        path,
+		location:    duplicate.Location,
+	}
+	if duplicate.FileName != nil {
+		upload.name = *duplicate.FileName
 	}
 
-	name := filepath.Base(upload.Location)
-	if upload.FileName != nil {
-		name = *upload.FileName
-	}
-
-	song, err := scan(ctx, storage, upload.Location, name, *upload.User)
+	song, err := upload.scan(ctx)
 	if err != nil {
 		return models.Song{}, failureOf(ctx, err)
 	}
 
-	if err := model.Delete(context.WithoutCancel(ctx), &upload); err != nil {
-		forgetSong(ctx, upload.Location, *upload.User)
+	if err := model.Delete(context.WithoutCancel(ctx), &duplicate); err != nil {
+		upload.forgetSong(ctx)
 
 		return models.Song{}, failureOf(ctx, err)
 	}
-	announce(ctx, song, *upload.User)
+	upload.announce(ctx, song)
 
 	return song, nil
 }
@@ -87,7 +94,7 @@ func discard(ctx context.Context, upload models.DuplicateUpload) error {
 			return err
 		}
 
-		file := values.StoredFile{Location: upload.Location, Storage: upload.Storage}
+		file := values.StoredFile{Location: upload.Storage.PathOf(upload.Location), Storage: upload.Storage}
 
 		return event.Dispatch(ctx, events.SongsDeleted{Files: []values.StoredFile{file}})
 	})

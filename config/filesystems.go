@@ -14,7 +14,7 @@ func configureFilesystems(filesystems *config.Filesystems, env *config.Env) {
 	}
 
 	bucket := env.String("AWS_BUCKET", "")
-	filesystems.Disks["s3"] = koelS3Disk(env, bucket, env.String("AWS_URL", ""))
+	filesystems.Disks["s3"] = S3FromEnv(env)
 
 	if env.String("IMAGE_STORAGE_DRIVER", "local") == "local" {
 		filesystems.Disks["images"] = localImagesDisk(env.String("IMAGE_STORAGE_DIR", ""))
@@ -23,6 +23,11 @@ func configureFilesystems(filesystems *config.Filesystems, env *config.Env) {
 	}
 
 	filesystems.Disks["images"] = koelS3Disk(env, env.String("IMAGE_STORAGE_BUCKET", bucket), env.String("IMAGE_STORAGE_URL", ""))
+}
+
+// S3FromEnv is the bucket that song files go in.
+func S3FromEnv(env *config.Env) config.S3Disk {
+	return koelS3Disk(env, env.String("AWS_BUCKET", ""), env.String("AWS_URL", ""))
 }
 
 func localImagesDisk(customDirectory string) config.LocalDisk {

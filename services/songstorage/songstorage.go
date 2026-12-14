@@ -3,7 +3,6 @@ package songstorage
 
 import (
 	"context"
-	"fmt"
 	"os"
 
 	"app/enums"
@@ -12,31 +11,43 @@ import (
 	"app/values"
 )
 
-// Storage is where song files live. Only local storage is reachable for now.
+// Storage is where song files live. It finds them by their path within the storage, which is what
+// enums.SongStorageType.PathOf gives for a song's location.
 type Storage interface {
-	// PlayableSource is the file or link a player gets the song at the location from.
-	PlayableSource(ctx context.Context, location string) (values.StreamSource, error)
+	// PlayableSource is the file or link a player gets the song from.
+	PlayableSource(ctx context.Context, path string) (values.StreamSource, error)
 
-	// LocalFile is the song at the location as a file on this machine, and the function that cleans it up.
-	LocalFile(ctx context.Context, location string) (string, func(), error)
+	// DownloadSource is the file or link to save the song from.
+	DownloadSource(ctx context.Context, path string) (values.StreamSource, error)
 
-	// StoreUpload keeps a copy of the file at the path for the uploader, under a name close to the given one, and gives
+	// LocalFile is the song as a file on this server, and the function that cleans it up.
+	LocalFile(ctx context.Context, path string) (string, func(), error)
+
+	// StoreUpload keeps a copy of the file at localPath for the uploader, under a name close to the given one, and gives
 	// its location.
-	StoreUpload(ctx context.Context, path, name string, uploader models.User) (string, error)
+	StoreUpload(ctx context.Context, localPath, name string, uploader models.User) (string, error)
 
-	FileSize(ctx context.Context, location string) (int64, error)
+	FileSize(ctx context.Context, path string) (int64, error)
 
-	// Delete removes the song at the location, keeping a copy next to it when asked to back it up.
-	Delete(ctx context.Context, location string, backup bool) error
+	// Delete removes the song, keeping a copy next to it when asked to back it up.
+	Delete(ctx context.Context, path string, backup bool) error
 }
 
-// For finds the storage of the type.
-func For(storage enums.SongStorageType) (Storage, error) {
-	if storage == enums.LocalStorage {
-		return Local{}, nil
-	}
+func For(ctx context.Context, storage enums.SongStorageType) Storage {
+	disks := services.From(ctx).Disks
 
-	return nil, fmt.Errorf("songstorage: %s storage isn't available", storage.DriverName())
+	switch storage {
+	case enums.S3Storage, enums.S3LambdaStorage:
+		return Cloud{remote: remote{disk: disks.S3, storage: storage}, links: disks.S3}
+	case enums.DropboxStorage:
+		return Cloud{remote: remote{disk: disks.Dropbox, storage: storage}, links: disks.Dropbox}
+	case enums.SFTPStorage:
+		return FileServer{remote{disk: disks.SFTP, storage: storage}}
+	case enums.WebDAVStorage:
+		return FileServer{remote{disk: disks.WebDAV, storage: storage}}
+	default:
+		return Local{}
+	}
 }
 
 // IsSupported reports whether Koel may reach songs in the storage, as everything but local storage and S3 Lambda
@@ -51,18 +62,22 @@ func IsSupported(ctx context.Context, storage enums.SongStorageType) (bool, erro
 
 type Local struct{}
 
-func (Local) PlayableSource(_ context.Context, location string) (values.StreamSource, error) {
-	return values.FileSource(location), nil
+func (Local) PlayableSource(_ context.Context, path string) (values.StreamSource, error) {
+	return values.FileSource(path), nil
 }
 
-func (Local) LocalFile(_ context.Context, location string) (string, func(), error) {
-	return location, func() {}, nil
+func (Local) DownloadSource(_ context.Context, path string) (values.StreamSource, error) {
+	return values.FileSource(path), nil
 }
 
-func (Local) Delete(_ context.Context, location string, backup bool) error {
+func (Local) LocalFile(_ context.Context, path string) (string, func(), error) {
+	return path, func() {}, nil
+}
+
+func (Local) Delete(_ context.Context, path string, backup bool) error {
 	if backup {
-		return os.Rename(location, location+".bak")
+		return os.Rename(path, path+".bak")
 	}
 
-	return os.Remove(location)
+	return os.Remove(path)
 }

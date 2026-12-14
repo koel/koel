@@ -65,6 +65,8 @@ import (
 	"app/http/handlers/podcasts"
 	"app/http/handlers/podcastsubscriptions"
 	"app/http/handlers/preferences"
+	"app/http/handlers/presigneduploadcompletions"
+	"app/http/handlers/presigneduploads"
 	"app/http/handlers/profile"
 	"app/http/handlers/queuesongs"
 	"app/http/handlers/queuestates"
@@ -376,6 +378,8 @@ func uploadRoutes(route *routing.Router) {
 
 	route.Middleware(middleware.DisabledInDemo(http.StatusForbidden)).Timeout(0).Group(func(route *routing.Router) {
 		route.Post("/upload", songuploads.Store).Middleware(middleware.MayUpload).Limits(uploads)
+		route.Post("/upload/presign", presigneduploads.Store).Middleware(middleware.MayUpload)
+		route.Post("/upload/complete", presigneduploadcompletions.Store).Middleware(middleware.MayUpload)
 		route.Post("/duplicate-uploads", duplicateuploads.KeepAll)
 		route.Delete("/duplicate-uploads", duplicateuploads.DestroyAll)
 		route.Post("/duplicate-uploads/{duplicate_upload}", duplicateuploads.Keep)

@@ -1,11 +1,13 @@
 package playlistradios
 
 import (
+	"errors"
 	"slices"
 	"testing"
 	"time"
 
 	"app/models"
+	"app/values"
 )
 
 func TestALoopIsWhereTheClockSaysItIs(t *testing.T) {
@@ -67,5 +69,15 @@ func TestAStationStaysFourSecondsAhead(t *testing.T) {
 
 	if early, late := pacer.delay(time.Second), pacer.delay(7*time.Second); early != 5*time.Second || late != 0 {
 		t.Fatalf("waits %s, then %s", early, late)
+	}
+}
+
+func TestAWarningNeverHasTheLinkToASong(t *testing.T) {
+	source := values.RedirectSource("https://music.example.com/song.mp3?signature=secret&expires=1")
+
+	logged := withoutLink(errors.New("ffmpeg -i '"+source.RedirectURL+"' - failed"), source)
+
+	if logged != "ffmpeg -i 'https://music.example.com/song.mp3' - failed" {
+		t.Fatalf("the warning says %s", logged)
 	}
 }

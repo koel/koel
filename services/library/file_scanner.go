@@ -14,6 +14,7 @@ import (
 	"github.com/zeebo/xxh3"
 	"go.senan.xyz/taglib"
 
+	"app/enums"
 	"app/models"
 	"app/support"
 )
@@ -61,6 +62,7 @@ type ScanInformation struct {
 	Length          float64
 	Cover           []byte
 	Path            string
+	Storage         enums.SongStorageType
 	Hash            string
 	Mtime           int64
 	MimeType        string

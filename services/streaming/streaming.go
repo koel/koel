@@ -50,12 +50,9 @@ func SourceOf(ctx context.Context, song models.Song, request Request) (values.St
 		return transcoding.Location(ctx, song, bitRate, "")
 	}
 
-	storage, err := songstorage.For(song.StorageType())
-	if err != nil {
-		return values.StreamSource{}, err
-	}
+	storage := song.StorageType()
 
-	return storage.PlayableSource(ctx, song.StorageType().PathOf(song.Path))
+	return songstorage.For(ctx, storage).PlayableSource(ctx, storage.PathOf(song.Path))
 }
 
 func sourceOfEpisode(ctx context.Context, episode models.Song, request Request) (values.StreamSource, error) {

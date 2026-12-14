@@ -24,6 +24,10 @@ func FindDuplicateUpload(ctx context.Context, id string) (*models.DuplicateUploa
 	return optional(model.Query[models.DuplicateUpload]().With("user").Find(ctx, id))
 }
 
+func HasDuplicateUploadAt(ctx context.Context, location string) (bool, error) {
+	return model.Query[models.DuplicateUpload]().WhereEq("location", location).Exists(ctx)
+}
+
 func GetDuplicateUploadsCreatedBefore(ctx context.Context, moment time.Time) ([]models.DuplicateUpload, error) {
 	return model.Query[models.DuplicateUpload]().WhereLt("created_at", moment).Get(ctx)
 }

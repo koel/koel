@@ -37,5 +37,5 @@ func Show(r *web.Request) *web.Response {
 		return web.Abort(http.StatusNotFound)
 	}
 
-	return audio.Attachment(*source)
+	return audio.Attachment(r, *source)
 }

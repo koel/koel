@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"log/slog"
 	"strconv"
+	"strings"
 	"time"
 
 	"go.laravel.com/date"
@@ -32,6 +33,9 @@ const (
 	silenceLimit = 30 * time.Second
 
 	remoteReadTimeout = 15 * time.Second
+
+	// linkAge is how old a link may be when its song starts, as it was made when the song before started.
+	linkAge = 30 * time.Minute
 )
 
 var errLinkGone = errors.New("the station's link is gone")
@@ -48,9 +52,10 @@ type player struct {
 
 // preparedSong is a song with where its audio is, or why it has none.
 type preparedSong struct {
-	song   models.Song
-	source values.StreamSource
-	err    error
+	song       models.Song
+	source     values.StreamSource
+	err        error
+	preparedAt time.Time
 }
 
 // run plays loop after loop, until the station's link or source is gone, or a whole loop gives no audio. It starts where
@@ -131,11 +136,15 @@ func (player *player) playLoop(ctx context.Context, songs []models.Song, offset 
 func prepare(ctx context.Context, song models.Song) preparedSong {
 	source, err := streaming.SourceOf(ctx, song, streaming.Request{StreamsFile: true})
 
-	return preparedSong{song: song, source: source, err: err}
+	return preparedSong{song: song, source: source, err: err, preparedAt: time.Now()}
 }
 
 // play reports whether the song gave audio. Only the end of the station is an error.
 func (player *player) play(ctx context.Context, prepared preparedSong, offset float64) (bool, error) {
+	if prepared.source.IsRedirect() && time.Since(prepared.preparedAt) > linkAge {
+		prepared = prepare(ctx, prepared.song)
+	}
+
 	if prepared.err != nil {
 		slog.WarnContext(ctx, "A playlist radio skips a song", "song", prepared.song.ID, "error", prepared.err)
 
@@ -162,10 +171,25 @@ func (player *player) play(ctx context.Context, prepared preparedSong, offset fl
 	}
 
 	if err != nil || !result.Successful() {
-		slog.WarnContext(ctx, "A playlist radio couldn't play a song to its end", "song", prepared.song.ID, "error", err)
+		slog.WarnContext(ctx, "A playlist radio couldn't play a song to its end", "song", prepared.song.ID, "error", withoutLink(err, prepared.source))
 	}
 
 	return broadcast.hasAudio, nil
+}
+
+// withoutLink keeps the link out of the log, since anyone can play the song with it. The error has the whole command.
+func withoutLink(err error, source values.StreamSource) string {
+	if err == nil {
+		return ""
+	}
+
+	if !source.IsRedirect() {
+		return err.Error()
+	}
+
+	link, _, _ := strings.Cut(source.RedirectURL, "?")
+
+	return strings.ReplaceAll(err.Error(), source.RedirectURL, link)
 }
 
 // broadcast sends the audio ffmpeg writes to the listeners. It writes no faster than the audio plays, which holds

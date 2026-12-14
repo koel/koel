@@ -9,6 +9,7 @@ import (
 	"go.laravel.com/routing"
 
 	"app/http/handlers/demosessions"
+	"app/http/handlers/dropboxauthorizations"
 	"app/http/handlers/embedstreams"
 	"app/http/handlers/itunessongs"
 	"app/http/handlers/lastfmcallbacks"
@@ -61,4 +62,6 @@ func Web(route *routing.Router, cfg *config.Config) {
 
 	route.Get("/auth/{provider}/redirect", sso.Redirect)
 	route.Get("/auth/{provider}/callback", sso.Callback).Middleware(middleware.RequiresPlus(http.StatusNotFound))
+
+	route.Get("/dropbox/authorize/{key}", dropboxauthorizations.Show).Middleware(middleware.RequiresPlus(http.StatusNotFound))
 }

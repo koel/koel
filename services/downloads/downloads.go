@@ -26,12 +26,8 @@ func SourceOf(ctx context.Context, song models.Song) (*values.StreamSource, erro
 		return new(values.FileSource(file)), nil
 	}
 
-	storage, err := songstorage.For(song.StorageType())
-	if err != nil {
-		return nil, err
-	}
-
-	source, err := storage.PlayableSource(ctx, song.StorageType().PathOf(song.Path))
+	storage := song.StorageType()
+	source, err := songstorage.For(ctx, storage).DownloadSource(ctx, storage.PathOf(song.Path))
 	if err != nil {
 		return nil, err
 	}

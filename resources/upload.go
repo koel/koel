@@ -6,6 +6,7 @@ import (
 
 	"app/models"
 	"app/repositories"
+	"app/services/songstorage"
 )
 
 // SongUploadResource is the song an upload became, with its album. UploadKey names the upload of a file that went
@@ -64,4 +65,23 @@ func DuplicateUpload(upload models.DuplicateUpload) DuplicateUploadResource {
 
 func DuplicateUploads(uploads []models.DuplicateUpload) []DuplicateUploadResource {
 	return mapTo(uploads, DuplicateUpload)
+}
+
+// iso8601 is how PHP's toIso8601String writes a time.
+const iso8601 = "2006-01-02T15:04:05-07:00"
+
+type PresignedUploadResource struct {
+	Key       string            `json:"key"`
+	URL       string            `json:"url"`
+	Headers   map[string]string `json:"headers"`
+	ExpiresAt string            `json:"expires_at"`
+}
+
+func PresignedUpload(upload songstorage.PresignedUpload) PresignedUploadResource {
+	return PresignedUploadResource{
+		Key:       upload.Key,
+		URL:       upload.URL,
+		Headers:   upload.Headers,
+		ExpiresAt: upload.ExpiresAt.UTC().Format(iso8601),
+	}
 }

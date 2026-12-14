@@ -3,6 +3,7 @@ package services
 
 import (
 	"context"
+	"net/http"
 	"sync/atomic"
 
 	"github.com/coreos/go-oidc/v3/oidc"
@@ -15,6 +16,7 @@ import (
 	"app/services/eventstreams"
 	"app/services/license"
 	"app/services/onair"
+	"app/services/remotedisk"
 	"app/services/safehttp"
 	"app/services/terminal"
 	"app/values"
@@ -39,6 +41,15 @@ type Services struct {
 	// RunAgain repeats the running command in a new process without these environment variables.
 	RunAgain func(ctx context.Context, withoutVariables []string) error
 
+	// Disks are the places off this server where song files can be.
+	Disks remotedisk.Disks
+
+	// DiskTransport carries the requests to Dropbox and WebDAV servers.
+	DiskTransport http.RoundTripper
+
+	// UploadSigner lets browsers send files straight to S3.
+	UploadSigner remotedisk.UploadSigner
+
 	// SafeHTTP is for the addresses that users type in, and the ones that feeds and stations lead to.
 	SafeHTTP *httpclient.Client
 
@@ -58,6 +69,8 @@ type Services struct {
 }
 
 func New(env *config.Env, app *laravel.App) Services {
+	dropbox, sftp, webdav := koelconfig.DropboxFromEnv(env), koelconfig.SFTPFromEnv(env), koelconfig.WebDAVFromEnv(env)
+
 	return Services{
 		Koel:            koelconfig.KoelFromEnv(env),
 		Streaming:       koelconfig.StreamingFromEnv(env),
@@ -67,9 +80,12 @@ func New(env *config.Env, app *laravel.App) Services {
 		Mail:            koelconfig.MailFromEnv(env),
 		Passkeys:        koelconfig.PasskeysFromEnv(env),
 		Sentry:          koelconfig.SentryFromEnv(env),
-		Dropbox:         koelconfig.DropboxFromEnv(env),
-		SFTP:            koelconfig.SFTPFromEnv(env),
-		WebDAV:          koelconfig.WebDAVFromEnv(env),
+		Dropbox:         dropbox,
+		SFTP:            sftp,
+		WebDAV:          webdav,
+		Disks:           remotedisk.NewDisks(dropbox, sftp, webdav, http.DefaultTransport),
+		DiskTransport:   http.DefaultTransport,
+		UploadSigner:    remotedisk.NewUploadSigner(koelconfig.S3FromEnv(env)),
 		License:         license.Stored{},
 		RunAgain:        terminal.RunAgain,
 		SafeHTTP:        safehttp.NewClient(),

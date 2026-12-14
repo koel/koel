@@ -19,6 +19,7 @@ import (
 	"go.laravel.com/process"
 	"go.laravel.com/str"
 
+	"app/enums"
 	"app/models"
 	"app/repositories"
 	"app/services"
@@ -81,8 +82,8 @@ func findOrCreateWithLock(
 	var source values.StreamSource
 
 	err := cache.Lock(lockName, lockTime).BlockRun(ctx, lockWaitTime, func(ctx context.Context) error {
-		location, err := findOrCreate(ctx, song, bitRate, preview, localSource)
-		source = values.FileSource(location)
+		var err error
+		source, err = findOrCreate(ctx, song, bitRate, preview, localSource)
 
 		return err
 	})
@@ -96,41 +97,79 @@ func findOrCreate(
 	bitRate int,
 	preview *values.PreviewSection,
 	localSource string,
-) (string, error) {
+) (values.StreamSource, error) {
 	existing, err := repositories.FindTranscode(ctx, song.ID, bitRate, preview != nil)
 	if err != nil {
-		return "", err
+		return values.StreamSource{}, err
 	}
 
+	storage := songstorage.For(ctx, song.StorageType())
 	if existing != nil {
+		if IsKeptInCloud(song.StorageType(), existing.Location) {
+			return storage.PlayableSource(ctx, existing.Location)
+		}
+
 		if isValid(*existing, song) {
-			return existing.Location, nil
+			return values.TranscodeSource(existing.Location), nil
 		}
 
 		_ = os.Remove(existing.Location)
 	}
 
 	if localSource == "" {
-		storage, err := songstorage.For(song.StorageType())
-		if err != nil {
-			return "", err
-		}
-
 		var cleanUp func()
 		if localSource, cleanUp, err = storage.LocalFile(ctx, song.StorageType().PathOf(song.Path)); err != nil {
-			return "", err
+			return values.StreamSource{}, err
 		}
 		defer cleanUp()
 	}
 
-	destination := services.From(ctx).Koel.ArtifactPath(fmt.Sprintf("transcodes/%d/%s.m4a", bitRate, str.ULID()))
+	name := fmt.Sprintf("transcodes/%d/%s.m4a", bitRate, str.ULID())
+	if cloud, isCloud := storage.(songstorage.Cloud); isCloud {
+		return createInCloud(ctx, cloud, name, song, bitRate, preview, localSource)
+	}
+
+	destination := services.From(ctx).Koel.ArtifactPath(name)
 	if err := Transcode(ctx, localSource, destination, bitRate, preview); err != nil {
 		_ = os.Remove(destination)
 
-		return "", err
+		return values.StreamSource{}, err
 	}
 
-	return destination, save(ctx, song, destination, bitRate, preview != nil)
+	return values.TranscodeSource(destination), save(ctx, song, destination, destination, bitRate, preview != nil)
+}
+
+// IsKeptInCloud reports whether the transcode is next to its cloud song. Koel's Rust port keeps the transcodes of
+// Dropbox songs on the server, in records this one may find.
+func IsKeptInCloud(storage enums.SongStorageType, location string) bool {
+	return storage.IsCloud() && !filepath.IsAbs(location)
+}
+
+func createInCloud(
+	ctx context.Context,
+	cloud songstorage.Cloud,
+	name string,
+	song models.Song,
+	bitRate int,
+	preview *values.PreviewSection,
+	localSource string,
+) (values.StreamSource, error) {
+	temporary := services.From(ctx).Koel.ArtifactPath("tmp/" + str.ULID() + ".m4a")
+	defer os.Remove(temporary)
+
+	if err := Transcode(ctx, localSource, temporary, bitRate, preview); err != nil {
+		return values.StreamSource{}, err
+	}
+
+	if err := cloud.StoreTranscode(ctx, temporary, name); err != nil {
+		return values.StreamSource{}, err
+	}
+
+	if err := save(ctx, song, temporary, name, bitRate, preview != nil); err != nil {
+		return values.StreamSource{}, errors.Join(err, cloud.Delete(context.WithoutCancel(ctx), name, false))
+	}
+
+	return cloud.PlayableSource(ctx, name)
 }
 
 // isValid reports whether the transcode's file is still there, whole, and no older than the song's file.
@@ -146,8 +185,8 @@ func isValid(transcode models.Transcode, song models.Song) bool {
 	return isWhole && !isOlderThanSource
 }
 
-func save(ctx context.Context, song models.Song, location string, bitRate int, isPreview bool) error {
-	hash, size, err := digest(location)
+func save(ctx context.Context, song models.Song, path, location string, bitRate int, isPreview bool) error {
+	hash, size, err := digest(path)
 	if err != nil {
 		return err
 	}

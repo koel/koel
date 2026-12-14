@@ -21,6 +21,7 @@ import (
 	"go.laravel.com/str"
 	"go.laravel.com/web"
 
+	"app/enums"
 	"app/events"
 	"app/models"
 	"app/repositories"
@@ -89,35 +90,71 @@ func Unstage(ctx context.Context, staged string) {
 	}
 }
 
+// upload is a file on its way to become a song.
+type upload struct {
+	storageType enums.SongStorageType
+	storage     songstorage.Storage
+	uploader    models.User
+	name        string
+
+	// path is where the file is on this server.
+	path string
+
+	// location is where the storage has the file. It's empty until the file is stored.
+	location string
+}
+
 // Handle stores the file under the name the uploader gave it and scans it into a song. A failure takes back both.
 func Handle(ctx context.Context, path, name string, uploader models.User) (models.Song, error) {
-	storage, err := songstorage.For(services.From(ctx).Koel.StorageDriver)
+	storageType := services.From(ctx).Koel.StorageDriver.UploadStorage()
+
+	return process(ctx, &upload{
+		storageType: storageType,
+		storage:     songstorage.For(ctx, storageType),
+		uploader:    uploader,
+		name:        name,
+		path:        path,
+	})
+}
+
+func process(ctx context.Context, upload *upload) (models.Song, error) {
+	song, err := upload.becomeSong(ctx)
 	if err != nil {
+		if _, isWaiting := errors.AsType[*DuplicateError](err); !isWaiting && upload.location != "" {
+			upload.takeBack(ctx)
+		}
+
 		return models.Song{}, err
 	}
 
-	if !preferencesOf(ctx, uploader).DetectDuplicateUploads {
-		return store(ctx, storage, path, name, uploader)
+	upload.announce(ctx, song)
+
+	return song, nil
+}
+
+func (upload *upload) becomeSong(ctx context.Context) (models.Song, error) {
+	if !preferencesOf(ctx, upload.uploader).DetectDuplicateUploads {
+		return upload.storeAndScan(ctx)
 	}
 
-	hashes, err := hashesOf(path)
+	hashes, err := hashesOf(upload.path)
 	if err != nil {
 		return models.Song{}, err
 	}
 
 	var song models.Song
-	lock := cache.Lock(support.CacheKey("upload", uploader.AuthIdentifier(), hashes[0]), processingTime)
+	lock := cache.Lock(support.CacheKey("upload", upload.uploader.AuthIdentifier(), hashes[0]), processingTime)
 	err = lock.BlockRun(ctx, sameFileWaitTime, func(ctx context.Context) error {
-		existing, err := repositories.FindSongOfOwnerByHash(ctx, uploader, hashes)
+		existing, err := repositories.FindSongOfOwnerByHash(ctx, upload.uploader, hashes)
 		if err != nil {
 			return err
 		}
 
 		if existing != nil {
-			return storeDuplicate(ctx, storage, path, name, uploader, *existing)
+			return upload.waitBeside(ctx, *existing)
 		}
 
-		song, err = store(ctx, storage, path, name, uploader)
+		song, err = upload.storeAndScan(ctx)
 
 		return err
 	})
@@ -125,45 +162,56 @@ func Handle(ctx context.Context, path, name string, uploader models.User) (model
 	return song, err
 }
 
-func store(ctx context.Context, storage songstorage.Storage, path, name string, uploader models.User) (models.Song, error) {
-	location, err := storage.StoreUpload(ctx, path, name, uploader)
-	if err != nil {
+func (upload *upload) storeAndScan(ctx context.Context) (models.Song, error) {
+	if err := upload.store(ctx); err != nil {
 		return models.Song{}, uploadError(ctx, err)
 	}
 
-	song, err := scan(ctx, storage, location, name, uploader)
+	song, err := upload.scan(ctx)
 	if err != nil {
-		takeBack(ctx, storage, location)
-
 		return models.Song{}, failureOf(ctx, err)
 	}
-
-	announce(ctx, song, uploader)
 
 	return song, nil
 }
 
-func storeDuplicate(ctx context.Context, storage songstorage.Storage, path, name string, uploader models.User, existing models.Song) error {
-	location, err := storage.StoreUpload(ctx, path, name, uploader)
+func (upload *upload) store(ctx context.Context) error {
+	if upload.location != "" {
+		return nil
+	}
+
+	location, err := upload.storage.StoreUpload(ctx, upload.path, upload.name, upload.uploader)
 	if err != nil {
+		return err
+	}
+	upload.location = location
+
+	if upload.storageType == enums.LocalStorage {
+		upload.path = location
+	}
+
+	return nil
+}
+
+// waitBeside keeps the file until the uploader decides whether they want it next to the song they have.
+func (upload *upload) waitBeside(ctx context.Context, existing models.Song) error {
+	if err := upload.store(ctx); err != nil {
 		return uploadError(ctx, err)
 	}
 
-	upload := models.DuplicateUpload{
-		UserID:         uploader.ID,
+	duplicate := models.DuplicateUpload{
+		UserID:         upload.uploader.ID,
 		ExistingSongID: &existing.ID,
-		Location:       location,
-		Storage:        services.From(ctx).Koel.StorageDriver,
-		FileName:       &name,
+		Location:       upload.location,
+		Storage:        upload.storageType,
+		FileName:       &upload.name,
 	}
-	if err := model.Create(ctx, &upload); err != nil {
-		takeBack(ctx, storage, location)
-
+	if err := model.Create(ctx, &duplicate); err != nil {
 		return failureOf(ctx, err)
 	}
-	upload.ExistingSong = &existing
+	duplicate.ExistingSong = &existing
 
-	return &DuplicateError{Upload: upload}
+	return &DuplicateError{Upload: duplicate}
 }
 
 func uploadError(ctx context.Context, err error) error {
@@ -175,52 +223,55 @@ func uploadError(ctx context.Context, err error) error {
 }
 
 // scan leaves neither a song nor empty albums and artists when it fails.
-func scan(ctx context.Context, storage songstorage.Storage, location, name string, owner models.User) (models.Song, error) {
-	path, cleanUp, err := storage.LocalFile(ctx, location)
+func (upload *upload) scan(ctx context.Context) (models.Song, error) {
+	information, err := library.ReadUploadedFile(upload.path, upload.name)
 	if err != nil {
 		return models.Song{}, err
 	}
-	defer cleanUp()
-
-	information, err := library.ReadUploadedFile(path, name)
-	if err != nil {
-		return models.Song{}, err
-	}
+	information.Path = upload.location
+	information.Storage = upload.storageType
 
 	song, err := library.CreateOrUpdateSongFromScan(ctx, information, library.ScanConfiguration{
-		Owner:                   owner,
-		MakesPublic:             preferencesOf(ctx, owner).MakeUploadsPublic,
-		ExtractsFolderStructure: true,
+		Owner:                   upload.uploader,
+		MakesPublic:             preferencesOf(ctx, upload.uploader).MakeUploadsPublic,
+		ExtractsFolderStructure: upload.storageType == enums.LocalStorage,
 	})
 	if err != nil {
-		forgetSong(ctx, location, owner)
+		upload.forgetSong(ctx)
 	}
 
 	return song, err
 }
 
 // forgetSong and takeBack go on when the uploader is gone.
-func forgetSong(ctx context.Context, location string, owner models.User) {
-	if err := library.ForgetSongAt(context.WithoutCancel(ctx), location, owner); err != nil {
+func (upload *upload) forgetSong(ctx context.Context) {
+	if err := library.ForgetSongAt(context.WithoutCancel(ctx), upload.location, upload.uploader); err != nil {
 		laravel.Report(ctx, err)
 	}
 }
 
-func takeBack(ctx context.Context, storage songstorage.Storage, location string) {
-	if err := storage.Delete(context.WithoutCancel(ctx), location, false); err != nil {
+func (upload *upload) takeBack(ctx context.Context) {
+	path := upload.storageType.PathOf(upload.location)
+	if err := upload.storage.Delete(context.WithoutCancel(ctx), path, false); err != nil {
 		laravel.Report(ctx, err)
 	}
 }
 
 // announce only reports its failures, since the song is there already.
-func announce(ctx context.Context, song models.Song, uploader models.User) {
+func (upload *upload) announce(ctx context.Context, song models.Song) {
 	ctx = context.WithoutCancel(ctx)
 
-	if err := event.Dispatch(ctx, events.SongScanned{Song: song}); err != nil {
+	scanned := events.SongScanned{Song: song}
+	if upload.storageType != enums.LocalStorage {
+		scanned.TemporaryCopy = upload.path
+	}
+
+	if err := event.Dispatch(ctx, scanned); err != nil {
 		laravel.Report(ctx, err)
 	}
 
-	if err := event.Dispatch(ctx, events.LibraryChanged{OrganizationIDs: []string{uploader.OrganizationID}}); err != nil {
+	changed := events.LibraryChanged{OrganizationIDs: []string{upload.uploader.OrganizationID}}
+	if err := event.Dispatch(ctx, changed); err != nil {
 		laravel.Report(ctx, err)
 	}
 }
