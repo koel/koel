@@ -53,7 +53,7 @@ func assertFound(t *testing.T, client *laraveltest.Client, terms string, songs .
 func deleteIndex(t *testing.T, folder string) {
 	t.Helper()
 
-	if err := os.RemoveAll(filepath.Join(folder, "koel-go-2", "songs")); err != nil {
+	if err := os.RemoveAll(filepath.Join(folder, "koel-go-3", "songs")); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -61,7 +61,7 @@ func deleteIndex(t *testing.T, folder string) {
 func corruptSongsIndex(t *testing.T, folder string) {
 	t.Helper()
 
-	if err := os.WriteFile(filepath.Join(folder, "koel-go-2", "songs", "store", "root.bolt"), []byte("not an index"), 0o600); err != nil {
+	if err := os.WriteFile(filepath.Join(folder, "koel-go-3", "songs", "store", "root.bolt"), []byte("not an index"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -231,7 +231,7 @@ func TestAnOutdatedIndexIsBuiltAgain(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	index, err := bleve.Open(filepath.Join(folder, "koel-go-2", "songs"))
+	index, err := bleve.Open(filepath.Join(folder, "koel-go-3", "songs"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -367,7 +367,7 @@ func TestAnImportWaitsForAnotherBuildAndSaysSo(t *testing.T) {
 
 func TestAFolderKoelDidNotMakeIsLeftAlone(t *testing.T) {
 	client, folder := withSearchIndex(t)
-	song := filepath.Join(folder, "koel-go-2", "songs", "Radiohead", "Creep.mp3")
+	song := filepath.Join(folder, "koel-go-3", "songs", "Radiohead", "Creep.mp3")
 	if err := os.MkdirAll(filepath.Dir(song), 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -389,7 +389,7 @@ func TestAnIndexThatCannotBeOpenedForNowIsKept(t *testing.T) {
 	client, folder := withSearchIndex(t)
 	song := client.Create(factories.Song, titled("Paranoid Android"))
 	buildIndexes(t, client)
-	file := filepath.Join(folder, "koel-go-2", "songs", "store", "root.bolt")
+	file := filepath.Join(folder, "koel-go-3", "songs", "store", "root.bolt")
 	if err := os.Chmod(file, 0); err != nil {
 		t.Fatal(err)
 	}

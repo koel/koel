@@ -185,10 +185,10 @@ func (theme *Theme) Creating(context.Context) error {
 type RadioStation struct {
 	ID          string     `json:"id"`
 	UserID      int64      `json:"user_id"`
-	Name        string     `json:"name" search:"text"`
+	Name        string     `json:"name"`
 	URL         string     `json:"url" db:"url"`
 	Logo        *string    `json:"logo"`
-	Description *string    `json:"description" search:"text"`
+	Description *string    `json:"description"`
 	HomepageURL *string    `json:"homepage_url" db:"homepage_url"`
 	IsPublic    bool       `json:"is_public" db:",default"`
 	CreatedAt   *time.Time `json:"created_at"`

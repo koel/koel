@@ -54,6 +54,25 @@ func TestASearchOnlyFindsWhatTheUserMaySee(t *testing.T) {
 	assertIDs(t, idsOf(found.RadioStations), mine.ID)
 }
 
+func TestASearchOfTheIndexOnlyFindsTheOrganizationsMediaAndEpisodes(t *testing.T) {
+	client, _ := withSearchIndex(t)
+	user, stranger := client.Create(factories.User), client.Create(factories.User)
+
+	artist := client.Create(factories.Artist.For("user", user), named("Punk Band"))
+	album := client.Create(factories.Album.For("user", user).For("artist", artist), albumNamed("Punk Album"))
+	own := client.Create(factories.Song.State(factories.OwnedBy(user)), titled("Punk Song"))
+	episode := client.Create(factories.Song, titled("Punk Talk"), episodeOf(client.Create(factories.Podcast).ID))
+	foreignArtist := client.Create(factories.Artist.For("user", stranger), named("Punk Duo"))
+	foreignAlbum := client.Create(factories.Album.For("user", stranger).For("artist", foreignArtist), albumNamed("Punk Single"))
+	client.Create(factories.Song.For("album", foreignAlbum).For("artist", foreignArtist).State(factories.OwnedBy(stranger)), titled("Punk Elsewhere"))
+
+	found := client.ActingAs(&user).GetJSON("/api/search?q=punk").AssertOK().JSON[excerpt]()
+
+	assertIDs(t, idsOf(found.Songs), own.ID, episode.ID)
+	assertIDs(t, idsOf(found.Albums), album.ID)
+	assertIDs(t, idsOf(found.Artists), artist.ID)
+}
+
 func publicStation(station *models.RadioStation) { station.IsPublic = true }
 
 func TestPublicStationsOfTheOrganizationShowUnlessTheUserLeavesPublicMediaOut(t *testing.T) {
@@ -99,7 +118,7 @@ func TestAnExcerptLeavesOutAKindWhoseSearchFails(t *testing.T) {
 	client, folder := withSearchIndex(t)
 	user := client.Create(factories.User)
 	client.Create(factories.Song, titled("Moon River"))
-	album := client.Create(factories.Album, albumNamed("Moon Safari"))
+	album := client.Create(factories.Album.For("user", user), albumNamed("Moon Safari"))
 	corruptSongsIndex(t, folder)
 
 	found := client.ActingAs(&user).GetJSON("/api/search?q=moon").AssertOK().JSON[excerpt]()

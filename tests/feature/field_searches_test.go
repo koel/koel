@@ -27,10 +27,18 @@ func onTrack(track int64) func(*models.Song) {
 	return func(song *models.Song) { song.Track = &track }
 }
 
-func TestFieldsNarrowASearchDown(t *testing.T) {
+func logInWithOwnArtists(t *testing.T) (*laraveltest.Client, func(*models.Artist)) {
+	t.Helper()
+
 	client, _ := withSearchIndex(t)
-	client = tests.LogIn(client)
-	skidRow, choir := namedArtist(client, "Skid Row"), namedArtist(client, "The Choir")
+	user := client.Create(factories.User)
+
+	return client.ActingAs(&user), func(artist *models.Artist) { artist.UserID = user.ID }
+}
+
+func TestFieldsNarrowASearchDown(t *testing.T) {
+	client, own := logInWithOwnArtists(t)
+	skidRow, choir := namedArtist(client, "Skid Row", own), namedArtist(client, "The Choir", own)
 	debut, carols := albumBy(client, skidRow, "Debut"), albumBy(client, choir, "Carols")
 	life := songOn(client, debut, skidRow, titled("18 and Life"), onTrack(2), sung("A little lamb"))
 	gone := songOn(client, debut, skidRow, titled("Gone"), onTrack(1), sung("Twinkle, twinkle"))
@@ -61,9 +69,8 @@ func TestFieldsNarrowASearchDown(t *testing.T) {
 }
 
 func TestSongsOfABetterMatchingArtistComeFirst(t *testing.T) {
-	client, _ := withSearchIndex(t)
-	client = tests.LogIn(client)
-	tribute, queen := namedArtist(client, "Queen Tribute Band"), namedArtist(client, "Queen")
+	client, own := logInWithOwnArtists(t)
+	tribute, queen := namedArtist(client, "Queen Tribute Band", own), namedArtist(client, "Queen", own)
 	cover := songOn(client, albumBy(client, tribute, "Aardvark"), tribute)
 	original := songOn(client, albumBy(client, queen, "Jazz"), queen)
 
@@ -71,9 +78,8 @@ func TestSongsOfABetterMatchingArtistComeFirst(t *testing.T) {
 }
 
 func TestANameEndsWhereSongsAreFound(t *testing.T) {
-	client, _ := withSearchIndex(t)
-	client = tests.LogIn(client)
-	queen, duo := namedArtist(client, "Queen"), namedArtist(client, "Queen + Adam Lambert")
+	client, own := logInWithOwnArtists(t)
+	queen, duo := namedArtist(client, "Queen", own), namedArtist(client, "Queen + Adam Lambert", own)
 	magic := songOn(client, albumBy(client, queen, "Magic"), queen, titled("A Kind of Magic"))
 	songOn(client, albumBy(client, duo, "Live"), duo, titled("Love Kills"))
 
@@ -81,11 +87,10 @@ func TestANameEndsWhereSongsAreFound(t *testing.T) {
 }
 
 func TestAnAlbumIsFoundByItsNameOnly(t *testing.T) {
-	client, _ := withSearchIndex(t)
-	client = tests.LogIn(client)
-	artist := namedArtist(client, "Metallica")
+	client, own := logInWithOwnArtists(t)
+	artist := namedArtist(client, "Metallica", own)
 	load := client.Create(factories.Album.For("artist", artist), func(album *models.Album) {
-		album.StoredName, album.ArtistName = "Load", new("Metallica")
+		album.StoredName, album.ArtistName, album.UserID = "Load", new("Metallica"), artist.UserID
 	})
 	songOn(client, load, artist)
 	song := songOn(client, albumBy(client, artist, "Metallica"), artist)
@@ -94,9 +99,8 @@ func TestAnAlbumIsFoundByItsNameOnly(t *testing.T) {
 }
 
 func TestManyBetterMatchesOfOthersDoNotHideAFieldsSongs(t *testing.T) {
-	client, _ := withSearchIndex(t)
-	client = tests.LogIn(client)
-	queen, choir := namedArtist(client, "Queen"), namedArtist(client, "The Choir")
+	client, own := logInWithOwnArtists(t)
+	queen, choir := namedArtist(client, "Queen", own), namedArtist(client, "The Choir", own)
 	live := albumBy(client, queen, "Live at Wembley Stadium")
 	song := songOn(client, live, queen, titled("Yesterday"), sung("Easy game to play, with love in it"))
 	muted := client.WithContext(search.Muted)
@@ -110,9 +114,8 @@ func TestManyBetterMatchesOfOthersDoNotHideAFieldsSongs(t *testing.T) {
 }
 
 func TestAlbumsWithTheSameNameStayApart(t *testing.T) {
-	client, _ := withSearchIndex(t)
-	client = tests.LogIn(client)
-	weezer := namedArtist(client, "Weezer")
+	client, own := logInWithOwnArtists(t)
+	weezer := namedArtist(client, "Weezer", own)
 	blue, green := albumBy(client, weezer, "Weezer"), albumBy(client, weezer, "Weezer")
 	for _, track := range []int64{1, 2} {
 		songOn(client, blue, weezer, onTrack(track))
@@ -132,7 +135,7 @@ func TestFieldsLeaveOutSongsTheUserMayNotSee(t *testing.T) {
 	client = tests.Plus(client)
 	user := client.Create(factories.User)
 	colleague := client.Create(factories.User.State(factories.InOrganizationOf(user)))
-	artist := namedArtist(client, "Skid Row")
+	artist := namedArtist(client, "Skid Row", func(artist *models.Artist) { artist.UserID = colleague.ID })
 	song := factories.Song.For("artist", artist).State(factories.OwnedBy(colleague))
 	client.Create(song)
 	shared := client.Create(song.State(factories.PublicSong))

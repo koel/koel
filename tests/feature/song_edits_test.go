@@ -18,12 +18,14 @@ import (
 	"app/values"
 )
 
-func namedArtist(client *laraveltest.Client, name string) models.Artist {
-	return client.Create(factories.Artist, func(artist *models.Artist) { artist.StoredName = name })
+func namedArtist(client *laraveltest.Client, name string, states ...func(*models.Artist)) models.Artist {
+	return client.Create(factories.Artist, append(states, func(artist *models.Artist) { artist.StoredName = name })...)
 }
 
 func albumBy(client *laraveltest.Client, artist models.Artist, name string) models.Album {
-	return client.Create(factories.Album.For("artist", artist), func(album *models.Album) { album.StoredName = name })
+	return client.Create(factories.Album.For("artist", artist), func(album *models.Album) {
+		album.StoredName, album.UserID = name, artist.UserID
+	})
 }
 
 func songOn(client *laraveltest.Client, album models.Album, artist models.Artist, states ...func(*models.Song)) models.Song {

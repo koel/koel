@@ -2,6 +2,7 @@ package searchindex
 
 import (
 	"context"
+	"fmt"
 	"slices"
 	"strings"
 	"unicode/utf8"
@@ -75,6 +76,9 @@ func mappingOf(index *search.Index) (*mapping.IndexMappingImpl, error) {
 		document.AddFieldMappingsAt(field.Column+wordStartsSuffix, textMapping(field.Column+wordStartsSuffix, wordStartsAnalyzer))
 		document.AddFieldMappingsAt(field.Column+wholeTextSuffix, textMapping(field.Column+wholeTextSuffix, keyword.Name))
 	}
+	for _, field := range filterFieldsOf(index) {
+		document.AddFieldMappingsAt(field.Column, textMapping(field.Column, keyword.Name))
+	}
 	indexMapping.DefaultMapping = document
 
 	return indexMapping, nil
@@ -103,8 +107,39 @@ func storedFieldsOf(index *search.Index, document search.Document) map[string]an
 			stored[field.Column+wholeTextSuffix] = whole
 		}
 	}
+	for _, field := range filterFieldsOf(index) {
+		stored[field.Column] = fmt.Sprint(document.Values[field.Column])
+	}
 
 	return stored
+}
+
+func filterFieldsOf(index *search.Index) []search.Field {
+	return slices.DeleteFunc(slices.Clone(index.Fields), func(field search.Field) bool { return !field.Filter })
+}
+
+// filterQueryFor keeps the documents whose field is one of each filter's values, and is nil without filters.
+func filterQueryFor(filters []search.Filter) (query.Query, error) {
+	if len(filters) == 0 {
+		return nil, nil
+	}
+
+	kept := bleve.NewConjunctionQuery()
+	for _, filter := range filters {
+		if filter.Op != search.In {
+			return nil, fmt.Errorf("the search indexes filter with WhereIn only, not with %s", filter.Op)
+		}
+
+		matches := bleve.NewDisjunctionQuery()
+		for _, value := range filter.Values {
+			match := bleve.NewTermQuery(fmt.Sprint(value))
+			match.SetField(filter.Column)
+			matches.AddQuery(match)
+		}
+		kept.AddQuery(matches)
+	}
+
+	return kept, nil
 }
 
 func wholeTextOf(text string) string {

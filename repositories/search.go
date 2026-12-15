@@ -36,7 +36,7 @@ func SearchInLyrics(ctx context.Context, viewer Viewer, terms, title string, fil
 
 	songs := model.Query[models.Song]().Scope(accessibleSongs(viewer)).Scope(filter.apply)
 	if title != "" {
-		ids, err := searchIDs(ctx, title, songs, Window{Limit: FirstSearchMatches}, "title")
+		ids, err := searchIDs(ctx, viewer, title, songs, Window{Limit: FirstSearchMatches}, "title")
 		if len(ids) == 0 {
 			return nil, err
 		}
@@ -47,7 +47,7 @@ func SearchInLyrics(ctx context.Context, viewer Viewer, terms, title string, fil
 }
 
 func searchSongs(ctx context.Context, viewer Viewer, terms string, songs *model.Builder[models.Song], window Window, fields ...string) ([]models.Song, error) {
-	ids, err := searchIDs(ctx, terms, songs, window, fields...)
+	ids, err := searchIDs(ctx, viewer, terms, songs, window, fields...)
 	if err != nil {
 		return nil, err
 	}
@@ -98,7 +98,7 @@ func anyOf(ids []string) []any {
 // SearchNames finds the IDs of artists, or of albums with songs by the filter's artists.
 func SearchNames(ctx context.Context, viewer Viewer, kind, name string, filter SongFilterByID) ([]string, error) {
 	if kind == "artist" {
-		return searchIDs(ctx, name, model.Query[models.Artist]().Scope(accessibleArtists(viewer)), Window{Limit: maxNamesakes}, "name")
+		return searchIDs(ctx, viewer, name, model.Query[models.Artist]().Scope(accessibleArtists(viewer)), Window{Limit: maxNamesakes}, "name")
 	}
 
 	albums := model.Query[models.Album]().Scope(accessibleAlbums(viewer))
@@ -108,7 +108,7 @@ func SearchNames(ctx context.Context, viewer Viewer, kind, name string, filter S
 		})
 	}
 
-	return searchIDs(ctx, name, albums, Window{Limit: maxNamesakes}, "name")
+	return searchIDs(ctx, viewer, name, albums, Window{Limit: maxNamesakes}, "name")
 }
 
 func SearchAlbums(ctx context.Context, viewer Viewer, terms string, favoritesOnly bool, window Window) ([]models.Album, error) {
@@ -117,7 +117,7 @@ func SearchAlbums(ctx context.Context, viewer Viewer, terms string, favoritesOnl
 		albums = albums.WhereHas("favorites", ofUser[models.Favorite](viewer.User))
 	}
 
-	ids, err := searchIDs(ctx, terms, albums, window)
+	ids, err := searchIDs(ctx, viewer, terms, albums, window)
 	if err != nil {
 		return nil, err
 	}
@@ -131,7 +131,7 @@ func SearchArtists(ctx context.Context, viewer Viewer, terms string, favoritesOn
 		artists = artists.WhereHas("favorites", ofUser[models.Favorite](viewer.User))
 	}
 
-	ids, err := searchIDs(ctx, terms, artists, Window{Limit: limit})
+	ids, err := searchIDs(ctx, viewer, terms, artists, Window{Limit: limit})
 	if err != nil {
 		return nil, err
 	}
@@ -140,7 +140,7 @@ func SearchArtists(ctx context.Context, viewer Viewer, terms string, favoritesOn
 }
 
 func SearchArtistsWithAlbumCounts(ctx context.Context, viewer Viewer, terms string, window Window) ([]ArtistWithAlbumCount, error) {
-	ids, err := searchIDs(ctx, terms, model.Query[models.Artist]().Scope(accessibleArtists(viewer)), window)
+	ids, err := searchIDs(ctx, viewer, terms, model.Query[models.Artist]().Scope(accessibleArtists(viewer)), window)
 	if err != nil {
 		return nil, err
 	}
@@ -151,7 +151,7 @@ func SearchArtistsWithAlbumCounts(ctx context.Context, viewer Viewer, terms stri
 // SearchPodcasts finds podcasts the viewer subscribes to.
 func SearchPodcasts(ctx context.Context, viewer Viewer, terms string, limit int) ([]models.PodcastSubscription, error) {
 	podcasts := model.Query[models.Podcast]().WhereExists(subscriptionToPodcast(viewer.User))
-	ids, err := searchIDs(ctx, terms, podcasts, Window{Limit: limit})
+	ids, err := searchIDs(ctx, viewer, terms, podcasts, Window{Limit: limit})
 	if err != nil {
 		return nil, err
 	}
@@ -166,7 +166,7 @@ func SearchPodcasts(ctx context.Context, viewer Viewer, terms string, limit int)
 
 func SearchRadioStations(ctx context.Context, viewer Viewer, terms string, limit int) ([]models.RadioStation, error) {
 	stations := model.Query[models.RadioStation]().Scope(accessibleRadioStations(viewer))
-	ids, err := searchIDs(ctx, terms, stations, Window{Limit: limit})
+	ids, err := searchIDs(ctx, viewer, terms, stations, Window{Limit: limit})
 	if err != nil {
 		return nil, err
 	}
@@ -187,7 +187,7 @@ func hasDatabaseEngine(ctx context.Context) bool { return config.From(ctx).Searc
 
 // searchIDs is the IDs of the accessible rows that match best, in all fields unless some are named. While they don't
 // fill the window, it asks for more matches, as the best ones may all be others'.
-func searchIDs[T any](ctx context.Context, terms string, accessible *model.Builder[T], window Window, fields ...string) ([]string, error) {
+func searchIDs[T any](ctx context.Context, viewer Viewer, terms string, accessible *model.Builder[T], window Window, fields ...string) ([]string, error) {
 	if window.Limit == 0 {
 		return nil, nil
 	}
@@ -197,7 +197,7 @@ func searchIDs[T any](ctx context.Context, terms string, accessible *model.Build
 
 	var ids []string
 	for checked, limit := 0, FirstSearchMatches; ; limit *= searchMatchesGrowth {
-		matches, err := findMatches[T](ctx, terms, limit, fields...)
+		matches, err := findMatches[T](ctx, viewer.OrganizationID, terms, limit, fields...)
 		if err != nil {
 			return nil, err
 		}
@@ -228,8 +228,11 @@ func mostSearchMatches(ctx context.Context) int {
 	}
 }
 
-func findMatches[T any](ctx context.Context, terms string, limit int, fields ...string) ([]string, error) {
+func findMatches[T any](ctx context.Context, organizationID, terms string, limit int, fields ...string) ([]string, error) {
 	query := search.Query[T](terms).Limit(limit)
+	if _, isPodcast := any(new(T)).(*models.Podcast); !isPodcast && config.From(ctx).Search.Engine == "bleve" {
+		query = query.WhereIn("organization_id", []any{organizationID, models.EveryOrganization})
+	}
 	if len(fields) > 0 && !hasDatabaseEngine(ctx) {
 		query = query.Options(map[string]any{models.SearchedFields: fields})
 	}

@@ -68,13 +68,25 @@ func (engine Bleve) Delete(ctx context.Context, index *search.Index, keys []any)
 }
 
 func (engine Bleve) Search(ctx context.Context, index *search.Index, request search.Request) (search.Hits, error) {
+	kept, err := filterQueryFor(request.Filters)
+	if err != nil {
+		return search.Hits{}, err
+	}
+
+	request.Filters = nil
 	if err := supportsTextOnly(request); err != nil {
 		return search.Hits{}, err
 	}
 
+	matches := bleve.NewBooleanQuery()
+	matches.AddMust(queryFor(searchedFields(index, request), request.Terms))
+	if kept != nil {
+		matches.AddFilter(kept)
+	}
+
 	var hits search.Hits
-	err := engine.read(ctx, index.Name, func(stored bleve.Index) error {
-		found := bleve.NewSearchRequestOptions(queryFor(searchedFields(index, request), request.Terms), request.Limit, request.Offset, false)
+	err = engine.read(ctx, index.Name, func(stored bleve.Index) error {
+		found := bleve.NewSearchRequestOptions(matches, request.Limit, request.Offset, false)
 		found.SortBy([]string{"-_score", "-_id"})
 
 		result, err := stored.SearchInContext(ctx, found)
