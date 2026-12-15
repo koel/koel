@@ -7,6 +7,8 @@
         window.KOEL.demo_account = {{.DemoAccount}};
         {{else if .AuthToken}}
         window.KOEL.auth_token = {{.AuthToken}};
+        {{else if shared "two_factor_login_token"}}
+        window.KOEL.two_factor_login_token = {{shared "two_factor_login_token"}};
         {{end}}
     </script>
     {{vite "resources/assets/js/app.ts"}}

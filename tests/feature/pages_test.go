@@ -7,9 +7,13 @@ import (
 	"testing"
 	"testing/fstest"
 
+	"go.laravel.com"
+	"go.laravel.com/config"
 	"go.laravel.com/laraveltest"
 	"go.laravel.com/model"
+	"go.laravel.com/view"
 	"go.laravel.com/vite"
+	"go.laravel.com/web"
 
 	"app/database/factories"
 	"app/models"
@@ -99,6 +103,18 @@ func TestOnlyAnAllowedProxyLogsAUserIn(t *testing.T) {
 	if err != nil || user.Email != "alice@reverse.proxy" {
 		t.Fatalf("the proxy's user is %v, %v", user.Email, err)
 	}
+}
+
+func TestTheHomePageAsksForTheSecondStepOfALoginThatMiddlewareHandsOver(t *testing.T) {
+	handOver := laraveltest.OptionFunc(func(_ testing.TB, options *laravel.Options) {
+		options.Middleware = func(stacks *laravel.Middleware, _ *config.Config) {
+			stacks.Web.Append(web.MiddlewareFunc(func(r *web.Request, next web.Next) *web.Response {
+				return next(view.Share(r, "two_factor_login_token", "login-token-abc"))
+			}))
+		}
+	})
+
+	tests.New(t, handOver).Get("/").AssertOK().AssertSeeHTML(`window.KOEL.two_factor_login_token = "login-token-abc"`)
 }
 
 func TestLinksAreSecureWhenHTTPSIsForced(t *testing.T) {
