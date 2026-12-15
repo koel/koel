@@ -19,6 +19,7 @@ import (
 	"app/models"
 	"app/services"
 	"app/services/frontend"
+	"app/services/tokens"
 	"app/tests"
 )
 
@@ -115,6 +116,19 @@ func TestTheHomePageAsksForTheSecondStepOfALoginThatMiddlewareHandsOver(t *testi
 	})
 
 	tests.New(t, handOver).Get("/").AssertOK().AssertSeeHTML(`window.KOEL.two_factor_login_token = "login-token-abc"`)
+}
+
+func TestTheHomePageLogsInWithATokenThatMiddlewareHandsOver(t *testing.T) {
+	handOver := laraveltest.OptionFunc(func(_ testing.TB, options *laravel.Options) {
+		options.Middleware = func(stacks *laravel.Middleware, _ *config.Config) {
+			stacks.Web.Append(web.MiddlewareFunc(func(r *web.Request, next web.Next) *web.Response {
+				return next(view.Share(r, "auth_token", tokens.Composite{Token: "token-abc", AudioToken: "audio-abc"}))
+			}))
+		}
+	})
+
+	tests.New(t, handOver).Get("/").AssertOK().
+		AssertSeeHTML(`window.KOEL.auth_token = {"token":"token-abc","audio-token":"audio-abc"}`)
 }
 
 func TestLinksAreSecureWhenHTTPSIsForced(t *testing.T) {

@@ -7,6 +7,8 @@
         window.KOEL.demo_account = {{.DemoAccount}};
         {{else if .AuthToken}}
         window.KOEL.auth_token = {{.AuthToken}};
+        {{else if shared "auth_token"}}
+        window.KOEL.auth_token = {{shared "auth_token"}};
         {{else if shared "two_factor_login_token"}}
         window.KOEL.two_factor_login_token = {{shared "two_factor_login_token"}};
         {{end}}
