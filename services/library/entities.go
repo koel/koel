@@ -224,7 +224,7 @@ func syncGenres(ctx context.Context, song *models.Song, genres string) error {
 		}
 
 		if genre == nil {
-			genre = &models.Genre{PublicID: strings.ToLower(str.ULID()), Name: name}
+			genre = &models.Genre{PublicID: str.ULID(), Name: name}
 			if err := model.Create(ctx, genre); err != nil {
 				return err
 			}

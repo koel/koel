@@ -15,7 +15,7 @@ import (
 )
 
 func logPlay(client *laraveltest.Client, user models.User, song models.Song, daysAgo int) {
-	client.Create(factories.Play.For("user", user).For("song", song), func(play *models.Play) {
+	client.Create(factories.Play.For(user, "user").For(song, "song"), func(play *models.Play) {
 		play.PlayedAt = client.Now().AddDate(0, 0, -daysAgo)
 	})
 }
@@ -30,7 +30,7 @@ func TestTheWeeksListeningIsSummedUpAndComparedWithTheWeekBefore(t *testing.T) {
 	user := client.Create(factories.User)
 	withCover := func(album *models.Album) { album.Cover = new("cover.webp") }
 	mostPlayed := client.Create(factories.Song, lasting(100))
-	longest := client.Create(factories.Song.For("album", client.Create(factories.Album, withCover)), lasting(500))
+	longest := client.Create(factories.Song.For(client.Create(factories.Album, withCover), "album"), lasting(500))
 	genre := client.Create(factories.Genre)
 	attachGenre(client, longest, genre)
 
@@ -110,7 +110,7 @@ func TestTheOrganizationsOwnerSeesTheLibraryFiguresWithTheStorageUsed(t *testing
 		t.Fatal(err)
 	}
 	client.Create(factories.Song.State(factories.OwnedBy(member)), func(song *models.Song) { song.FileSize = new(int64(1000)) })
-	client.Create(factories.PodcastSubscription.For("user", owner))
+	client.Create(factories.PodcastSubscription.For(owner, "user"))
 
 	client.ActingAs(&owner).GetJSON("/api/me/library-statistics").AssertOK().AssertExactJSON([]map[string]any{
 		{"key": "songs", "label": "Songs", "value": 1, "unit": "count", "used": nil, "limit": nil},

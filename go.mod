@@ -40,7 +40,7 @@ require (
 	github.com/x-way/crawlerdetect v0.2.33
 	github.com/zeebo/xxh3 v1.2.0
 	go.etcd.io/bbolt v1.4.0
-	go.laravel.com v0.3.0
+	go.laravel.com v0.4.0
 	go.opentelemetry.io/otel/trace v1.47.0
 	go.senan.xyz/taglib v0.15.1
 	golang.org/x/crypto v0.60.0

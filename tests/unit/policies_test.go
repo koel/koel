@@ -69,7 +69,7 @@ func TestAnEpisodeIsAccessibleToSubscribersOfItsPodcast(t *testing.T) {
 	client := tests.Plus(tests.New(t))
 	podcast := client.Create(factories.Podcast)
 	subscriber := client.Create(factories.User)
-	client.Create(factories.PodcastSubscription.For("user", &subscriber).For("podcast", &podcast))
+	client.Create(factories.PodcastSubscription.For(&subscriber, "user").For(&podcast, "podcast"))
 	episode := client.Create(factories.Song, func(song *models.Song) { song.PodcastID = &podcast.ID })
 
 	if !allows(client, subscriber, policies.AccessSong(&episode)) || allows(client, client.Create(factories.User), policies.AccessSong(&episode)) {
@@ -82,11 +82,11 @@ func TestAListenTogetherMemberStreamsTheSongsTheActiveSessionQueues(t *testing.T
 	member := client.Create(factories.User)
 	song := client.Create(factories.Song.State(factories.OwnedBy(client.Create(factories.User))))
 	session := client.Create(factories.ListeningSession)
-	client.Create(factories.ListeningSessionSong.For("listening_session", &session), func(queued *models.ListeningSessionSong) {
+	client.Create(factories.ListeningSessionSong.For(&session, "listening_session"), func(queued *models.ListeningSessionSong) {
 		queued.SongID = song.ID
 	})
 
-	if err := model.Attach(client.Context(), &session, "members", member.ID); err != nil {
+	if err := model.AttachTo(client.Context(), &session, "members", member.ID); err != nil {
 		t.Fatal(err)
 	}
 
@@ -104,8 +104,8 @@ func TestAListenTogetherMemberStreamsTheSongsTheActiveSessionQueues(t *testing.T
 func TestOnPlusAUserWhoHidesPublicMediaDoesNotAccessOthersAlbumsUnlessAGuest(t *testing.T) {
 	client := tests.Plus(tests.New(t))
 	owner := client.Create(factories.User)
-	album := client.Create(factories.Album.For("user", &owner))
-	client.Create(factories.Song.For("album", &album).State(factories.OwnedBy(owner), factories.PublicSong))
+	album := client.Create(factories.Album.For(&owner, "user"))
+	client.Create(factories.Song.For(&album, "album").State(factories.OwnedBy(owner), factories.PublicSong))
 	hidesPublicMedia := func(user *models.User) {
 		user.OrganizationID = owner.OrganizationID
 		user.StoredPreferences = new(values.Lenient[map[string]jsontext.Value]{V: map[string]jsontext.Value{"include_public_media": jsontext.Value("false")}})
@@ -123,15 +123,15 @@ func TestOnPlusMergingArtistsNeedsTheUserToOwnTheAlbumsInvolved(t *testing.T) {
 	client := tests.Plus(tests.New(t))
 	user := client.Create(factories.User)
 	other := client.Create(factories.User)
-	source := client.Create(factories.Artist.For("user", &user))
-	target := client.Create(factories.Artist.For("user", &user))
-	client.Create(factories.Album.For("user", &user).For("artist", &source), func(album *models.Album) { album.StoredName = "Ride" })
+	source := client.Create(factories.Artist.For(&user, "user"))
+	target := client.Create(factories.Artist.For(&user, "user"))
+	client.Create(factories.Album.For(&user, "user").For(&source, "artist"), func(album *models.Album) { album.StoredName = "Ride" })
 
 	if !allows(client, user, policies.MergeArtists(&source, &target)) {
 		t.Fatal("the owner of everything merges")
 	}
 
-	client.Create(factories.Album.For("user", &other).For("artist", &target), func(album *models.Album) { album.StoredName = "RIDE" })
+	client.Create(factories.Album.For(&other, "user").For(&target, "artist"), func(album *models.Album) { album.StoredName = "RIDE" })
 
 	if allows(client, user, policies.MergeArtists(&source, &target)) {
 		t.Fatal("a namesake album of someone else's blocks the merge")
@@ -187,8 +187,8 @@ func TestARadioStationIsSharedAndManagedWithinTheOrganization(t *testing.T) {
 	owner := client.Create(factories.UserWithRole(enums.RoleUser).State(factories.InOrganizationOf(admin)))
 	colleague := client.Create(factories.UserWithRole(enums.RoleUser).State(factories.InOrganizationOf(admin)))
 	outsider := client.Create(factories.UserWithRole(enums.RoleAdmin))
-	public := client.Create(factories.RadioStation.For("user", &owner), func(station *models.RadioStation) { station.IsPublic = true })
-	private := client.Create(factories.RadioStation.For("user", &owner))
+	public := client.Create(factories.RadioStation.For(&owner, "user"), func(station *models.RadioStation) { station.IsPublic = true })
+	private := client.Create(factories.RadioStation.For(&owner, "user"))
 
 	if !allows(client, colleague, policies.AccessRadioStation(&public)) || allows(client, colleague, policies.AccessRadioStation(&private)) ||
 		allows(client, outsider, policies.AccessRadioStation(&public)) {

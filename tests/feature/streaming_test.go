@@ -203,11 +203,11 @@ func TestEveryAudioRouteChecksWhatTheUserMayDoWithTheSong(t *testing.T) {
 	stranger := client.Create(factories.User)
 	member := client.Create(factories.User)
 	session := client.Create(factories.ListeningSession)
-	client.Create(factories.ListeningSessionSong.For("listening_session", &session), func(queued *models.ListeningSessionSong) {
+	client.Create(factories.ListeningSessionSong.For(&session, "listening_session"), func(queued *models.ListeningSessionSong) {
 		queued.SongID = song.ID
 	})
 
-	if err := model.Attach(client.Context(), &session, "members", member.ID); err != nil {
+	if err := model.AttachTo(client.Context(), &session, "members", member.ID); err != nil {
 		t.Fatal(err)
 	}
 
@@ -242,9 +242,9 @@ func TestPreviewsAreQueuedForReachableSongsWithoutOne(t *testing.T) {
 	queue := queuetest.New(client, queuetest.Only(jobs.CreateSongPreview{}))
 	client.CreateMany(2, factories.Song)
 	transcoded := client.Create(factories.Song)
-	client.Create(factories.Transcode.For("song", &transcoded))
+	client.Create(factories.Transcode.For(&transcoded, "song"))
 	previewed := client.Create(factories.Song)
-	client.Create(factories.Transcode.For("song", &previewed), func(transcode *models.Transcode) { transcode.IsPreview = true })
+	client.Create(factories.Transcode.For(&previewed, "song"), func(transcode *models.Transcode) { transcode.IsPreview = true })
 	podcast := client.Create(factories.Podcast)
 	client.Create(factories.Song, func(song *models.Song) { song.PodcastID = &podcast.ID })
 	client.Create(factories.Song, func(song *models.Song) { song.Storage = new(enums.S3Storage) })

@@ -13,21 +13,21 @@ var Playlist = factory.New(func(fake *factory.Faker) models.Playlist {
 })
 
 func PlaylistOwnedBy(owner models.User) *factory.Factory[models.Playlist] {
-	return Playlist.AttachWith("users", map[int64]db.Values{owner.ID: {"role": enums.PlaylistOwner}})
+	return Playlist.AttachWith(map[int64]db.Values{owner.ID: {"role": enums.PlaylistOwner}}, "users")
 }
 
 var PlaylistFolder = factory.New(func(fake *factory.Faker) models.PlaylistFolder {
 	return models.PlaylistFolder{ID: fake.UUID(), Name: fake.Word()}
-}).For("user", User)
+}).For(User, "user")
 
 var PlaylistEntry = factory.New(func(fake *factory.Faker) models.PlaylistEntry {
 	return models.PlaylistEntry{}
-}).For("playlist", Playlist).For("song", Song).For("user", User)
+}).For(Playlist, "playlist").For(Song, "song").For(User, "user")
 
 var PlaylistCollaborationToken = factory.New(func(fake *factory.Faker) models.PlaylistCollaborationToken {
 	return models.PlaylistCollaborationToken{}
-}).For("playlist", Playlist)
+}).For(Playlist, "playlist")
 
 var PlaylistRadio = factory.New(func(fake *factory.Faker) models.PlaylistRadio {
 	return models.PlaylistRadio{Token: fake.UUID(), StartedAt: fake.Now()}
-}).For("playlist", Playlist)
+}).For(Playlist, "playlist")

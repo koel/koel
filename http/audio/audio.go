@@ -31,7 +31,7 @@ func Attachment(r *web.Request, source values.StreamSource) *web.Response {
 	}
 
 	if source.IsTemporary {
-		r.OnFinish(func() { _ = os.Remove(source.Path) })
+		r.AfterResponse(func() { _ = os.Remove(source.Path) })
 	}
 
 	return web.Download(source.Path, source.FileName)

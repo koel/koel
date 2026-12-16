@@ -52,7 +52,7 @@ func ParseAlbumSort(name string) (AlbumSort, bool) {
 func PaginateAlbums(ctx context.Context, viewer Viewer, sort AlbumSort, direction db.Direction, favoritesOnly bool, request PageRequest) (Page[models.Album], error) {
 	albums := standardAlbums(viewer).Scope(withAlbumDetails(viewer))
 	if favoritesOnly {
-		albums = albums.WhereHas("favorites", ofUser[models.Favorite](viewer.User))
+		albums = albums.HasWhere("favorites", ofUser[models.Favorite](viewer.User))
 	}
 
 	return paginate(ctx, albums, albumSortKeys(viewer, sort, direction), func(album models.Album) any { return album.ID }, request, albumsPerPage)
@@ -204,8 +204,8 @@ func withAlbumDetails(viewer Viewer) func(*model.Builder[models.Album]) *model.B
 	return func(albums *model.Builder[models.Album]) *model.Builder[models.Album] {
 		return albums.
 			With("artist").
-			WithQuery("favorites", ofUser[models.Favorite](viewer.User)).
-			WithQuery("ratings", ofUser[models.Rating](viewer.User)).
+			WithWhere("favorites", ofUser[models.Favorite](viewer.User)).
+			WithWhere("ratings", ofUser[models.Rating](viewer.User)).
 			WithSum("songs", "length")
 	}
 }

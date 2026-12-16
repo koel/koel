@@ -74,7 +74,7 @@ func UserHasPermission(ctx context.Context, user models.User, permission enums.P
 	}
 
 	return model.Related[models.Role](&user, "roles").
-		WhereHas("permissions", func(permissions *model.Builder[models.Permission]) *model.Builder[models.Permission] {
+		HasWhere("permissions", func(permissions *model.Builder[models.Permission]) *model.Builder[models.Permission] {
 			return permissions.WhereEq("name", string(permission))
 		}).
 		Exists(ctx)

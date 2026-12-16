@@ -28,7 +28,7 @@ func GetIDsOfListeningSessionsOfUser(ctx context.Context, user models.User, toke
 	return model.Query[models.ListeningSession]().
 		WhereEq("token", token).
 		OrWhereEq("host_id", user.ID).
-		OrWhereHas("members", func(members *model.Builder[models.User]) *model.Builder[models.User] {
+		OrHasWhere("members", func(members *model.Builder[models.User]) *model.Builder[models.User] {
 			return members.WhereEq("users.id", user.ID)
 		}).
 		Pluck[int64](ctx, "id")

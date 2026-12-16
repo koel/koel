@@ -62,7 +62,7 @@ func albumsWithIncompleteMBIDs() *model.Builder[models.Album] {
 	return model.Query[models.Album]().
 		WhereNe("name", models.UnknownAlbumName).
 		WhereGroup(func(albums *model.Builder[models.Album]) *model.Builder[models.Album] {
-			return albums.WhereNull("mbid").OrWhereHas("songs", func(songs *model.Builder[models.Song]) *model.Builder[models.Song] {
+			return albums.WhereNull("mbid").OrHasWhere("songs", func(songs *model.Builder[models.Song]) *model.Builder[models.Song] {
 				return songs.WhereNull("mbid")
 			})
 		})

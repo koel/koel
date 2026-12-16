@@ -47,7 +47,7 @@ func Issue(ctx context.Context, user models.User, abilities ...string) (string, 
 		Token:     hashOf(secret),
 		Abilities: &values.Lenient[[]string]{V: abilities},
 	}
-	if err := model.CreateRelated(ctx, &user, "tokens", &token); err != nil {
+	if err := model.CreateRelated(ctx, &user, &token, "tokens"); err != nil {
 		return "", err
 	}
 

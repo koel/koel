@@ -26,7 +26,7 @@ var User = factory.New(func(fake *factory.Faker) models.User {
 		Password: new(PasswordHash),
 		PublicID: new(fake.UUID()),
 	}
-}).For("organization", Organization)
+}).For(Organization, "organization")
 
 func WithTwoFactor(secret string, recoveryCodes ...string) func(*factory.Faker, *models.User) {
 	return func(fake *factory.Faker, user *models.User) {
@@ -50,6 +50,6 @@ func UserWithRole(role enums.Role) *factory.Factory[models.User] {
 			return err
 		}
 
-		return model.Attach(ctx, user, "roles", stored.ID)
+		return model.AttachTo(ctx, user, "roles", stored.ID)
 	})
 }

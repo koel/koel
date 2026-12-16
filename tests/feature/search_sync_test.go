@@ -51,8 +51,8 @@ func TestAScanIndexesTheSongsWithTheirAlbumsAndArtistsAndDropsMissingOnes(t *tes
 func TestDeletingSongsDropsTheSongsAndWhatTheyLeaveEmptyFromTheIndex(t *testing.T) {
 	client, _ := withSearchIndex(t)
 	artist := client.Create(factories.Artist, named("Radiohead"))
-	album := client.Create(factories.Album.For("artist", artist), func(album *models.Album) { album.StoredName = "Kid A" })
-	song := client.Create(factories.Song.For("album", album).For("artist", artist), titled("Idioteque"))
+	album := client.Create(factories.Album.For(artist, "artist"), func(album *models.Album) { album.StoredName = "Kid A" })
+	song := client.Create(factories.Song.For(album, "album").For(artist, "artist"), titled("Idioteque"))
 
 	if err := library.DeleteSongs(client.Context(), []string{song.ID}); err != nil {
 		t.Fatal(err)
@@ -68,7 +68,7 @@ func TestDeletingSongsDropsTheSongsAndWhatTheyLeaveEmptyFromTheIndex(t *testing.
 func TestPruningDropsTheRemovedAlbumsAndArtistsFromTheIndex(t *testing.T) {
 	client, _ := withSearchIndex(t)
 	artist := client.Create(factories.Artist, named("Radiohead"))
-	client.Create(factories.Album.For("artist", artist))
+	client.Create(factories.Album.For(artist, "artist"))
 	client.Travel(2 * time.Minute)
 
 	if _, err := library.Prune(client.Context(), false); err != nil {
@@ -83,8 +83,8 @@ func TestPruningDropsTheRemovedAlbumsAndArtistsFromTheIndex(t *testing.T) {
 func TestEditedSongsAreFoundByTheirNewDetails(t *testing.T) {
 	client, _ := withSearchIndex(t)
 	user := adminOf(client)
-	artist := client.Create(factories.Artist.For("user", user), named("Radiohead"))
-	song := client.Create(factories.Song.For("artist", artist), titled("Idioteque"), func(song *models.Song) { song.OwnerID = new(user.ID) })
+	artist := client.Create(factories.Artist.For(user, "user"), named("Radiohead"))
+	song := client.Create(factories.Song.For(artist, "artist"), titled("Idioteque"), func(song *models.Song) { song.OwnerID = new(user.ID) })
 
 	client.ActingAs(&user).PutJSON("/api/songs", map[string]any{
 		"songs": []string{song.ID},
@@ -104,9 +104,9 @@ func TestEditedSongsAreFoundByTheirNewDetails(t *testing.T) {
 func TestRenamingAnArtistReindexesTheirSongsAndAlbums(t *testing.T) {
 	client, _ := withSearchIndex(t)
 	user := adminOf(client)
-	artist := client.Create(factories.Artist.For("user", user), named("Prince"))
-	album := client.Create(factories.Album.For("artist", artist).For("user", user))
-	song := client.Create(factories.Song.For("artist", artist).For("album", album), titled("Kiss"), func(song *models.Song) { song.OwnerID = new(user.ID) })
+	artist := client.Create(factories.Artist.For(user, "user"), named("Prince"))
+	album := client.Create(factories.Album.For(artist, "artist").For(user, "user"))
+	song := client.Create(factories.Song.For(artist, "artist").For(album, "album"), titled("Kiss"), func(song *models.Song) { song.OwnerID = new(user.ID) })
 
 	client.ActingAs(&user).PutJSON("/api/artists/"+artist.ID, map[string]any{"name": "Symbol"}).AssertOK()
 
@@ -120,7 +120,7 @@ func TestMergingArtistsReindexesTheMovedSongs(t *testing.T) {
 	client, _ := withSearchIndex(t)
 	source := client.Create(factories.Artist, named("Prince"))
 	target := client.Create(factories.Artist, named("Symbol"))
-	song := client.Create(factories.Song.For("artist", source), titled("Kiss"))
+	song := client.Create(factories.Song.For(source, "artist"), titled("Kiss"))
 
 	if err := library.MergeArtists(client.Context(), source, target); err != nil {
 		t.Fatal(err)
@@ -141,10 +141,10 @@ func TestHandingOverALibraryIndexesWhatItMergesAndDropsTheUsersOwnThings(t *test
 	heirs := client.Create(factories.Artist, named("Queen"), ownedBy(boss))
 	leavers := client.Create(factories.Artist, named("Queen"), ownedBy(leaver))
 	song := songOn(client, albumBy(client, leavers, "Jazz"), leavers, titled("Mustapha"), func(song *models.Song) { song.OwnerID = &listener.ID })
-	client.Create(factories.Favorite.For("user", listener).For("favoriteable", leavers))
+	client.Create(factories.Favorite.For(listener, "user").For(leavers, "favoriteable"))
 	play(client, listener, song, 7)
 	client.Create(factories.Album, albumNamed("Forgotten"), func(album *models.Album) { album.UserID = leaver.ID })
-	client.Create(factories.RadioStation.For("user", leaver), station("Nightwave"))
+	client.Create(factories.RadioStation.For(leaver, "user"), station("Nightwave"))
 
 	if err := users.Delete(client.Context(), leaver); err != nil {
 		t.Fatal(err)

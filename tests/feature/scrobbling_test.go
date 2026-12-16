@@ -51,9 +51,9 @@ func userWithSecrets(t *testing.T, client *laraveltest.Client, secrets map[strin
 
 func kamelotSong(client *laraveltest.Client, states ...func(*models.Song)) models.Song {
 	artist := client.Create(factories.Artist, named("Kamelot"), func(artist *models.Artist) { artist.MBID = new("artist-mbid") })
-	album := client.Create(factories.Album.For("artist", artist), albumNamed("Epica"))
+	album := client.Create(factories.Album.For(artist, "artist"), albumNamed("Epica"))
 
-	return client.Create(factories.Song.For("album", album).For("artist", artist), append([]func(*models.Song){
+	return client.Create(factories.Song.For(album, "album").For(artist, "artist"), append([]func(*models.Song){
 		titled("Center of the Universe"),
 		func(song *models.Song) {
 			song.ArtistName, song.Length, song.Track, song.MBID = new("Kamelot"), 326.5, new(int64(2)), new("recording-mbid")
@@ -121,7 +121,7 @@ func TestPlaysWithoutAKnownArtistOrAConnectedServiceAreNotSent(t *testing.T) {
 	unknownArtist := client.Create(factories.Artist, named(models.UnknownArtistName))
 
 	for songID, user := range map[string]models.User{
-		client.Create(factories.Song.For("artist", unknownArtist)).ID: connected,
+		client.Create(factories.Song.For(unknownArtist, "artist")).ID: connected,
 		kamelotSong(client).ID: unconnected,
 	} {
 		client.ActingAs(&user).PostJSON("/api/interaction/play", map[string]any{"song": songID}).AssertCreated()

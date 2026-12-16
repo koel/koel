@@ -23,13 +23,13 @@ func namedArtist(client *laraveltest.Client, name string, states ...func(*models
 }
 
 func albumBy(client *laraveltest.Client, artist models.Artist, name string) models.Album {
-	return client.Create(factories.Album.For("artist", artist), func(album *models.Album) {
+	return client.Create(factories.Album.For(artist, "artist"), func(album *models.Album) {
 		album.StoredName, album.UserID = name, artist.UserID
 	})
 }
 
 func songOn(client *laraveltest.Client, album models.Album, artist models.Artist, states ...func(*models.Song)) models.Song {
-	return client.Create(factories.Song.For("album", album).For("artist", artist), states...)
+	return client.Create(factories.Song.For(album, "album").For(artist, "artist"), states...)
 }
 
 func reloadedSong(t *testing.T, client *laraveltest.Client, id string) models.Song {
@@ -152,7 +152,7 @@ func TestTheAlbumArtistDecidesWhereASongIsFiled(t *testing.T) {
 	client := adminClient(t)
 	compilation := albumBy(client, namedArtist(client, models.VariousArtistName), "Compilation")
 	performer := namedArtist(client, "Performer")
-	client.Create(factories.Song.For("album", compilation))
+	client.Create(factories.Song.For(compilation, "album"))
 
 	for _, scenario := range []struct {
 		name string
@@ -225,7 +225,7 @@ func TestDeletingSongsRemovesWhatTheyLeaveEmptyAndTheirFiles(t *testing.T) {
 	artist := namedArtist(client, "Artist")
 	album := albumBy(client, artist, "Album")
 	song := songOn(client, album, artist)
-	transcode := client.Create(factories.Transcode.For("song", song))
+	transcode := client.Create(factories.Transcode.For(song, "song"))
 
 	client.DeleteJSON("/api/songs", map[string]any{"songs": []string{song.ID}}).AssertNoContent()
 

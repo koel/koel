@@ -48,7 +48,7 @@ func ParseArtistSort(name string) (ArtistSort, bool) {
 func PaginateArtists(ctx context.Context, viewer Viewer, sort ArtistSort, direction db.Direction, favoritesOnly bool, request PageRequest) (Page[ArtistWithCover], error) {
 	artists := albumArtists(viewer).Scope(withArtistDetails(viewer))
 	if favoritesOnly {
-		artists = artists.WhereHas("favorites", ofUser[models.Favorite](viewer.User))
+		artists = artists.HasWhere("favorites", ofUser[models.Favorite](viewer.User))
 	}
 
 	page, err := paginate(ctx, artists, artistSortKeys(viewer, sort, direction), func(artist models.Artist) any { return artist.ID }, request, artistsPerPage)
@@ -178,8 +178,8 @@ func artistsWithDetails(viewer Viewer) *model.Builder[models.Artist] {
 func withArtistDetails(viewer Viewer) func(*model.Builder[models.Artist]) *model.Builder[models.Artist] {
 	return func(artists *model.Builder[models.Artist]) *model.Builder[models.Artist] {
 		return artists.
-			WithQuery("favorites", ofUser[models.Favorite](viewer.User)).
-			WithQuery("ratings", ofUser[models.Rating](viewer.User))
+			WithWhere("favorites", ofUser[models.Favorite](viewer.User)).
+			WithWhere("ratings", ofUser[models.Rating](viewer.User))
 	}
 }
 

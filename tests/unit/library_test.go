@@ -426,7 +426,7 @@ func TestWhatGainedASongSinceItWasFoundEmptyIsNotPruned(t *testing.T) {
 	empty := client.Create(factories.Album)
 	song := client.Create(factories.Song)
 	genre := client.Create(factories.Genre)
-	if err := model.Attach(ctx, &song, "genres", genre.ID); err != nil {
+	if err := model.AttachTo(ctx, &song, "genres", genre.ID); err != nil {
 		t.Fatal(err)
 	}
 

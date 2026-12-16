@@ -64,7 +64,7 @@ func Start(ctx context.Context, host repositories.Viewer, songIDs []string, play
 		}
 		token = session.Token
 
-		if err := model.Attach(ctx, &session, "members", host.ID); err != nil {
+		if err := model.AttachTo(ctx, &session, "members", host.ID); err != nil {
 			return err
 		}
 
@@ -143,7 +143,7 @@ func Join(ctx context.Context, token string, user models.User) error {
 			return nil
 		}
 
-		if err := model.Attach(ctx, session, "members", user.ID); err != nil {
+		if err := model.AttachTo(ctx, session, "members", user.ID); err != nil {
 			return err
 		}
 		session.Members = append(session.Members, user)
@@ -308,7 +308,7 @@ func lockSessions(ctx context.Context, user models.User, token string, ids []int
 }
 
 func removeMember(ctx context.Context, session *models.ListeningSession, user models.User) error {
-	if _, err := model.Detach(ctx, session, "members", user.ID); err != nil {
+	if _, err := model.DetachFrom(ctx, session, "members", user.ID); err != nil {
 		return err
 	}
 

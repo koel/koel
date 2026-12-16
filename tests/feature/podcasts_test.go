@@ -120,7 +120,7 @@ func TestAGuestCannotSubscribe(t *testing.T) {
 func TestASubscriberWhoIsStoredTwiceKeepsAccess(t *testing.T) {
 	client := tests.New(t)
 	subscription := client.Create(factories.PodcastSubscription)
-	client.Create(factories.PodcastSubscription.For("user", subscription.User).For("podcast", subscription.Podcast))
+	client.Create(factories.PodcastSubscription.For(subscription.User, "user").For(subscription.Podcast, "podcast"))
 
 	client.ActingAs(subscription.User).GetJSON("/api/podcasts/" + subscription.PodcastID).AssertOK()
 }
@@ -128,9 +128,9 @@ func TestASubscriberWhoIsStoredTwiceKeepsAccess(t *testing.T) {
 func TestOnlyTheUsersOwnAndFavoritePodcastsAreListed(t *testing.T) {
 	client := tests.New(t)
 	user := client.Create(factories.User)
-	plain := client.Create(factories.PodcastSubscription.For("user", user))
-	favorite := client.Create(factories.PodcastSubscription.For("user", user))
-	client.Create(factories.PodcastSubscription.For("podcast", favorite.Podcast))
+	plain := client.Create(factories.PodcastSubscription.For(user, "user"))
+	favorite := client.Create(factories.PodcastSubscription.For(user, "user"))
+	client.Create(factories.PodcastSubscription.For(favorite.Podcast, "podcast"))
 	acting := client.ActingAs(&user)
 	acting.PostJSON("/api/favorites/toggle", map[string]string{"type": string(enums.FavoritePodcast), "id": favorite.PodcastID}).AssertCreated()
 
@@ -142,7 +142,7 @@ func TestRefreshingAddsNewEpisodesAndTellsTheSubscribersOnce(t *testing.T) {
 	client := tests.New(t, tests.WithLiveEvents)
 	httpclienttest.New(client).Respond(podcastFeedURL, podcastFeed("one", "two"))
 	podcast := client.Create(factories.Podcast, func(podcast *models.Podcast) { podcast.URL = podcastFeedURL })
-	subscriptions := client.CreateMany(2, factories.PodcastSubscription.For("podcast", podcast))
+	subscriptions := client.CreateMany(2, factories.PodcastSubscription.For(podcast, "podcast"))
 	client.Create(factories.Song, episodeOf(podcast.ID), func(song *models.Song) { song.EpisodeGUID = new("one") })
 	path := "/api/podcasts/" + podcast.ID + "/episodes"
 	acting := client.ActingAs(subscriptions[0].User)
@@ -259,9 +259,9 @@ func TestADeletedUserLeavesNoPodcastFilesOrStationLogos(t *testing.T) {
 		"url": "https://radio.example.com/live", "name": "Mine", "logo": pngDataURI(),
 	}).AssertCreated()
 
-	onlyTheirs := client.Create(factories.PodcastSubscription.For("user", user))
-	shared := client.Create(factories.PodcastSubscription.For("user", user))
-	client.Create(factories.PodcastSubscription.For("podcast", shared.Podcast))
+	onlyTheirs := client.Create(factories.PodcastSubscription.For(user, "user"))
+	shared := client.Create(factories.PodcastSubscription.For(user, "user"))
+	client.Create(factories.PodcastSubscription.For(shared.Podcast, "podcast"))
 	episode := client.Create(factories.Song, episodeOf(onlyTheirs.PodcastID))
 	file := filepath.Join(artifacts, "episodes", episode.ID+".mp3")
 	if err := os.MkdirAll(filepath.Dir(file), 0o755); err != nil {

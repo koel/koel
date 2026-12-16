@@ -107,7 +107,7 @@ func fakeMusicBrainz(t *testing.T, client *laraveltest.Client) *httpclienttest.F
 func okComputer(client *laraveltest.Client) models.Album {
 	artist := client.Create(factories.Artist, func(artist *models.Artist) { artist.StoredName = "Radiohead" })
 
-	return client.Create(factories.Album.For("artist", artist), func(album *models.Album) { album.StoredName = "OK Computer" })
+	return client.Create(factories.Album.For(artist, "artist"), func(album *models.Album) { album.StoredName = "OK Computer" })
 }
 
 func TestAnAlbumIsLookedUpOnceInMusicBrainzAndWikipedia(t *testing.T) {
@@ -115,7 +115,7 @@ func TestAnAlbumIsLookedUpOnceInMusicBrainzAndWikipedia(t *testing.T) {
 	online := fakeMusicBrainz(t, client)
 	album := okComputer(client)
 	titled := func(title string) models.Song {
-		return client.Create(factories.Song.For("album", album), func(song *models.Song) { song.StoredTitle = title })
+		return client.Create(factories.Song.For(album, "album"), func(song *models.Song) { song.StoredTitle = title })
 	}
 	airbag := titled(" airbag ")
 	lucky, luckyAgain := titled("Lucky"), titled("lucky")

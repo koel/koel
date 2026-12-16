@@ -31,7 +31,7 @@ type embedPayload struct {
 }
 
 func embedOf(client *laraveltest.Client, owner models.User, embeddableType enums.EmbeddableType, id *string) models.Embed {
-	return client.Create(factories.Embed.For("user", owner), func(embed *models.Embed) {
+	return client.Create(factories.Embed.For(owner, "user"), func(embed *models.Embed) {
 		embed.EmbeddableType, embed.EmbeddableID = embeddableType, id
 	})
 }
@@ -60,7 +60,7 @@ func firstStreamPath(t *testing.T, client *laraveltest.Client, embedPath string)
 func TestAUserHasOneEmbedOfEachThing(t *testing.T) {
 	client := tests.New(t)
 	user := client.Create(factories.User)
-	song := client.Create(factories.Song.For("owner", user))
+	song := client.Create(factories.Song.For(user, "owner"))
 	visitor := client.ActingAs(&user)
 
 	for _, input := range []object{
@@ -82,8 +82,8 @@ func TestOnlyWhatAUserMayAccessIsEmbedded(t *testing.T) {
 	owner := client.Create(factories.User)
 	colleague := colleagueOf(client, owner, enums.RoleUser)
 	guest := colleagueOf(client, owner, enums.RoleGuest)
-	public := client.Create(factories.Song.For("owner", owner), func(song *models.Song) { song.IsPublic = true })
-	private := client.Create(factories.Song.For("owner", owner))
+	public := client.Create(factories.Song.For(owner, "owner"), func(song *models.Song) { song.IsPublic = true })
+	private := client.Create(factories.Song.For(owner, "owner"))
 	playlist := client.Create(factories.PlaylistOwnedBy(owner))
 
 	resolve := func(user models.User, embeddableType, id string) int {
@@ -137,11 +137,11 @@ func TestAnEmbedPlaysOnlyWhatItHolds(t *testing.T) {
 		t.Run(scenario.name, func(t *testing.T) {
 			client := tests.Plus(tests.New(t))
 			owner, other := client.Create(factories.User), client.Create(factories.User)
-			artist := client.Create(factories.Artist.For("user", owner))
-			album := client.Create(factories.Album.For("user", owner).For("artist", artist))
-			song := client.Create(factories.Song.For("owner", owner).For("album", album).For("artist", artist), titled("wanted"))
-			client.Create(factories.Song.For("owner", owner))
-			private := client.Create(factories.Song.For("owner", other), titled("wanted"))
+			artist := client.Create(factories.Artist.For(owner, "user"))
+			album := client.Create(factories.Album.For(owner, "user").For(artist, "artist"))
+			song := client.Create(factories.Song.For(owner, "owner").For(album, "album").For(artist, "artist"), titled("wanted"))
+			client.Create(factories.Song.For(owner, "owner"))
+			private := client.Create(factories.Song.For(other, "owner"), titled("wanted"))
 			playlist := client.Create(factories.PlaylistOwnedBy(owner))
 			addToPlaylist(client, playlist, owner, song, private)
 			smart := client.Create(factories.PlaylistOwnedBy(owner), storedRules(titleContainsWanted))
@@ -193,7 +193,7 @@ func TestAnEmbedStopsOnceItsOwnerLosesAccess(t *testing.T) {
 	client := tests.Plus(tests.New(t))
 	owner := client.Create(factories.User)
 	colleague := colleagueOf(client, owner, enums.RoleUser)
-	song := client.Create(factories.Song.For("owner", owner), func(song *models.Song) { song.IsPublic = true })
+	song := client.Create(factories.Song.For(owner, "owner"), func(song *models.Song) { song.IsPublic = true })
 	path := embedPath(client, embedOf(client, colleague, enums.EmbedPlayable, &song.ID))
 	stream := firstStreamPath(t, client, path)
 
@@ -240,7 +240,7 @@ func TestAnEmbedsThemeIsItsOwnersAndForPlusOnly(t *testing.T) {
 	client := tests.New(t)
 	owner := client.Create(factories.User)
 	embed := embedOf(client, owner, enums.EmbedFavorites, nil)
-	mine := client.Create(factories.Theme.For("user", owner))
+	mine := client.Create(factories.Theme.For(owner, "user"))
 	theirs := client.Create(factories.Theme)
 	optionsWith := func(client *laraveltest.Client, theme models.Theme) string {
 		return "/api/embeds/" + embed.ID + "/" +
@@ -336,7 +336,7 @@ func TestAnEmbedInPreviewModePlaysThePreview(t *testing.T) {
 	if err := model.Save(client.Context(), &song); err != nil {
 		t.Fatal(err)
 	}
-	client.Create(factories.Transcode.For("song", &song), func(transcode *models.Transcode) {
+	client.Create(factories.Transcode.For(&song, "song"), func(transcode *models.Transcode) {
 		transcode.IsPreview, transcode.BitRate = true, 64
 		transcode.Location, transcode.FileSize = audioFileOf(t, 200), new(int64(200))
 	})

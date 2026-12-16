@@ -22,11 +22,11 @@ var Passkey = factory.New(func(fake *factory.Faker) models.Passkey {
 	passkey.Credential.V.AAGUID = "00000000-0000-0000-0000-000000000000"
 
 	return passkey
-}).For("user", User)
+}).For(User, "user")
 
 var PersonalAccessToken = factory.New(func(fake *factory.Faker) models.PersonalAccessToken {
 	return models.PersonalAccessToken{Name: "Koel", Token: fake.Alphanumeric(64)}
-}).For("tokenable", User)
+}).For(User, "tokenable")
 
 var BroadcastEvent = factory.New(func(fake *factory.Faker) models.BroadcastEvent {
 	return models.BroadcastEvent{Name: fake.Word(), Payload: "{}", CreatedAt: fake.Now()}
@@ -34,7 +34,7 @@ var BroadcastEvent = factory.New(func(fake *factory.Faker) models.BroadcastEvent
 
 var AgentConversation = factory.New(func(fake *factory.Faker) models.AgentConversation {
 	return models.AgentConversation{ID: fake.UUID(), Title: fake.Sentence()}
-}).For("user", User)
+}).For(User, "user")
 
 var AgentConversationMessage = factory.New(func(fake *factory.Faker) models.AgentConversationMessage {
 	return models.AgentConversationMessage{
@@ -48,30 +48,30 @@ var AgentConversationMessage = factory.New(func(fake *factory.Faker) models.Agen
 		Usage:       "[]",
 		Meta:        "[]",
 	}
-}).For("conversation", AgentConversation)
+}).For(AgentConversation, "conversation")
 
 var Embed = factory.New(func(fake *factory.Faker) models.Embed {
-	return models.Embed{ID: lowerULID(fake), EmbeddableType: enums.EmbedPlayable}
-}).For("user", User)
+	return models.Embed{ID: fake.ULID(), EmbeddableType: enums.EmbedPlayable}
+}).For(User, "user")
 
 var Theme = factory.New(func(fake *factory.Faker) models.Theme {
-	theme := models.Theme{ID: lowerULID(fake), Name: fake.Words(2)}
+	theme := models.Theme{ID: fake.ULID(), Name: fake.Words(2)}
 	theme.Properties.V.FontSize = 13
 
 	return theme
-}).For("user", User)
+}).For(User, "user")
 
 var RadioStation = factory.New(func(fake *factory.Faker) models.RadioStation {
-	return models.RadioStation{ID: lowerULID(fake), Name: fake.Words(2), URL: fake.URL() + "/stream"}
-}).For("user", User)
+	return models.RadioStation{ID: fake.ULID(), Name: fake.Words(2), URL: fake.URL() + "/stream"}
+}).For(User, "user")
 
 var ListeningSession = factory.New(func(fake *factory.Faker) models.ListeningSession {
 	return models.ListeningSession{AnchoredAtMs: fake.Now().UnixMilli(), ActiveAt: fake.Now()}
-}).For("host", User)
+}).For(User, "host")
 
 var ListeningSessionSong = factory.New(func(fake *factory.Faker) models.ListeningSessionSong {
 	return models.ListeningSessionSong{SongID: fake.UUID(), Position: int64(fake.Number(0, 100))}
-}).For("listening_session", ListeningSession)
+}).For(ListeningSession, "listening_session")
 
 var License = factory.New(func(fake *factory.Faker) models.License {
 	return models.License{

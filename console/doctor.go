@@ -297,7 +297,7 @@ func checkMailer(ctx context.Context, report *setupReport) {
 		return
 	}
 
-	recipient := mail.Address{Email: strings.ToLower(str.ULID()) + "@mailinator.com"}
+	recipient := mail.Address{Email: str.ULID() + "@mailinator.com"}
 	report.outcome(label, mail.To(recipient).Send(ctx, testEmail{}))
 }
 

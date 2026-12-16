@@ -19,15 +19,15 @@ import (
 const ruleGroupID = "9e3c4b38-6b4b-4bb0-9a43-8d4a8b8d2a01"
 
 func sharedPlaylist(owner, collaborator models.User) *factory.Factory[models.Playlist] {
-	return factories.Playlist.AttachWith("users", map[int64]db.Values{
+	return factories.Playlist.AttachWith(map[int64]db.Values{
 		owner.ID:        {"role": enums.PlaylistOwner},
 		collaborator.ID: {"role": enums.PlaylistCollaborator},
-	})
+	}, "users")
 }
 
 func addToPlaylist(client *laraveltest.Client, playlist models.Playlist, adder models.User, songs ...models.Song) {
 	for i, song := range songs {
-		client.Create(factories.PlaylistEntry.For("playlist", playlist).For("song", song).For("user", adder), func(entry *models.PlaylistEntry) {
+		client.Create(factories.PlaylistEntry.For(playlist, "playlist").For(song, "song").For(adder, "user"), func(entry *models.PlaylistEntry) {
 			entry.Position = int64(i + 1)
 		})
 	}
@@ -49,9 +49,9 @@ func TestPlaylistsAreListedWithTheOnesTheUserCollaboratesOnOnPlus(t *testing.T) 
 	own := client.Create(factories.PlaylistOwnedBy(user))
 	shared := client.Create(sharedPlaylist(other, user))
 	client.Create(factories.PlaylistOwnedBy(other))
-	mine := client.Create(factories.PlaylistFolder.For("user", user))
-	theirs := client.Create(factories.PlaylistFolder.For("user", other))
-	if err := model.Attach(client.Context(), &shared, "folders", mine, theirs); err != nil {
+	mine := client.Create(factories.PlaylistFolder.For(user, "user"))
+	theirs := client.Create(factories.PlaylistFolder.For(other, "user"))
+	if err := model.AttachTo(client.Context(), &shared, "folders", mine, theirs); err != nil {
 		t.Fatal(err)
 	}
 	client = client.ActingAs(&user)
@@ -109,7 +109,7 @@ func TestAnInvalidPlaylistIsRefused(t *testing.T) {
 	client := tests.New(t)
 	user := client.Create(factories.User)
 	song := client.Create(factories.Song)
-	folder := client.Create(factories.PlaylistFolder.For("user", user))
+	folder := client.Create(factories.PlaylistFolder.For(user, "user"))
 	someoneElses := client.Create(factories.PlaylistFolder)
 	client = client.ActingAs(&user)
 
@@ -140,7 +140,7 @@ func TestAnInvalidPlaylistIsRefused(t *testing.T) {
 func TestUpdatingAPlaylistChangesWhatIsSent(t *testing.T) {
 	client := tests.New(t, laraveltest.FakeDisk("images"))
 	user := client.Create(factories.User)
-	folder := client.Create(factories.PlaylistFolder.For("user", user))
+	folder := client.Create(factories.PlaylistFolder.For(user, "user"))
 	playlist := client.Create(factories.PlaylistOwnedBy(user), storedRules(titleContainsWanted))
 	client = client.ActingAs(&user)
 	update := func(input map[string]any) map[string]any {
@@ -216,7 +216,7 @@ func TestASmartPlaylistListsMatchingSongsButTheHiddenOnes(t *testing.T) {
 	shown := client.Create(factories.Song.State(factories.OwnedBy(user)), titled("Wanted one"))
 	hidden := client.Create(factories.Song.State(factories.OwnedBy(user)), titled("Wanted two"))
 	client.Create(factories.Song.State(factories.OwnedBy(user)), titled("Other"))
-	client.Create(factories.HiddenSong.For("user", user).For("song", hidden))
+	client.Create(factories.HiddenSong.For(user, "user").For(hidden, "song"))
 
 	assertIDs(t, listedIDs(client.ActingAs(&user), "/api/playlists/"+playlist.ID+"/songs"), shown.ID)
 }
@@ -304,9 +304,9 @@ func TestFoldersAreCreatedListedRenamedAndMoved(t *testing.T) {
 func TestAFolderIsNotMovedUnderItselfOrAnothersFolder(t *testing.T) {
 	client := tests.New(t)
 	user := client.Create(factories.User)
-	parent := client.Create(factories.PlaylistFolder.For("user", user))
-	child := client.Create(factories.PlaylistFolder.For("user", user), func(folder *models.PlaylistFolder) { folder.ParentID = &parent.ID })
-	grandchild := client.Create(factories.PlaylistFolder.For("user", user), func(folder *models.PlaylistFolder) { folder.ParentID = &child.ID })
+	parent := client.Create(factories.PlaylistFolder.For(user, "user"))
+	child := client.Create(factories.PlaylistFolder.For(user, "user"), func(folder *models.PlaylistFolder) { folder.ParentID = &parent.ID })
+	grandchild := client.Create(factories.PlaylistFolder.For(user, "user"), func(folder *models.PlaylistFolder) { folder.ParentID = &child.ID })
 	someoneElses := client.Create(factories.PlaylistFolder)
 	client = client.ActingAs(&user)
 
@@ -322,9 +322,9 @@ func TestAFolderIsNotMovedUnderItselfOrAnothersFolder(t *testing.T) {
 func TestDeletingAFolderKeepsItsPlaylistsAndLiftsItsSubfolders(t *testing.T) {
 	client := tests.New(t)
 	user := client.Create(factories.User)
-	folder := client.Create(factories.PlaylistFolder.For("user", user))
-	child := client.Create(factories.PlaylistFolder.For("user", user), func(child *models.PlaylistFolder) { child.ParentID = &folder.ID })
-	playlist := client.Create(factories.PlaylistOwnedBy(user).Attach("folders", folder))
+	folder := client.Create(factories.PlaylistFolder.For(user, "user"))
+	child := client.Create(factories.PlaylistFolder.For(user, "user"), func(child *models.PlaylistFolder) { child.ParentID = &folder.ID })
+	playlist := client.Create(factories.PlaylistOwnedBy(user).AttachTo("folders", folder))
 	client = client.ActingAs(&user)
 
 	client.DeleteJSON("/api/playlist-folders/" + folder.ID).AssertNoContent()
@@ -335,10 +335,10 @@ func TestDeletingAFolderKeepsItsPlaylistsAndLiftsItsSubfolders(t *testing.T) {
 func TestFilingAPlaylistReplacesOnlyTheUsersOwnFolder(t *testing.T) {
 	client := tests.Plus(tests.New(t))
 	owner, user := client.Create(factories.User), client.Create(factories.User)
-	ownersFolder := client.Create(factories.PlaylistFolder.For("user", owner))
-	oldFolder := client.Create(factories.PlaylistFolder.For("user", user))
-	newFolder := client.Create(factories.PlaylistFolder.For("user", user))
-	playlist := client.Create(sharedPlaylist(owner, user).Attach("folders", ownersFolder, oldFolder))
+	ownersFolder := client.Create(factories.PlaylistFolder.For(owner, "user"))
+	oldFolder := client.Create(factories.PlaylistFolder.For(user, "user"))
+	newFolder := client.Create(factories.PlaylistFolder.For(user, "user"))
+	playlist := client.Create(sharedPlaylist(owner, user).AttachTo("folders", ownersFolder, oldFolder))
 	playlists := map[string]any{"playlists": []string{playlist.ID}}
 	folderOf := func(user models.User) *string {
 		return client.ActingAs(&user).GetJSON("/api/playlists").JSON[[]struct {
@@ -390,7 +390,7 @@ func TestAnInvitedUserJoinsAndTheOwnersSongsBecomePublic(t *testing.T) {
 
 func TestAnInviteExpiresAfterAWeek(t *testing.T) {
 	client := tests.Plus(tests.New(t))
-	token := client.Create(factories.PlaylistCollaborationToken.For("playlist", factories.PlaylistOwnedBy(client.Create(factories.User))))
+	token := client.Create(factories.PlaylistCollaborationToken.For(factories.PlaylistOwnedBy(client.Create(factories.User)), "playlist"))
 
 	tests.LogIn(client).Travel(8*24*time.Hour).PostJSON("/api/playlists/collaborators/accept", map[string]any{"token": token.Token}).AssertNotFound()
 }

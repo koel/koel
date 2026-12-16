@@ -42,7 +42,7 @@ func SyncSongsAfterCommit(ctx context.Context, songs []models.Song) error {
 		songs,
 		model.Query[models.Album]().WhereIn("id", albumIDs),
 		model.Query[models.Artist]().WhereIn("id", artistIDs),
-		model.Query[models.Artist]().WhereHas("albums", func(albums *model.Builder[models.Album]) *model.Builder[models.Album] {
+		model.Query[models.Artist]().HasWhere("albums", func(albums *model.Builder[models.Album]) *model.Builder[models.Album] {
 			return albums.WhereIn("id", albumIDs)
 		}),
 	)

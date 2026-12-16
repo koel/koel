@@ -55,7 +55,7 @@ func accessibleAlbums(viewer Viewer) func(*model.Builder[models.Album]) *model.B
 				return albums
 			}
 
-			return albums.OrWhereHas("songs", sharedWith(viewer.User))
+			return albums.OrHasWhere("songs", sharedWith(viewer.User))
 		})
 	}
 }
@@ -73,9 +73,9 @@ func accessibleArtists(viewer Viewer) func(*model.Builder[models.Artist]) *model
 			}
 
 			return artists.
-				OrWhereHas("songs", sharedWith(viewer.User)).
-				OrWhereHas("albums", func(albums *model.Builder[models.Album]) *model.Builder[models.Album] {
-					return albums.WhereHas("songs", sharedWith(viewer.User))
+				OrHasWhere("songs", sharedWith(viewer.User)).
+				OrHasWhere("albums", func(albums *model.Builder[models.Album]) *model.Builder[models.Album] {
+					return albums.HasWhere("songs", sharedWith(viewer.User))
 				})
 		})
 	}

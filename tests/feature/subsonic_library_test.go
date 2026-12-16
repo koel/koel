@@ -73,7 +73,7 @@ func TestArtistsAreIndexedByLetterWithTheAlbumsTheyAppearOn(t *testing.T) {
 func TestAnAlbumTellsHowTheUserListensToIt(t *testing.T) {
 	client := newSubsonicClient(t)
 	artist := namedArtist(client.Client, "Kamelot")
-	album := client.Create(factories.Album.For("artist", artist), albumNamed("Epica"), func(album *models.Album) { album.Cover = new("epica.webp") })
+	album := client.Create(factories.Album.For(artist, "artist"), albumNamed("Epica"), func(album *models.Album) { album.Cover = new("epica.webp") })
 	song := songOn(client.Client, album, artist, titled("Center"), lasting(100.4), func(song *models.Song) {
 		song.Track, song.Disc, song.Path = new(int64(2)), 1, "/media/center.FLAC"
 	})
@@ -103,17 +103,17 @@ func TestAnAlbumLeavesOutTheSongsOfOthersThatArePrivate(t *testing.T) {
 	app := tests.Plus(tests.New(t))
 	owner := app.Create(factories.User)
 	client := subsonicClientOf(app, app.Create(factories.User.State(factories.InOrganizationOf(owner))))
-	artist := app.Create(factories.Artist.For("user", owner))
-	album := app.Create(factories.Album.For("user", owner).For("artist", artist))
-	owned := factories.Song.For("album", album).For("artist", artist).State(factories.OwnedBy(owner))
+	artist := app.Create(factories.Artist.For(owner, "user"))
+	album := app.Create(factories.Album.For(owner, "user").For(artist, "artist"))
+	owned := factories.Song.For(album, "album").For(artist, "artist").State(factories.OwnedBy(owner))
 	shared := app.Create(owned.State(factories.PublicSong), lasting(60))
 	private := app.Create(owned, lasting(100))
 	playedAt := func(age time.Duration) func(*models.Interaction) {
 		return func(interaction *models.Interaction) { interaction.LastPlayedAt = new(app.Now().Add(-age)) }
 	}
-	app.Create(factories.Interaction.For("user", client.user).For("song", shared), playedAt(48*time.Hour))
-	app.Create(factories.Interaction.For("user", client.user).For("song", private), playedAt(time.Hour))
-	app.Create(factories.Interaction.For("user", owner).For("song", shared), playedAt(time.Minute))
+	app.Create(factories.Interaction.For(client.user, "user").For(shared, "song"), playedAt(48*time.Hour))
+	app.Create(factories.Interaction.For(client.user, "user").For(private, "song"), playedAt(time.Hour))
+	app.Create(factories.Interaction.For(owner, "user").For(shared, "song"), playedAt(time.Minute))
 
 	for endpoint, path := range map[string]string{"getAlbum": "album", "getAlbumList2": "albumList2.album.0"} {
 		client.call(endpoint, "id", album.ID, "type", "newest").
@@ -155,14 +155,14 @@ func TestAlbumListsOrderByWhatTheClientAsks(t *testing.T) {
 	rock := client.Create(factories.Genre)
 
 	for i, album := range []models.Album{third, first} {
-		song := client.Create(factories.Song.For("album", album).For("artist", *album.Artist))
+		song := client.Create(factories.Song.For(album, "album").For(*album.Artist, "artist"))
 		attachGenre(client.Client, song, rock)
-		client.Create(factories.Interaction.For("user", client.user).For("song", song), func(interaction *models.Interaction) {
+		client.Create(factories.Interaction.For(client.user, "user").For(song, "song"), func(interaction *models.Interaction) {
 			interaction.PlayCount = int64(i + 1)
 			interaction.LastPlayedAt = new(client.Now().Add(-time.Duration(i+1) * time.Hour))
 		})
-		client.Create(factories.Rating.For("user", client.user).For("rateable", album), func(rating *models.Rating) { rating.Rating = int64(i + 3) })
-		client.Create(factories.Favorite.For("user", client.user).For("favoriteable", album), func(favorite *models.Favorite) { favorite.Position = int64(i) })
+		client.Create(factories.Rating.For(client.user, "user").For(album, "rateable"), func(rating *models.Rating) { rating.Rating = int64(i + 3) })
+		client.Create(factories.Favorite.For(client.user, "user").For(album, "favoriteable"), func(favorite *models.Favorite) { favorite.Position = int64(i) })
 	}
 
 	for name, test := range map[string]struct {
@@ -311,15 +311,15 @@ func TestSubsonicKeepsOthersPrivateMediaPrivate(t *testing.T) {
 	owner := client.Create(factories.User)
 	stranger := subsonicClientOf(client, client.Create(factories.User.State(factories.InOrganizationOf(owner))))
 
-	artist := client.Create(factories.Artist.For("user", owner), named("Punk Band"))
-	album := client.Create(factories.Album.For("user", owner).For("artist", artist), albumNamed("Punk Album"), func(album *models.Album) {
+	artist := client.Create(factories.Artist.For(owner, "user"), named("Punk Band"))
+	album := client.Create(factories.Album.For(owner, "user").For(artist, "artist"), albumNamed("Punk Album"), func(album *models.Album) {
 		album.Cover = new("cover.webp")
 	})
-	song := client.Create(factories.Song.For("album", album).For("artist", artist).State(factories.OwnedBy(owner)), titled("Punk Song"))
+	song := client.Create(factories.Song.For(album, "album").For(artist, "artist").State(factories.OwnedBy(owner)), titled("Punk Song"))
 	attachGenre(client, song, client.Create(factories.Genre, genreNamed("Punk")))
 	playlist := playlistWith(client, owner, song)
-	podcast := client.Create(factories.PodcastSubscription.For("user", owner)).PodcastID
-	radio := client.Create(factories.RadioStation.For("user", owner))
+	podcast := client.Create(factories.PodcastSubscription.For(owner, "user")).PodcastID
+	radio := client.Create(factories.RadioStation.For(owner, "user"))
 
 	for endpoint, ids := range map[string][]string{
 		"getAlbum":                   {album.ID},
@@ -379,7 +379,7 @@ func TestSubsonicListsTakeNoQueryOfTheirOwnPerRecord(t *testing.T) {
 		fillLibrary(client, user, added)
 		for range added {
 			playlistWith(client, user, songOn(client, client.Create(factories.Album), client.Create(factories.Artist)))
-			podcast := client.Create(factories.PodcastSubscription.For("user", user)).PodcastID
+			podcast := client.Create(factories.PodcastSubscription.For(user, "user")).PodcastID
 			client.Create(factories.Song, episodeOf(podcast))
 		}
 		if err := library.MarkChanged(client.Context()); err != nil {

@@ -14,7 +14,7 @@ var Song = factory.New(func(fake *factory.Faker) models.Song {
 		Path:        "/music/" + fake.Unique().Slug() + ".mp3",
 		Mtime:       int64(fake.Number(1_600_000_000, 1_700_000_000)),
 	}
-}).For("album", Album).For("artist", Artist)
+}).For(Album, "album").For(Artist, "artist")
 
 func PublicSong(_ *factory.Faker, song *models.Song) {
 	song.IsPublic = true

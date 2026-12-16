@@ -22,7 +22,7 @@ func playlistWithSongs(t *testing.T, client *laraveltest.Client, count int) (mod
 	playlist := client.Create(factories.PlaylistOwnedBy(user))
 	for i := range count {
 		song := client.Create(factories.Song, func(song *models.Song) { song.ID = songID(i) })
-		client.Create(factories.PlaylistEntry.For("playlist", playlist).For("song", song).For("user", user), func(entry *models.PlaylistEntry) {
+		client.Create(factories.PlaylistEntry.For(playlist, "playlist").For(song, "song").For(user, "user"), func(entry *models.PlaylistEntry) {
 			entry.Position = int64(i + 1)
 		})
 	}
@@ -99,7 +99,7 @@ func TestMoreSongsThanOneQueryTakesKeepTheirOrder(t *testing.T) {
 	album := client.Create(factories.Album)
 	want := songIDs(0, 1)
 	number := 1
-	client.InsertMany(1100, factories.Song.For("album", album).For("artist", album.Artist), func(song *models.Song) {
+	client.InsertMany(1100, factories.Song.For(album, "album").For(album.Artist, "artist"), func(song *models.Song) {
 		number++
 		song.ID = songID(number)
 		want = append(want, song.ID)

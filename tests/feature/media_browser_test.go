@@ -32,7 +32,7 @@ func newMediaBrowser(t *testing.T) mediaBrowser {
 		})
 	}
 	songAt := func(name string, folder *models.Folder, owner models.User) models.Song {
-		return client.Create(factories.Song.For("owner", owner), func(song *models.Song) {
+		return client.Create(factories.Song.For(owner, "owner"), func(song *models.Song) {
 			song.Path = "/media/" + name
 			if folder != nil {
 				song.Path, song.FolderID = "/media/"+folder.Path+"/"+name, &folder.ID
@@ -111,7 +111,7 @@ func TestSomeoneElsesUploadsAreOffLimitsAtAnyDepth(t *testing.T) {
 func TestAFoldersSongsAreReadPageByPage(t *testing.T) {
 	browser := newMediaBrowser(t)
 	for i := range 60 {
-		browser.Create(factories.Song.For("owner", browser.user), func(song *models.Song) {
+		browser.Create(factories.Song.For(browser.user, "owner"), func(song *models.Song) {
 			song.Path, song.FolderID = "/media/Rock/"+strconv.Itoa(100+i)+".mp3", &browser.rock.ID
 		})
 	}

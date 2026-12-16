@@ -83,7 +83,7 @@ func TestTheOwnerOrAManagerEditsAStation(t *testing.T) {
 	owner := client.Create(factories.UserWithRole(enums.RoleUser))
 	colleague := client.Create(factories.UserWithRole(enums.RoleUser).State(factories.InOrganizationOf(owner)))
 	boss := client.Create(factories.UserWithRole(enums.RoleAdmin).State(factories.InOrganizationOf(owner)))
-	station := client.Create(factories.RadioStation.For("user", owner), func(station *models.RadioStation) { station.URL = liveURL })
+	station := client.Create(factories.RadioStation.For(owner, "user"), func(station *models.RadioStation) { station.URL = liveURL })
 	path := "/api/radio/stations/" + station.ID
 	changes := func(extra map[string]any) map[string]any {
 		details := map[string]any{"url": liveURL, "name": "Renamed"}
@@ -120,9 +120,9 @@ func TestAUserSeesTheirStationsAndThePublicOnesOfTheirOrganization(t *testing.T)
 	client := tests.New(t)
 	user := client.Create(factories.User)
 	colleague := client.Create(factories.User.State(factories.InOrganizationOf(user)))
-	mine := client.Create(factories.RadioStation.For("user", user))
-	shared := client.Create(factories.RadioStation.For("user", colleague), publicStation)
-	private := client.Create(factories.RadioStation.For("user", colleague))
+	mine := client.Create(factories.RadioStation.For(user, "user"))
+	shared := client.Create(factories.RadioStation.For(colleague, "user"), publicStation)
+	private := client.Create(factories.RadioStation.For(colleague, "user"))
 	client.Create(factories.RadioStation, publicStation)
 
 	found := client.ActingAs(&user).GetJSON("/api/radio/stations").AssertOK().JSON[[]identified]()
@@ -140,7 +140,7 @@ func TestAStationIsRelayedWithoutItsTitlesWhichBecomeWhatIsPlaying(t *testing.T)
 	titled := "abcd\x02StreamTitle='Live Song';" + "\x00\x00\x00\x00\x00\x00\x00\x00" + "efgh"
 	client := radioClient(t, audioOf(titled).WithHeader("Icy-Metaint", "4"))
 	user := client.Create(factories.User)
-	station := client.Create(factories.RadioStation.For("user", user), func(station *models.RadioStation) { station.URL = liveURL })
+	station := client.Create(factories.RadioStation.For(user, "user"), func(station *models.RadioStation) { station.URL = liveURL })
 	path := "/api/radio/stations/" + station.ID
 	acting := client.ActingAs(&user)
 	acting.GetJSON(path+"/now-playing").AssertOK().AssertJSONPath("stream_title", nil)

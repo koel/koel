@@ -26,7 +26,7 @@ func GetPlaylistsOfViewer(ctx context.Context, viewer Viewer) ([]models.Playlist
 
 func GetPlaylistsOwnedBy(ctx context.Context, user models.User) ([]models.Playlist, error) {
 	return model.Query[models.Playlist]().
-		WhereHas("users", func(members *model.Builder[models.User]) *model.Builder[models.User] {
+		HasWhere("users", func(members *model.Builder[models.User]) *model.Builder[models.User] {
 			return members.WhereEq("users.id", user.ID).WhereEq("playlist_user.role", enums.PlaylistOwner)
 		}).
 		Get(ctx)
@@ -38,7 +38,7 @@ func CountAccessiblePlaylists(ctx context.Context, viewer Viewer, ids []string) 
 
 func accessiblePlaylists(viewer Viewer) func(*model.Builder[models.Playlist]) *model.Builder[models.Playlist] {
 	return func(playlists *model.Builder[models.Playlist]) *model.Builder[models.Playlist] {
-		return playlists.WhereHas("users", func(members *model.Builder[models.User]) *model.Builder[models.User] {
+		return playlists.HasWhere("users", func(members *model.Builder[models.User]) *model.Builder[models.User] {
 			members = members.WhereEq("users.id", viewer.ID)
 			if viewer.IsPlus {
 				return members
@@ -123,7 +123,7 @@ func withMembersAndFoldersOf(user models.User) func(*model.Builder[models.Playli
 	return func(playlists *model.Builder[models.Playlist]) *model.Builder[models.Playlist] {
 		return playlists.
 			With("users").
-			WithQuery("folders", ofUser[models.PlaylistFolder](user))
+			WithWhere("folders", ofUser[models.PlaylistFolder](user))
 	}
 }
 
@@ -218,7 +218,7 @@ func GetPlaylistFoldersOfUser(ctx context.Context, userID int64) ([]models.Playl
 func GetIDsOfFoldersHoldingPlaylists(ctx context.Context, userID int64, playlistIDs []string) ([]string, error) {
 	return model.Query[models.PlaylistFolder]().
 		WhereEq("user_id", userID).
-		WhereHas("playlists", func(playlists *model.Builder[models.Playlist]) *model.Builder[models.Playlist] {
+		HasWhere("playlists", func(playlists *model.Builder[models.Playlist]) *model.Builder[models.Playlist] {
 			return playlists.WhereIn("playlists.id", playlistIDs)
 		}).
 		Pluck[string](ctx, "id")

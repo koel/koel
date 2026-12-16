@@ -76,7 +76,7 @@ func recordTranscode(t *testing.T, client *laraveltest.Client, song models.Song,
 		t.Fatal(err)
 	}
 
-	return client.Create(factories.Transcode.For("song", song), func(transcode *models.Transcode) {
+	return client.Create(factories.Transcode.For(song, "song"), func(transcode *models.Transcode) {
 		transcode.Location = location
 		transcode.BitRate = 128
 		transcode.IsPreview = isPreview

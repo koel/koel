@@ -45,7 +45,7 @@ func TestAnArtistsEventsAreLookedForInTheVisitorsCountryFirst(t *testing.T) {
 			}}},
 		}}}}))
 	user := client.Create(factories.User)
-	artist := client.Create(factories.Artist.For("user", user), func(artist *models.Artist) { artist.StoredName = "Radiohead" })
+	artist := client.Create(factories.Artist.For(user, "user"), func(artist *models.Artist) { artist.StoredName = "Radiohead" })
 	visitor := client.ActingAs(&user)
 	path := "/api/artists/" + artist.ID + "/events"
 
@@ -73,7 +73,7 @@ func TestWithoutTheVisitorsCountryEventsAreLookedForInTheDefaultOne(t *testing.T
 		Respond("*/attractions.json*", foundAttractions).
 		Respond("*/events.json*countryCode=DE*", httpclienttest.JSON(object{"_embedded": object{"events": []object{{"id": "event"}}}}))
 	user := client.Create(factories.User)
-	artist := client.Create(factories.Artist.For("user", user), func(artist *models.Artist) { artist.StoredName = "Radiohead" })
+	artist := client.Create(factories.Artist.For(user, "user"), func(artist *models.Artist) { artist.StoredName = "Radiohead" })
 
 	client.ActingAs(&user).Get("/api/artists/"+artist.ID+"/events").AssertOK().
 		AssertJSONPath("nearby", true).
@@ -87,7 +87,7 @@ func TestYouTubeIsSearchedOncePerPage(t *testing.T) {
 		Respond("www.googleapis.com/youtube/v3/search*pageToken=broken*", httpclienttest.Status(http.StatusForbidden)).
 		Respond("www.googleapis.com/youtube/v3/search*q=Airbag+Radiohead*", httpclienttest.JSON(videos))
 	artist := client.Create(factories.Artist, func(artist *models.Artist) { artist.StoredName = "Radiohead" })
-	song := client.Create(factories.Song.For("artist", artist), func(song *models.Song) { song.StoredTitle = "Airbag" })
+	song := client.Create(factories.Song.For(artist, "artist"), func(song *models.Song) { song.StoredTitle = "Airbag" })
 	visitor := tests.LogIn(client)
 	path := "/api/youtube/search/song/" + song.ID
 

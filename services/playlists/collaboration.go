@@ -51,7 +51,7 @@ func AcceptInvite(ctx context.Context, user models.User, plainToken string) (mod
 
 	if !playlist.HasCollaborator(user) {
 		membership := map[int64]db.Values{user.ID: {"role": enums.PlaylistCollaborator}}
-		if err := model.AttachWith(ctx, &playlist, "users", membership); err != nil {
+		if err := model.AttachWith(ctx, &playlist, membership, "users"); err != nil {
 			return playlist, err
 		}
 	}
@@ -70,7 +70,7 @@ func RemoveCollaborator(ctx context.Context, playlist models.Playlist, collabora
 	}
 
 	return db.Transaction(ctx, func(ctx context.Context) error {
-		if _, err := model.Detach(ctx, &playlist, "users", collaborator.ID); err != nil {
+		if _, err := model.DetachFrom(ctx, &playlist, "users", collaborator.ID); err != nil {
 			return err
 		}
 

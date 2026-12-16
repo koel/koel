@@ -29,9 +29,9 @@ func favoriteIDsOf(t *testing.T, client *laraveltest.Client, user models.User) [
 func TestTogglingMarksEveryTypeOfItemAndUnmarksItAgain(t *testing.T) {
 	client := tests.New(t)
 	user := client.Create(factories.User)
-	subscription := client.Create(factories.PodcastSubscription.For("user", user))
+	subscription := client.Create(factories.PodcastSubscription.For(user, "user"))
 	colleague := client.Create(factories.User.State(factories.InOrganizationOf(user)))
-	radioStation := client.Create(factories.RadioStation.For("user", colleague), publicStation)
+	radioStation := client.Create(factories.RadioStation.For(colleague, "user"), publicStation)
 
 	for itemType, id := range map[enums.FavoriteableType]string{
 		enums.FavoritePlayable:     client.Create(factories.Song).ID,
@@ -152,7 +152,7 @@ func TestOnlyTheUsersFavoriteSongsMoveAndNeverNextToThemselves(t *testing.T) {
 func TestRatingAnItemReplacesTheUsersEarlierRatingUntilZeroClearsIt(t *testing.T) {
 	client := tests.New(t)
 	user := client.Create(factories.User)
-	subscription := client.Create(factories.PodcastSubscription.For("user", user))
+	subscription := client.Create(factories.PodcastSubscription.For(user, "user"))
 
 	for _, path := range []string{
 		"/api/songs/" + client.Create(factories.Song).ID + "/rating",

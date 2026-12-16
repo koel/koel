@@ -70,7 +70,7 @@ func GetFavoriteArtists(ctx context.Context, viewer Viewer) ([]ArtistWithAlbumCo
 	ids, err := model.Query[models.Artist]().
 		Scope(accessibleArtists(viewer)).
 		Scope(models.OnlyStandardArtists).
-		WhereHas("favorites", ofUser[models.Favorite](viewer.User)).
+		HasWhere("favorites", ofUser[models.Favorite](viewer.User)).
 		OrderBySub(viewer.favoriteOf[models.Artist]("artists.id").Select("favorites.position")).
 		OrderBy("id").
 		Pluck[string](ctx, "id")

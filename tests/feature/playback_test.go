@@ -76,7 +76,7 @@ func TestTheQueueIsSavedAndRestored(t *testing.T) {
 func TestThePositionInAnEpisodeIsKeptWithTheSubscription(t *testing.T) {
 	client := tests.New(t)
 	user := client.Create(factories.User)
-	subscription := client.Create(factories.PodcastSubscription.For("user", user))
+	subscription := client.Create(factories.PodcastSubscription.For(user, "user"))
 	episodes := client.CreateMany(2, factories.Song, episodeOf(subscription.PodcastID))
 
 	for i, episode := range episodes {

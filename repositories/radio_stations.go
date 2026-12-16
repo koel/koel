@@ -24,7 +24,7 @@ func accessibleRadioStations(viewer Viewer) func(*model.Builder[models.RadioStat
 
 			return stations.OrWhereGroup(func(stations *model.Builder[models.RadioStation]) *model.Builder[models.RadioStation] {
 				return stations.WhereEq("is_public", true).
-					WhereHas("user", func(users *model.Builder[models.User]) *model.Builder[models.User] {
+					HasWhere("user", func(users *model.Builder[models.User]) *model.Builder[models.User] {
 						return users.WhereEq("organization_id", viewer.OrganizationID)
 					})
 			})
@@ -61,7 +61,7 @@ func GetRadioStationsOwnedBy(ctx context.Context, user models.User) ([]models.Ra
 func radioStationsWithDetails(viewer Viewer) *model.Builder[models.RadioStation] {
 	return model.Query[models.RadioStation]().
 		Scope(accessibleRadioStations(viewer)).
-		WithQuery("favorites", ofUser[models.Favorite](viewer.User))
+		WithWhere("favorites", ofUser[models.Favorite](viewer.User))
 }
 
 func FindPlaylistRadio(ctx context.Context, token string) (*models.PlaylistRadio, error) {

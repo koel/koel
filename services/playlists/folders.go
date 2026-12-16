@@ -21,7 +21,7 @@ var ErrFolderCycle error = &Error{
 func CreateFolder(ctx context.Context, owner models.User, name string, parentID *string) (models.PlaylistFolder, error) {
 	folder := models.PlaylistFolder{Name: name, ParentID: parentID}
 
-	return folder, model.CreateRelated(ctx, &owner, "playlist_folders", &folder)
+	return folder, model.CreateRelated(ctx, &owner, &folder, "playlist_folders")
 }
 
 // UpdateFolder keeps the name or the parent the request leaves out.
@@ -75,7 +75,7 @@ func AddPlaylistsToFolder(ctx context.Context, folder models.PlaylistFolder, pla
 }
 
 func MovePlaylistsToRoot(ctx context.Context, folder models.PlaylistFolder, playlistIDs []string) error {
-	_, err := model.Detach(ctx, &folder, "playlists", playlistIDs...)
+	_, err := model.DetachFrom(ctx, &folder, "playlists", playlistIDs...)
 
 	return err
 }

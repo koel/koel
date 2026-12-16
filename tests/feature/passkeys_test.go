@@ -325,7 +325,7 @@ func TestWhoMustConfirmBeforeAddingAPasskey(t *testing.T) {
 				}
 			})
 			if scenario.hasPasskey {
-				client.Create(factories.Passkey.For("user", &user))
+				client.Create(factories.Passkey.For(&user, "user"))
 			}
 
 			client.ActingAs(&user).PostJSON("/api/me/passkeys/registration-options", map[string]any{}).
@@ -348,7 +348,7 @@ func TestOnlyTheOwnerDeletesAPasskey(t *testing.T) {
 	client := newPasskeyClient(t)
 	owner := client.Create(factories.User)
 	other := client.Create(factories.User)
-	passkey := client.Create(factories.Passkey.For("user", &owner))
+	passkey := client.Create(factories.Passkey.For(&owner, "user"))
 	path := "/api/me/passkeys/" + big.NewInt(passkey.ID).String()
 
 	client.ActingAs(&other).DeleteJSON(path).AssertForbidden()

@@ -33,7 +33,7 @@ func TestTheOverviewFillsItsListsFromTheUsersListening(t *testing.T) {
 	play(client, user, once, 1)
 	play(client, client.Create(factories.User), never, 50)
 	podcast := client.Create(factories.Podcast)
-	client.Create(factories.PodcastSubscription.For("user", user).For("podcast", podcast))
+	client.Create(factories.PodcastSubscription.For(user, "user").For(podcast, "podcast"))
 	episodeOf := func(podcast models.Podcast, age time.Duration) models.Song {
 		return songOn(client, *often.Album, *often.Artist, func(song *models.Song) {
 			song.PodcastID = &podcast.ID
@@ -42,7 +42,7 @@ func TestTheOverviewFillsItsListsFromTheUsersListening(t *testing.T) {
 	}
 	older, newer := episodeOf(podcast, time.Hour), episodeOf(podcast, time.Minute)
 	episodeOf(client.Create(factories.Podcast), 0)
-	station := client.Create(factories.RadioStation.For("user", user))
+	station := client.Create(factories.RadioStation.For(user, "user"))
 	client.Create(factories.RadioStation)
 
 	overview := client.ActingAs(&user).GetJSON("/api/overview").
@@ -70,10 +70,10 @@ func TestWithoutPodcastsAndRadioTheOverviewHasNone(t *testing.T) {
 	client := tests.New(t, laraveltest.Env(map[string]string{"PODCASTS_ENABLED": "false", "RADIO_ENABLED": "false"}))
 	user := client.Create(factories.User)
 	podcast := client.Create(factories.Podcast)
-	client.Create(factories.PodcastSubscription.For("user", user).For("podcast", podcast))
+	client.Create(factories.PodcastSubscription.For(user, "user").For(podcast, "podcast"))
 	client.Create(factories.Song, func(song *models.Song) { song.PodcastID = &podcast.ID })
 
-	client.Create(factories.RadioStation.For("user", user))
+	client.Create(factories.RadioStation.For(user, "user"))
 
 	client.ActingAs(&user).GetJSON("/api/overview").
 		AssertOK().
@@ -114,11 +114,11 @@ func TestOnlyAnAdminGetsTheSettingsAndTheRolesToAssign(t *testing.T) {
 func TestTheInitialDataHoldsTheUsersLibraryPlaylistsAndQueue(t *testing.T) {
 	client := tests.New(t)
 	user := client.Create(factories.User)
-	folder := client.Create(factories.PlaylistFolder.For("user", user))
-	playlist := client.Create(factories.PlaylistOwnedBy(user).Attach("folders", folder))
+	folder := client.Create(factories.PlaylistFolder.For(user, "user"))
+	playlist := client.Create(factories.PlaylistOwnedBy(user).AttachTo("folders", folder))
 	songs := client.CreateMany(2, factories.Song, func(song *models.Song) { song.Length = 100 })
 	rate(client, user, songs[0], 4)
-	client.Create(factories.QueueState.For("user", user), func(state *models.QueueState) {
+	client.Create(factories.QueueState.For(user, "user"), func(state *models.QueueState) {
 		state.SongIDs.V = []string{songs[1].ID, songs[0].ID}
 		state.CurrentSongID = &songs[0].ID
 		state.PlaybackPosition = 42
@@ -162,7 +162,7 @@ func TestPlusReportsItsLicenseAndTheUsersOwnTheme(t *testing.T) {
 		license.Meta = &values.Lenient[values.LicenseMeta]{V: values.LicenseMeta{CustomerName: "Jane", CustomerEmail: "jane@example.com"}}
 	})
 	user := client.Create(factories.User)
-	theme := client.Create(factories.Theme.For("user", user), func(theme *models.Theme) { theme.Name = "Dusk" })
+	theme := client.Create(factories.Theme.For(user, "user"), func(theme *models.Theme) { theme.Name = "Dusk" })
 	user.StoredPreferences = &values.Lenient[map[string]jsontext.Value]{V: map[string]jsontext.Value{"theme": jsontext.Value(`"` + theme.ID + `"`)}}
 	if err := model.Save(client.Context(), &user); err != nil {
 		t.Fatal(err)

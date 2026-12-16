@@ -78,7 +78,7 @@ func HighestRatedAlbums(viewer Viewer) *db.Query {
 // FavoriteAlbums is in the order the viewer arranged them.
 func FavoriteAlbums(viewer Viewer) *db.Query {
 	return standardAlbums(viewer).
-		WhereHas("favorites", ofUser[models.Favorite](viewer.User)).
+		HasWhere("favorites", ofUser[models.Favorite](viewer.User)).
 		OrderBySub(viewer.favoriteOf[models.Album]("albums.id").Select("favorites.position")).
 		Select("id")
 }
@@ -119,7 +119,7 @@ func AlbumsOfYears(from, to int64) AlbumList {
 func AlbumsInGenre(name string) AlbumList {
 	return func(viewer Viewer) *db.Query {
 		return standardAlbums(viewer).
-			WhereHas("songs", func(songs *model.Builder[models.Song]) *model.Builder[models.Song] {
+			HasWhere("songs", func(songs *model.Builder[models.Song]) *model.Builder[models.Song] {
 				return songs.WhereRelationEq("genres", "name", name)
 			}).
 			OrderBy("name").

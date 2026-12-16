@@ -29,7 +29,7 @@ func pngDataURI() string {
 }
 
 func play(client *laraveltest.Client, user models.User, song models.Song, count int64) {
-	client.Create(factories.Interaction.For("user", user).For("song", song), func(interaction *models.Interaction) { interaction.PlayCount = count })
+	client.Create(factories.Interaction.For(user, "user").For(song, "song"), func(interaction *models.Interaction) { interaction.PlayCount = count })
 }
 
 func storedImages(client *laraveltest.Client) int {
@@ -58,10 +58,10 @@ func TestAlbumsAndArtistsAreListedPageByPageUnderEverySort(t *testing.T) {
 	for i, album := range albums {
 		artistIDs[i] = album.ArtistID
 	}
-	client.Create(factories.Rating.For("user", user).For("rateable", albums[3]))
-	client.Create(factories.Favorite.For("user", user).For("favoriteable", albums[7]))
-	client.Create(factories.Rating.For("user", user).For("rateable", albums[3].Artist))
-	client.Create(factories.Favorite.For("user", user).For("favoriteable", albums[7].Artist))
+	client.Create(factories.Rating.For(user, "user").For(albums[3], "rateable"))
+	client.Create(factories.Favorite.For(user, "user").For(albums[7], "favoriteable"))
+	client.Create(factories.Rating.For(user, "user").For(albums[3].Artist, "rateable"))
+	client.Create(factories.Favorite.For(user, "user").For(albums[7].Artist, "favoriteable"))
 	client = client.ActingAs(&user)
 	slices.Sort(artistIDs)
 
@@ -92,7 +92,7 @@ func TestAlbumsCanBeNarrowedToFavorites(t *testing.T) {
 	client := tests.New(t)
 	user := client.Create(factories.User)
 	albums := client.CreateMany(2, factories.Album)
-	client.Create(factories.Favorite.For("user", user).For("favoriteable", albums[1]))
+	client.Create(factories.Favorite.For(user, "user").For(albums[1], "favoriteable"))
 
 	client.ActingAs(&user).GetJSON("/api/albums?favorites_only=true").
 		AssertJSONCount("data", 1).
@@ -103,9 +103,9 @@ func TestAlbumsCanBeNarrowedToFavorites(t *testing.T) {
 func TestOthersAlbumsShowOnlyWithPublicMediaOnPlus(t *testing.T) {
 	client := tests.Plus(tests.New(t))
 	owner := client.Create(factories.User)
-	album := client.Create(factories.Album.For("user", owner))
-	client.Create(factories.Song.For("album", album).State(factories.OwnedBy(owner), factories.PublicSong))
-	private := client.Create(factories.Album.For("user", owner))
+	album := client.Create(factories.Album.For(owner, "user"))
+	client.Create(factories.Song.For(album, "album").State(factories.OwnedBy(owner), factories.PublicSong))
+	private := client.Create(factories.Album.For(owner, "user"))
 	user := client.Create(factories.User.State(factories.InOrganizationOf(owner)))
 	withoutPublicMedia := client.Create(factories.User.State(factories.InOrganizationOf(owner)), prefer("include_public_media", "false"))
 
@@ -121,7 +121,7 @@ func TestAnAlbumsSongsAreListedInDiscAndTrackOrder(t *testing.T) {
 	client := tests.New(t)
 	album := client.Create(factories.Album)
 	trackOf := func(disc, track int64) models.Song {
-		return client.Create(factories.Song.For("album", album), func(song *models.Song) { song.Disc, song.Track = disc, &track })
+		return client.Create(factories.Song.For(album, "album"), func(song *models.Song) { song.Disc, song.Track = disc, &track })
 	}
 	last := trackOf(2, 1)
 	second := trackOf(1, 2)
@@ -134,7 +134,7 @@ func TestAnAlbumsSongsAreListedInDiscAndTrackOrder(t *testing.T) {
 func TestRandomAlbumsFillTheLimitWhenOneHasManySongs(t *testing.T) {
 	client := tests.New(t)
 	crowded := client.Create(factories.Album)
-	client.CreateMany(100, factories.Song.For("album", crowded))
+	client.CreateMany(100, factories.Song.For(crowded, "album"))
 	client.CreateMany(2, factories.Song)
 
 	tests.LogIn(client).GetJSON("/api/albums/random").AssertOK().AssertJSONCount("", 3)
@@ -197,9 +197,9 @@ func TestMergingAlbumsMovesSongsAndFavoritesToTheKeptOne(t *testing.T) {
 	artist := namedArtist(client, "Artist")
 	source, target := albumBy(client, artist, "First"), albumBy(client, artist, "Second")
 	song := songOn(client, source, artist)
-	client.Create(factories.Favorite.For("user", admin).For("favoriteable", source))
+	client.Create(factories.Favorite.For(admin, "user").For(source, "favoriteable"))
 	for _, album := range []models.Album{source, target} {
-		client.Create(factories.Rating.For("user", admin).For("rateable", album), func(rating *models.Rating) { rating.Rating = int64(len(album.StoredName) - 2) })
+		client.Create(factories.Rating.For(admin, "user").For(album, "rateable"), func(rating *models.Rating) { rating.Rating = int64(len(album.StoredName) - 2) })
 	}
 
 	client.ActingAs(&admin).PutJSON("/api/albums/"+source.ID, map[string]any{"name": "second", "merge": true}).
@@ -218,8 +218,8 @@ func TestOnPlusOnlyTheOwnerUpdatesAnAlbumAndMergesOnlyTheirOwn(t *testing.T) {
 	client := tests.Plus(tests.New(t))
 	owner, admin := client.Create(factories.User), adminOf(client)
 	artist := namedArtist(client, "Artist")
-	album := client.Create(factories.Album.For("artist", artist).For("user", owner), func(album *models.Album) { album.StoredName = "Mine" })
-	client.Create(factories.Album.For("artist", artist).For("user", admin), func(album *models.Album) { album.StoredName = "Theirs" })
+	album := client.Create(factories.Album.For(artist, "artist").For(owner, "user"), func(album *models.Album) { album.StoredName = "Mine" })
+	client.Create(factories.Album.For(artist, "artist").For(admin, "user"), func(album *models.Album) { album.StoredName = "Theirs" })
 
 	client.ActingAs(&admin).PutJSON("/api/albums/"+album.ID, map[string]any{"name": "Renamed"}).AssertForbidden()
 	client.ActingAs(&owner).PutJSON("/api/albums/"+album.ID, map[string]any{"name": "theirs", "merge": true}).AssertInvalid("name")

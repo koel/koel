@@ -103,7 +103,7 @@ func SearchNames(ctx context.Context, viewer Viewer, kind, name string, filter S
 
 	albums := model.Query[models.Album]().Scope(accessibleAlbums(viewer))
 	if artistIDs := filter["artist_id"]; artistIDs != nil {
-		albums = albums.WhereHas("songs", func(songs *model.Builder[models.Song]) *model.Builder[models.Song] {
+		albums = albums.HasWhere("songs", func(songs *model.Builder[models.Song]) *model.Builder[models.Song] {
 			return songs.WhereIn("artist_id", artistIDs)
 		})
 	}
@@ -114,7 +114,7 @@ func SearchNames(ctx context.Context, viewer Viewer, kind, name string, filter S
 func SearchAlbums(ctx context.Context, viewer Viewer, terms string, favoritesOnly bool, window Window) ([]models.Album, error) {
 	albums := model.Query[models.Album]().Scope(accessibleAlbums(viewer))
 	if favoritesOnly {
-		albums = albums.WhereHas("favorites", ofUser[models.Favorite](viewer.User))
+		albums = albums.HasWhere("favorites", ofUser[models.Favorite](viewer.User))
 	}
 
 	ids, err := searchIDs(ctx, viewer, terms, albums, window)
@@ -128,7 +128,7 @@ func SearchAlbums(ctx context.Context, viewer Viewer, terms string, favoritesOnl
 func SearchArtists(ctx context.Context, viewer Viewer, terms string, favoritesOnly bool, limit int) ([]ArtistWithCover, error) {
 	artists := model.Query[models.Artist]().Scope(accessibleArtists(viewer))
 	if favoritesOnly {
-		artists = artists.WhereHas("favorites", ofUser[models.Favorite](viewer.User))
+		artists = artists.HasWhere("favorites", ofUser[models.Favorite](viewer.User))
 	}
 
 	ids, err := searchIDs(ctx, viewer, terms, artists, Window{Limit: limit})
@@ -171,7 +171,7 @@ func SearchRadioStations(ctx context.Context, viewer Viewer, terms string, limit
 		return nil, err
 	}
 
-	return getInOrder(ctx, stations.WithQuery("favorites", ofUser[models.Favorite](viewer.User)), ids,
+	return getInOrder(ctx, stations.WithWhere("favorites", ofUser[models.Favorite](viewer.User)), ids,
 		func(station models.RadioStation) string { return station.ID })
 }
 

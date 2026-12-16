@@ -85,18 +85,18 @@ func songIn(client *laraveltest.Client, genres ...models.Genre) models.Song {
 
 func attachGenre(client *laraveltest.Client, song models.Song, genres ...models.Genre) {
 	for _, genre := range genres {
-		if err := model.Attach(client.Context(), &song, "genres", genre); err != nil {
+		if err := model.AttachTo(client.Context(), &song, "genres", genre); err != nil {
 			panic(err)
 		}
 	}
 }
 
 func rate(client *laraveltest.Client, user models.User, song models.Song, stars int64) {
-	client.Create(factories.Rating.For("user", user).For("rateable", song), func(rating *models.Rating) { rating.Rating = stars })
+	client.Create(factories.Rating.For(user, "user").For(song, "rateable"), func(rating *models.Rating) { rating.Rating = stars })
 }
 
 func favorite(client *laraveltest.Client, user models.User, song models.Song) {
-	client.Create(factories.Favorite.For("user", user).For("favoriteable", song))
+	client.Create(factories.Favorite.For(user, "user").For(song, "favoriteable"))
 }
 
 func analyze(client *laraveltest.Client, song models.Song) {
@@ -191,9 +191,9 @@ func TestSongsSortByTheGivenColumns(t *testing.T) {
 
 func TestSortingByAlbumKeepsTheTrackOrderOfACompilation(t *testing.T) {
 	client := tests.New(t)
-	compilation := client.Create(factories.Album.For("artist", namedArtist(client, models.VariousArtistName)), func(album *models.Album) { album.StoredName = "Hits" })
+	compilation := client.Create(factories.Album.For(namedArtist(client, models.VariousArtistName), "artist"), func(album *models.Album) { album.StoredName = "Hits" })
 	inCompilation := func(artist string, track int64) models.Song {
-		return client.Create(factories.Song.For("album", compilation), func(song *models.Song) {
+		return client.Create(factories.Song.For(compilation, "album"), func(song *models.Song) {
 			song.AlbumName, song.ArtistName, song.Track = new("Hits"), &artist, &track
 		})
 	}
@@ -234,14 +234,14 @@ func TestASongIsShownWithWhatTheUserDidWithIt(t *testing.T) {
 	client := tests.New(t)
 	user := client.Create(factories.User)
 	album := client.Create(factories.Album, func(album *models.Album) { album.Cover = new("cover.webp") })
-	song := client.Create(factories.Song.For("album", album).State(factories.OwnedBy(user)), func(song *models.Song) {
+	song := client.Create(factories.Song.For(album, "album").State(factories.OwnedBy(user)), func(song *models.Song) {
 		song.FileSize = new(int64(12_345_678))
 		song.MBID = new("4d1f7b6e-1d6e-4b3f-9a0d-8c2f1a5b6c7d")
 	})
 	analyze(client, song)
 	rate(client, user, song, 4)
 	favorite(client, user, song)
-	client.Create(factories.Interaction.For("user", user).For("song", song), func(interaction *models.Interaction) { interaction.PlayCount = 3 })
+	client.Create(factories.Interaction.For(user, "user").For(song, "song"), func(interaction *models.Interaction) { interaction.PlayCount = 3 })
 
 	client.ActingAs(&user).GetJSON("/api/songs/"+song.ID).
 		AssertOK().
@@ -307,7 +307,7 @@ func TestFavoritesAreListedInTheOrderTheUserArranged(t *testing.T) {
 	user := client.Create(factories.User)
 	songs := client.CreateMany(3, factories.Song)
 	for i, position := range []int64{2, 1} {
-		client.Create(factories.Favorite.For("user", user).For("favoriteable", songs[i]), func(favorite *models.Favorite) { favorite.Position = position })
+		client.Create(factories.Favorite.For(user, "user").For(songs[i], "favoriteable"), func(favorite *models.Favorite) { favorite.Position = position })
 	}
 
 	assertIDs(t, listedIDs(client.ActingAs(&user), "/api/songs/favorite"), songs[1].ID, songs[0].ID)
@@ -318,7 +318,7 @@ func TestRecentlyPlayedSongsAreListedOnceLatestFirst(t *testing.T) {
 	user := client.Create(factories.User)
 	songs := client.CreateMany(3, factories.Song)
 	playedAgo := func(song models.Song, ago time.Duration) {
-		client.Create(factories.Interaction.For("user", user).For("song", song), func(interaction *models.Interaction) {
+		client.Create(factories.Interaction.For(user, "user").For(song, "song"), func(interaction *models.Interaction) {
 			interaction.LastPlayedAt = new(client.Now().Add(-ago))
 		})
 	}
@@ -348,7 +348,7 @@ func TestAListOfSongsCanNameMoreThanAThousand(t *testing.T) {
 	client := tests.New(t)
 	user := client.Create(factories.User)
 	album := client.Create(factories.Album)
-	client.InsertMany(1100, factories.Song.For("album", album).For("artist", album.Artist))
+	client.InsertMany(1100, factories.Song.For(album, "album").For(album.Artist, "artist"))
 	ids, err := model.Query[models.Song]().Pluck[string](client.Context(), "id")
 	if err != nil {
 		t.Fatal(err)

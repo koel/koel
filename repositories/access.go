@@ -66,7 +66,7 @@ func sharedWith(user models.User) func(*model.Builder[models.Song]) *model.Build
 		return songs.
 			WhereEq("is_public", true).
 			WhereNe("owner_id", user.ID).
-			WhereHas("owner", func(owners *model.Builder[models.User]) *model.Builder[models.User] {
+			HasWhere("owner", func(owners *model.Builder[models.User]) *model.Builder[models.User] {
 				return owners.WhereEq("organization_id", user.OrganizationID)
 			})
 	}
@@ -92,10 +92,10 @@ func isSubscribedToPodcasts(ctx context.Context, user models.User, podcastIDs []
 func IsSongQueuedForSessionMember(ctx context.Context, songID string, user models.User, now time.Time) (bool, error) {
 	return model.Query[models.ListeningSession]().
 		WhereGt("active_at", now.Add(-models.ListeningSessionIdleTime)).
-		WhereHas("members", func(members *model.Builder[models.User]) *model.Builder[models.User] {
+		HasWhere("members", func(members *model.Builder[models.User]) *model.Builder[models.User] {
 			return members.WhereEq("users.id", user.ID)
 		}).
-		WhereHas("songs", func(songs *model.Builder[models.ListeningSessionSong]) *model.Builder[models.ListeningSessionSong] {
+		HasWhere("songs", func(songs *model.Builder[models.ListeningSessionSong]) *model.Builder[models.ListeningSessionSong] {
 			return songs.WhereEq("song_id", songID)
 		}).
 		Exists(ctx)

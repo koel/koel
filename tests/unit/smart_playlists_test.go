@@ -97,7 +97,7 @@ func TestNumberRulesCompareAndCountAMissingYearAsNoneOfThem(t *testing.T) {
 	for title, year := range map[string]*int64{"1978": new(int64(1978)), "1980": new(int64(1980)), "2022": new(int64(2022)), "none": nil} {
 		songTitled(client, title, func(song *models.Song) { song.Year, song.Length = year, 100.5 })
 	}
-	client.Create(factories.Interaction.For("user", user).For("song", songTitled(client, "played", func(song *models.Song) { song.Length = 300 })), func(interaction *models.Interaction) {
+	client.Create(factories.Interaction.For(user, "user").For(songTitled(client, "played", func(song *models.Song) { song.Length = 300 }), "song"), func(interaction *models.Interaction) {
 		interaction.PlayCount = 1000
 	})
 
@@ -126,7 +126,7 @@ func TestDateRulesCoverWholeDays(t *testing.T) {
 	user := client.Create(factories.User)
 	for title, age := range map[string]int{"today": 0, "two days ago": 2, "four days ago": 4} {
 		song := songTitled(client, title, func(song *models.Song) { song.CreatedAt = daysBefore(age) })
-		client.Create(factories.Interaction.For("user", user).For("song", song), func(interaction *models.Interaction) { interaction.LastPlayedAt = daysBefore(age) })
+		client.Create(factories.Interaction.For(user, "user").For(song, "song"), func(interaction *models.Interaction) { interaction.LastPlayedAt = daysBefore(age) })
 	}
 	songTitled(client, "never played", func(song *models.Song) { song.CreatedAt = daysBefore(30) })
 
@@ -152,13 +152,13 @@ func TestRulesOnGenresRatingsAndFavoritesReadTheUsersOwn(t *testing.T) {
 	user, other := client.Create(factories.User), client.Create(factories.User)
 	three, five, unrated := songTitled(client, "three"), songTitled(client, "five"), songTitled(client, "unrated")
 	for song, stars := range map[*models.Song]int64{&three: 3, &five: 5} {
-		client.Create(factories.Rating.For("user", user).For("rateable", song), func(rating *models.Rating) { rating.Rating = stars })
+		client.Create(factories.Rating.For(user, "user").For(song, "rateable"), func(rating *models.Rating) { rating.Rating = stars })
 	}
-	client.Create(factories.Rating.For("user", other).For("rateable", unrated), func(rating *models.Rating) { rating.Rating = 5 })
-	client.Create(factories.Favorite.For("user", user).For("favoriteable", three))
-	client.Create(factories.Favorite.For("user", other).For("favoriteable", five))
+	client.Create(factories.Rating.For(other, "user").For(unrated, "rateable"), func(rating *models.Rating) { rating.Rating = 5 })
+	client.Create(factories.Favorite.For(user, "user").For(three, "favoriteable"))
+	client.Create(factories.Favorite.For(other, "user").For(five, "favoriteable"))
 	genre := client.Create(factories.Genre, func(genre *models.Genre) { genre.Name = "Post Rock" })
-	if err := model.Attach(client.Context(), &five, "genres", genre); err != nil {
+	if err := model.AttachTo(client.Context(), &five, "genres", genre); err != nil {
 		t.Fatal(err)
 	}
 
@@ -188,8 +188,8 @@ func TestPlaylistRulesReadOnlyPlaylistsTheUserHas(t *testing.T) {
 	song := songTitled(client, "in", func(song *models.Song) { song.OwnerID = &user.ID })
 	songTitled(client, "out", func(song *models.Song) { song.OwnerID = &user.ID })
 	holding := func(members map[int64]db.Values) string {
-		playlist := client.Create(factories.Playlist.AttachWith("users", members))
-		client.Create(factories.PlaylistEntry.For("playlist", playlist).For("song", song).For("user", user))
+		playlist := client.Create(factories.Playlist.AttachWith(members, "users"))
+		client.Create(factories.PlaylistEntry.For(playlist, "playlist").For(song, "song").For(user, "user"))
 
 		return fmt.Sprintf("[%q]", playlist.ID)
 	}
@@ -213,7 +213,7 @@ func TestAnyGroupOfRulesMatchesButNeverAnEpisode(t *testing.T) {
 	songTitled(client, "Bar")
 	songTitled(client, "Other")
 	podcast := client.Create(factories.Podcast)
-	client.Create(factories.PodcastSubscription.For("user", user).For("podcast", podcast))
+	client.Create(factories.PodcastSubscription.For(user, "user").For(podcast, "podcast"))
 	songTitled(client, "Bar", func(song *models.Song) { song.PodcastID = &podcast.ID })
 	rules := "[" + ruleGroup("title", "is", `["Foo"]`) + "," + ruleGroup("title", "is", `["Bar"]`) + "]"
 
@@ -248,10 +248,10 @@ func TestSongsComeInTheSmartPlaylistsOrder(t *testing.T) {
 	user := client.Create(factories.User)
 	listened := func(title string, age int, plays int64, playedDaysAgo int, stars int64) {
 		song := songTitled(client, title, func(song *models.Song) { song.CreatedAt = daysBefore(age) })
-		client.Create(factories.Interaction.For("user", user).For("song", song), func(interaction *models.Interaction) {
+		client.Create(factories.Interaction.For(user, "user").For(song, "song"), func(interaction *models.Interaction) {
 			interaction.PlayCount, interaction.LastPlayedAt = plays, daysBefore(playedDaysAgo)
 		})
-		client.Create(factories.Rating.For("user", user).For("rateable", song), func(rating *models.Rating) { rating.Rating = stars })
+		client.Create(factories.Rating.For(user, "user").For(song, "rateable"), func(rating *models.Rating) { rating.Rating = stars })
 	}
 	listened("often", 3, 10, 2, 3)
 	listened("sometimes", 2, 2, 1, 5)

@@ -29,7 +29,7 @@ func TestAPlayingStationEndsWhenItsPlaylistIsDeleted(t *testing.T) {
 		playlist := client.Create(factories.PlaylistOwnedBy(owner))
 		for range songCount {
 			song := client.Create(factories.Song, func(song *models.Song) { song.OwnerID, song.Length = &owner.ID, 7 })
-			client.Create(factories.PlaylistEntry.For("playlist", playlist).For("song", song).For("user", owner))
+			client.Create(factories.PlaylistEntry.For(playlist, "playlist").For(song, "song").For(owner, "user"))
 		}
 		radio, err := playlistradios.Start(client.Context(), models.RadioSourceOfPlaylist(playlist))
 		if err != nil {
@@ -62,7 +62,7 @@ func TestAStandardPlaylistsStationHasTheSongsItsOwnerCanAccessInPlaylistOrder(t 
 	}
 	last, private, first := songOf(owner), songOf(colleague), songOf(owner)
 	for position, song := range []models.Song{last, private, first} {
-		client.Create(factories.PlaylistEntry.For("playlist", playlist).For("song", song).For("user", owner), func(entry *models.PlaylistEntry) {
+		client.Create(factories.PlaylistEntry.For(playlist, "playlist").For(song, "song").For(owner, "user"), func(entry *models.PlaylistEntry) {
 			entry.Position = int64(3 - position)
 		})
 	}

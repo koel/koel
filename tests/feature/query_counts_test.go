@@ -15,7 +15,7 @@ import (
 
 func fillLibrary(client *laraveltest.Client, user models.User, count int) {
 	for range count {
-		album := client.Create(factories.Album.For("user", user))
+		album := client.Create(factories.Album.For(user, "user"))
 		song := songOn(client, album, *album.Artist, func(song *models.Song) { song.OwnerID = &user.ID })
 		attachGenre(client, song, client.Create(factories.Genre))
 		play(client, user, song, 1)
@@ -31,8 +31,8 @@ func fillOrganization(client *laraveltest.Client, user models.User, count int) {
 }
 
 func fillStationsAndPodcasts(client *laraveltest.Client, user models.User, count int) {
-	client.CreateMany(count, factories.RadioStation.For("user", user))
-	client.CreateMany(count, factories.PodcastSubscription.For("user", user))
+	client.CreateMany(count, factories.RadioStation.For(user, "user"))
+	client.CreateMany(count, factories.PodcastSubscription.For(user, "user"))
 }
 
 func TestListsTakeNoQueryOfTheirOwnPerRecord(t *testing.T) {

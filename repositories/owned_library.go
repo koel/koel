@@ -25,16 +25,16 @@ func GetArtistsOwnedByUserButUsedByOthers(ctx context.Context, user models.User)
 		WhereEq("user_id", user.ID).
 		WhereGroup(func(artists *model.Builder[models.Artist]) *model.Builder[models.Artist] {
 			return artists.
-				WhereHas("songs", ownedByOthersThan(user)).
-				OrWhereHas("albums", func(albums *model.Builder[models.Album]) *model.Builder[models.Album] {
-					return albums.WhereHas("songs", ownedByOthersThan(user))
+				HasWhere("songs", ownedByOthersThan(user)).
+				OrHasWhere("albums", func(albums *model.Builder[models.Album]) *model.Builder[models.Album] {
+					return albums.HasWhere("songs", ownedByOthersThan(user))
 				})
 		}).
 		Get(ctx)
 }
 
 func GetAlbumsOwnedByUserButUsedByOthers(ctx context.Context, user models.User) ([]models.Album, error) {
-	return model.Query[models.Album]().WhereEq("user_id", user.ID).WhereHas("songs", ownedByOthersThan(user)).Get(ctx)
+	return model.Query[models.Album]().WhereEq("user_id", user.ID).HasWhere("songs", ownedByOthersThan(user)).Get(ctx)
 }
 
 func ownedByOthersThan(user models.User) func(*model.Builder[models.Song]) *model.Builder[models.Song] {
@@ -67,7 +67,7 @@ func GetLibraryDeletedAlongWithUser(ctx context.Context, user models.User) (Libr
 	}
 	albumsOfUser := func(albums *model.Builder[models.Album]) *model.Builder[models.Album] {
 		return albums.WhereGroup(func(albums *model.Builder[models.Album]) *model.Builder[models.Album] {
-			return albums.WhereEq("user_id", user.ID).OrWhereHas("artist", artistsOfUser)
+			return albums.WhereEq("user_id", user.ID).OrHasWhere("artist", artistsOfUser)
 		})
 	}
 
@@ -76,8 +76,8 @@ func GetLibraryDeletedAlongWithUser(ctx context.Context, user models.User) (Libr
 
 	library.Songs, err = model.Query[models.Song]().
 		WhereEq("owner_id", user.ID).
-		OrWhereHas("artist", artistsOfUser).
-		OrWhereHas("album", albumsOfUser).
+		OrHasWhere("artist", artistsOfUser).
+		OrHasWhere("album", albumsOfUser).
 		Select("id").
 		Get[models.Song](ctx)
 	if err != nil {

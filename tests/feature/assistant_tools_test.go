@@ -45,8 +45,8 @@ func (lab *lab) songIDsIn(playlist models.Playlist) []string {
 
 func TestTheAssistantPlaysWhatTheLibraryHas(t *testing.T) {
 	lab := newLab(t)
-	artist := lab.Create(factories.Artist.For("user", lab.boss), named("Joni Mitchell"))
-	album := lab.Create(factories.Album.For("user", lab.boss).For("artist", artist), albumNamed("Blue"))
+	artist := lab.Create(factories.Artist.For(lab.boss, "user"), named("Joni Mitchell"))
+	album := lab.Create(factories.Album.For(lab.boss, "user").For(artist, "artist"), albumNamed("Blue"))
 	genre := lab.Create(factories.Genre, func(genre *models.Genre) { genre.Name = "Folk" })
 	song := lab.song("River", func(song *models.Song) {
 		song.AlbumID, song.ArtistID = &album.ID, &artist.ID
@@ -112,11 +112,11 @@ func TestTheAssistantSuggestsSimilarSongsBeforePlayingThem(t *testing.T) {
 func TestTheAssistantFavoritesThePlayingSongOrWhatItFinds(t *testing.T) {
 	lab := newLab(t)
 	song := lab.song("River")
-	artist := lab.Create(factories.Artist.For("user", lab.boss), named("Joni Mitchell"))
-	album := lab.Create(factories.Album.For("user", lab.boss), albumNamed("Blue"))
-	station := lab.Create(factories.RadioStation.For("user", lab.boss), func(station *models.RadioStation) { station.Name = "Jazz FM" })
+	artist := lab.Create(factories.Artist.For(lab.boss, "user"), named("Joni Mitchell"))
+	album := lab.Create(factories.Album.For(lab.boss, "user"), albumNamed("Blue"))
+	station := lab.Create(factories.RadioStation.For(lab.boss, "user"), func(station *models.RadioStation) { station.Name = "Jazz FM" })
 	podcast := lab.Create(factories.Podcast, func(podcast *models.Podcast) { podcast.Title = "Song Exploder" })
-	lab.Create(factories.PodcastSubscription.For("user", lab.boss).For("podcast", podcast))
+	lab.Create(factories.PodcastSubscription.For(lab.boss, "user").For(podcast, "podcast"))
 	context := map[string]any{"current_song_id": song.ID}
 
 	for _, test := range []struct {
@@ -192,8 +192,8 @@ func TestTheAssistantCreatesSmartPlaylistsOfValidRules(t *testing.T) {
 
 func TestTheAssistantEditsDetailsAndLyrics(t *testing.T) {
 	lab := newLab(t)
-	artist := lab.Create(factories.Artist.For("user", lab.boss), named("Joni Mitchel"))
-	album := lab.Create(factories.Album.For("user", lab.boss).For("artist", artist), albumNamed("Bleu"), func(album *models.Album) { album.Year = new(int64(1971)) })
+	artist := lab.Create(factories.Artist.For(lab.boss, "user"), named("Joni Mitchel"))
+	album := lab.Create(factories.Album.For(lab.boss, "user").For(artist, "artist"), albumNamed("Bleu"), func(album *models.Album) { album.Year = new(int64(1971)) })
 	song := lab.song("River")
 	context := map[string]any{"current_song_id": song.ID}
 
@@ -245,9 +245,9 @@ func TestACollaboratorMayNotRenameAPlaylist(t *testing.T) {
 
 func TestTheAssistantDescribesTheLibrary(t *testing.T) {
 	lab := newLab(t)
-	artist := lab.Create(factories.Artist.For("user", lab.boss), named("Radiohead"))
-	album := lab.Create(factories.Album.For("user", lab.boss).For("artist", artist), albumNamed("OK Computer"), func(album *models.Album) { album.Year, album.ArtistName = new(int64(1997)), new("Radiohead") })
-	lab.Create(factories.Album.For("user", lab.boss).For("artist", artist), albumNamed("Kid A"), func(album *models.Album) { album.Year = new(int64(2000)) })
+	artist := lab.Create(factories.Artist.For(lab.boss, "user"), named("Radiohead"))
+	album := lab.Create(factories.Album.For(lab.boss, "user").For(artist, "artist"), albumNamed("OK Computer"), func(album *models.Album) { album.Year, album.ArtistName = new(int64(1997)), new("Radiohead") })
+	lab.Create(factories.Album.For(lab.boss, "user").For(artist, "artist"), albumNamed("Kid A"), func(album *models.Album) { album.Year = new(int64(2000)) })
 	song := lab.song("Airbag", lasting(90_061), func(song *models.Song) { song.AlbumID = &album.ID })
 	logPlay(lab.Client, lab.boss, song, 1)
 
@@ -264,8 +264,8 @@ func TestTheAssistantDescribesTheLibrary(t *testing.T) {
 
 func TestTheAssistantDescribesAlbumsAndArtists(t *testing.T) {
 	lab := newLab(t)
-	artist := lab.Create(factories.Artist.For("user", lab.boss), named("Radiohead"), func(artist *models.Artist) { artist.Description = new("<p>A band.</p>") })
-	lab.Create(factories.Album.For("user", lab.boss).For("artist", artist), albumNamed("OK Computer"), func(album *models.Album) { album.Description = new("<b>An</b> album.") })
+	artist := lab.Create(factories.Artist.For(lab.boss, "user"), named("Radiohead"), func(artist *models.Artist) { artist.Description = new("<p>A band.</p>") })
+	lab.Create(factories.Album.For(lab.boss, "user").For(artist, "artist"), albumNamed("OK Computer"), func(album *models.Album) { album.Description = new("<b>An</b> album.") })
 
 	lab.assertUse("\"OK Computer\" by Radiohead — 0 song(s) in your library.\n\nAn album.", "GetAlbumInfo", map[string]any{"name": "OK Computer"})
 	lab.assertUse("\"Radiohead\" — 0 song(s) in your library.\n\nBio: A band.", "GetArtistInfo", map[string]any{"name": "Radiohead"})
@@ -309,8 +309,8 @@ func TestTheAssistantPlaysPodcastsAndStations(t *testing.T) {
 	lab := newLab(t)
 	podcast := lab.Create(factories.Podcast, func(podcast *models.Podcast) { podcast.Title = "Song Exploder" })
 	episode := lab.Create(factories.Song, titled("Pilot"), episodeOf(podcast.ID), lasting(100))
-	subscription := lab.Create(factories.PodcastSubscription.For("user", lab.boss).For("podcast", podcast))
-	station := lab.Create(factories.RadioStation.For("user", lab.boss), func(station *models.RadioStation) { station.Name = "Jazz FM" })
+	subscription := lab.Create(factories.PodcastSubscription.For(lab.boss, "user").For(podcast, "podcast"))
+	station := lab.Create(factories.RadioStation.For(lab.boss, "user"), func(station *models.RadioStation) { station.Name = "Jazz FM" })
 	exploder := map[string]any{"podcast": "exploder"}
 
 	lab.assertUse(`Playing "Pilot" from "Song Exploder".`, "PlayLatestPodcastEpisode", exploder).

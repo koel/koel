@@ -89,7 +89,7 @@ func TestANameEndsWhereSongsAreFound(t *testing.T) {
 func TestAnAlbumIsFoundByItsNameOnly(t *testing.T) {
 	client, own := logInWithOwnArtists(t)
 	artist := namedArtist(client, "Metallica", own)
-	load := client.Create(factories.Album.For("artist", artist), func(album *models.Album) {
+	load := client.Create(factories.Album.For(artist, "artist"), func(album *models.Album) {
 		album.StoredName, album.ArtistName, album.UserID = "Load", new("Metallica"), artist.UserID
 	})
 	songOn(client, load, artist)
@@ -104,8 +104,8 @@ func TestManyBetterMatchesOfOthersDoNotHideAFieldsSongs(t *testing.T) {
 	live := albumBy(client, queen, "Live at Wembley Stadium")
 	song := songOn(client, live, queen, titled("Yesterday"), sung("Easy game to play, with love in it"))
 	muted := client.WithContext(search.Muted)
-	muted.CreateMany(100, factories.Album.For("artist", choir), func(album *models.Album) { album.StoredName = "Live" })
-	muted.CreateMany(200, factories.Song.For("artist", choir), sung("Love love love"))
+	muted.CreateMany(100, factories.Album.For(choir, "artist"), func(album *models.Album) { album.StoredName = "Live" })
+	muted.CreateMany(200, factories.Song.For(choir, "artist"), sung("Love love love"))
 	client.Command("koel:search:import").AssertSuccessful()
 
 	for _, terms := range []string{"artist:queen+album:live", "yesterday+lyrics:love"} {
@@ -136,7 +136,7 @@ func TestFieldsLeaveOutSongsTheUserMayNotSee(t *testing.T) {
 	user := client.Create(factories.User)
 	colleague := client.Create(factories.User.State(factories.InOrganizationOf(user)))
 	artist := namedArtist(client, "Skid Row", func(artist *models.Artist) { artist.UserID = colleague.ID })
-	song := factories.Song.For("artist", artist).State(factories.OwnedBy(colleague))
+	song := factories.Song.For(artist, "artist").State(factories.OwnedBy(colleague))
 	client.Create(song)
 	shared := client.Create(song.State(factories.PublicSong))
 

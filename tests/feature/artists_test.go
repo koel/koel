@@ -13,9 +13,9 @@ import (
 func TestOnlyStandardAlbumArtistsAreListed(t *testing.T) {
 	client := tests.New(t)
 	albumArtist := client.Create(factories.Artist)
-	client.Create(factories.Album.For("artist", albumArtist))
+	client.Create(factories.Album.For(albumArtist, "artist"))
 	client.Create(factories.Artist)
-	client.Create(factories.Album.For("artist", namedArtist(client, models.VariousArtistName)))
+	client.Create(factories.Album.For(namedArtist(client, models.VariousArtistName), "artist"))
 
 	client = tests.LogIn(client)
 	client.GetJSON("/api/artists").AssertOK().AssertJSONCount("data", 1).AssertJSONPath("data.0.id", albumArtist.ID)
@@ -27,7 +27,7 @@ func TestAnArtistWithoutAnImageShowsTheCoverTheUserPlaysMostOrTheNewest(t *testi
 	user := client.Create(factories.User)
 	artist := client.Create(factories.Artist)
 	albumWithCover := func(cover string, daysAgo int) models.Album {
-		return client.Create(factories.Album.For("artist", artist), func(album *models.Album) {
+		return client.Create(factories.Album.For(artist, "artist"), func(album *models.Album) {
 			album.Cover = &cover
 			album.CreatedAt = new(client.Now().AddDate(0, 0, -daysAgo))
 		})
@@ -41,11 +41,11 @@ func TestAnArtistWithoutAnImageShowsTheCoverTheUserPlaysMostOrTheNewest(t *testi
 
 	client.GetJSON("/api/artists/"+artist.ID).AssertOK().AssertJSONPathWhere("album_cover", coverIs("new.webp"))
 
-	play(client, user, client.Create(factories.Song.For("album", old).For("artist", artist)), 5)
+	play(client, user, client.Create(factories.Song.For(old, "album").For(artist, "artist")), 5)
 	client.GetJSON("/api/artists/"+artist.ID).AssertJSONPathWhere("album_cover", coverIs("old.webp"))
 
 	withImage := client.Create(factories.Artist, func(artist *models.Artist) { artist.Image = new("image.webp") })
-	client.Create(factories.Album.For("artist", withImage), func(album *models.Album) { album.Cover = new("cover.webp") })
+	client.Create(factories.Album.For(withImage, "artist"), func(album *models.Album) { album.Cover = new("cover.webp") })
 	client.GetJSON("/api/artists/"+withImage.ID).
 		AssertJSONPathWhere("image", coverIs("image.webp")).
 		AssertJSONPath("album_cover", nil)
@@ -54,11 +54,11 @@ func TestAnArtistWithoutAnImageShowsTheCoverTheUserPlaysMostOrTheNewest(t *testi
 func TestAnArtistsAlbumsAndSongsIncludeWhatTheyAppearOn(t *testing.T) {
 	client := tests.New(t)
 	artist := namedArtist(client, "Artist")
-	own := client.Create(factories.Album.For("artist", artist), func(album *models.Album) { album.StoredName, album.Year = "Own", new(int64(2000)) })
+	own := client.Create(factories.Album.For(artist, "artist"), func(album *models.Album) { album.StoredName, album.Year = "Own", new(int64(2000)) })
 	compilation := client.Create(factories.Album, func(album *models.Album) { album.StoredName, album.Year = "Compilation", new(int64(1990)) })
 	guestOnOwn := songOn(client, own, client.Create(factories.Artist))
 	appearance := songOn(client, compilation, artist)
-	client.Create(factories.Song.For("album", compilation))
+	client.Create(factories.Song.For(compilation, "album"))
 	client = tests.LogIn(client)
 
 	client.GetJSON("/api/artists/"+artist.ID+"/albums").
@@ -99,7 +99,7 @@ func TestAnArtistNameTakenConflictsUntilMerged(t *testing.T) {
 	namesake, kept := albumBy(client, source, "Hits"), albumBy(client, target, "hits")
 	other := albumBy(client, source, "Rarities")
 	song := songOn(client, namesake, source)
-	client.Create(factories.Favorite.For("user", admin).For("favoriteable", source))
+	client.Create(factories.Favorite.For(admin, "user").For(source, "favoriteable"))
 	client = client.ActingAs(&admin)
 
 	client.PutJSON("/api/artists/"+source.ID, map[string]any{"name": "band, the"}).
@@ -118,8 +118,8 @@ func TestAnArtistNameTakenConflictsUntilMerged(t *testing.T) {
 func TestOnPlusArtistsAreEachUsersOwn(t *testing.T) {
 	client := tests.Plus(tests.New(t))
 	owner, stranger := client.Create(factories.User), adminOf(client)
-	artist := client.Create(factories.Artist.For("user", owner), func(artist *models.Artist) { artist.StoredName = "Mine" })
-	client.Create(factories.Artist.For("user", stranger), func(artist *models.Artist) { artist.StoredName = "Theirs" })
+	artist := client.Create(factories.Artist.For(owner, "user"), func(artist *models.Artist) { artist.StoredName = "Mine" })
+	client.Create(factories.Artist.For(stranger, "user"), func(artist *models.Artist) { artist.StoredName = "Theirs" })
 
 	client.ActingAs(&stranger).GetJSON("/api/artists/" + artist.ID).AssertNotFound()
 	client.ActingAs(&stranger).PutJSON("/api/artists/"+artist.ID, map[string]any{"name": "Renamed"}).AssertForbidden()
@@ -132,8 +132,8 @@ func TestOnPlusArtistsAreEachUsersOwn(t *testing.T) {
 func TestAnAlbumOfAnotherUserLendsNoCoverToTheArtist(t *testing.T) {
 	client := tests.Plus(tests.New(t))
 	user, other := client.Create(factories.User), client.Create(factories.User)
-	artist := client.Create(factories.Artist.For("user", user))
-	client.Create(factories.Album.For("artist", artist).For("user", other), func(album *models.Album) { album.Cover = new("private.webp") })
+	artist := client.Create(factories.Artist.For(user, "user"))
+	client.Create(factories.Album.For(artist, "artist").For(other, "user"), func(album *models.Album) { album.Cover = new("private.webp") })
 
 	client.ActingAs(&user).GetJSON("/api/artists/"+artist.ID).AssertOK().AssertJSONPath("album_cover", nil)
 }

@@ -263,7 +263,7 @@ func GetRecentlyAddedSongs(ctx context.Context, viewer Viewer, limit int) ([]mod
 // GetLeastPlayedSongs is songs the viewer never played, then the ones played least.
 func GetLeastPlayedSongs(ctx context.Context, viewer Viewer, limit int) ([]models.Song, error) {
 	ids, err := viewerSongs(viewer).
-		WhereDoesntHave("interactions", func(interactions *model.Builder[models.Interaction]) *model.Builder[models.Interaction] {
+		DoesntHaveWhere("interactions", func(interactions *model.Builder[models.Interaction]) *model.Builder[models.Interaction] {
 			return interactions.WhereEq("user_id", viewer.ID).WhereGt("play_count", 0)
 		}).
 		Limit(limit).
@@ -320,7 +320,7 @@ func GetSongsSimilarTo(ctx context.Context, viewer Viewer, songs []models.Song, 
 		WhereGroup(func(songs *model.Builder[models.Song]) *model.Builder[models.Song] {
 			return songs.
 				WhereIn("artist_id", artistIDs).
-				OrWhereHas("genres", func(genres *model.Builder[models.Genre]) *model.Builder[models.Genre] {
+				OrHasWhere("genres", func(genres *model.Builder[models.Genre]) *model.Builder[models.Genre] {
 					return genres.WhereIn("id", genreIDs)
 				})
 		})
@@ -340,7 +340,7 @@ func GetFavoriteSongLengths(ctx context.Context, viewer Viewer) ([]SongLength, e
 func favoritesOf(viewer Viewer) *model.Builder[models.Song] {
 	return model.Query[models.Song]().
 		Scope(AccessibleSongs(viewer)).
-		WhereHas("favorites", ofUser[models.Favorite](viewer.User)).
+		HasWhere("favorites", ofUser[models.Favorite](viewer.User)).
 		OrderBySub(viewer.favoriteOf[models.Song]("songs.id").Select("favorites.position"))
 }
 
@@ -352,7 +352,7 @@ func GetHiddenSongs(ctx context.Context, viewer Viewer) ([]models.Song, error) {
 		WhereEq("hidden_songs.user_id", viewer.ID)
 
 	return songsWithDetails(viewer).
-		WhereHas("hidden_songs", ofUser[models.HiddenSong](viewer.User)).
+		HasWhere("hidden_songs", ofUser[models.HiddenSong](viewer.User)).
 		OrderBySubDesc(hiddenAt).
 		Get(ctx)
 }
@@ -471,7 +471,7 @@ func GetTotalSongFileSize(ctx context.Context, viewer Viewer) (int64, error) {
 		return users.WhereEq("organization_id", viewer.OrganizationID)
 	}
 
-	return model.Query[models.Song]().WhereNull("podcast_id").WhereHas("owner", members).Sum[int64](ctx, "file_size")
+	return model.Query[models.Song]().WhereNull("podcast_id").HasWhere("owner", members).Sum[int64](ctx, "file_size")
 }
 
 // GetSongIDsInCollaborativePlaylists is the songs among the IDs that a collaborative playlist shares.
@@ -526,7 +526,7 @@ func unhiddenSongs(viewer Viewer) *model.Builder[models.Song] {
 		return viewerSongs(viewer)
 	}
 
-	return viewerSongs(viewer).WhereDoesntHave("hidden_songs", ofUser[models.HiddenSong](viewer.User))
+	return viewerSongs(viewer).DoesntHaveWhere("hidden_songs", ofUser[models.HiddenSong](viewer.User))
 }
 
 // withSongDetails loads what a song resource shows the viewer.
@@ -534,9 +534,9 @@ func withSongDetails(viewer Viewer) func(*model.Builder[models.Song]) *model.Bui
 	return func(songs *model.Builder[models.Song]) *model.Builder[models.Song] {
 		songs = songs.
 			With("album.artist", "artist", "podcast", "owner", "genres").
-			WithQuery("favorites", ofUser[models.Favorite](viewer.User)).
-			WithQuery("ratings", ofUser[models.Rating](viewer.User)).
-			WithQuery("interactions", func(interactions *model.Builder[models.Interaction]) *model.Builder[models.Interaction] {
+			WithWhere("favorites", ofUser[models.Favorite](viewer.User)).
+			WithWhere("ratings", ofUser[models.Rating](viewer.User)).
+			WithWhere("interactions", func(interactions *model.Builder[models.Interaction]) *model.Builder[models.Interaction] {
 				return interactions.WhereEq("user_id", viewer.ID).OrderByDesc("id")
 			})
 
@@ -544,7 +544,7 @@ func withSongDetails(viewer Viewer) func(*model.Builder[models.Song]) *model.Bui
 			return songs
 		}
 
-		return songs.With("analysis").WithQuery("hidden_songs", ofUser[models.HiddenSong](viewer.User))
+		return songs.With("analysis").WithWhere("hidden_songs", ofUser[models.HiddenSong](viewer.User))
 	}
 }
 

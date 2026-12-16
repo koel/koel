@@ -21,4 +21,4 @@ var Podcast = factory.New(func(fake *factory.Faker) models.Podcast {
 
 var PodcastSubscription = factory.New(func(fake *factory.Faker) models.PodcastSubscription {
 	return models.PodcastSubscription{}
-}).For("user", User).For("podcast", Podcast)
+}).For(User, "user").For(Podcast, "podcast")

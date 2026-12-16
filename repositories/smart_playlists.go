@@ -254,10 +254,10 @@ func (operand operand) whereLike[T any](rows *model.Builder[T], operator enums.S
 
 func whereRelated[R any](songs *model.Builder[models.Song], relation string, wanted bool, filter func(*model.Builder[R]) *model.Builder[R]) *model.Builder[models.Song] {
 	if wanted {
-		return songs.WhereHas(relation, filter)
+		return songs.HasWhere(relation, filter)
 	}
 
-	return songs.WhereDoesntHave(relation, filter)
+	return songs.DoesntHaveWhere(relation, filter)
 }
 
 func whereExists(songs *model.Builder[models.Song], sub *db.Query, wanted bool) *model.Builder[models.Song] {

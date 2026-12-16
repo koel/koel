@@ -28,22 +28,22 @@ func TestASearchOnlyFindsWhatTheUserMaySee(t *testing.T) {
 	user, stranger := client.Create(factories.User), client.Create(factories.User)
 	colleague := client.Create(factories.User.State(factories.InOrganizationOf(user)))
 
-	artist := client.Create(factories.Artist.For("user", user), named("Punk Band"))
-	album := client.Create(factories.Album.For("user", user).For("artist", artist), albumNamed("Punk Album"))
+	artist := client.Create(factories.Artist.For(user, "user"), named("Punk Band"))
+	album := client.Create(factories.Album.For(user, "user").For(artist, "artist"), albumNamed("Punk Album"))
 	own := client.Create(factories.Song.State(factories.OwnedBy(user)), titled("Punk Song"))
-	hiddenArtist := client.Create(factories.Artist.For("user", colleague), named("Punk Duo"))
-	hiddenAlbum := client.Create(factories.Album.For("user", colleague).For("artist", hiddenArtist), albumNamed("Punk Single"))
-	client.Create(factories.Song.For("album", hiddenAlbum).For("artist", hiddenArtist).State(factories.OwnedBy(colleague)), titled("Punk Secret"))
+	hiddenArtist := client.Create(factories.Artist.For(colleague, "user"), named("Punk Duo"))
+	hiddenAlbum := client.Create(factories.Album.For(colleague, "user").For(hiddenArtist, "artist"), albumNamed("Punk Single"))
+	client.Create(factories.Song.For(hiddenAlbum, "album").For(hiddenArtist, "artist").State(factories.OwnedBy(colleague)), titled("Punk Secret"))
 	client.Create(factories.Song.State(factories.OwnedBy(stranger), factories.PublicSong), titled("Punk Elsewhere"))
 
 	podcast := func(podcast *models.Podcast) { podcast.Title = "Punk Talk" }
 	subscribed := client.Create(factories.Podcast, podcast)
-	client.Create(factories.PodcastSubscription.For("user", user).For("podcast", subscribed))
-	client.Create(factories.PodcastSubscription.For("user", colleague).For("podcast", client.Create(factories.Podcast, podcast)))
+	client.Create(factories.PodcastSubscription.For(user, "user").For(subscribed, "podcast"))
+	client.Create(factories.PodcastSubscription.For(colleague, "user").For(client.Create(factories.Podcast, podcast), "podcast"))
 
-	mine := client.Create(factories.RadioStation.For("user", user), station("Punk FM"))
-	client.Create(factories.RadioStation.For("user", colleague), station("Punk Private"))
-	client.Create(factories.RadioStation.For("user", stranger), station("Punk Foreign"), publicStation)
+	mine := client.Create(factories.RadioStation.For(user, "user"), station("Punk FM"))
+	client.Create(factories.RadioStation.For(colleague, "user"), station("Punk Private"))
+	client.Create(factories.RadioStation.For(stranger, "user"), station("Punk Foreign"), publicStation)
 
 	found := client.ActingAs(&user).GetJSON("/api/search?q=punk").AssertOK().JSON[excerpt]()
 
@@ -58,13 +58,13 @@ func TestASearchOfTheIndexOnlyFindsTheOrganizationsMediaAndEpisodes(t *testing.T
 	client, _ := withSearchIndex(t)
 	user, stranger := client.Create(factories.User), client.Create(factories.User)
 
-	artist := client.Create(factories.Artist.For("user", user), named("Punk Band"))
-	album := client.Create(factories.Album.For("user", user).For("artist", artist), albumNamed("Punk Album"))
+	artist := client.Create(factories.Artist.For(user, "user"), named("Punk Band"))
+	album := client.Create(factories.Album.For(user, "user").For(artist, "artist"), albumNamed("Punk Album"))
 	own := client.Create(factories.Song.State(factories.OwnedBy(user)), titled("Punk Song"))
 	episode := client.Create(factories.Song, titled("Punk Talk"), episodeOf(client.Create(factories.Podcast).ID))
-	foreignArtist := client.Create(factories.Artist.For("user", stranger), named("Punk Duo"))
-	foreignAlbum := client.Create(factories.Album.For("user", stranger).For("artist", foreignArtist), albumNamed("Punk Single"))
-	client.Create(factories.Song.For("album", foreignAlbum).For("artist", foreignArtist).State(factories.OwnedBy(stranger)), titled("Punk Elsewhere"))
+	foreignArtist := client.Create(factories.Artist.For(stranger, "user"), named("Punk Duo"))
+	foreignAlbum := client.Create(factories.Album.For(stranger, "user").For(foreignArtist, "artist"), albumNamed("Punk Single"))
+	client.Create(factories.Song.For(foreignAlbum, "album").For(foreignArtist, "artist").State(factories.OwnedBy(stranger)), titled("Punk Elsewhere"))
 
 	found := client.ActingAs(&user).GetJSON("/api/search?q=punk").AssertOK().JSON[excerpt]()
 
@@ -80,7 +80,7 @@ func TestPublicStationsOfTheOrganizationShowUnlessTheUserLeavesPublicMediaOut(t 
 	owner := client.Create(factories.User)
 	listener := client.Create(factories.User.State(factories.InOrganizationOf(owner)))
 	loner := client.Create(factories.User.State(factories.InOrganizationOf(owner)), prefer("include_public_media", "false"))
-	shared := client.Create(factories.RadioStation.For("user", owner), station("Punk FM"), publicStation)
+	shared := client.Create(factories.RadioStation.For(owner, "user"), station("Punk FM"), publicStation)
 
 	response := client.ActingAs(&listener).GetJSON("/api/search?q=punk").AssertOK()
 	assertIDs(t, idsOf(response.JSON[excerpt]().RadioStations), shared.ID)
@@ -102,10 +102,10 @@ func TestAlbumAndArtistSearchesCanLeaveOutWhatIsNotAFavorite(t *testing.T) {
 	client := tests.New(t)
 	user := client.Create(factories.User)
 	artist, otherArtist := client.Create(factories.Artist, named("Moon Duo")), client.Create(factories.Artist, named("Moon Boots"))
-	album := client.Create(factories.Album.For("artist", artist), albumNamed("Moon Safari"))
-	client.Create(factories.Album.For("artist", otherArtist), albumNamed("Moon Shot"))
-	client.Create(factories.Favorite.For("user", user).For("favoriteable", album))
-	client.Create(factories.Favorite.For("user", user).For("favoriteable", artist))
+	album := client.Create(factories.Album.For(artist, "artist"), albumNamed("Moon Safari"))
+	client.Create(factories.Album.For(otherArtist, "artist"), albumNamed("Moon Shot"))
+	client.Create(factories.Favorite.For(user, "user").For(album, "favoriteable"))
+	client.Create(factories.Favorite.For(user, "user").For(artist, "favoriteable"))
 
 	if found := listedIDs(client.ActingAs(&user), "/api/search/albums?q=moon"); len(found) != 2 {
 		t.Errorf("found the albums %v", found)
@@ -118,7 +118,7 @@ func TestAnExcerptLeavesOutAKindWhoseSearchFails(t *testing.T) {
 	client, folder := withSearchIndex(t)
 	user := client.Create(factories.User)
 	client.Create(factories.Song, titled("Moon River"))
-	album := client.Create(factories.Album.For("user", user), albumNamed("Moon Safari"))
+	album := client.Create(factories.Album.For(user, "user"), albumNamed("Moon Safari"))
 	corruptSongsIndex(t, folder)
 
 	found := client.ActingAs(&user).GetJSON("/api/search?q=moon").AssertOK().JSON[excerpt]()

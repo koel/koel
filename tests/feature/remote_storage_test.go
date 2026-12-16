@@ -126,7 +126,7 @@ func TestUploadsGoToTheConfiguredStorage(t *testing.T) {
 
 			song := test.onlySong(t)
 			key, hasRoot := strings.CutPrefix(song.Path, root)
-			shape := regexp.MustCompile(`^` + *test.user.PublicID + `__[0-9A-Z]{26}__full\.mp3$`)
+			shape := regexp.MustCompile(`^` + *test.user.PublicID + `__[0-9a-z]{26}__full\.mp3$`)
 			if !hasRoot || !shape.MatchString(key) || string(song.StorageType()) != driver {
 				t.Fatalf("the song is at %s in %s", song.Path, song.StorageType())
 			}

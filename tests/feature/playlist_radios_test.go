@@ -44,7 +44,7 @@ func argumentAfter(command *process.Command, name string) string {
 
 func playlistWith(client *laraveltest.Client, owner models.User, song models.Song) models.Playlist {
 	playlist := client.Create(factories.PlaylistOwnedBy(owner))
-	client.Create(factories.PlaylistEntry.For("playlist", playlist).For("song", song).For("user", owner))
+	client.Create(factories.PlaylistEntry.For(playlist, "playlist").For(song, "song").For(owner, "user"))
 
 	return playlist
 }
@@ -116,7 +116,7 @@ func TestALateListenerLandsInTheMiddleOfTheSong(t *testing.T) {
 	client := broadcastingClient(t)
 	owner := client.Create(factories.User)
 	playlist := playlistWith(client, owner, songOfLength(client, owner, 100))
-	radio := client.Create(factories.PlaylistRadio.For("playlist", playlist), func(radio *models.PlaylistRadio) {
+	radio := client.Create(factories.PlaylistRadio.For(playlist, "playlist"), func(radio *models.PlaylistRadio) {
 		radio.StartedAt = client.Now().Add(-230 * time.Second)
 	})
 	processes := playOnce(client)
@@ -133,7 +133,7 @@ func TestAListenerWhoTunesInDuringABrokenSongHearsTheNextLoop(t *testing.T) {
 	owner := client.Create(factories.User)
 	song := songOfLength(client, owner, 100)
 	playlist := playlistWith(client, owner, song)
-	radio := client.Create(factories.PlaylistRadio.For("playlist", playlist), func(radio *models.PlaylistRadio) {
+	radio := client.Create(factories.PlaylistRadio.For(playlist, "playlist"), func(radio *models.PlaylistRadio) {
 		radio.StartedAt = client.Now().Add(-50 * time.Second)
 	})
 	processtest.New(client).
@@ -218,7 +218,7 @@ func TestEachUserHasOneRadioOfTheSongsTheySeeInTheirLibrary(t *testing.T) {
 	user := client.Create(factories.User)
 	colleague := client.Create(factories.User.State(factories.InOrganizationOf(user)))
 	heard, private, hidden := songOfLength(client, user, 100), songOfLength(client, colleague, 100), songOfLength(client, user, 100)
-	client.Create(factories.HiddenSong.For("user", user).For("song", hidden))
+	client.Create(factories.HiddenSong.For(user, "user").For(hidden, "song"))
 	link := startRadio(t, client, user, "/api/songs/radio")
 	processes := playOnce(client)
 
@@ -245,8 +245,8 @@ func TestARadioOfAnArtistPlaysTheSongsOnTheirScreen(t *testing.T) {
 	album := albumBy(client, artist, "Hits")
 	inLength := func(song *models.Song) { song.Length = 100 }
 	wanted := []string{
-		client.Create(factories.Song.For("artist", artist), inLength).Path,
-		client.Create(factories.Song.For("album", album), inLength).Path,
+		client.Create(factories.Song.For(artist, "artist"), inLength).Path,
+		client.Create(factories.Song.For(album, "album"), inLength).Path,
 	}
 	client.Create(factories.Song, inLength)
 	link := startRadio(t, client, user, "/api/artists/"+artist.ID+"/radio")
@@ -268,11 +268,11 @@ func TestARadioOfAnArtistPlaysTheSongsOnTheirScreen(t *testing.T) {
 func TestARadioOfAGenreOrAnArtistSkipsHiddenSongs(t *testing.T) {
 	client := tests.Plus(broadcastingClient(t))
 	user := client.Create(factories.User)
-	artist := client.Create(factories.Artist.For("user", user))
+	artist := client.Create(factories.Artist.For(user, "user"))
 	rock := client.Create(factories.Genre)
-	hidden := client.Create(factories.Song.For("artist", artist), func(song *models.Song) { song.OwnerID, song.Length = &user.ID, 100 })
+	hidden := client.Create(factories.Song.For(artist, "artist"), func(song *models.Song) { song.OwnerID, song.Length = &user.ID, 100 })
 	attachGenre(client, hidden, rock)
-	client.Create(factories.HiddenSong.For("user", user).For("song", hidden))
+	client.Create(factories.HiddenSong.For(user, "user").For(hidden, "song"))
 	processes := playOnce(client)
 
 	for _, path := range []string{"/api/genres/" + rock.PublicID + "/radio", "/api/artists/" + artist.ID + "/radio"} {
@@ -363,7 +363,7 @@ func TestARadioSkipsASongDeletedDuringTheLoop(t *testing.T) {
 	songs := make([]models.Song, 3)
 	for i := range songs {
 		songs[i] = songOfLength(client, owner, 100)
-		client.Create(factories.PlaylistEntry.For("playlist", playlist).For("song", songs[i]).For("user", owner))
+		client.Create(factories.PlaylistEntry.For(playlist, "playlist").For(songs[i], "song").For(owner, "user"))
 	}
 	link := startRadio(t, client, owner, "/api/playlists/"+playlist.ID+"/radio")
 	isFirst := true

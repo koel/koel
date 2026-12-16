@@ -224,7 +224,7 @@ func TestPodcastsAreSubscribedToRefreshedAndLeft(t *testing.T) {
 func TestRadioStationsAreManagedByTheirOwner(t *testing.T) {
 	app := radioClient(t, audioOf(""))
 	client := subsonicClientOf(app, app.Create(factories.User))
-	other := app.Create(factories.RadioStation.For("user", colleagueOf(app, client.user, enums.RoleUser)), publicStation)
+	other := app.Create(factories.RadioStation.For(colleagueOf(app, client.user, enums.RoleUser), "user"), publicStation)
 
 	assertSubsonicStatus(t, client.call("createInternetRadioStation", "streamUrl", liveURL, "name", "Jazz FM", "homepageUrl", "https://example.com"), "ok")
 	found := answerOf[struct {
@@ -332,11 +332,11 @@ func TestCoversComeFromWhatTheyBelongTo(t *testing.T) {
 		t.Fatal(err)
 	}
 	artist := namedArtist(app, "Kamelot")
-	covered := app.Create(factories.Album.For("artist", artist), func(album *models.Album) { album.Cover = new("epica.webp") })
+	covered := app.Create(factories.Album.For(artist, "artist"), func(album *models.Album) { album.Cover = new("epica.webp") })
 	songOn(app, covered, artist)
 	bare := app.Create(factories.Album, func(album *models.Album) { album.Cover = nil })
 	podcast := app.Create(factories.Podcast, func(podcast *models.Podcast) { podcast.Image = "https://example.com/show.png" })
-	app.Create(factories.PodcastSubscription.For("user", client.user).For("podcast", podcast))
+	app.Create(factories.PodcastSubscription.For(client.user, "user").For(podcast, "podcast"))
 	playlist := app.Create(factories.PlaylistOwnedBy(client.user))
 
 	for _, id := range []string{covered.ID, artist.ID} {

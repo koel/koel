@@ -8,7 +8,7 @@ import (
 )
 
 var Genre = factory.New(func(fake *factory.Faker) models.Genre {
-	return models.Genre{PublicID: lowerULID(fake), Name: fake.Unique().Word()}
+	return models.Genre{PublicID: fake.ULID(), Name: fake.Unique().Word()}
 })
 
 var Folder = factory.New(func(fake *factory.Faker) models.Folder {
@@ -22,7 +22,7 @@ var Transcode = factory.New(func(fake *factory.Faker) models.Transcode {
 		Location: "/transcodes/" + fake.Unique().Slug() + ".m4a",
 		Hash:     fake.Alphanumeric(32),
 	}
-}).For("song", Song)
+}).For(Song, "song")
 
 var DuplicateUpload = factory.New(func(fake *factory.Faker) models.DuplicateUpload {
 	return models.DuplicateUpload{
@@ -30,7 +30,7 @@ var DuplicateUpload = factory.New(func(fake *factory.Faker) models.DuplicateUplo
 		Location: "/uploads/" + fake.Unique().Slug() + ".mp3",
 		Storage:  enums.LocalStorage,
 	}
-}).For("user", User)
+}).For(User, "user")
 
 var ScannedFile = factory.New(func(fake *factory.Faker) models.ScannedFile {
 	path := "/music/" + fake.Unique().Slug() + ".mp3"

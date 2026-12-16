@@ -503,8 +503,8 @@ func TestDeletingAUserEndsTheirSessionAndTakesThemOutOfOthers(t *testing.T) {
 	listeners.join(listeners.guest)
 	elsewhere := listeners.start(listeners.host, 0, listeners.songs...)
 	listeners.ActingAs(&listeners.guest).PostJSON("/api/listening-sessions/"+elsewhere.Token+"/members", nil).AssertOK()
-	hosted := listeners.Create(factories.ListeningSession.For("host", &listeners.guest))
-	if err := model.Attach(listeners.Context(), &hosted, "members", listeners.Create(factories.User).ID); err != nil {
+	hosted := listeners.Create(factories.ListeningSession.For(&listeners.guest, "host"))
+	if err := model.AttachTo(listeners.Context(), &hosted, "members", listeners.Create(factories.User).ID); err != nil {
 		t.Fatal(err)
 	}
 	listeners.Create(factories.UserWithRole(enums.RoleAdmin).State(factories.InOrganizationOf(listeners.host)))

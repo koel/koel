@@ -44,7 +44,7 @@ func TestSubsonicShowsTheStoredImagesAndAnEmptyAnswerForTheUnknown(t *testing.T)
 	httpclienttest.New(app).PreventStrayRequests()
 	client := subsonicClientOf(app, app.Create(factories.User))
 	artist := app.Create(factories.Artist, func(artist *models.Artist) { artist.Image = new("band.webp") })
-	album := app.Create(factories.Album.For("artist", artist), func(album *models.Album) { album.Cover = new("cover.webp") })
+	album := app.Create(factories.Album.For(artist, "artist"), func(album *models.Album) { album.Cover = new("cover.webp") })
 	unknown := app.Create(factories.Artist, named(models.UnknownArtistName))
 
 	client.call("getAlbumInfo2", "id", album.ID).AssertJSONPathWhere("subsonic-response.albumInfo.largeImageUrl", isAbsoluteLinkTo("cover.webp"))

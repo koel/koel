@@ -182,7 +182,7 @@ func (lab *lab) assertUse(want, tool string, arguments map[string]any, context .
 
 func TestTheAssistantActsAndRemembersTheExchange(t *testing.T) {
 	lab := newLab(t)
-	album := lab.Create(factories.Album.For("user", lab.boss), albumNamed("Blue"))
+	album := lab.Create(factories.Album.For(lab.boss, "user"), albumNamed("Blue"))
 	song := lab.Create(factories.Song.State(factories.OwnedBy(lab.boss)), titled("River"), func(song *models.Song) { song.AlbumID = &album.ID })
 	lab.turns = []string{calls("PlayAlbum", map[string]any{"name": "Blue"}), says("Playing ", "Blue.")}
 

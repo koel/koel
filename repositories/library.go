@@ -245,7 +245,7 @@ func LockHeirOfUser(ctx context.Context, user models.User) (*models.User, error)
 func adminsInOrganization(organizationID string) *model.Builder[models.User] {
 	return model.Query[models.User]().
 		WhereEq("organization_id", organizationID).
-		WhereHas("roles", func(roles *model.Builder[models.Role]) *model.Builder[models.Role] {
+		HasWhere("roles", func(roles *model.Builder[models.Role]) *model.Builder[models.Role] {
 			return roles.WhereEq("name", string(enums.RoleAdmin))
 		})
 }

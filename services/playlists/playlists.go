@@ -97,7 +97,7 @@ func Create(ctx context.Context, owner models.User, details Details, selection S
 		}
 
 		membership := map[int64]db.Values{owner.ID: {"role": enums.PlaylistOwner}}
-		if err := model.AttachWith(ctx, &playlist, "users", membership); err != nil {
+		if err := model.AttachWith(ctx, &playlist, membership, "users"); err != nil {
 			return err
 		}
 
@@ -107,7 +107,7 @@ func Create(ctx context.Context, owner models.User, details Details, selection S
 		}
 
 		if folderID != nil {
-			if err := model.Attach(ctx, &playlist, "folders", *folderID); err != nil {
+			if err := model.AttachTo(ctx, &playlist, "folders", *folderID); err != nil {
 				return err
 			}
 		}
@@ -205,5 +205,5 @@ func moveToFolder(ctx context.Context, userID int64, playlistIDs []string, folde
 		return err
 	}
 
-	return model.Attach(ctx, &models.PlaylistFolder{ID: *folderID}, "playlists", playlistIDs...)
+	return model.AttachTo(ctx, &models.PlaylistFolder{ID: *folderID}, "playlists", playlistIDs...)
 }

@@ -18,8 +18,8 @@ func subscriptionsWithDetails(viewer Viewer) *model.Builder[models.PodcastSubscr
 	return model.Query[models.PodcastSubscription]().
 		Scope(ofUser[models.PodcastSubscription](viewer.User)).
 		With("podcast").
-		WithQuery("podcast.favorites", ofUser[models.Favorite](viewer.User)).
-		WithQuery("podcast.ratings", ofUser[models.Rating](viewer.User))
+		WithWhere("podcast.favorites", ofUser[models.Favorite](viewer.User)).
+		WithWhere("podcast.ratings", ofUser[models.Rating](viewer.User))
 }
 
 func FindPodcastSubscription(ctx context.Context, user models.User, podcastID string) (*models.PodcastSubscription, error) {
@@ -74,7 +74,7 @@ func GetAllPodcasts(ctx context.Context) ([]models.Podcast, error) {
 func GetPodcastSubscriptions(ctx context.Context, viewer Viewer, favoritesOnly bool) ([]models.PodcastSubscription, error) {
 	subscriptions := subscriptionsWithDetails(viewer)
 	if favoritesOnly {
-		subscriptions = subscriptions.WhereHas("podcast.favorites", ofUser[models.Favorite](viewer.User))
+		subscriptions = subscriptions.HasWhere("podcast.favorites", ofUser[models.Favorite](viewer.User))
 	}
 
 	return subscriptions.OrderBy("id").Get(ctx)
