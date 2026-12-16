@@ -37,10 +37,13 @@ type listeningSession struct {
 		ID                 string `json:"id"`
 		OnlyThroughSession bool   `json:"only_through_session"`
 	} `json:"songs"`
-	Members []struct {
-		ID     string `json:"id"`
-		IsHost bool   `json:"is_host"`
-	} `json:"members"`
+	Members []listeningSessionMember `json:"members"`
+}
+
+type listeningSessionMember struct {
+	ID          string `json:"id"`
+	IsHost      bool   `json:"is_host"`
+	IsConnected bool   `json:"is_connected"`
 }
 
 // listeners are a host, who has a session with three private songs, and a guest of their organization.

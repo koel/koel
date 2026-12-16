@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vite-plus/test'
 import { createHarness } from '@/__tests__/TestHarness'
 import { listenTogetherService } from '@/services/listenTogetherService'
 import { preferenceStore as preferences } from '@/stores/preferenceStore'
+import { userStore } from '@/stores/userStore'
 import Component from './ListenTogetherGlow.vue'
 
 describe('listenTogetherGlow.vue', () => {
@@ -14,12 +15,17 @@ describe('listenTogetherGlow.vue', () => {
     },
   })
 
-  const makeMember = (): ListeningSessionMember => {
+  const makeMember = (isConnected = true): ListeningSessionMember => {
     const { id, name, avatar } = h.factory('user').make()
-    return { id, name, avatar, is_host: false }
+    return { id, name, avatar, is_host: false, is_connected: isConnected }
   }
 
-  const enterSession = (members = [makeMember(), makeMember()]) => {
+  const makeCurrentMember = (): ListeningSessionMember => {
+    const { id, name, avatar } = userStore.current
+    return { id, name, avatar, is_host: false, is_connected: true }
+  }
+
+  const enterSession = (members = [makeCurrentMember(), makeMember()]) => {
     listenTogetherService.state.session = {
       type: 'listening-sessions',
       token: crypto.randomUUID(),
@@ -34,7 +40,7 @@ describe('listenTogetherGlow.vue', () => {
     }
   }
 
-  it('glows only while others are in the session', async () => {
+  it('glows only while another member is connected', async () => {
     h.render(Component)
     expect(screen.queryByTestId('listen-together-glow')).toBeNull()
 
@@ -42,7 +48,11 @@ describe('listenTogetherGlow.vue', () => {
     await h.tick()
     screen.getByTestId('listen-together-glow')
 
-    enterSession([makeMember()])
+    enterSession([makeCurrentMember()])
+    await h.tick()
+    expect(screen.queryByTestId('listen-together-glow')).toBeNull()
+
+    enterSession([makeCurrentMember(), makeMember(false)])
     await h.tick()
     expect(screen.queryByTestId('listen-together-glow')).toBeNull()
   })

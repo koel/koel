@@ -38,6 +38,7 @@ describe('listenTogetherContextMenu.vue', () => {
       name: 'Member',
       avatar: 'https://koel.test/avatar.jpg',
       is_host,
+      is_connected: true,
     })
 
     listenTogetherService.state.session = {

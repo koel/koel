@@ -34,6 +34,16 @@ func GetIDsOfListeningSessionsOfUser(ctx context.Context, user models.User, toke
 		Pluck[int64](ctx, "id")
 }
 
+// GetListeningSessionsOfUsers loads the sessions any of the users is a member of, with their members.
+func GetListeningSessionsOfUsers(ctx context.Context, userIDs []int64) ([]models.ListeningSession, error) {
+	return model.Query[models.ListeningSession]().
+		With("members").
+		HasWhere("members", func(members *model.Builder[models.User]) *model.Builder[models.User] {
+			return members.WhereIn("users.id", userIDs)
+		}).
+		Get(ctx)
+}
+
 // LockListeningSessions locks the sessions in an order that keeps two transactions from waiting for each other.
 func LockListeningSessions(ctx context.Context, ids []int64) ([]models.ListeningSession, error) {
 	return model.Query[models.ListeningSession]().

@@ -70,8 +70,11 @@ func Start(ctx context.Context, host repositories.Viewer, songIDs []string, play
 
 		return saveSongs(ctx, session, accessible)
 	})
+	if err != nil {
+		return "", err
+	}
 
-	return token, err
+	return token, markArrivalAnnounced(ctx, host.User)
 }
 
 func newSession(ctx context.Context, host models.User, songIDs []string, playback Playback) models.ListeningSession {
@@ -129,7 +132,8 @@ func checkMemberEvenIdle(session *models.ListeningSession, user models.User) (mo
 
 // Join takes the user out of the other sessions they are in. Only the host's organization may join.
 func Join(ctx context.Context, token string, user models.User) error {
-	return changeSessionsOf(ctx, user, token, func(ctx context.Context, sessions []models.ListeningSession) error {
+	hasJoined := false
+	err := changeSessionsOf(ctx, user, token, func(ctx context.Context, sessions []models.ListeningSession) error {
 		session, err := leaveOtherSessions(ctx, sessions, user, token)
 		if err != nil {
 			return err
@@ -147,9 +151,19 @@ func Join(ctx context.Context, token string, user models.User) error {
 			return err
 		}
 		session.Members = append(session.Members, user)
+		hasJoined = true
 
 		return save(ctx, session, db.Values{})
 	})
+	if err != nil {
+		return err
+	}
+
+	if hasJoined {
+		return markArrivalAnnounced(ctx, user)
+	}
+
+	return markConnected(ctx, user)
 }
 
 // Leave ends the session when its last member leaves. The member's other browsers leave with this one.
@@ -373,6 +387,10 @@ func save(ctx context.Context, session *models.ListeningSession, changes db.Valu
 		return err
 	}
 
+	return announceUpdate(ctx, *session)
+}
+
+func announceUpdate(ctx context.Context, session models.ListeningSession) error {
 	for _, member := range session.Members {
 		if err := broadcasting.SendToUser(ctx, member, updatedEvent, announcement{Token: session.Token}); err != nil {
 			return err

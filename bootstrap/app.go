@@ -23,6 +23,7 @@ import (
 	"app/routes"
 	"app/services"
 	"app/services/broadcasting"
+	"app/services/listeningsessions"
 	"app/services/mailers"
 	"app/services/searchindex"
 )
@@ -31,6 +32,7 @@ var ticks = []laravel.Tick{
 	searchindex.BuildMissingIndexes(),
 	broadcasting.DeliverEvents(),
 	broadcasting.PruneEvents(),
+	listeningsessions.TrackPresence(),
 }
 
 func Options(files services.Files) laravel.Options {

@@ -344,6 +344,7 @@ interface ListeningSessionMember {
   name: string
   avatar: string
   is_host: boolean
+  is_connected: boolean
 }
 
 interface ListeningSession {

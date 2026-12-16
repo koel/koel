@@ -27,6 +27,7 @@ describe('listenTogetherButton.vue', () => {
     name: 'Member',
     avatar: 'https://example.com/avatar.jpg',
     is_host: false,
+    is_connected: true,
   })
 
   it('is hidden without Plus', () => {

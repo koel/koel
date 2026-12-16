@@ -14,7 +14,12 @@
       </Btn>
     </BtnGroup>
 
-    <UserAvatarStack v-if="session" :users="session.members" class="members flex! items-center" />
+    <UserAvatarStack
+      v-if="session"
+      :away-user-ids="awayMemberIds"
+      :users="session.members"
+      class="members flex! items-center"
+    />
   </div>
 </template>
 
@@ -41,6 +46,9 @@ const { toastSuccess } = useMessageToaster()
 const { openContextMenu } = useContextMenu()
 
 const session = computed(() => listenTogetherService.state.session)
+const awayMemberIds = computed(() =>
+  (session.value?.members ?? []).filter(({ is_connected }) => !is_connected).map(({ id }) => id),
+)
 const canStart = computed(() => isPlus.value && socketService.reachesBrowsers() && queueStore.all.length > 0)
 
 const start = async () => {

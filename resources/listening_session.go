@@ -5,6 +5,7 @@ import (
 
 	"app/models"
 	"app/repositories"
+	"app/services/listeningsessions"
 )
 
 type ListeningSessionResource struct {
@@ -27,10 +28,11 @@ type ListeningSessionSongResource struct {
 }
 
 type ListeningSessionMemberResource struct {
-	ID     *string `json:"id"`
-	Name   string  `json:"name"`
-	Avatar string  `json:"avatar"`
-	IsHost bool    `json:"is_host"`
+	ID          *string `json:"id"`
+	Name        string  `json:"name"`
+	Avatar      string  `json:"avatar"`
+	IsHost      bool    `json:"is_host"`
+	IsConnected bool    `json:"is_connected"`
 }
 
 // ListeningSessionVersionResource tells a member's browser which reads of the session came before its change.
@@ -56,6 +58,11 @@ func ListeningSession(
 		return ListeningSessionResource{}, err
 	}
 
+	connected, err := listeningsessions.FindConnectedMembers(ctx, session)
+	if err != nil {
+		return ListeningSessionResource{}, err
+	}
+
 	isOpen := make(map[string]bool, len(open))
 	for _, id := range open {
 		isOpen[id] = true
@@ -75,10 +82,11 @@ func ListeningSession(
 		}),
 		Members: mapTo(session.Members, func(member models.User) ListeningSessionMemberResource {
 			return ListeningSessionMemberResource{
-				ID:     member.PublicID,
-				Name:   member.Name,
-				Avatar: view.avatarURL(member),
-				IsHost: member.ID == session.HostID,
+				ID:          member.PublicID,
+				Name:        member.Name,
+				Avatar:      view.avatarURL(member),
+				IsHost:      member.ID == session.HostID,
+				IsConnected: connected[member.ID],
 			}
 		}),
 	}, nil

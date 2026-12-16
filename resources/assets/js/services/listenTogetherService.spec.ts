@@ -515,7 +515,7 @@ describe('listenTogetherService', () => {
     const user = h.factory('user').make() as CurrentUser
     h.actingAsUser(user)
     const { token } = await joinSession({
-      members: [{ id: user.id, name: user.name, avatar: user.avatar, is_host: isHost }],
+      members: [{ id: user.id, name: user.name, avatar: user.avatar, is_host: isHost, is_connected: true }],
     })
     h.mock(http, 'get').mockResolvedValue({ songs: [], current_song: null, playback_position: 0 })
     const emitMock = h.mock(eventBus, 'emit')

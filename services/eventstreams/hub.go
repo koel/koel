@@ -75,6 +75,19 @@ func (hub *Hub) Open(listener Listener) *Stream {
 	return stream
 }
 
+// ConnectedUserIDs are the users with a stream open on this server, each once.
+func (hub *Hub) ConnectedUserIDs() []int64 {
+	hub.mutex.Lock()
+	defer hub.mutex.Unlock()
+
+	connected := map[int64]bool{}
+	for stream := range hub.streams {
+		connected[stream.listener.User.ID] = true
+	}
+
+	return slices.Collect(maps.Keys(connected))
+}
+
 // RestIfIdle stops following new events, and returns true, when no stream is open.
 func (hub *Hub) RestIfIdle() bool {
 	hub.mutex.Lock()

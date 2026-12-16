@@ -18,9 +18,15 @@ import { useEventListener } from '@vueuse/core'
 import { computed, shallowRef } from 'vue'
 import { listenTogetherService } from '@/services/listenTogetherService'
 import { preferenceStore as preferences } from '@/stores/preferenceStore'
+import { userStore } from '@/stores/userStore'
 
 const fullscreenElement = shallowRef(document.fullscreenElement)
-const hasCompany = computed(() => (listenTogetherService.state.session?.members.length ?? 0) > 1)
+const hasCompany = computed(
+  () =>
+    listenTogetherService.state.session?.members.some(
+      member => member.is_connected && member.id !== userStore.current.id,
+    ) ?? false,
+)
 const glowing = computed(() => hasCompany.value && preferences.show_listen_together_glow)
 
 useEventListener(document, 'fullscreenchange', () => (fullscreenElement.value = document.fullscreenElement))
