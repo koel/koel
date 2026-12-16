@@ -58,9 +58,7 @@ class ParallelScanStrategy
     /** @return array<string> */
     private static function buildCommand(string $pathList, int $offset, int $limit, ScanConfiguration $config): array
     {
-        $command = [
-            PHP_BINARY,
-            base_path('artisan'),
+        $command = artisan_command([
             'koel:scan:chunk',
             $pathList,
             '--offset=' . $offset,
@@ -68,7 +66,7 @@ class ParallelScanStrategy
             '--owner=' . $config->owner->id,
             '--no-interaction',
             '--no-ansi',
-        ];
+        ]);
 
         if ($config->makePublic) {
             $command[] = '--public';

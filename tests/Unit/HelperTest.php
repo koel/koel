@@ -50,4 +50,22 @@ class HelperTest extends TestCase
 
         self::assertSame('https://music.example.com/koel/albums/123', client_url('albums/123'));
     }
+
+    #[Test]
+    public function artisanCommandRunsArtisanWithPhp(): void
+    {
+        self::assertSame(
+            ['/usr/bin/php', base_path('artisan'), 'koel:scan'],
+            artisan_command(['koel:scan'], '/usr/bin/php'),
+        );
+    }
+
+    #[Test]
+    public function artisanCommandRunsArtisanThroughTheFrankenPhpCli(): void
+    {
+        self::assertSame(
+            ['/opt/koel/frankenphp', 'php-cli', base_path('artisan'), 'koel:scan'],
+            artisan_command(['koel:scan'], '/opt/koel/frankenphp'),
+        );
+    }
 }
