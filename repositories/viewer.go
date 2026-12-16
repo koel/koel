@@ -14,7 +14,9 @@ type Viewer struct {
 	IncludesPublicMedia bool
 }
 
-func accessibleSongs(viewer Viewer) func(*model.Builder[models.Song]) *model.Builder[models.Song] {
+// AccessibleSongs keeps the songs and episodes the viewer sees in lists. Others' public songs are left out unless the
+// viewer includes public media.
+func AccessibleSongs(viewer Viewer) func(*model.Builder[models.Song]) *model.Builder[models.Song] {
 	return func(songs *model.Builder[models.Song]) *model.Builder[models.Song] {
 		if !viewer.IsPlus {
 			return songs

@@ -25,7 +25,7 @@ const (
 
 // SearchSongs finds songs and episodes, the best matches first.
 func SearchSongs(ctx context.Context, viewer Viewer, terms string, window Window) ([]models.Song, error) {
-	return searchSongs(ctx, viewer, terms, model.Query[models.Song]().Scope(accessibleSongs(viewer)), window, models.SongNameFields...)
+	return searchSongs(ctx, viewer, terms, model.Query[models.Song]().Scope(AccessibleSongs(viewer)), window, models.SongNameFields...)
 }
 
 // SearchInLyrics finds songs with every word of the terms anywhere in their lyrics, the best matches first.
@@ -34,7 +34,7 @@ func SearchInLyrics(ctx context.Context, viewer Viewer, terms, title string, fil
 		return nil, nil
 	}
 
-	songs := model.Query[models.Song]().Scope(accessibleSongs(viewer)).Scope(filter.apply)
+	songs := model.Query[models.Song]().Scope(AccessibleSongs(viewer)).Scope(filter.apply)
 	if title != "" {
 		ids, err := searchIDs(ctx, viewer, title, songs, Window{Limit: FirstSearchMatches}, "title")
 		if len(ids) == 0 {
@@ -69,7 +69,7 @@ func (filter SongFilterByID) apply(songs *model.Builder[models.Song]) *model.Bui
 // SearchFilteredSongs gives the best matches of the title first, or without one, the songs in the filter's order.
 func SearchFilteredSongs(ctx context.Context, viewer Viewer, title string, filter SongFilterByID, limit int) ([]models.Song, error) {
 	if title != "" {
-		return searchSongs(ctx, viewer, title, model.Query[models.Song]().Scope(accessibleSongs(viewer)).Scope(filter.apply), Window{Limit: limit}, "title")
+		return searchSongs(ctx, viewer, title, model.Query[models.Song]().Scope(AccessibleSongs(viewer)).Scope(filter.apply), Window{Limit: limit}, "title")
 	}
 
 	return playablesWithDetails(viewer).

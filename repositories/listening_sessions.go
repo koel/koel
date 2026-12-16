@@ -81,5 +81,5 @@ func FilterExistingSongIDs(ctx context.Context, ids []string) ([]string, error) 
 func FilterSongIDsOpenToUser(ctx context.Context, viewer Viewer, ids []string) ([]string, error) {
 	viewer.IncludesPublicMedia = true
 
-	return filterIDs(ctx, model.Query[models.Song]().Scope(accessibleSongs(viewer)), ids)
+	return filterIDs(ctx, model.Query[models.Song]().Scope(AccessibleSongs(viewer)), ids)
 }

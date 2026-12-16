@@ -60,7 +60,7 @@ func RecentlyPlayedAlbums(viewer Viewer) *db.Query {
 
 func (viewer Viewer) lastPlaysByAlbum() *db.Query {
 	return model.Query[models.Song]().
-		Scope(accessibleSongs(viewer)).
+		Scope(AccessibleSongs(viewer)).
 		Join("interactions", "interactions.song_id", "=", "id").
 		WhereEq("interactions.user_id", viewer.ID).
 		WhereNotNull("interactions.last_played_at").
@@ -138,7 +138,7 @@ func GetAlbumListening(ctx context.Context, viewer Viewer, albums []models.Album
 	listening := make(map[string]AlbumListening, len(albums))
 	for chunk := range chunksOfIDs(albums, func(album models.Album) string { return album.ID }) {
 		counts, err := model.Query[models.Song]().
-			Scope(accessibleSongs(viewer)).
+			Scope(AccessibleSongs(viewer)).
 			WhereIn("album_id", chunk).
 			GroupBy("album_id").
 			Select("album_id").

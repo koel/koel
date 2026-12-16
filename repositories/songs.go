@@ -346,7 +346,7 @@ func GetAccessibleSongs(ctx context.Context, viewer Viewer, ids []string) ([]mod
 
 // FilterAccessibleSongIDs keeps the IDs of songs and episodes that the viewer may access, in the same order.
 func FilterAccessibleSongIDs(ctx context.Context, viewer Viewer, ids []string) ([]string, error) {
-	return filterIDs(ctx, model.Query[models.Song]().Scope(accessibleSongs(viewer)), ids)
+	return filterIDs(ctx, model.Query[models.Song]().Scope(AccessibleSongs(viewer)), ids)
 }
 
 // GetSongsByIDs is the songs and episodes among the IDs, whoever may access them.
@@ -378,7 +378,7 @@ func CountSongs(ctx context.Context, ids []string) (int, error) {
 }
 
 func CountAccessibleSongs(ctx context.Context, viewer Viewer, ids []string) (int, error) {
-	return countByIDs(ctx, model.Query[models.Song]().Scope(accessibleSongs(viewer)), ids)
+	return countByIDs(ctx, model.Query[models.Song]().Scope(AccessibleSongs(viewer)), ids)
 }
 
 func countByIDs[T any](ctx context.Context, rows *model.Builder[T], ids []string) (int, error) {
@@ -485,7 +485,7 @@ func FindWaveform(ctx context.Context, song models.Song) (jsontext.Value, error)
 
 // viewerSongs is the viewer's accessible songs, without episodes.
 func viewerSongs(viewer Viewer) *model.Builder[models.Song] {
-	return model.Query[models.Song]().WhereNull("podcast_id").Scope(accessibleSongs(viewer))
+	return model.Query[models.Song]().WhereNull("podcast_id").Scope(AccessibleSongs(viewer))
 }
 
 func songsWithDetails(viewer Viewer) *model.Builder[models.Song] {
@@ -493,7 +493,7 @@ func songsWithDetails(viewer Viewer) *model.Builder[models.Song] {
 }
 
 func playablesWithDetails(viewer Viewer) *model.Builder[models.Song] {
-	return model.Query[models.Song]().Scope(accessibleSongs(viewer)).Scope(withSongDetails(viewer))
+	return model.Query[models.Song]().Scope(AccessibleSongs(viewer)).Scope(withSongDetails(viewer))
 }
 
 // unhiddenSongs is the viewer's songs without the ones the viewer hid, which only Koel Plus allows.

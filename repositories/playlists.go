@@ -59,7 +59,7 @@ func GetPlaylistTotals(ctx context.Context, viewer Viewer, playlists []models.Pl
 	totals := make(map[string]PlaylistTotals, len(playlists))
 	for chunk := range chunksOfIDs(playlists, func(playlist models.Playlist) string { return playlist.ID }) {
 		found, err := model.Query[models.Song]().
-			Scope(accessibleSongs(viewer)).
+			Scope(AccessibleSongs(viewer)).
 			Join("playlist_song", "playlist_song.song_id", "=", "id").
 			WhereIn("playlist_song.playlist_id", chunk).
 			GroupBy("playlist_song.playlist_id").
