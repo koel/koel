@@ -27,3 +27,24 @@ func TestADatabaseOfAnOlderPHPKoelIsNotMigrated(t *testing.T) {
 	}
 	client.AssertDatabaseHas("cache", db.Values{"key": "kept"})
 }
+
+func TestEveryTableComparesTextAlike(t *testing.T) {
+	client := tests.New(t)
+	if dialect := db.From(client.Context()).Dialect(); dialect != db.MySQL && dialect != db.MariaDB {
+		t.Skip("only MySQL and MariaDB set a collation per table")
+	}
+
+	tables, err := db.Table("information_schema.tables").
+		WhereEq("table_schema", db.Raw("database()")).
+		WhereEq("table_type", "BASE TABLE").
+		WhereNe("table_name", "laraveltest_build").
+		WhereNe("table_collation", "utf8mb4_unicode_ci").
+		Pluck[string](client.Context(), "table_name")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if len(tables) > 0 {
+		t.Errorf("these tables compare text by another collation: %v", tables)
+	}
+}

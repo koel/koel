@@ -14,4 +14,5 @@ var All = []db.Migration{
 	{Name: "2026_12_12_190653_add_limit_and_order_to_playlists_table", Run: addLimitAndOrderToPlaylistsTable},
 	{Name: "2026_12_13_000001_add_organization_id_to_broadcast_events_table", Run: addOrganizationIDToBroadcastEventsTable},
 	{Name: "2026_12_14_000001_add_genre_and_artist_to_playlist_radios_table", Run: addGenreAndArtistToPlaylistRadiosTable},
+	{Name: "2026_12_16_000001_use_one_collation_for_all_tables", Run: useOneCollationForAllTables},
 }
