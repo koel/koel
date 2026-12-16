@@ -92,7 +92,7 @@ func feedOf(channel *rss.Feed) feed {
 	parsed := feed{
 		title:       channel.Title,
 		description: str.Take(channel.Description, maxDescriptionLength),
-		link:        str.Take(channel.Link, maxTextLength),
+		link:        str.Take(support.WebLinkOrEmpty(channel.Link), maxTextLength),
 		language:    str.Take(channel.Language, maxTextLength),
 		image:       itunes.Image,
 		explicit:    itunes.Explicit == "yes",
@@ -159,7 +159,7 @@ func episodeOf(item *rss.Item) (episode, bool) {
 		enclosureURL: item.Enclosure.URL,
 		publishedAt:  item.PubDateParsed,
 		metadata: values.EpisodeMetadata{
-			Link:        support.NilIfZero(item.Link),
+			Link:        support.NilIfZero(support.WebLinkOrEmpty(item.Link)),
 			Description: support.NilIfZero(str.Take(item.Description, maxDescriptionLength)),
 			Duration:    duration,
 			Image:       support.NilIfZero(itunes.Image),

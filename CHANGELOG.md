@@ -86,6 +86,11 @@ What Koel in Go does better than PHP Koel, for the release notes. Setup changes 
 - With a queue worker running, scrobbles and "now playing" updates no longer slow down the player.
 - `koel koel:doctor` reports a queued job stuck for more than 5 minutes, and jobs that failed in the last day.
 
+### Podcasts
+
+- A podcast's or episode's website link is kept only when it's an `http` or `https` address, so a feed can't make
+  "Visit website" run code in Koel.
+
 ### Interface
 
 - Song lists drop the "Add To…" button. Right-click the songs, or tap a row's "…" button, and choose Add To. The menu

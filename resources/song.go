@@ -11,6 +11,7 @@ import (
 	"app/models"
 	"app/repositories"
 	"app/services/library"
+	"app/support"
 )
 
 // SongResource is a song or a podcast episode.
@@ -144,7 +145,7 @@ func episodeAttributes(song models.Song) *EpisodeAttributes {
 
 	return &EpisodeAttributes{
 		EpisodeDescription: metadata.Description,
-		EpisodeLink:        metadata.Link,
+		EpisodeLink:        support.NilIfZero(support.WebLinkOrEmpty(support.ValueOf(metadata.Link))),
 		EpisodeImage:       cmp.Or(metadata.Image, &song.Podcast.Image),
 		PodcastID:          song.Podcast.ID,
 		PodcastTitle:       song.Podcast.Title,

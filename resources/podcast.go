@@ -2,6 +2,7 @@ package resources
 
 import (
 	"app/models"
+	"app/support"
 	"app/values"
 )
 
@@ -31,7 +32,7 @@ func Podcast(subscription models.PodcastSubscription) PodcastResource {
 		URL:          podcast.URL,
 		Title:        podcast.Title,
 		Image:        podcast.Image,
-		Link:         podcast.Link,
+		Link:         support.WebLinkOrEmpty(podcast.Link),
 		Description:  podcast.Description,
 		Author:       podcast.Author,
 		Favorite:     podcast.IsFavorite(),

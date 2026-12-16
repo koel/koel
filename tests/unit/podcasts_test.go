@@ -17,6 +17,7 @@ import (
 	"app/database/factories"
 	"app/models"
 	"app/services/podcasts"
+	"app/support"
 	"app/tests"
 )
 
@@ -127,6 +128,24 @@ func TestAFeedKeepsOnlyUsableEpisodes(t *testing.T) {
 	episodes := episodesOf(t, client, podcast)
 	if len(episodes) != 2 || episodes["kept"].Length != 3723 || episodes["minutes"].Length != 185 {
 		t.Fatalf("got the episodes %v", episodes)
+	}
+}
+
+func TestAFeedKeepsOnlyWebLinks(t *testing.T) {
+	for link, want := range map[string]string{"javascript:alert(1)": "", "https://example.com/show": "https://example.com/show"} {
+		t.Run(link, func(t *testing.T) {
+			client := tests.New(t)
+
+			podcast := addPodcast(t, client, httpclienttest.Text(`<rss version="2.0"><channel><title>A Show</title><link>`+link+`</link>`+
+				feedItem("linked", "<link>"+link+"</link>")+`</channel></rss>`))
+
+			if podcast.Link != want {
+				t.Fatalf("got the podcast link %q", podcast.Link)
+			}
+			if got := support.ValueOf(episodesOf(t, client, podcast)["linked"].Metadata().Link); got != want {
+				t.Fatalf("got the episode link %q", got)
+			}
+		})
 	}
 }
 
