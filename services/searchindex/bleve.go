@@ -165,6 +165,19 @@ func (engine Bleve) IsBuilt(ctx context.Context, name string) (bool, error) {
 	return built, err
 }
 
+// CountDocuments is zero when there is no index.
+func (engine Bleve) CountDocuments(ctx context.Context, name string) (uint64, error) {
+	var count uint64
+	err := engine.read(ctx, name, func(stored bleve.Index) error {
+		var err error
+		count, err = stored.DocCount()
+
+		return err
+	})
+
+	return count, err
+}
+
 func (engine Bleve) MarkBuilt(ctx context.Context, name string) error {
 	return engine.locked(ctx, name, func() error {
 		stored, err := openIndex(engine.pathOf(name), nil)

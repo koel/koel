@@ -51,3 +51,22 @@ func TestSeveralProcessesShareAnIndexWithoutLosingWritesOrKeepingOldFiles(t *tes
 		t.Errorf("the index keeps %d files: %v", len(files), err)
 	}
 }
+
+func TestCountingDocumentsOfAnIndex(t *testing.T) {
+	engine := NewBleve(t.TempDir())
+	if count, err := engine.CountDocuments(t.Context(), songs.Name); count != 0 || err != nil {
+		t.Fatalf("a missing index counts %d documents and %v, want 0", count, err)
+	}
+
+	documents := []search.Document{
+		{Key: "1", Values: map[string]any{"title": "Clocks"}},
+		{Key: "2", Values: map[string]any{"title": "Yellow"}},
+	}
+	if err := engine.Upsert(t.Context(), songs, documents); err != nil {
+		t.Fatal(err)
+	}
+
+	if count, err := engine.CountDocuments(t.Context(), songs.Name); count != 2 || err != nil {
+		t.Errorf("counted %d documents and %v, want 2", count, err)
+	}
+}
