@@ -67,4 +67,13 @@ describe('playlistRadioService', () => {
     expect(postMock).toHaveBeenCalledWith('favorites/radio')
     expect(service.isOnAir('favorites')).toBe(true)
   })
+
+  it('broadcasts the library through its own endpoint', async () => {
+    const postMock = h.mock(http, 'post').mockResolvedValue({ url: 'https://koel.test/radio/lib/stream.mp3' })
+
+    await service.start('library')
+
+    expect(postMock).toHaveBeenCalledWith('songs/radio')
+    expect(service.isOnAir('library')).toBe(true)
+  })
 })

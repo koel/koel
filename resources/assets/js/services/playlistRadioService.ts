@@ -5,12 +5,20 @@ interface PlaylistRadioLink {
   url: string | null
 }
 
-export type RadioSource = Playlist | Genre | Artist | 'favorites'
+export type RadioSource = Playlist | Genre | Artist | 'favorites' | 'library'
 
-const keyOf = (source: RadioSource) => (source === 'favorites' ? source : source.id)
+const keyOf = (source: RadioSource) => (typeof source === 'string' ? source : source.id)
 
-const endpointOf = (source: RadioSource) =>
-  source === 'favorites' ? 'favorites/radio' : `${source.type}/${source.id}/radio`
+const endpointOf = (source: RadioSource) => {
+  switch (source) {
+    case 'favorites':
+      return 'favorites/radio'
+    case 'library':
+      return 'songs/radio'
+    default:
+      return `${source.type}/${source.id}/radio`
+  }
+}
 
 export const playlistRadioService = {
   state: reactive({

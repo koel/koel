@@ -17,6 +17,7 @@ import (
 
 const (
 	favoritesStationName = "Favorites"
+	libraryStationName   = "All Songs"
 	titleInterval        = 16_000
 )
 
@@ -73,6 +74,8 @@ func nameOf(station models.PlaylistRadio) string {
 		return station.Genre.Name
 	case station.Artist != nil:
 		return station.Artist.Name()
+	case station.LibraryOwnerID != nil:
+		return libraryStationName
 	default:
 		return favoritesStationName
 	}

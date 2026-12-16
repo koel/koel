@@ -25,6 +25,10 @@ func Favorites(r *web.Request) (models.RadioSource, error) {
 	return models.RadioSourceOfFavorites(*r.User[models.User]()), nil
 }
 
+func Library(r *web.Request) (models.RadioSource, error) {
+	return models.RadioSourceOfLibrary(*r.User[models.User]()), nil
+}
+
 func Genre(r *web.Request) (models.RadioSource, error) {
 	genre, err := repositories.GetGenre(r, r.PathValue("genre"))
 

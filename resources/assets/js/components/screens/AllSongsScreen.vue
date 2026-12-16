@@ -21,7 +21,16 @@
               @play-all="playAll"
               @play-selected="playSelected"
               @refresh="refetchFromStart"
-            />
+            >
+              <template #after-play>
+                <PlaylistRadioButton source="library" />
+              </template>
+
+              <Btn variant="ghost" @click="requestContextMenu">
+                <Icon :icon="faEllipsis" fixed-width />
+                <span class="sr-only">More Actions</span>
+              </Btn>
+            </SongListControls>
           </div>
         </template>
       </ScreenHeader>
@@ -49,9 +58,10 @@
 </template>
 
 <script lang="ts" setup>
-import { faVolumeOff } from '@fortawesome/free-solid-svg-icons'
+import { faEllipsis, faVolumeOff } from '@fortawesome/free-solid-svg-icons'
 import { computed, onMounted, ref, toRef } from 'vue'
 import { pluralize, secondsToHumanReadable } from '@/utils/formatters'
+import { defineAsyncComponent } from '@/utils/helpers'
 import { commonStore } from '@/stores/commonStore'
 import { queueStore } from '@/stores/queueStore'
 import { playableStore } from '@/stores/playableStore'
@@ -60,7 +70,9 @@ import { useErrorHandler } from '@/composables/useErrorHandler'
 import { usePlayableList } from '@/composables/usePlayableList'
 import { usePlayableListControls } from '@/composables/usePlayableListControls'
 import { usePersistedSort } from '@/composables/usePersistedSort'
+import { useContextMenu } from '@/composables/useContextMenu'
 import { playback } from '@/services/playbackManager'
+import { playlistRadioService } from '@/services/playlistRadioService'
 import { eventBus } from '@/utils/eventBus'
 
 import ScreenHeader from '@/components/ui/ScreenHeader.vue'
@@ -68,6 +80,10 @@ import SongListSkeleton from '@/components/playable/playable-list/PlayableListSk
 import ScreenEmptyState from '@/components/ui/ScreenEmptyState.vue'
 import ScreenBase from '@/components/screens/ScreenBase.vue'
 import LinkButton from '@/components/ui/form/LinkButton.vue'
+import PlaylistRadioButton from '@/components/playlist/PlaylistRadioButton.vue'
+import Btn from '@/components/ui/form/Btn.vue'
+
+const ContextMenu = defineAsyncComponent(() => import('@/components/playable/AllSongsContextMenu.vue'))
 
 const totalSongCount = toRef(commonStore.state, 'song_count')
 const totalDuration = computed(() => secondsToHumanReadable(commonStore.state.song_length))
@@ -91,6 +107,10 @@ const {
 const { PlayableListControls: SongListControls, config } = usePlayableListControls('Songs')
 const { go, url, isCurrentScreen, onScreenActivated } = useRouter()
 const { getSavedSort, saveSort } = usePersistedSort('all-songs', 'title')
+
+const { openContextMenu } = useContextMenu()
+
+const requestContextMenu = (event: MouseEvent) => openContextMenu<'ALL_SONGS'>(ContextMenu, event, {})
 
 const loading = ref(false)
 let { sortField, sortOrder } = getSavedSort()
@@ -175,6 +195,10 @@ eventBus.on('LIBRARY_CHANGED', async () => {
 })
 
 onScreenActivated('Songs', async () => {
+  if (!playlistRadioService.hasFetchedLink('library')) {
+    playlistRadioService.fetchLink('library').catch(useErrorHandler().handleHttpError)
+  }
+
   if (!listOutdated) {
     return
   }

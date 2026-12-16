@@ -1,16 +1,23 @@
 import { screen, waitFor } from '@testing-library/vue'
-import { describe, expect, it } from 'vite-plus/test'
+import type { Mock } from 'vite-plus/test'
+import { describe, expect, it, vi } from 'vite-plus/test'
 import { defineComponent, nextTick } from 'vue'
 import { SelectedPlayablesKey } from '@/config/symbols'
 import { requireInjection } from '@/utils/helpers'
 import { createHarness } from '@/__tests__/TestHarness'
+import { assertOpenContextMenu } from '@/__tests__/assertions'
+import { useContextMenu } from '@/composables/useContextMenu'
 import Router from '@/router'
 import { commonStore } from '@/stores/commonStore'
 import { queueStore } from '@/stores/queueStore'
 import { playableStore } from '@/stores/playableStore'
 import { playbackService } from '@/services/QueuePlaybackService'
+import { playlistRadioService } from '@/services/playlistRadioService'
 import { eventBus } from '@/utils/eventBus'
+import AllSongsContextMenu from '@/components/playable/AllSongsContextMenu.vue'
 import Component from './AllSongsScreen.vue'
+
+vi.mock('@/composables/useContextMenu')
 
 describe('allSongsScreen.vue', () => {
   const h = createHarness({
@@ -18,6 +25,8 @@ describe('allSongsScreen.vue', () => {
       commonStore.state.song_count = 420
       commonStore.state.song_length = 123_456
       playableStore.state.playables = h.factory('song').make(20)
+      playlistRadioService.state.links = {}
+      h.mock(playlistRadioService, 'fetchLink').mockResolvedValue(null)
       h.actingAsUser()
     },
   })
@@ -227,5 +236,28 @@ describe('allSongsScreen.vue', () => {
     await renderComponent()
 
     expect(screen.queryByRole('button', { name: 'Reload' })).toBeNull()
+  })
+
+  it('opens the More Actions menu', async () => {
+    const { openContextMenu } = useContextMenu()
+    await renderComponent()
+
+    await h.user.click(screen.getByRole('button', { name: 'More Actions' }))
+
+    await assertOpenContextMenu(openContextMenu as Mock, AllSongsContextMenu, {})
+  })
+
+  it('shows the radio as on air while the library is broadcast', async () => {
+    playlistRadioService.state.links = { library: 'https://koel.test/radio/lib/stream.mp3' }
+    await renderComponent()
+
+    expect((await screen.findByTestId('playlist-radio-btn')).dataset.onAir).toBeDefined()
+  })
+
+  it('loads whether the library is on air', async () => {
+    await renderComponent()
+
+    expect(playlistRadioService.fetchLink).toHaveBeenCalledWith('library')
+    expect(screen.getByTestId('playlist-radio-btn').dataset.onAir).toBeUndefined()
   })
 })

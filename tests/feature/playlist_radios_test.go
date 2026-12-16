@@ -213,6 +213,31 @@ func TestEachUserHasARadioOfTheSongsTheySeeInAGenre(t *testing.T) {
 	client.Get(link).AssertNotFound()
 }
 
+func TestEachUserHasOneRadioOfTheSongsTheySeeInTheirLibrary(t *testing.T) {
+	client := tests.Plus(broadcastingClient(t))
+	user := client.Create(factories.User)
+	colleague := client.Create(factories.User.State(factories.InOrganizationOf(user)))
+	heard, private, hidden := songOfLength(client, user, 100), songOfLength(client, colleague, 100), songOfLength(client, user, 100)
+	client.Create(factories.HiddenSong.For("user", user).For("song", hidden))
+	link := startRadio(t, client, user, "/api/songs/radio")
+	processes := playOnce(client)
+
+	if again := startRadio(t, client, user, "/api/songs/radio"); again != link {
+		t.Fatalf("%s became %s", link, again)
+	}
+	client.ActingAs(&colleague).GetJSON("/api/songs/radio").AssertOK().AssertJSONPath("url", nil)
+	client.ActingAs(&colleague).DeleteJSON("/api/songs/radio", nil).AssertNoContent()
+	client.Get(link).AssertOK().AssertHeader("Icy-Name", "All Songs")
+
+	inputs := inputsOf(processes)
+	if inputs[0] != heard.Path || slices.Contains(inputs, private.Path) || slices.Contains(inputs, hidden.Path) {
+		t.Fatalf("played %v", inputs)
+	}
+
+	client.ActingAs(&user).DeleteJSON("/api/songs/radio", nil).AssertNoContent()
+	client.Get(link).AssertNotFound()
+}
+
 func TestARadioOfAnArtistPlaysTheSongsOnTheirScreen(t *testing.T) {
 	client := broadcastingClient(t)
 	user := client.Create(factories.User)
@@ -300,6 +325,7 @@ func TestTheDemoTakesNoPodcastStationOrRadio(t *testing.T) {
 
 	for _, path := range []string{
 		"/api/playlists/" + client.Create(factories.PlaylistOwnedBy(user)).ID + "/radio", "/api/favorites/radio",
+		"/api/songs/radio",
 		"/api/genres/" + client.Create(factories.Genre).PublicID + "/radio",
 		"/api/artists/" + client.Create(factories.Artist).ID + "/radio",
 		"/api/radio/stations", "/api/podcasts",

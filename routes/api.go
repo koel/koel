@@ -203,6 +203,9 @@ func songRoutes(route *routing.Router) {
 	route.Get("/songs/favorite", songlists.Favorites)
 	route.Get("/songs/favorites", songlists.Favorites)
 	route.Post("/songs/by-ids", songlists.ByIDs).Limits(songLists)
+	route.Get("/songs/radio", playlistradios.Show(playlistradios.Library))
+	route.Post("/songs/radio", playlistradios.Store(playlistradios.Library)).Middleware(middleware.DisabledInDemo(http.StatusForbidden))
+	route.Delete("/songs/radio", playlistradios.Destroy(playlistradios.Library))
 
 	route.Middleware(middleware.RequiresPlus(http.StatusNotFound)).Limits(songLists).Group(func(route *routing.Router) {
 		route.Get("/songs/hidden", hiddensongs.Index)

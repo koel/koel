@@ -180,19 +180,20 @@ func (token PlaylistCollaborationToken) IsExpired(now time.Time) bool {
 	return token.CreatedAt == nil || !token.CreatedAt.Add(collaborationTokenLifetime).After(now)
 }
 
-// PlaylistRadio is a playlist, the favorites of the user in UserID, or the songs of a genre or an artist that the user
-// in OwnerID sees, broadcast as a radio station.
+// PlaylistRadio is a playlist, the favorites of the user in UserID, the songs of a genre or an artist that the user in
+// OwnerID sees, or the whole library the user in LibraryOwnerID sees, broadcast as a radio station.
 type PlaylistRadio struct {
-	ID         int64      `json:"id"`
-	PlaylistID *string    `json:"playlist_id"`
-	UserID     *int64     `json:"user_id"`
-	GenreID    *int64     `json:"genre_id"`
-	ArtistID   *string    `json:"artist_id"`
-	OwnerID    *int64     `json:"owner_id"`
-	Token      string     `json:"token"`
-	StartedAt  time.Time  `json:"started_at"`
-	CreatedAt  *time.Time `json:"created_at"`
-	UpdatedAt  *time.Time `json:"updated_at"`
+	ID             int64      `json:"id"`
+	PlaylistID     *string    `json:"playlist_id"`
+	UserID         *int64     `json:"user_id"`
+	GenreID        *int64     `json:"genre_id"`
+	ArtistID       *string    `json:"artist_id"`
+	OwnerID        *int64     `json:"owner_id"`
+	LibraryOwnerID *int64     `json:"library_owner_id"`
+	Token          string     `json:"token"`
+	StartedAt      time.Time  `json:"started_at"`
+	CreatedAt      *time.Time `json:"created_at"`
+	UpdatedAt      *time.Time `json:"updated_at"`
 
 	Playlist *Playlist `json:"playlist,omitzero" model:"belongs_to"`
 	User     *User     `json:"user,omitzero" model:"belongs_to"`
@@ -219,4 +220,8 @@ func RadioSourceOfGenre(genre Genre, owner User) RadioSource {
 
 func RadioSourceOfArtist(artist Artist, owner User) RadioSource {
 	return RadioSource{"artist_id": artist.ID, "owner_id": owner.ID}
+}
+
+func RadioSourceOfLibrary(owner User) RadioSource {
+	return RadioSource{"library_owner_id": owner.ID}
 }

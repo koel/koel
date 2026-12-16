@@ -2,6 +2,7 @@ import type { RadioSource } from '@/services/playlistRadioService'
 
 export interface ContextMenus {
   ALBUM: { album: Album }
+  ALL_SONGS: Record<string, never>
   ARTIST: { artist: Artist }
   FAVORITES: { playables: Playable[] }
   GENRE: { genre: Genre }

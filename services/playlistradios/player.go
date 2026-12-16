@@ -254,8 +254,8 @@ func (player *player) checkLink(ctx context.Context) error {
 	return err
 }
 
-// songsOf is what the station plays: the playlist, the genre or the artist's songs as its owner sees them, or the
-// user's favorites.
+// songsOf is what the station plays: the playlist, the genre, the artist or the library's songs as its owner sees them,
+// or the user's favorites.
 func songsOf(ctx context.Context, radio models.PlaylistRadio) (repositories.Viewer, []repositories.SongLength, error) {
 	switch {
 	case radio.GenreID != nil:
@@ -266,6 +266,8 @@ func songsOf(ctx context.Context, radio models.PlaylistRadio) (repositories.View
 		return songsForUser(ctx, *radio.OwnerID, func(ctx context.Context, viewer repositories.Viewer) ([]repositories.SongLength, error) {
 			return repositories.GetRadioSongLengthsOfArtist(ctx, viewer, *radio.ArtistID)
 		})
+	case radio.LibraryOwnerID != nil:
+		return songsForUser(ctx, *radio.LibraryOwnerID, repositories.GetRadioSongLengthsInLibrary)
 	case radio.PlaylistID == nil:
 		return songsForUser(ctx, *radio.UserID, repositories.GetFavoriteSongLengths)
 	}

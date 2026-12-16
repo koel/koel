@@ -1,5 +1,5 @@
-// Package playlistradios broadcasts a playlist, a user's favorites, a genre, or an artist, as a radio station, which
-// anyone with its secret link may tune in to.
+// Package playlistradios broadcasts a playlist, a user's favorites, a genre, an artist, or a user's whole library, as a
+// radio station, which anyone with its secret link may tune in to.
 package playlistradios
 
 import (

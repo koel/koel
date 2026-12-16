@@ -451,6 +451,11 @@ func GetRadioSongLengthsOfArtist(ctx context.Context, viewer Viewer, artistID st
 	return getSongLengths(ctx, unhiddenSongs(viewer).Scope(ofArtist(artistID)).OrderBy("id"))
 }
 
+// GetRadioSongLengthsInLibrary is GetRadioSongLengthsInGenre for every song the viewer sees.
+func GetRadioSongLengthsInLibrary(ctx context.Context, viewer Viewer) ([]SongLength, error) {
+	return getSongLengths(ctx, unhiddenSongs(viewer).OrderBy("id"))
+}
+
 // CountSongsOfViewer is the songs the viewer can access, without episodes.
 func CountSongsOfViewer(ctx context.Context, viewer Viewer) (int, error) {
 	return viewerSongs(viewer).Count(ctx)
