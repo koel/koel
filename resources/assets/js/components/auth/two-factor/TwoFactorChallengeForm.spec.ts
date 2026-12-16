@@ -1,8 +1,21 @@
-import { describe, expect, it } from 'vite-plus/test'
+import { describe, expect, it, vi } from 'vite-plus/test'
 import { screen, within } from '@testing-library/vue'
+import { HTTPError } from 'ky'
 import { createHarness } from '@/__tests__/TestHarness'
 import { authService } from '@/services/authService'
 import Component from './TwoFactorChallengeForm.vue'
+
+const mockToastError = vi.fn()
+
+vi.mock('@/composables/useMessageToaster', () => ({
+  useMessageToaster: () => ({
+    toastLoading: vi.fn(() => 'toast-id'),
+    toastError: mockToastError,
+    toastSuccess: vi.fn(),
+    updateToast: vi.fn(),
+    dismissToast: vi.fn(),
+  }),
+}))
 
 describe('twoFactorChallengeForm.vue', () => {
   const h = createHarness({ authenticated: false })
@@ -94,5 +107,18 @@ describe('twoFactorChallengeForm.vue', () => {
 
     expect(screen.getByTestId('two-factor-challenge-form').classList.contains('error')).toBe(true)
     expect(recoveryField.value).toBe('AAAA BBBB CCCC DDDD EEEE FFFF GGGG HHHH')
+  })
+
+  it('reports too many attempts instead of marking the code wrong', async () => {
+    h.mock(authService, 'submitTwoFactorChallenge').mockRejectedValue(
+      new HTTPError(new Response(null, { status: 429 }), new Request('http://test/api/test'), {} as any),
+    )
+    h.render(Component, { props: { loginToken: 'login-token-abc' } })
+
+    await typeTotp('123456')
+    await h.tick()
+
+    expect(mockToastError).toHaveBeenCalled()
+    expect(screen.getByTestId('two-factor-challenge-form').classList.contains('error')).toBe(false)
   })
 })

@@ -27,6 +27,7 @@
 import { onMounted, ref } from 'vue'
 import { useQRCode } from '@vueuse/integrations/useQRCode'
 import { authService } from '@/services/authService'
+import { isTooManyRequests } from '@/services/http'
 import { useForm } from '@/composables/useForm'
 import { useMessageToaster } from '@/composables/useMessageToaster'
 
@@ -63,6 +64,7 @@ const { data, handleSubmit } = useForm<{ code: string }>({
     toastSuccess('Two-factor authentication enabled.')
     emit('enrolled', result.recovery_codes)
   },
-  onError: () => toastError('Invalid code.'),
+  onError: (error: unknown) =>
+    toastError(isTooManyRequests(error) ? 'Too many attempts. Try again later.' : 'Invalid code.'),
 })
 </script>

@@ -4,6 +4,7 @@ package twofactor
 import (
 	"context"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/pquerna/otp"
@@ -12,6 +13,7 @@ import (
 	"go.laravel.com/crypt"
 	"go.laravel.com/date"
 	"go.laravel.com/model"
+	"go.laravel.com/rate"
 	"go.laravel.com/str"
 
 	"app/mails"
@@ -19,6 +21,8 @@ import (
 )
 
 const recoveryCodeCount = 8
+
+var codeAttemptLimit = rate.PerHour(5)
 
 // Enroll starts enrollment with a new secret and returns its otpauth:// URI for authenticator apps.
 func Enroll(ctx context.Context, user *models.User) (string, error) {
@@ -70,8 +74,23 @@ func Confirm(ctx context.Context, user *models.User, recoveryCodes []string) err
 }
 
 // Verify accepts a current code from the user's authenticator, or one of their recovery codes, which is then used
-// up.
+// up. A user who has tried too many codes gets a *rate.TooManyAttemptsError until the limit lets them try again, and a
+// right code resets their count.
 func Verify(ctx context.Context, user *models.User, code string) (bool, error) {
+	attemptsKey := "two-factor codes:" + strconv.FormatInt(user.ID, 10)
+	if _, err := rate.Attempt(ctx, attemptsKey, codeAttemptLimit); err != nil {
+		return false, err
+	}
+
+	verified, err := matchesCode(ctx, user, code)
+	if !verified || err != nil {
+		return verified, err
+	}
+
+	return true, rate.Clear(ctx, attemptsKey)
+}
+
+func matchesCode(ctx context.Context, user *models.User, code string) (bool, error) {
 	if user.TwoFactorSecret != nil {
 		valid, _ := totp.ValidateCustom(code, user.TwoFactorSecret.Value, date.Now(ctx), totp.ValidateOpts{
 			Period:    30,

@@ -34,6 +34,7 @@
 <script lang="ts" setup>
 import { ref } from 'vue'
 import { authService } from '@/services/authService'
+import { isTooManyRequests } from '@/services/http'
 import { useDialogBox } from '@/composables/useDialogBox'
 import { useForm } from '@/composables/useForm'
 import { useMessageToaster } from '@/composables/useMessageToaster'
@@ -82,6 +83,7 @@ const { data, handleSubmit } = useForm<{ code: string }>({
 
     cancel()
   },
-  onError: () => toastError('Invalid code.'),
+  onError: (error: unknown) =>
+    toastError(isTooManyRequests(error) ? 'Too many attempts. Try again later.' : 'Invalid code.'),
 })
 </script>

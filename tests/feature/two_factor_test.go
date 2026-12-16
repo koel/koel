@@ -67,6 +67,53 @@ func TestARecoveryCodeWorksOnce(t *testing.T) {
 	}
 }
 
+func TestTooManyWrongCodesStopTheTwoFactorChallenge(t *testing.T) {
+	client := tests.New(t)
+	user := client.Create(factories.User.State(factories.WithTwoFactor(twoFactorSecret)))
+	loginToken := startTwoFactorChallenge(client, user)
+
+	for range 5 {
+		client.PostJSON("/api/me/two-factor-challenge", map[string]string{"login_token": loginToken, "code": "000000x"}).
+			AssertUnauthorized()
+	}
+
+	client.PostJSON("/api/me/two-factor-challenge", map[string]string{"login_token": loginToken, "code": currentCode(t, client, twoFactorSecret)}).
+		AssertTooManyRequests().
+		AssertHeaderPresent("Retry-After")
+}
+
+func TestTooManyWrongCodesKeepTwoFactorLoginOn(t *testing.T) {
+	client := tests.New(t)
+	user := client.Create(factories.User.State(factories.WithTwoFactor(twoFactorSecret)))
+
+	for range 5 {
+		client.ActingAs(&user).DeleteJSON("/api/me/two-factor", map[string]string{"code": "000000x"}).AssertUnprocessable()
+	}
+
+	client.ActingAs(&user).DeleteJSON("/api/me/two-factor", map[string]string{"code": currentCode(t, client, twoFactorSecret)}).
+		AssertTooManyRequests()
+
+	stillOn, _ := model.Find[models.User](client.Context(), user.ID)
+	if !stillOn.HasTwoFactorEnabled() {
+		t.Fatal("two-factor login should stay on")
+	}
+}
+
+func TestARightCodeForgivesTheWrongOnes(t *testing.T) {
+	client := tests.New(t)
+	user := client.Create(factories.User.State(factories.WithTwoFactor(twoFactorSecret)))
+
+	for range 2 {
+		for range 4 {
+			client.ActingAs(&user).PostJSON("/api/me/two-factor/recovery-codes", map[string]string{"code": "000000x"}).
+				AssertUnprocessable()
+		}
+
+		client.ActingAs(&user).PostJSON("/api/me/two-factor/recovery-codes", map[string]string{"code": currentCode(t, client, twoFactorSecret)}).
+			AssertOK()
+	}
+}
+
 func TestEnrollingGivesAProvisioningURIAndConfirmingTurnsItOn(t *testing.T) {
 	client := tests.New(t)
 	user := client.Create(factories.User)

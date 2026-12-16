@@ -76,6 +76,11 @@ What Koel in Go does better than PHP Koel, for the release notes. Setup changes 
 
 - A passkey can work on every subdomain of your domain. Set `PASSKEYS_DOMAIN` if you open Koel at more than one.
 
+### Two-factor login
+
+- After 5 wrong two-factor codes, Koel makes the user wait before trying another, then allows one more every 12
+  minutes. A right code clears the count.
+
 ### Subsonic
 
 - Emptying a playlist's comment in a Subsonic app empties its description in Koel. Before, the old one stayed.

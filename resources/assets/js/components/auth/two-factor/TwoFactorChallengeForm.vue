@@ -27,8 +27,10 @@
 <script lang="ts" setup>
 import { onBeforeUnmount, ref, useTemplateRef } from 'vue'
 import { authService } from '@/services/authService'
+import { isTooManyRequests } from '@/services/http'
 import { logger } from '@/utils/logger'
 import { useForm } from '@/composables/useForm'
+import { useMessageToaster } from '@/composables/useMessageToaster'
 
 import Btn from '@/components/ui/form/Btn.vue'
 import AuthFormCard from '@/components/auth/AuthFormCard.vue'
@@ -36,6 +38,8 @@ import TwoFactorChallengeInput from '@/components/auth/two-factor/TwoFactorChall
 
 const props = defineProps<{ loginToken: string }>()
 const emit = defineEmits<{ (e: 'verified'): void; (e: 'cancel'): void }>()
+
+const { toastError } = useMessageToaster()
 
 const failed = ref(false)
 const codeInput = useTemplateRef<InstanceType<typeof TwoFactorChallengeInput>>('codeInput')
@@ -60,9 +64,15 @@ const { data, loading, handleSubmit } = useForm<{ code: string }>({
     emit('verified')
   },
   onError: (error: unknown) => {
-    failed.value = true
     logger.error(error)
     codeInput.value?.reset()
+
+    if (isTooManyRequests(error)) {
+      toastError('Too many attempts. Try again later.')
+      return
+    }
+
+    failed.value = true
     clearErrorResetTimer()
     errorResetTimer = window.setTimeout(() => {
       failed.value = false

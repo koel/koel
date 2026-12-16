@@ -11,6 +11,8 @@ export type HttpErrorBody = Partial<ServerValidationError>
 
 export const isHttpError = (error: unknown): error is HTTPError<HttpErrorBody> => error instanceof HTTPError
 
+export const isTooManyRequests = (error: unknown) => isHttpError(error) && error.response.status === 429
+
 export const getHttpErrorBody = (error: HTTPError<HttpErrorBody>) =>
   typeof error.data === 'object' ? error.data : undefined
 
