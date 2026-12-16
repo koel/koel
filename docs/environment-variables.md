@@ -71,7 +71,7 @@ Required when `STORAGE_DRIVER=sftp`.
 | Variable | Description | Default |
 |---|---|---|
 | `SFTP_HOST` | The SFTP server hostname. | _(empty)_ |
-| `SFTP_PORT` | The SFTP server port. | _(empty)_ |
+| `SFTP_PORT` | The SFTP server port. | `22` |
 | `SFTP_ROOT` | The absolute path on the SFTP server to store media files. | _(empty)_ |
 | `SFTP_USERNAME` | The SFTP username. | _(empty)_ |
 | `SFTP_PASSWORD` | The SFTP password. | _(empty)_ |
