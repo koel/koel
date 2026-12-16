@@ -162,6 +162,16 @@ func GetSongsOfStandardPlaylist(ctx context.Context, viewer Viewer, playlist mod
 	return withSongs(ctx, viewer, entries)
 }
 
+// GetSongLengthsOfStandardPlaylist is GetSongsOfStandardPlaylist as song lengths.
+func GetSongLengthsOfStandardPlaylist(ctx context.Context, viewer Viewer, playlist models.Playlist) ([]SongLength, error) {
+	return getSongLengths(ctx, model.Query[models.Song]().
+		Scope(AccessibleSongs(viewer)).
+		Join("playlist_song", "playlist_song.song_id", "=", "id").
+		WhereEq("playlist_song.playlist_id", playlist.ID).
+		OrderBy("playlist_song.position").
+		OrderBy("playlist_song.id"))
+}
+
 // GetSongsInPlaylist is the songs among the IDs that the playlist holds.
 func GetSongsInPlaylist(ctx context.Context, viewer Viewer, playlist models.Playlist, songIDs []string) ([]PlaylistSong, error) {
 	entries, err := getByIDs(ctx, entriesOf(playlist).With("user"), "song_id", songIDs)

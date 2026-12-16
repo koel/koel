@@ -2,6 +2,7 @@ package playlistradios
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -39,7 +40,10 @@ const (
 	linkAge = 30 * time.Minute
 )
 
-var errLinkGone = errors.New("the station's link is gone")
+var (
+	errLinkGone = errors.New("the station's link is gone")
+	errSongGone = errors.New("the song is gone")
+)
 
 // player plays a station's songs one after the other. ffmpeg turns each into MP3 of one format, so that they follow one
 // another in a single stream.
@@ -68,7 +72,7 @@ func (player *player) run(ctx context.Context) error {
 			return err
 		}
 
-		songs, err := songsOf(ctx, *radio)
+		viewer, songs, err := songsOf(ctx, *radio)
 		if len(songs) == 0 || err != nil {
 			return err
 		}
@@ -78,7 +82,7 @@ func (player *player) run(ctx context.Context) error {
 			loop = loopsPlayed(lengthsOf(songs), elapsed)
 		}
 
-		ordered := make([]models.Song, len(songs))
+		ordered := make([]repositories.SongLength, len(songs))
 		for position, index := range playingOrder(*radio, len(songs), loop) {
 			ordered[position] = songs[index]
 		}
@@ -90,7 +94,7 @@ func (player *player) run(ctx context.Context) error {
 		}
 
 		isWholeLoop := start == 0 && offset == 0
-		hasPlayed, err := player.playLoop(ctx, ordered[start:], offset)
+		hasPlayed, err := player.playLoop(ctx, viewer, ordered[start:], offset)
 		if errors.Is(err, errLinkGone) || err == nil && isWholeLoop && !hasPlayed {
 			return nil
 		}
@@ -102,9 +106,9 @@ func (player *player) run(ctx context.Context) error {
 
 // playLoop finds the next song's audio while one plays, so a song that has to be fetched starts without a gap. It
 // reports whether any song gave audio.
-func (player *player) playLoop(ctx context.Context, songs []models.Song, offset float64) (bool, error) {
+func (player *player) playLoop(ctx context.Context, viewer repositories.Viewer, songs []repositories.SongLength, offset float64) (bool, error) {
 	var hasPlayed bool
-	current := prepare(ctx, songs[0])
+	current := loadAndPrepare(ctx, viewer, songs[0].ID)
 
 	for index := range songs {
 		var next preparedSong
@@ -118,7 +122,7 @@ func (player *player) playLoop(ctx context.Context, songs []models.Song, offset 
 			},
 			func(ctx context.Context) error {
 				if index+1 < len(songs) {
-					next = prepare(ctx, songs[index+1])
+					next = loadAndPrepare(ctx, viewer, songs[index+1].ID)
 				}
 
 				return nil
@@ -132,6 +136,15 @@ func (player *player) playLoop(ctx context.Context, songs []models.Song, offset 
 	}
 
 	return hasPlayed, nil
+}
+
+func loadAndPrepare(ctx context.Context, viewer repositories.Viewer, id string) preparedSong {
+	song, err := repositories.FindSongForViewer(ctx, viewer, id)
+	if song == nil || err != nil {
+		return preparedSong{song: models.Song{ID: id}, err: cmp.Or(err, errSongGone)}
+	}
+
+	return prepare(ctx, *song)
 }
 
 func prepare(ctx context.Context, song models.Song) preparedSong {
@@ -243,74 +256,69 @@ func (player *player) checkLink(ctx context.Context) error {
 
 // songsOf is what the station plays: the playlist, the genre or the artist's songs as its owner sees them, or the
 // user's favorites.
-func songsOf(ctx context.Context, radio models.PlaylistRadio) ([]models.Song, error) {
+func songsOf(ctx context.Context, radio models.PlaylistRadio) (repositories.Viewer, []repositories.SongLength, error) {
 	switch {
 	case radio.GenreID != nil:
-		return songsForUser(ctx, *radio.OwnerID, func(ctx context.Context, viewer repositories.Viewer) ([]models.Song, error) {
-			return repositories.GetRadioSongsInGenre(ctx, viewer, *radio.GenreID)
+		return songsForUser(ctx, *radio.OwnerID, func(ctx context.Context, viewer repositories.Viewer) ([]repositories.SongLength, error) {
+			return repositories.GetRadioSongLengthsInGenre(ctx, viewer, *radio.GenreID)
 		})
 	case radio.ArtistID != nil:
-		return songsForUser(ctx, *radio.OwnerID, func(ctx context.Context, viewer repositories.Viewer) ([]models.Song, error) {
-			return repositories.GetRadioSongsOfArtist(ctx, viewer, *radio.ArtistID)
+		return songsForUser(ctx, *radio.OwnerID, func(ctx context.Context, viewer repositories.Viewer) ([]repositories.SongLength, error) {
+			return repositories.GetRadioSongLengthsOfArtist(ctx, viewer, *radio.ArtistID)
 		})
 	case radio.PlaylistID == nil:
-		return songsForUser(ctx, *radio.UserID, repositories.GetFavoriteSongs)
+		return songsForUser(ctx, *radio.UserID, repositories.GetFavoriteSongLengths)
 	}
 
 	playlist, err := repositories.GetPlaylistWithMembers(ctx, *radio.PlaylistID)
 	if db.IsNotFound(err) {
-		return nil, nil
+		return repositories.Viewer{}, nil, nil
 	}
 	if err != nil {
-		return nil, err
+		return repositories.Viewer{}, nil, err
 	}
 
 	owner, hasOwner := playlist.Owner()
 	if !hasOwner {
-		return nil, nil
+		return repositories.Viewer{}, nil, nil
 	}
 
 	viewer, err := viewers.Of(ctx, owner)
 	if err != nil {
-		return nil, err
+		return viewer, nil, err
 	}
 
+	var songs []repositories.SongLength
 	if playlist.IsSmart() {
-		return repositories.GetSongsOfSmartPlaylist(ctx, viewer, playlist)
+		songs, err = repositories.GetSongLengthsOfSmartPlaylist(ctx, viewer, playlist)
+	} else {
+		songs, err = repositories.GetSongLengthsOfStandardPlaylist(ctx, viewer, playlist)
 	}
 
-	entries, err := repositories.GetSongsOfStandardPlaylist(ctx, viewer, playlist)
-	if err != nil {
-		return nil, err
-	}
-
-	songs := make([]models.Song, len(entries))
-	for i, entry := range entries {
-		songs[i] = entry.Song
-	}
-
-	return songs, nil
+	return viewer, songs, err
 }
 
 func songsForUser(
 	ctx context.Context,
 	userID int64,
-	getSongs func(ctx context.Context, viewer repositories.Viewer) ([]models.Song, error),
-) ([]models.Song, error) {
+	getSongs func(ctx context.Context, viewer repositories.Viewer) ([]repositories.SongLength, error),
+) (repositories.Viewer, []repositories.SongLength, error) {
 	user, err := repositories.FindUser(ctx, userID)
 	if user == nil || err != nil {
-		return nil, err
+		return repositories.Viewer{}, nil, err
 	}
 
 	viewer, err := viewers.Of(ctx, *user)
 	if err != nil {
-		return nil, err
+		return viewer, nil, err
 	}
 
-	return getSongs(ctx, viewer)
+	songs, err := getSongs(ctx, viewer)
+
+	return viewer, songs, err
 }
 
-func lengthsOf(songs []models.Song) []float64 {
+func lengthsOf(songs []repositories.SongLength) []float64 {
 	lengths := make([]float64, len(songs))
 	for i, song := range songs {
 		lengths[i] = song.Length

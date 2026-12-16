@@ -311,3 +311,55 @@ func TestTheDemoTakesNoPodcastStationOrRadio(t *testing.T) {
 		t.Fatalf("started %d radios, %v", count, err)
 	}
 }
+
+func TestASmartPlaylistsRadioPlaysTheMatchingSongs(t *testing.T) {
+	client := broadcastingClient(t)
+	owner := client.Create(factories.User)
+	matching := client.Create(factories.Song, func(song *models.Song) { song.OwnerID, song.Length, song.StoredTitle = &owner.ID, 100, "Wanted" })
+	other := songOfLength(client, owner, 100)
+	playlist := client.Create(factories.PlaylistOwnedBy(owner), func(playlist *models.Playlist) {
+		playlist.StoredRules = new(`[{"id":"9e3c4b38-6b4b-4bb0-9a43-8d4a8b8d2a01","rules":[{"id":"9e3c4b38-6b4b-4bb0-9a43-8d4a8b8d2a01","model":"title","operator":"is","value":["Wanted"]}]}]`)
+	})
+	link := startRadio(t, client, owner, "/api/playlists/"+playlist.ID+"/radio")
+	processes := playOnce(client)
+
+	client.Get(link).AssertOK()
+
+	if inputs := inputsOf(processes); inputs[0] != matching.Path || slices.Contains(inputs, other.Path) {
+		t.Fatalf("played %v", inputs)
+	}
+}
+
+func TestARadioSkipsASongDeletedDuringTheLoop(t *testing.T) {
+	client := broadcastingClient(t)
+	owner := client.Create(factories.User)
+	playlist := client.Create(factories.PlaylistOwnedBy(owner))
+	songs := make([]models.Song, 3)
+	for i := range songs {
+		songs[i] = songOfLength(client, owner, 100)
+		client.Create(factories.PlaylistEntry.For("playlist", playlist).For("song", songs[i]).For("user", owner))
+	}
+	link := startRadio(t, client, owner, "/api/playlists/"+playlist.ID+"/radio")
+	isFirst := true
+	processes := processtest.New(client).Respond("*libmp3lame*", processtest.AnswerFunc(func(command *process.Command) processtest.Answer {
+		if !isFirst {
+			return processtest.Result{ExitCode: 1}
+		}
+		isFirst = false
+		for _, song := range songs {
+			if song.Path != argumentAfter(command, "-i") {
+				if err := model.Delete(client.Context(), &song); err != nil {
+					t.Error(err)
+				}
+			}
+		}
+
+		return processtest.Result{Output: "audio\n"}
+	}))
+
+	client.Get(link).AssertOK()
+
+	if played := slices.Compact(slices.Sorted(slices.Values(inputsOf(processes)))); len(played) > 2 {
+		t.Fatalf("played %v", played)
+	}
+}

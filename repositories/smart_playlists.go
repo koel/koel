@@ -23,6 +23,12 @@ func GetSongsOfSmartPlaylist(ctx context.Context, viewer Viewer, playlist models
 	return takeWithinTimeLimit(playlist, songs, func(song models.Song) float64 { return song.Length }), err
 }
 
+func GetSongLengthsOfSmartPlaylist(ctx context.Context, viewer Viewer, playlist models.Playlist) ([]SongLength, error) {
+	songs, err := getSongLengths(ctx, songsMatchingRules(ctx, viewer, playlist))
+
+	return takeWithinTimeLimit(playlist, songs, func(song SongLength) float64 { return song.Length }), err
+}
+
 func getLengthsInSmartPlaylist(ctx context.Context, viewer Viewer, playlist models.Playlist) ([]float64, error) {
 	lengths, err := songsMatchingRules(ctx, viewer, playlist).Pluck[float64](ctx, "length")
 

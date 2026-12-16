@@ -1,6 +1,7 @@
 package unit_test
 
 import (
+	"slices"
 	"strings"
 	"testing"
 	"testing/synctest"
@@ -11,7 +12,9 @@ import (
 
 	"app/database/factories"
 	"app/models"
+	"app/repositories"
 	"app/services/playlistradios"
+	"app/services/viewers"
 	"app/tests"
 )
 
@@ -47,4 +50,37 @@ func TestAPlayingStationEndsWhenItsPlaylistIsDeleted(t *testing.T) {
 			t.Fatalf("heard %d bytes", heard)
 		}
 	})
+}
+
+func TestAStandardPlaylistsStationHasTheSongsItsOwnerCanAccessInPlaylistOrder(t *testing.T) {
+	client := tests.Plus(tests.New(t))
+	owner := client.Create(factories.User)
+	colleague := client.Create(factories.User.State(factories.InOrganizationOf(owner)))
+	playlist := client.Create(factories.PlaylistOwnedBy(owner))
+	songOf := func(user models.User) models.Song {
+		return client.Create(factories.Song.State(factories.OwnedBy(user)))
+	}
+	last, private, first := songOf(owner), songOf(colleague), songOf(owner)
+	for position, song := range []models.Song{last, private, first} {
+		client.Create(factories.PlaylistEntry.For("playlist", playlist).For("song", song).For("user", owner), func(entry *models.PlaylistEntry) {
+			entry.Position = int64(3 - position)
+		})
+	}
+	viewer, err := viewers.Of(client.Context(), owner)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	songs, err := repositories.GetSongLengthsOfStandardPlaylist(client.Context(), viewer, playlist)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	ids := make([]string, len(songs))
+	for i, song := range songs {
+		ids[i] = song.ID
+	}
+	if want := []string{first.ID, last.ID}; !slices.Equal(ids, want) {
+		t.Fatalf("got %v, want %v", ids, want)
+	}
 }

@@ -35,6 +35,16 @@ func paginateSongs(ctx context.Context, viewer Viewer, songs *model.Builder[mode
 	return paginate(ctx, songs.Scope(withSongDetails(viewer)), keys, func(song models.Song) any { return song.ID }, request, songsPerPage)
 }
 
+// SongLength is all a playlist radio holds of each song while it plays a loop.
+type SongLength struct {
+	ID     string
+	Length float64
+}
+
+func getSongLengths(ctx context.Context, songs *model.Builder[models.Song]) ([]SongLength, error) {
+	return songs.Select("id", "length").Get[SongLength](ctx)
+}
+
 func FindSong(ctx context.Context, id string) (models.Song, error) {
 	return model.Query[models.Song]().Find(ctx, id)
 }
@@ -320,10 +330,18 @@ func GetSongsSimilarTo(ctx context.Context, viewer Viewer, songs []models.Song, 
 
 // GetFavoriteSongs is the viewer's favorite songs and episodes, in the order the viewer arranged them.
 func GetFavoriteSongs(ctx context.Context, viewer Viewer) ([]models.Song, error) {
-	return playablesWithDetails(viewer).
+	return favoritesOf(viewer).Scope(withSongDetails(viewer)).Get(ctx)
+}
+
+func GetFavoriteSongLengths(ctx context.Context, viewer Viewer) ([]SongLength, error) {
+	return getSongLengths(ctx, favoritesOf(viewer))
+}
+
+func favoritesOf(viewer Viewer) *model.Builder[models.Song] {
+	return model.Query[models.Song]().
+		Scope(AccessibleSongs(viewer)).
 		WhereHas("favorites", ofUser[models.Favorite](viewer.User)).
-		OrderBySub(viewer.favoriteOf[models.Song]("songs.id").Select("favorites.position")).
-		Get(ctx)
+		OrderBySub(viewer.favoriteOf[models.Song]("songs.id").Select("favorites.position"))
 }
 
 // GetHiddenSongs is the songs the viewer hid, the latest first.
@@ -422,14 +440,15 @@ func ofArtist(artistID string) func(*model.Builder[models.Song]) *model.Builder[
 	}
 }
 
-// GetRadioSongsInGenre is the viewer's songs in the genre without the hidden ones, in an order that stays the same.
-func GetRadioSongsInGenre(ctx context.Context, viewer Viewer, genreID int64) ([]models.Song, error) {
-	return unhiddenSongs(viewer).WhereRelationEq("genres", "id", genreID).OrderBy("id").Get(ctx)
+// GetRadioSongLengthsInGenre is the viewer's songs in the genre without the hidden ones, in an order that stays the
+// same.
+func GetRadioSongLengthsInGenre(ctx context.Context, viewer Viewer, genreID int64) ([]SongLength, error) {
+	return getSongLengths(ctx, unhiddenSongs(viewer).WhereRelationEq("genres", "id", genreID).OrderBy("id"))
 }
 
-// GetRadioSongsOfArtist is GetRadioSongsInGenre for an artist.
-func GetRadioSongsOfArtist(ctx context.Context, viewer Viewer, artistID string) ([]models.Song, error) {
-	return unhiddenSongs(viewer).Scope(ofArtist(artistID)).OrderBy("id").Get(ctx)
+// GetRadioSongLengthsOfArtist is GetRadioSongLengthsInGenre for an artist.
+func GetRadioSongLengthsOfArtist(ctx context.Context, viewer Viewer, artistID string) ([]SongLength, error) {
+	return getSongLengths(ctx, unhiddenSongs(viewer).Scope(ofArtist(artistID)).OrderBy("id"))
 }
 
 // CountSongsOfViewer is the songs the viewer can access, without episodes.
