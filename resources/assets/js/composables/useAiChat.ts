@@ -20,12 +20,13 @@ export const useAiChat = () => {
     })
   }
 
-  const addAssistantMessage = (text: string, error = false) => {
+  const addAssistantMessage = (text: string, error = false, plainText = false) => {
     messages.value.push({
       id: `msg-${++idCounter}`,
       role: 'assistant',
       content: text,
       error,
+      plainText,
     })
   }
 
@@ -43,14 +44,15 @@ export const useAiChat = () => {
       reply.content += piece
     }
 
-    const showFinalReply = (content: string, error = false) => {
+    const showFinalReply = (content: string, error = false, plainText = false) => {
       if (!reply) {
-        addAssistantMessage(content, error)
+        addAssistantMessage(content, error, plainText)
         return
       }
 
       reply.content = content
       reply.error = error
+      reply.plainText = plainText
     }
 
     try {
@@ -64,7 +66,8 @@ export const useAiChat = () => {
       )
 
       const result = aiService.handleResponse(response)
-      showFinalReply(result.message)
+      const showsLyrics = result.action === 'show_lyrics' || result.action === 'update_lyrics'
+      showFinalReply(result.message, false, showsLyrics)
 
       return result
     } catch (e: unknown) {

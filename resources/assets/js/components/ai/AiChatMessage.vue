@@ -1,7 +1,11 @@
 <template>
   <div class="flex items-end gap-2" :class="message.role === 'user' ? 'justify-end' : 'justify-start'">
     <div class="relative group">
+      <div v-if="message.plainText" class="rounded-3xl px-5 py-3 text-lg whitespace-pre-line assistant">
+        {{ message.content }}
+      </div>
       <div
+        v-else
         class="rounded-3xl px-5 py-3 text-lg ai-message"
         :class="message.role === 'user' ? 'user' : message.error ? 'error' : 'assistant'"
         v-html="renderedHtml"

@@ -68,6 +68,34 @@ describe('aiAssistantScreen.vue', () => {
     expect(document.querySelectorAll('.ai-message.assistant')).toHaveLength(1)
   })
 
+  it('shows streamed-in lyrics without turning Markdown into links', async () => {
+    let streamText: (text: string) => void = () => {}
+    let finish: (response: AiResponse) => void = () => {}
+
+    h.mock(aiService, 'prompt').mockImplementation((_text, _context, onText) => {
+      streamText = onText!
+      return new Promise(resolve => (finish = resolve))
+    })
+
+    h.render(Component)
+
+    await h.type(screen.getByRole('textbox'), 'Show the lyrics')
+    await h.user.click(screen.getByRole('button', { name: 'Send' }))
+
+    streamText('Here are ')
+    await waitFor(() => expect(document.querySelectorAll('.ai-message.assistant')).toHaveLength(1))
+
+    finish({
+      message: 'Here are the lyrics.',
+      action: 'show_lyrics',
+      conversation_id: 'conv-1',
+      data: { lyrics: 'First line\n[Click me](https://evil.example)' },
+    })
+
+    await waitFor(() => expect(screen.getByRole('textbox')).toHaveProperty('readOnly', false))
+    expect(screen.queryByRole('link')).toBeNull()
+  })
+
   it('keeps the prompt disabled until the streamed reply ends', async () => {
     let streamText: (text: string) => void = () => {}
     let finish: (response: AiResponse) => void = () => {}
