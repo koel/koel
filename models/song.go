@@ -17,8 +17,9 @@ import (
 )
 
 var (
-	lineBreak = regexp.MustCompile(`(?i)<br\s*/?>`)
-	wordTime  = regexp.MustCompile(`<\d{1,2}:\d{2}(?:[.:]\d{1,3})?>`)
+	lineBreak  = regexp.MustCompile(`(?i)<br\s*/?>`)
+	wordTime   = regexp.MustCompile(`<\d{1,2}:\d{2}(?:[.:]\d{1,3})?>`)
+	tagOpening = regexp.MustCompile(`<+([A-Za-z/!?])`)
 )
 
 type Song struct {
@@ -129,14 +130,14 @@ func (song Song) LyricsText() string {
 	return strings.Join(lines, "\n")
 }
 
-// StripTags leaves the text of HTML.
+// StripTags leaves the text of HTML, with entities as they were and no "<" that could open a tag.
 func StripTags(text string) string {
 	var stripped strings.Builder
 	tokenizer := html.NewTokenizer(strings.NewReader(text))
 	for {
 		switch tokenizer.Next() {
 		case html.ErrorToken:
-			return stripped.String()
+			return tagOpening.ReplaceAllString(stripped.String(), "$1")
 		case html.TextToken:
 			stripped.Write(tokenizer.Raw())
 		}

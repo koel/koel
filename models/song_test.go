@@ -34,3 +34,16 @@ func TestOnlySongsByAKnownArtistAreScrobbleable(t *testing.T) {
 		}
 	}
 }
+
+func TestStripTagsLeavesNoMarkup(t *testing.T) {
+	for html, text := range map[string]string{
+		"<p>Hello <b>world</b></p>":                     "Hello world",
+		"Rock & Roll &amp; <3 &lt;img&gt;":              "Rock & Roll &amp; <3 &lt;img&gt;",
+		"<title><img src=x onerror=alert(1)></title>Hi": "img src=x onerror=alert(1)>Hi",
+		"<<<b>img src=x onerror=alert(1)>":              "img src=x onerror=alert(1)>",
+	} {
+		if stripped := StripTags(html); stripped != text {
+			t.Errorf("%q: got %q, want %q", html, stripped, text)
+		}
+	}
+}

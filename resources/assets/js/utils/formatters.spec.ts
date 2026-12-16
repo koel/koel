@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vite-plus/test'
 import type { ServerValidationError } from './formatters'
 import {
   br2nl,
+  cr2lf,
   formatBytes,
   normalizeForComparison,
   parseValidationError,
@@ -54,6 +55,13 @@ describe('formatters utils', () => {
     ['foo<br />bar', 'foo\nbar'],
     ['foo<br>bar<br/>baz', 'foo\nbar\nbaz'],
   ])('converts <br> tags in %s to line breaks', (input, output) => expect(br2nl(input)).toEqual(output))
+
+  it.each([
+    ['foo\r\nbar\rbaz\nqux', 'foo\nbar\nbaz\nqux'],
+    ['Rock & Roll <3 &amp; <img src=x onerror=alert(1)>', 'Rock & Roll <3 &amp; <img src=x onerror=alert(1)>'],
+  ])('converts carriage returns in %s to line feeds and leaves the rest as is', (input, output) =>
+    expect(cr2lf(input)).toEqual(output),
+  )
 
   it.each([
     ['foo', 'Foo'],
