@@ -239,6 +239,23 @@ function find_ffmpeg_path(): ?string
     return null;
 }
 
+/**
+ * @param array<string> $arguments
+ *
+ * @return array<string>
+ */
+function artisan_command(array $arguments, string $phpBinary = PHP_BINARY): array
+{
+    $runsAsFrankenPhp = Str::startsWith(basename($phpBinary), 'frankenphp');
+
+    return [
+        $phpBinary,
+        ...($runsAsFrankenPhp ? ['php-cli'] : []),
+        base_path('artisan'),
+        ...$arguments,
+    ];
+}
+
 function koel_build_id(): ?string
 {
     return once(static function (): ?string {

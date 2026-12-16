@@ -17,14 +17,12 @@ class ParallelPodcastSync
     public function execute(array $ids, int $jobs, Closure $onResult): void
     {
         $commands = array_map(
-            static fn (array $chunk): array => [
-                PHP_BINARY,
-                base_path('artisan'),
+            static fn (array $chunk): array => artisan_command([
                 'koel:podcasts:sync-chunk',
                 '--no-interaction',
                 '--no-ansi',
                 ...$chunk,
-            ],
+            ]),
             array_chunk($ids, (int) ceil(count($ids) / $jobs)),
         );
 
