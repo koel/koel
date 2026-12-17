@@ -53,6 +53,8 @@ What Koel in Go does better than PHP Koel, for the release notes. Setup changes 
   and `koel koel:scan --jobs` overrides it for one run.
 - Scans that run at the same time, and uploads during a scan, no longer add a file's song twice.
 - A scan no longer leaves unused small covers in the images folder.
+- Genre pages, genre radio and the home screen's similar songs open quickly in a large library on SQLite, where they
+  took several seconds.
 - `koel koel:watch` watches the media folder and keeps the library in step, with nothing else to install. It
   replaces the `inotifywait` setup.
 

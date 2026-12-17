@@ -16,4 +16,5 @@ var All = []db.Migration{
 	{Name: "2026_12_14_000001_add_genre_and_artist_to_playlist_radios_table", Run: addGenreAndArtistToPlaylistRadiosTable},
 	{Name: "2026_12_16_000001_use_one_collation_for_all_tables", Run: useOneCollationForAllTables},
 	{Name: "2026_12_16_000002_add_library_owner_to_playlist_radios_table", Run: addLibraryOwnerToPlaylistRadiosTable},
+	{Name: "2026_12_17_000001_add_song_and_genre_index_to_genre_song_table", Run: addSongAndGenreIndexToGenreSongTable},
 }
