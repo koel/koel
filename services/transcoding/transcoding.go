@@ -37,6 +37,18 @@ const (
 
 var ErrFFmpegMissing = errors.New("ffmpeg not found or not executable")
 
+type transcodeSpec struct {
+	song        models.Song
+	bitRate     int
+	preview     *values.PreviewSection
+	localSource string
+}
+
+type fileDigest struct {
+	hash string
+	size int64
+}
+
 type FailedError struct {
 	Output string
 }
@@ -59,31 +71,25 @@ func IsNeeded(ctx context.Context, song models.Song) bool {
 // Location is where the song's transcode at the bit rate is, made first if needed. One caller makes it while others
 // for the same song wait. A copy of the song already on this machine, at localSource, is used instead of fetching one.
 func Location(ctx context.Context, song models.Song, bitRate int, localSource string) (values.AudioSource, error) {
-	lockName := support.CacheKey("transcode", song.ID, strconv.Itoa(bitRate))
+	spec := transcodeSpec{song: song, bitRate: bitRate, localSource: localSource}
 
-	return findOrCreateWithLock(ctx, lockName, song, bitRate, nil, localSource)
+	return spec.findOrCreateWithLock(ctx, support.CacheKey("transcode", song.ID, strconv.Itoa(bitRate)))
 }
 
 // PreviewLocation is where the song's preview is, made first if needed.
 func PreviewLocation(ctx context.Context, song models.Song, localSource string) (values.AudioSource, error) {
 	preview := values.PreviewSectionOf(song.Length)
+	spec := transcodeSpec{song: song, bitRate: PreviewBitRate, preview: &preview, localSource: localSource}
 
-	return findOrCreateWithLock(ctx, support.CacheKey("preview", song.ID), song, PreviewBitRate, &preview, localSource)
+	return spec.findOrCreateWithLock(ctx, support.CacheKey("preview", song.ID))
 }
 
-func findOrCreateWithLock(
-	ctx context.Context,
-	lockName string,
-	song models.Song,
-	bitRate int,
-	preview *values.PreviewSection,
-	localSource string,
-) (values.AudioSource, error) {
+func (spec transcodeSpec) findOrCreateWithLock(ctx context.Context, lockName string) (values.AudioSource, error) {
 	var source values.AudioSource
 
 	err := cache.Lock(lockName, lockTime).BlockRun(ctx, lockWaitTime, func(ctx context.Context) error {
 		var err error
-		source, err = findOrCreate(ctx, song, bitRate, preview, localSource)
+		source, err = spec.findOrCreate(ctx)
 
 		return err
 	})
@@ -91,14 +97,10 @@ func findOrCreateWithLock(
 	return source, err
 }
 
-func findOrCreate(
-	ctx context.Context,
-	song models.Song,
-	bitRate int,
-	preview *values.PreviewSection,
-	localSource string,
-) (values.AudioSource, error) {
-	existing, err := repositories.FindTranscode(ctx, song.ID, bitRate, preview != nil)
+func (spec transcodeSpec) findOrCreate(ctx context.Context) (values.AudioSource, error) {
+	song := spec.song
+
+	existing, err := repositories.FindTranscode(ctx, song.ID, spec.bitRate, spec.isPreview())
 	if err != nil {
 		return values.AudioSource{}, err
 	}
@@ -116,27 +118,36 @@ func findOrCreate(
 		_ = os.Remove(existing.Location)
 	}
 
-	if localSource == "" {
+	if spec.localSource == "" {
 		var cleanUp func()
-		if localSource, cleanUp, err = storage.LocalFile(ctx, song.StorageType().PathOf(song.Path)); err != nil {
+		if spec.localSource, cleanUp, err = storage.LocalFile(ctx, song.StorageType().PathOf(song.Path)); err != nil {
 			return values.AudioSource{}, err
 		}
 		defer cleanUp()
 	}
 
-	name := fmt.Sprintf("transcodes/%d/%s.m4a", bitRate, str.ULID())
+	name := fmt.Sprintf("transcodes/%d/%s.m4a", spec.bitRate, str.ULID())
 	if cloud, isCloud := storage.(songstorage.Cloud); isCloud {
-		return createInCloud(ctx, cloud, name, song, bitRate, preview, localSource)
+		return spec.createInCloud(ctx, cloud, name)
 	}
 
 	destination := services.From(ctx).Koel.ArtifactPath(name)
-	if err := Transcode(ctx, localSource, destination, bitRate, preview); err != nil {
+	if err := Transcode(ctx, spec.localSource, destination, spec.bitRate, spec.preview); err != nil {
 		_ = os.Remove(destination)
 
 		return values.AudioSource{}, err
 	}
 
-	return values.TranscodeSource(destination), save(ctx, song, destination, destination, bitRate, preview != nil)
+	digest, err := digestOf(destination)
+	if err != nil {
+		return values.AudioSource{}, err
+	}
+
+	return values.TranscodeSource(destination), spec.save(ctx, destination, digest)
+}
+
+func (spec transcodeSpec) isPreview() bool {
+	return spec.preview != nil
 }
 
 // IsKeptInCloud reports whether the transcode is next to its cloud song. Koel's Rust port keeps the transcodes of
@@ -145,19 +156,16 @@ func IsKeptInCloud(storage enums.SongStorageType, location string) bool {
 	return storage.IsCloud() && !filepath.IsAbs(location)
 }
 
-func createInCloud(
-	ctx context.Context,
-	cloud songstorage.Cloud,
-	name string,
-	song models.Song,
-	bitRate int,
-	preview *values.PreviewSection,
-	localSource string,
-) (values.AudioSource, error) {
+func (spec transcodeSpec) createInCloud(ctx context.Context, cloud songstorage.Cloud, name string) (values.AudioSource, error) {
 	temporary := services.From(ctx).Koel.TemporaryPath(str.ULID() + ".m4a")
 	defer os.Remove(temporary)
 
-	if err := Transcode(ctx, localSource, temporary, bitRate, preview); err != nil {
+	if err := Transcode(ctx, spec.localSource, temporary, spec.bitRate, spec.preview); err != nil {
+		return values.AudioSource{}, err
+	}
+
+	digest, err := digestOf(temporary)
+	if err != nil {
 		return values.AudioSource{}, err
 	}
 
@@ -165,7 +173,7 @@ func createInCloud(
 		return values.AudioSource{}, err
 	}
 
-	if err := save(ctx, song, temporary, name, bitRate, preview != nil); err != nil {
+	if err := spec.save(ctx, name, digest); err != nil {
 		return values.AudioSource{}, errors.Join(err, cloud.Delete(context.WithoutCancel(ctx), name, false))
 	}
 
@@ -185,41 +193,36 @@ func isValid(transcode models.Transcode, song models.Song) bool {
 	return isWhole && !isOlderThanSource
 }
 
-func save(ctx context.Context, song models.Song, path, location string, bitRate int, isPreview bool) error {
-	hash, size, err := digest(path)
-	if err != nil {
-		return err
-	}
-
+func (spec transcodeSpec) save(ctx context.Context, location string, digest fileDigest) error {
 	transcode := models.Transcode{
-		SongID:    song.ID,
-		BitRate:   int64(bitRate),
+		SongID:    spec.song.ID,
+		BitRate:   int64(spec.bitRate),
 		Location:  location,
-		Hash:      hash,
-		FileSize:  &size,
-		IsPreview: isPreview,
+		Hash:      digest.hash,
+		FileSize:  &digest.size,
+		IsPreview: spec.isPreview(),
 	}
 
-	_, err = model.Upsert(ctx, []models.Transcode{transcode}, []string{"song_id", "bit_rate", "is_preview"},
+	_, err := model.Upsert(ctx, []models.Transcode{transcode}, []string{"song_id", "bit_rate", "is_preview"},
 		"location", "hash", "file_size")
 
 	return err
 }
 
-func digest(path string) (string, int64, error) {
+func digestOf(path string) (fileDigest, error) {
 	file, err := os.Open(path)
 	if err != nil {
-		return "", 0, err
+		return fileDigest{}, err
 	}
 	defer file.Close()
 
 	hasher := md5.New()
 	size, err := io.Copy(hasher, file)
 	if err != nil {
-		return "", 0, err
+		return fileDigest{}, err
 	}
 
-	return hex.EncodeToString(hasher.Sum(nil)), size, nil
+	return fileDigest{hash: hex.EncodeToString(hasher.Sum(nil)), size: size}, nil
 }
 
 // Transcode converts the source to AAC at the bit rate, only the preview's section of it when there is one.
