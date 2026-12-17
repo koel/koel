@@ -14,6 +14,7 @@ import (
 	"app/services/broadcasting"
 	"app/services/images"
 	"app/services/library"
+	"app/services/scanning"
 )
 
 // DeleteNonExistingRecordsPostScan removes the songs whose files the scan didn't find. A scan that found nothing while
@@ -35,7 +36,7 @@ func DeleteNonExistingRecordsPostScan(ctx context.Context, event events.MediaSca
 		}
 	}
 
-	deleted, err := library.DeleteLocalSongsMissingFromScan(ctx, event.ScanID, event.ListedAt)
+	deleted, err := scanning.DeleteLocalSongsMissingFromScan(ctx, event.ScanID, event.ListedAt)
 	if err != nil {
 		return err
 	}
@@ -56,7 +57,7 @@ func DeleteNonExistingRecordsPostScan(ctx context.Context, event events.MediaSca
 }
 
 func WriteScanLog(ctx context.Context, event events.MediaScanCompleted) error {
-	if err := library.WriteScanLog(ctx, event.ScanID); err != nil {
+	if err := scanning.WriteScanLog(ctx, event.ScanID); err != nil {
 		slog.WarnContext(ctx, "Could not write the scan log", "error", err)
 	}
 

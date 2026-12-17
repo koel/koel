@@ -7,19 +7,18 @@ import (
 
 	"app/http/audio"
 	"app/http/requests"
-	"app/http/rest"
+	"app/http/subsonicapi"
 	"app/models"
 	"app/policies"
 	"app/repositories"
 	"app/services"
-	"app/services/downloads"
 	"app/services/streamsources"
 	"app/services/subsonic"
 )
 
 // Stream transcodes when the client names a maximum bit rate, unless it wants the original file.
 func Stream(r *web.Request) *web.Response {
-	input, err := rest.Input[requests.SubsonicStream](r)
+	input, err := subsonicapi.Input[requests.SubsonicStream](r)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -47,7 +46,7 @@ func Download(r *web.Request) *web.Response {
 		return web.Fail(subsonic.ErrNotAuthorized)
 	}
 
-	input, err := rest.Input[requests.SubsonicID](r)
+	input, err := subsonicapi.Input[requests.SubsonicID](r)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -57,7 +56,7 @@ func Download(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	source, err := downloads.SourceOf(r, song)
+	source, err := streamsources.OfDownload(r, song)
 	if err != nil {
 		return web.Fail(err)
 	}

@@ -5,7 +5,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/http/requests"
-	"app/http/rest"
+	"app/http/subsonicapi"
 	"app/models"
 	"app/repositories"
 	"app/resources"
@@ -15,7 +15,7 @@ import (
 
 // Cover belongs to an album, an artist, a podcast or a playlist, tried in that order.
 func Cover(r *web.Request) *web.Response {
-	input, err := rest.Input[requests.SubsonicID](r)
+	input, err := subsonicapi.Input[requests.SubsonicID](r)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -43,7 +43,7 @@ func Cover(r *web.Request) *web.Response {
 
 // Avatar is only one that the user uploaded.
 func Avatar(r *web.Request) *web.Response {
-	input, err := rest.Input[requests.SubsonicUsername](r)
+	input, err := subsonicapi.Input[requests.SubsonicUsername](r)
 	if err != nil {
 		return web.Fail(err)
 	}

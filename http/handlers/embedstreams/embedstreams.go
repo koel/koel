@@ -48,16 +48,16 @@ func Show(r *web.Request) *web.Response {
 	return audio.Response(source, song)
 }
 
-func sourceOf(r *web.Request, song models.Song, isPlus bool) (values.StreamSource, error) {
+func sourceOf(r *web.Request, song models.Song, isPlus bool) (values.AudioSource, error) {
 	options, err := embeds.DecryptOptions(r, r.PathValue("options"), isPlus)
 	if err != nil {
-		return values.StreamSource{}, err
+		return values.AudioSource{}, err
 	}
 
 	if options.Preview {
 		preview, err := repositories.FindTranscode(r, song.ID, transcoding.PreviewBitRate, true)
 		if err != nil {
-			return values.StreamSource{}, err
+			return values.AudioSource{}, err
 		}
 
 		if preview != nil {

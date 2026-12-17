@@ -4,17 +4,17 @@ package system
 import (
 	"go.laravel.com/web"
 
-	"app/http/rest"
+	"app/http/subsonicapi"
 	"app/models"
 )
 
 func Ping(r *web.Request) *web.Response {
-	return rest.OK(r)
+	return subsonicapi.OK(r)
 }
 
 // License is always valid, as Koel needs none to answer clients.
 func License(r *web.Request) *web.Response {
-	return rest.Answer(r, "license", map[string]any{"valid": true, "email": r.User[models.User]().Email})
+	return subsonicapi.Answer(r, "license", map[string]any{"valid": true, "email": r.User[models.User]().Email})
 }
 
 func Extensions(r *web.Request) *web.Response {
@@ -23,7 +23,7 @@ func Extensions(r *web.Request) *web.Response {
 		Versions []int  `json:"versions"`
 	}
 
-	return rest.Answer(r, "openSubsonicExtensions", []extension{
+	return subsonicapi.Answer(r, "openSubsonicExtensions", []extension{
 		{Name: "apiKeyAuthentication", Versions: []int{1}},
 		{Name: "songLyrics", Versions: []int{1}},
 	})
@@ -33,10 +33,10 @@ func Extensions(r *web.Request) *web.Response {
 func MusicFolders(r *web.Request) *web.Response {
 	folder := map[string]any{"id": 1, "name": "Music"}
 
-	return rest.Answer(r, "musicFolders", map[string]any{"musicFolder": []any{folder}})
+	return subsonicapi.Answer(r, "musicFolders", map[string]any{"musicFolder": []any{folder}})
 }
 
 // NowPlaying is always empty, as Koel doesn't tell users what others play.
 func NowPlaying(r *web.Request) *web.Response {
-	return rest.Answer(r, "nowPlaying", map[string]any{})
+	return subsonicapi.Answer(r, "nowPlaying", map[string]any{})
 }

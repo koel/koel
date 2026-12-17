@@ -13,7 +13,7 @@ import (
 	"go.laravel.com/web"
 
 	koelconfig "app/config"
-	"app/http/rest"
+	"app/http/subsonicapi"
 	"app/services"
 	"app/services/errortracking"
 )
@@ -32,7 +32,7 @@ func warnOfInvalidSentryDSN(logs slog.Handler, env *config.Env) (slog.Handler, e
 }
 
 func renderError(r *web.Request, err error) *web.Response {
-	if res := rest.RenderError(r, err); res != nil {
+	if res := subsonicapi.RenderError(r, err); res != nil {
 		return res
 	}
 

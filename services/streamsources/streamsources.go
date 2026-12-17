@@ -1,4 +1,4 @@
-// Package streamsources finds where a player gets a song's audio from.
+// Package streamsources finds where a player gets a song's audio from, and where a song downloads from.
 package streamsources
 
 import (
@@ -27,14 +27,14 @@ type Request struct {
 
 // Of transcodes when the player asks for it, or when the song's format needs it and the player doesn't play
 // that lossless format itself.
-func Of(ctx context.Context, song models.Song, request Request) (values.StreamSource, error) {
+func Of(ctx context.Context, song models.Song, request Request) (values.AudioSource, error) {
 	supported, err := songstorage.IsSupported(ctx, song.StorageType())
 	if err != nil {
-		return values.StreamSource{}, err
+		return values.AudioSource{}, err
 	}
 
 	if !supported {
-		return values.StreamSource{}, license.ErrPlusRequired
+		return values.AudioSource{}, license.ErrPlusRequired
 	}
 
 	if song.IsEpisode() {
@@ -55,7 +55,7 @@ func Of(ctx context.Context, song models.Song, request Request) (values.StreamSo
 	return songstorage.For(ctx, storage).PlayableSource(ctx, storage.PathOf(song.Path))
 }
 
-func sourceOfEpisode(ctx context.Context, episode models.Song, request Request) (values.StreamSource, error) {
+func sourceOfEpisode(ctx context.Context, episode models.Song, request Request) (values.AudioSource, error) {
 	if !request.StreamsFile {
 		if url := podcasts.FindStreamableURL(ctx, episode); url != "" {
 			return values.RedirectSource(url), nil

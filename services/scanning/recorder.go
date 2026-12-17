@@ -1,4 +1,4 @@
-package library
+package scanning
 
 import (
 	"context"
@@ -11,6 +11,7 @@ import (
 	"app/enums"
 	"app/models"
 	"app/repositories"
+	"app/services/library"
 	"app/support"
 )
 
@@ -94,4 +95,14 @@ func deleteScannedFiles(ctx context.Context, scanID string) error {
 	_, err := model.Query[models.ScannedFile]().WhereEq("scan_id", scanID).Delete(ctx)
 
 	return err
+}
+
+// DeleteLocalSongsMissingFromScan removes the local songs whose files the scan didn't find, and says how many.
+func DeleteLocalSongsMissingFromScan(ctx context.Context, scanID string, listedAt time.Time) (int64, error) {
+	missingIDs, err := repositories.GetIDsOfLocalSongsMissingFromScan(ctx, scanID, listedAt)
+	if err != nil {
+		return 0, err
+	}
+
+	return library.DeleteSongRecords(ctx, missingIDs)
 }

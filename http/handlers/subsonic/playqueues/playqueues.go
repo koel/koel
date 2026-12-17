@@ -4,11 +4,11 @@ import (
 	"go.laravel.com/web"
 
 	"app/http/requests"
-	"app/http/rest"
+	"app/http/subsonicapi"
 	"app/models"
 	"app/repositories"
 	"app/resources/opensubsonic"
-	"app/services/queues"
+	"app/services/playqueues"
 	"app/services/viewers"
 )
 
@@ -25,14 +25,14 @@ func Show(r *web.Request) *web.Response {
 	}
 
 	if len(state.Songs) == 0 && state.CurrentSong == nil {
-		return rest.OK(r)
+		return subsonicapi.OK(r)
 	}
 
-	return rest.Answer(r, "playQueue", opensubsonic.PlayQueueOf(viewer.User, state))
+	return subsonicapi.Answer(r, "playQueue", opensubsonic.PlayQueueOf(viewer.User, state))
 }
 
 func Update(r *web.Request) *web.Response {
-	input, err := rest.Input[requests.SubsonicPlayQueue](r)
+	input, err := subsonicapi.Input[requests.SubsonicPlayQueue](r)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -42,7 +42,7 @@ func Update(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	queue := queues.PlayQueue{
+	queue := playqueues.PlayQueue{
 		SongIDs:    input.SongIDs,
 		Position:   input.Position / 1000,
 		ClientName: input.ClientName,
@@ -58,9 +58,9 @@ func Update(r *web.Request) *web.Response {
 		}
 	}
 
-	if err := queues.SavePlayQueue(r, viewer.User, queue); err != nil {
+	if err := playqueues.SavePlayQueue(r, viewer.User, queue); err != nil {
 		return web.Fail(err)
 	}
 
-	return rest.OK(r)
+	return subsonicapi.OK(r)
 }

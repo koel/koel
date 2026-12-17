@@ -1,4 +1,5 @@
-// Package lookups remembers what online sources say about artists and albums, and what they don't know.
+// Package lookups holds what every third-party client shares: a cache of what a source found or didn't, GetJSON to read
+// its answers, IsBusy to tell when it's too busy, and how long to wait for it.
 package lookups
 
 import (

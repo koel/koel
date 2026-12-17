@@ -7,7 +7,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/http/requests"
-	"app/http/rest"
+	"app/http/subsonicapi"
 	"app/models"
 	"app/policies"
 	"app/repositories"
@@ -18,7 +18,7 @@ import (
 )
 
 func Index(r *web.Request) *web.Response {
-	input, err := rest.Input[requests.SubsonicPodcasts](r)
+	input, err := subsonicapi.Input[requests.SubsonicPodcasts](r)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -30,7 +30,7 @@ func Index(r *web.Request) *web.Response {
 
 	channels := opensubsonic.MapTo(found, opensubsonic.PodcastChannelOf)
 	if !input.IncludesEpisodes() {
-		return rest.Answer(r, "podcasts", map[string]any{"channel": channels})
+		return subsonicapi.Answer(r, "podcasts", map[string]any{"channel": channels})
 	}
 
 	ids := opensubsonic.MapTo(found, func(podcast models.Podcast) string { return podcast.ID })
@@ -43,7 +43,7 @@ func Index(r *web.Request) *web.Response {
 		channels[i].Episodes = opensubsonic.MapTo(episodes[channels[i].ID], opensubsonic.PodcastEpisodeOf)
 	}
 
-	return rest.Answer(r, "podcasts", map[string]any{"channel": channels})
+	return subsonicapi.Answer(r, "podcasts", map[string]any{"channel": channels})
 }
 
 // getPodcasts is empty for a podcast the user doesn't subscribe to.
@@ -63,7 +63,7 @@ func getPodcasts(r *web.Request, id *string) ([]models.Podcast, error) {
 
 // NewestEpisodes are of the podcasts that the user subscribes to.
 func NewestEpisodes(r *web.Request) *web.Response {
-	input, err := rest.Input[requests.SubsonicNewestEpisodes](r)
+	input, err := subsonicapi.Input[requests.SubsonicNewestEpisodes](r)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -83,7 +83,7 @@ func NewestEpisodes(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	return rest.Answer(r, "newestPodcasts", map[string]any{
+	return subsonicapi.Answer(r, "newestPodcasts", map[string]any{
 		"episode": opensubsonic.MapTo(episodes, opensubsonic.PodcastEpisodeOf),
 	})
 }
@@ -101,11 +101,11 @@ func Refresh(r *web.Request) *web.Response {
 		}
 	}
 
-	return rest.OK(r)
+	return subsonicapi.OK(r)
 }
 
 func Store(r *web.Request) *web.Response {
-	input, err := rest.Input[requests.StorePodcast](r)
+	input, err := subsonicapi.Input[requests.StorePodcast](r)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -118,12 +118,12 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	return rest.OK(r)
+	return subsonicapi.OK(r)
 }
 
 // Destroy only ends the user's own subscription.
 func Destroy(r *web.Request) *web.Response {
-	input, err := rest.Input[requests.SubsonicID](r)
+	input, err := subsonicapi.Input[requests.SubsonicID](r)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -142,5 +142,5 @@ func Destroy(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	return rest.OK(r)
+	return subsonicapi.OK(r)
 }

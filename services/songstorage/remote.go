@@ -113,13 +113,13 @@ type Cloud struct {
 	links remotedisk.LinkingDisk
 }
 
-func (cloud Cloud) PlayableSource(ctx context.Context, path string) (values.StreamSource, error) {
+func (cloud Cloud) PlayableSource(ctx context.Context, path string) (values.AudioSource, error) {
 	link, err := cloud.links.TemporaryLink(ctx, path)
 
 	return values.RedirectSource(link), err
 }
 
-func (cloud Cloud) DownloadSource(ctx context.Context, path string) (values.StreamSource, error) {
+func (cloud Cloud) DownloadSource(ctx context.Context, path string) (values.AudioSource, error) {
 	return cloud.PlayableSource(ctx, path)
 }
 
@@ -141,7 +141,7 @@ type FileServer struct {
 }
 
 // PlayableSource is a copy that later plays use again, since a player asks for a song many times, in ranges.
-func (server FileServer) PlayableSource(ctx context.Context, path string) (values.StreamSource, error) {
+func (server FileServer) PlayableSource(ctx context.Context, path string) (values.AudioSource, error) {
 	sum := sha1.Sum([]byte(string(server.storage) + ":" + path))
 	name := "stream_" + hex.EncodeToString(sum[:]) + shortExtension(path)
 	reusableCopy := services.From(ctx).Koel.TemporaryPath(name)
@@ -213,10 +213,10 @@ func isReusable(reusableCopy string) bool {
 	return true
 }
 
-func (server FileServer) DownloadSource(ctx context.Context, path string) (values.StreamSource, error) {
+func (server FileServer) DownloadSource(ctx context.Context, path string) (values.AudioSource, error) {
 	copied, err := server.download(ctx, path)
 
-	return values.StreamSource{Path: copied, FileName: OriginalFileName(path), IsTemporary: true}, err
+	return values.AudioSource{Path: copied, FileName: OriginalFileName(path), IsTemporary: true}, err
 }
 
 func (server FileServer) Delete(ctx context.Context, path string, backup bool) error {

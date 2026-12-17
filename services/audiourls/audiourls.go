@@ -1,5 +1,6 @@
 // Package audiourls signs short-lived links that play or download audio as a user, for players that can't send a
-// token. Like PHP Koel, the links are signed without their origin, so they work behind any host or CDN.
+// token, and the links that embeds play through. Like PHP Koel, a user's links are signed without their origin, so
+// they work behind any host or CDN.
 package audiourls
 
 import (
@@ -19,7 +20,13 @@ import (
 	"app/support"
 )
 
-const extraValidTime = 30 * time.Minute
+// EmbedStreamRoute plays a song in an embed, through a signed link.
+const EmbedStreamRoute = "embeds.stream"
+
+const (
+	extraValidTime      = 30 * time.Minute
+	embedStreamLifetime = 24 * time.Hour
+)
 
 func relativeSigner(ctx context.Context) *urls.Generator {
 	return support.PathSigner(ctx, "time")
@@ -74,6 +81,14 @@ func RadioStreamURL(ctx context.Context, station models.RadioStation, user model
 	}
 
 	return services.From(ctx).Koel.StaticURL(origin, link), nil
+}
+
+// EmbedSongURL signs the link that an embed plays the song through.
+func EmbedSongURL(ctx context.Context, song models.Song, embedID, encryptedOptions string) (string, error) {
+	link, err := urls.TemporarySignedRoute(ctx, EmbedStreamRoute, embedStreamLifetime,
+		"embed", embedID, "song", song.ID, "options", encryptedOptions)
+
+	return services.From(ctx).Koel.SecureURL(link), err
 }
 
 // SignRelative signs the link for the playback time and half an hour more.

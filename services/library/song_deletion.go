@@ -6,10 +6,12 @@ import (
 
 	"go.laravel.com/db"
 	"go.laravel.com/event"
+	"go.laravel.com/model"
 
 	"app/events"
 	"app/models"
 	"app/repositories"
+	"app/services/searchindex"
 	"app/values"
 )
 
@@ -32,6 +34,27 @@ func DeleteSongs(ctx context.Context, ids []string) error {
 	return dispatchLibraryChangeOfOwners(ctx, deleted)
 }
 
+// DeleteSongRecords deletes the songs' records and their search entries, and says how many. Unlike DeleteSongs, it
+// doesn't prune what they leave empty or dispatch SongsDeleted.
+func DeleteSongRecords(ctx context.Context, ids []string) (int64, error) {
+	var deleted int64
+	for chunk := range slices.Chunk(ids, idsPerQuery) {
+		count, err := model.Query[models.Song]().WhereIn("id", chunk).Delete(ctx)
+		if err != nil {
+			return deleted, err
+		}
+
+		deleted += count
+	}
+
+	songs := make([]models.Song, len(ids))
+	for i, id := range ids {
+		songs[i].ID = id
+	}
+
+	return deleted, searchindex.SyncAfterCommit(ctx, songs)
+}
+
 func deleteSongBatch(ctx context.Context, ids []string) ([]models.Song, error) {
 	songs, err := repositories.GetSongsByIDs(ctx, ids)
 	if len(songs) == 0 || err != nil {
@@ -45,7 +68,7 @@ func deleteSongBatch(ctx context.Context, ids []string) ([]models.Song, error) {
 
 	return songs, retryConflicts(ctx, func() error {
 		return db.Transaction(ctx, func(ctx context.Context) error {
-			if _, err := deleteSongs(ctx, ids); err != nil {
+			if _, err := DeleteSongRecords(ctx, ids); err != nil {
 				return err
 			}
 
@@ -73,7 +96,7 @@ func ForgetSongAt(ctx context.Context, path string, owner models.User) error {
 	if song != nil {
 		err := retryConflicts(ctx, func() error {
 			return db.Transaction(ctx, func(ctx context.Context) error {
-				if _, err := deleteSongs(ctx, []string{song.ID}); err != nil {
+				if _, err := DeleteSongRecords(ctx, []string{song.ID}); err != nil {
 					return err
 				}
 

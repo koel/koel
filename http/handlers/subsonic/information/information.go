@@ -5,7 +5,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/http/requests"
-	"app/http/rest"
+	"app/http/subsonicapi"
 	"app/jobs"
 	"app/models"
 	"app/repositories"
@@ -15,7 +15,7 @@ import (
 )
 
 func Album(r *web.Request) *web.Response {
-	input, err := rest.Input[requests.SubsonicID](r)
+	input, err := subsonicapi.Input[requests.SubsonicID](r)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -36,10 +36,10 @@ func Album(r *web.Request) *web.Response {
 	}
 
 	if information == nil {
-		return rest.Answer(r, "albumInfo", opensubsonic.AlbumInfo{})
+		return subsonicapi.Answer(r, "albumInfo", opensubsonic.AlbumInfo{})
 	}
 
-	return rest.Answer(r, "albumInfo", opensubsonic.AlbumInfoOf(resources.WithStoredCover(r, album, *information)))
+	return subsonicapi.Answer(r, "albumInfo", opensubsonic.AlbumInfoOf(resources.WithStoredCover(r, album, *information)))
 }
 
 func Artist(r *web.Request) *web.Response {
@@ -52,7 +52,7 @@ func FolderArtist(r *web.Request) *web.Response {
 }
 
 func answerWithArtist(r *web.Request, name string) *web.Response {
-	input, err := rest.Input[requests.SubsonicID](r)
+	input, err := subsonicapi.Input[requests.SubsonicID](r)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -74,8 +74,8 @@ func answerWithArtist(r *web.Request, name string) *web.Response {
 	}
 
 	if information == nil {
-		return rest.Answer(r, name, opensubsonic.ArtistInfo{})
+		return subsonicapi.Answer(r, name, opensubsonic.ArtistInfo{})
 	}
 
-	return rest.Answer(r, name, opensubsonic.ArtistInfoOf(resources.WithStoredImage(r, artist, *information)))
+	return subsonicapi.Answer(r, name, opensubsonic.ArtistInfoOf(resources.WithStoredImage(r, artist, *information)))
 }

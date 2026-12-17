@@ -16,7 +16,7 @@ import (
 	"app/repositories"
 	"app/services/assistant/actions"
 	"app/services/podcasts"
-	"app/services/radio"
+	"app/services/radiostations"
 	"app/services/remoteurls"
 )
 
@@ -61,7 +61,7 @@ func (prompt *Prompt) addRadioStation(ctx context.Context, input stationInput) (
 		return "Cannot add radio station: " + problem, nil
 	}
 
-	created, err := radio.Create(ctx, user, radio.Details{URL: input.URL, Name: input.Name})
+	created, err := radiostations.Create(ctx, user, radiostations.Details{URL: input.URL, Name: input.Name})
 	if err != nil {
 		return "", err
 	}

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vite-plus/test'
 import { createHarness } from '@/__tests__/TestHarness'
 import { http } from '@/services/http'
 import type { Factoria } from 'factoria'
-import { embedService } from '@/stores/embedService'
+import { embedService } from '@/services/embedService'
 
 describe('embedService', async () => {
   const h = createHarness()

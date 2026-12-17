@@ -11,7 +11,7 @@ import (
 	"app/policies"
 	"app/repositories"
 	"app/resources"
-	"app/services/radio"
+	"app/services/radiostations"
 	"app/services/viewers"
 )
 
@@ -45,7 +45,7 @@ func Store(r *web.Request) *web.Response {
 	}
 
 	user := *r.User[models.User]()
-	station, err := radio.Create(r, user, input.Details())
+	station, err := radiostations.Create(r, user, input.Details())
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -74,7 +74,7 @@ func Update(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	if err := radio.Update(r, &station, input.Details()); err != nil {
+	if err := radiostations.Update(r, &station, input.Details()); err != nil {
 		return web.Fail(err)
 	}
 
@@ -101,7 +101,7 @@ func Destroy(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	if err := radio.Delete(r, &station); err != nil {
+	if err := radiostations.Delete(r, &station); err != nil {
 		return web.Fail(err)
 	}
 

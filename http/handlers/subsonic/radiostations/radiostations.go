@@ -5,12 +5,12 @@ import (
 	"go.laravel.com/web"
 
 	"app/http/requests"
-	"app/http/rest"
+	"app/http/subsonicapi"
 	"app/models"
 	"app/policies"
 	"app/repositories"
 	"app/resources/opensubsonic"
-	"app/services/radio"
+	"app/services/radiostations"
 	"app/services/viewers"
 )
 
@@ -25,13 +25,13 @@ func Index(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	return rest.Answer(r, "internetRadioStations", map[string]any{
+	return subsonicapi.Answer(r, "internetRadioStations", map[string]any{
 		"internetRadioStation": opensubsonic.MapTo(stations, opensubsonic.InternetRadioStationOf),
 	})
 }
 
 func Store(r *web.Request) *web.Response {
-	input, err := rest.Input[requests.CreateSubsonicRadioStation](r)
+	input, err := subsonicapi.Input[requests.CreateSubsonicRadioStation](r)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -40,15 +40,15 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	if _, err := radio.Create(r, *r.User[models.User](), input.Details()); err != nil {
+	if _, err := radiostations.Create(r, *r.User[models.User](), input.Details()); err != nil {
 		return web.Fail(err)
 	}
 
-	return rest.OK(r)
+	return subsonicapi.OK(r)
 }
 
 func Update(r *web.Request) *web.Response {
-	input, err := rest.Input[requests.UpdateSubsonicRadioStation](r)
+	input, err := subsonicapi.Input[requests.UpdateSubsonicRadioStation](r)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -58,15 +58,15 @@ func Update(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	if err := radio.Update(r, &station, input.DetailsOf(station)); err != nil {
+	if err := radiostations.Update(r, &station, input.DetailsOf(station)); err != nil {
 		return web.Fail(err)
 	}
 
-	return rest.OK(r)
+	return subsonicapi.OK(r)
 }
 
 func Destroy(r *web.Request) *web.Response {
-	input, err := rest.Input[requests.SubsonicID](r)
+	input, err := subsonicapi.Input[requests.SubsonicID](r)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -76,11 +76,11 @@ func Destroy(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	if err := radio.Delete(r, &station); err != nil {
+	if err := radiostations.Delete(r, &station); err != nil {
 		return web.Fail(err)
 	}
 
-	return rest.OK(r)
+	return subsonicapi.OK(r)
 }
 
 func getStation(r *web.Request, id string, allow func(station *models.RadioStation) auth.Ability[models.User]) (models.RadioStation, error) {

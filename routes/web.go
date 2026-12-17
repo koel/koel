@@ -22,7 +22,7 @@ import (
 	"app/http/handlers/songdownloads"
 	"app/http/handlers/sso"
 	"app/http/middleware"
-	"app/resources"
+	"app/services/audiourls"
 	"app/services/lastfm"
 	"app/services/playlistradios"
 )
@@ -48,7 +48,7 @@ func Web(route *routing.Router, cfg *config.Config) {
 	route.Middleware(middleware.EmbeddingAllowed, lmiddleware.ValidateSignature{}, throttledEmbeds).
 		Without(lmiddleware.EncryptCookies{}, lmiddleware.StartSession{}, lmiddleware.ValidateCSRFToken{}).
 		Get("/embeds/{embed}/stream/{song}/{options}", embedstreams.Show).
-		Name(resources.EmbedStreamRoute).
+		Name(audiourls.EmbedStreamRoute).
 		Timeout(audioTimeout)
 
 	route.Get("/demo/new-session", demosessions.Create).Middleware(lmiddleware.ThrottlePerMinute(10))

@@ -12,6 +12,7 @@ import (
 	"app/enums"
 	"app/services"
 	"app/services/library"
+	"app/services/scanning"
 )
 
 type Watch struct {
@@ -51,7 +52,7 @@ func (watch *Watch) Run(ctx context.Context, c *console.Console) error {
 		return err
 	}
 
-	watcher, err := library.NewWatcher(watch.QuietPeriod, koel.IgnoresDotFiles)
+	watcher, err := scanning.NewWatcher(watch.QuietPeriod, koel.IgnoresDotFiles)
 	if err != nil {
 		return err
 	}
@@ -95,7 +96,7 @@ func findMediaPathToWatch(ctx context.Context, c *console.Console) (string, erro
 }
 
 type watchedMediaFolder struct {
-	watcher         *library.Watcher
+	watcher         *scanning.Watcher
 	mediaPath       string
 	watchedPath     string
 	ignoresDotFiles bool
@@ -121,9 +122,9 @@ func (folder *watchedMediaFolder) keepLibraryInStep(ctx context.Context, c *cons
 	}
 }
 
-func (folder *watchedMediaFolder) streamChanges(ctx context.Context) <-chan []library.WatchEvent {
-	changes := make(chan []library.WatchEvent)
-	go folder.watcher.Run(ctx, func(events []library.WatchEvent) {
+func (folder *watchedMediaFolder) streamChanges(ctx context.Context) <-chan []scanning.WatchEvent {
+	changes := make(chan []scanning.WatchEvent)
+	go folder.watcher.Run(ctx, func(events []scanning.WatchEvent) {
 		select {
 		case changes <- events:
 		case <-ctx.Done():
@@ -161,9 +162,9 @@ func (folder *watchedMediaFolder) followMediaPathSetting(ctx context.Context, c 
 	return nil
 }
 
-func (folder *watchedMediaFolder) applyChanges(ctx context.Context, events []library.WatchEvent) {
-	for _, record := range library.WatchRecords(events, folder.mediaPath, folder.watchedPath, folder.ignoresDotFiles) {
-		if err := library.ScanWatchRecord(ctx, record, folder.config); err != nil {
+func (folder *watchedMediaFolder) applyChanges(ctx context.Context, events []scanning.WatchEvent) {
+	for _, record := range scanning.WatchRecords(events, folder.mediaPath, folder.watchedPath, folder.ignoresDotFiles) {
+		if err := scanning.ScanWatchRecord(ctx, record, folder.config); err != nil {
 			slog.ErrorContext(ctx, "Failed to apply a media folder change.", "path", record.Path, "error", err)
 		}
 	}

@@ -15,10 +15,10 @@ import (
 // enums.SongStorageType.PathOf gives for a song's location.
 type Storage interface {
 	// PlayableSource is the file or link a player gets the song from.
-	PlayableSource(ctx context.Context, path string) (values.StreamSource, error)
+	PlayableSource(ctx context.Context, path string) (values.AudioSource, error)
 
 	// DownloadSource is the file or link to save the song from.
-	DownloadSource(ctx context.Context, path string) (values.StreamSource, error)
+	DownloadSource(ctx context.Context, path string) (values.AudioSource, error)
 
 	// LocalFile is the song as a file on this server, and the function that cleans it up.
 	LocalFile(ctx context.Context, path string) (string, func(), error)
@@ -62,11 +62,11 @@ func IsSupported(ctx context.Context, storage enums.SongStorageType) (bool, erro
 
 type Local struct{}
 
-func (Local) PlayableSource(_ context.Context, path string) (values.StreamSource, error) {
+func (Local) PlayableSource(_ context.Context, path string) (values.AudioSource, error) {
 	return values.FileSource(path), nil
 }
 
-func (Local) DownloadSource(_ context.Context, path string) (values.StreamSource, error) {
+func (Local) DownloadSource(_ context.Context, path string) (values.AudioSource, error) {
 	return values.FileSource(path), nil
 }
 

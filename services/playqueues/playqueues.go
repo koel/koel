@@ -1,5 +1,5 @@
-// Package queues saves what each user has queued, so they can go on elsewhere.
-package queues
+// Package playqueues saves what each user has queued, so they can go on elsewhere.
+package playqueues
 
 import (
 	"context"

@@ -58,7 +58,7 @@ type player struct {
 // preparedSong is a song with where its audio is, or why it has none.
 type preparedSong struct {
 	song       models.Song
-	source     values.StreamSource
+	source     values.AudioSource
 	err        error
 	preparedAt time.Time
 }
@@ -192,7 +192,7 @@ func (player *player) play(ctx context.Context, prepared preparedSong, offset fl
 }
 
 // withoutLink keeps the link out of the log, since anyone can play the song with it. The error has the whole command.
-func withoutLink(err error, source values.StreamSource) string {
+func withoutLink(err error, source values.AudioSource) string {
 	if err == nil {
 		return ""
 	}
@@ -338,7 +338,7 @@ func streamTitle(song models.Song) string {
 }
 
 // mp3Arguments make ffmpeg read at the speed the song plays, so it never runs far ahead of the station.
-func mp3Arguments(source values.StreamSource, offset float64, bitRate int) []string {
+func mp3Arguments(source values.AudioSource, offset float64, bitRate int) []string {
 	arguments := []string{"-nostdin", "-hide_banner", "-loglevel", "error"}
 	if offset > 0 {
 		arguments = append(arguments, "-ss", fmt.Sprintf("%.3f", offset))

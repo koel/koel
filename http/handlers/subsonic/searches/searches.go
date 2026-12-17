@@ -6,7 +6,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/http/requests"
-	"app/http/rest"
+	"app/http/subsonicapi"
 	"app/models"
 	"app/repositories"
 	"app/resources/opensubsonic"
@@ -26,7 +26,7 @@ func Index(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	return rest.Answer(r, "searchResult3", opensubsonic.Matches[opensubsonic.AlbumID3]{
+	return subsonicapi.Answer(r, "searchResult3", opensubsonic.Matches[opensubsonic.AlbumID3]{
 		Artists: opensubsonic.MapTo(found.artists, opensubsonic.ArtistID3Of),
 		Albums:  opensubsonic.AlbumsID3Of(found.albums, listening),
 		Songs:   opensubsonic.MapTo(found.songs, opensubsonic.SongOf),
@@ -40,7 +40,7 @@ func FolderIndex(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	return rest.Answer(r, "searchResult2", opensubsonic.Matches[opensubsonic.AlbumDirectory]{
+	return subsonicapi.Answer(r, "searchResult2", opensubsonic.Matches[opensubsonic.AlbumDirectory]{
 		Artists: opensubsonic.MapTo(found.artists, opensubsonic.ArtistID3Of),
 		Albums:  opensubsonic.MapTo(found.albums, opensubsonic.AlbumDirectoryOf),
 		Songs:   opensubsonic.MapTo(found.songs, opensubsonic.SongOf),
@@ -56,7 +56,7 @@ type matches struct {
 
 // search takes a blank query, also one in quotes, for the whole library, which clients page through to copy it.
 func search(r *web.Request) (matches, error) {
-	input, err := rest.Input[requests.SubsonicSearch](r)
+	input, err := subsonicapi.Input[requests.SubsonicSearch](r)
 	if err != nil {
 		return matches{}, err
 	}

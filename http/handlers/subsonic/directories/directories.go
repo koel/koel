@@ -6,7 +6,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/http/requests"
-	"app/http/rest"
+	"app/http/subsonicapi"
 	"app/models"
 	"app/repositories"
 	"app/resources/opensubsonic"
@@ -15,7 +15,7 @@ import (
 )
 
 func Show(r *web.Request) *web.Response {
-	input, err := rest.Input[requests.SubsonicID](r)
+	input, err := subsonicapi.Input[requests.SubsonicID](r)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -52,7 +52,7 @@ func showAlbum(r *web.Request, viewer repositories.Viewer, album models.Album) *
 		return web.Fail(err)
 	}
 
-	return rest.Answer(r, "directory", opensubsonic.Directory[opensubsonic.Song]{
+	return subsonicapi.Answer(r, "directory", opensubsonic.Directory[opensubsonic.Song]{
 		ID:       album.ID,
 		Parent:   album.ArtistID,
 		Name:     album.Name(),
@@ -66,7 +66,7 @@ func showArtist(r *web.Request, viewer repositories.Viewer, artist models.Artist
 		return web.Fail(err)
 	}
 
-	return rest.Answer(r, "directory", opensubsonic.Directory[opensubsonic.AlbumDirectory]{
+	return subsonicapi.Answer(r, "directory", opensubsonic.Directory[opensubsonic.AlbumDirectory]{
 		ID:       artist.ID,
 		Name:     artist.Name(),
 		Children: opensubsonic.MapTo(albums, opensubsonic.AlbumDirectoryOf),

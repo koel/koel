@@ -4,6 +4,7 @@ package embeds
 import (
 	"context"
 	"fmt"
+	"slices"
 	"strconv"
 	"time"
 
@@ -14,6 +15,7 @@ import (
 	"app/enums"
 	"app/models"
 	"app/repositories"
+	"app/services/audiourls"
 	"app/support"
 )
 
@@ -117,6 +119,28 @@ func playablesOfPlaylist(ctx context.Context, owner repositories.Viewer, playlis
 	}
 
 	return songs, err
+}
+
+// StreamURLsOf signs the link each song of the embed plays through, by the song's ID.
+func StreamURLsOf(
+	ctx context.Context, embed models.Embed, embeddable Embeddable, playables []models.Song, encryptedOptions string,
+) (map[string]string, error) {
+	songs := playables
+	if embeddable.Type == enums.EmbedPlayable {
+		songs = append(slices.Clip(playables), embeddable.Song)
+	}
+
+	streamURLs := make(map[string]string, len(songs))
+	for _, song := range songs {
+		streamURL, err := audiourls.EmbedSongURL(ctx, song, embed.ID, encryptedOptions)
+		if err != nil {
+			return nil, err
+		}
+
+		streamURLs[song.ID] = streamURL
+	}
+
+	return streamURLs, nil
 }
 
 // FindOrCreate is the user's embed of the embeddable, which every later request gets too. It also reports

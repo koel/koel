@@ -1,4 +1,4 @@
-package library
+package scanning
 
 import (
 	"context"
@@ -9,6 +9,8 @@ import (
 	"app/repositories"
 	"app/services/searchindex"
 )
+
+const pathsPerQuery = 500
 
 // scannedSongIndexer puts the songs a scan stores into the search index in batches, along with their albums and
 // artists, instead of one at a time.
@@ -22,7 +24,7 @@ func (indexer *scannedSongIndexer) add(ctx context.Context, result ScanResult) {
 	}
 
 	indexer.paths = append(indexer.paths, result.Path)
-	if len(indexer.paths) == idsPerQuery {
+	if len(indexer.paths) == pathsPerQuery {
 		indexer.flush(ctx)
 	}
 }

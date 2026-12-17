@@ -14,6 +14,7 @@ import (
 	"app/jobs"
 	"app/models"
 	"app/services/library"
+	"app/services/scanning"
 	"app/tests"
 )
 
@@ -52,7 +53,7 @@ func forced(config library.ScanConfiguration, ignores ...enums.ScanTag) library.
 	return config
 }
 
-func scanFolder(t *testing.T, client *laraveltest.Client, folder string, config library.ScanConfiguration, jobs int) library.ScanSummary {
+func scanFolder(t *testing.T, client *laraveltest.Client, folder string, config library.ScanConfiguration, jobs int) scanning.ScanSummary {
 	t.Helper()
 
 	ctx := client.Context()
@@ -60,12 +61,12 @@ func scanFolder(t *testing.T, client *laraveltest.Client, folder string, config 
 		t.Fatal(err)
 	}
 
-	files, err := library.GatherFiles(ctx, folder)
+	files, err := scanning.GatherFiles(ctx, folder)
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	summary, err := library.Scan(ctx, files, config, jobs, func(library.ScanResult) {})
+	summary, err := scanning.Scan(ctx, files, config, jobs, func(scanning.ScanResult) {})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -73,7 +74,7 @@ func scanFolder(t *testing.T, client *laraveltest.Client, folder string, config 
 	return summary
 }
 
-func scanFixtures(t *testing.T, client *laraveltest.Client, config library.ScanConfiguration) library.ScanSummary {
+func scanFixtures(t *testing.T, client *laraveltest.Client, config library.ScanConfiguration) scanning.ScanSummary {
 	return scanFolder(t, client, fixturesPath(t, "songs"), config, 1)
 }
 

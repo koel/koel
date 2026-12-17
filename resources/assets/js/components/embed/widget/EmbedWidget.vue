@@ -18,7 +18,7 @@
 
 <script setup lang="ts">
 import { computed, defineAsyncComponent, onMounted, ref } from 'vue'
-import { embedService } from '@/stores/embedService'
+import { embedService } from '@/services/embedService'
 import { useRouter } from '@/composables/useRouter'
 import { themeStore } from '@/stores/themeStore'
 

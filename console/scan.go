@@ -16,6 +16,7 @@ import (
 	"app/repositories"
 	"app/services"
 	"app/services/library"
+	"app/services/scanning"
 	"app/services/users"
 )
 
@@ -102,7 +103,7 @@ func (scan *Scan) Run(ctx context.Context, c *console.Console) error {
 	}
 
 	if len(c.Args) > 0 {
-		return library.ScanWatchRecord(ctx, library.ParseWatchRecord(c.Args[0]), config)
+		return scanning.ScanWatchRecord(ctx, scanning.ParseWatchRecord(c.Args[0]), config)
 	}
 
 	jobs := scan.jobs
@@ -129,19 +130,19 @@ func scanLibrary(ctx context.Context, c *console.Console, mediaPath string, conf
 		c.Infof("Ignoring tag(s): %s", strings.Join(names, ", "))
 	}
 
-	files, err := library.GatherFiles(ctx, mediaPath)
+	files, err := scanning.GatherFiles(ctx, mediaPath)
 	if err != nil {
 		return err
 	}
 
-	var summary library.ScanSummary
+	var summary scanning.ScanSummary
 	if c.Verbosity >= console.Verbose {
-		summary, err = library.Scan(ctx, files, config, jobs, func(result library.ScanResult) {
+		summary, err = scanning.Scan(ctx, files, config, jobs, func(result scanning.ScanResult) {
 			c.Markup(describeResult(result, mediaPath))
 		})
 	} else {
 		progress := c.Progress(len(files.Paths), "Scanning")
-		summary, err = library.Scan(ctx, files, config, jobs, func(library.ScanResult) { progress.Advance(1) })
+		summary, err = scanning.Scan(ctx, files, config, jobs, func(scanning.ScanResult) { progress.Advance(1) })
 		if err != nil {
 			progress.Fail("Scanning failed.")
 		} else {
@@ -161,7 +162,7 @@ func scanLibrary(ctx context.Context, c *console.Console, mediaPath string, conf
 	return nil
 }
 
-func describeResult(result library.ScanResult, mediaPath string) string {
+func describeResult(result scanning.ScanResult, mediaPath string) string {
 	relativePath := strings.Trim(strings.TrimPrefix(result.Path, mediaPath), string(filepath.Separator))
 	status := map[enums.ScanResultType]string{
 		enums.ScanSuccess: "<fg=green>OK</>",

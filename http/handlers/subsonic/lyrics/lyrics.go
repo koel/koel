@@ -6,7 +6,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/http/requests"
-	"app/http/rest"
+	"app/http/subsonicapi"
 	"app/models"
 	"app/repositories"
 	"app/resources/opensubsonic"
@@ -15,7 +15,7 @@ import (
 
 // Index answers with empty lyrics when no song by that artist and title has any.
 func Index(r *web.Request) *web.Response {
-	input, err := rest.Input[requests.SubsonicLyrics](r)
+	input, err := subsonicapi.Input[requests.SubsonicLyrics](r)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -31,10 +31,10 @@ func Index(r *web.Request) *web.Response {
 	}
 
 	if song == nil || strings.TrimSpace(song.Lyrics()) == "" {
-		return rest.Answer(r, "lyrics", map[string]any{})
+		return subsonicapi.Answer(r, "lyrics", map[string]any{})
 	}
 
-	return rest.Answer(r, "lyrics", opensubsonic.Lyrics{
+	return subsonicapi.Answer(r, "lyrics", opensubsonic.Lyrics{
 		Artist: song.ArtistName,
 		Title:  song.Title(),
 		Text:   strings.TrimSpace(song.Lyrics()),
@@ -42,7 +42,7 @@ func Index(r *web.Request) *web.Response {
 }
 
 func Show(r *web.Request) *web.Response {
-	input, err := rest.Input[requests.SubsonicID](r)
+	input, err := subsonicapi.Input[requests.SubsonicID](r)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -57,5 +57,5 @@ func Show(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	return rest.Answer(r, "lyricsList", map[string]any{"structuredLyrics": opensubsonic.StructuredLyricsOf(song)})
+	return subsonicapi.Answer(r, "lyricsList", map[string]any{"structuredLyrics": opensubsonic.StructuredLyricsOf(song)})
 }

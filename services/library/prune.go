@@ -142,32 +142,3 @@ func deleteUnusedRows[M, ID any](
 
 	return deleted, nil
 }
-
-// DeleteLocalSongsMissingFromScan removes the local songs whose files the scan didn't find, and says how many.
-func DeleteLocalSongsMissingFromScan(ctx context.Context, scanID string, listedAt time.Time) (int64, error) {
-	missingIDs, err := repositories.GetIDsOfLocalSongsMissingFromScan(ctx, scanID, listedAt)
-	if err != nil {
-		return 0, err
-	}
-
-	return deleteSongs(ctx, missingIDs)
-}
-
-func deleteSongs(ctx context.Context, ids []string) (int64, error) {
-	var deleted int64
-	for chunk := range slices.Chunk(ids, idsPerQuery) {
-		count, err := model.Query[models.Song]().WhereIn("id", chunk).Delete(ctx)
-		if err != nil {
-			return deleted, err
-		}
-
-		deleted += count
-	}
-
-	songs := make([]models.Song, len(ids))
-	for i, id := range ids {
-		songs[i].ID = id
-	}
-
-	return deleted, searchindex.SyncAfterCommit(ctx, songs)
-}

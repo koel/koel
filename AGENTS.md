@@ -9,7 +9,7 @@ This is Koel ported to Go on the `go.laravel.com` framework. The frontend is cop
 - `config/` — Koel's settings, read from the same environment variables (and with the same defaults) as PHP Koel, and mapped onto the framework's configuration.
 - `routes/` — route definitions.
 - `http/handlers/` — request handlers, one package per resource. `http/requests/` — typed request inputs. `http/middleware/` — request guards and other middleware.
-- `http/rest/` — reads the parameters of the Subsonic API and writes its answers and errors in XML, JSON and JSONP.
+- `http/subsonicapi/` — reads the parameters of the Subsonic API and writes its answers and errors in XML, JSON and JSONP.
 - `resources/` — the JSON shapes handlers return, and the HTML views in `resources/views/`. `resources/opensubsonic/` has the shapes of the Subsonic API.
 - `mails/` — mailables, with their views in `resources/views/mails/`.
 - `models/` — models, their relationships and their accessors. `enums/` — enums. `values/` — value types stored in JSON columns.

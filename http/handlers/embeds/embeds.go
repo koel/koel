@@ -41,19 +41,22 @@ func Show(r *web.Request) *web.Response {
 }
 
 func payloadOf(r *web.Request, embed models.Embed, embeddable embeds.Embeddable, playables []models.Song, view resources.View) (resources.EmbedPayloadResource, error) {
-	links := resources.EmbedLinks{EmbedID: embed.ID, EncryptedOptions: r.PathValue("options")}
+	encryptedOptions := r.PathValue("options")
 
-	embedded, err := resources.Embedded(r, embed, embeddable, playables, links, view)
+	streamURLs, err := embeds.StreamURLsOf(r, embed, embeddable, playables, encryptedOptions)
 	if err != nil {
 		return resources.EmbedPayloadResource{}, err
 	}
 
-	options, err := embeds.DecryptOptions(r, links.EncryptedOptions, view.Viewer.IsPlus)
+	options, err := embeds.DecryptOptions(r, encryptedOptions, view.Viewer.IsPlus)
 	if err != nil {
 		return resources.EmbedPayloadResource{}, err
 	}
 
-	payload := resources.EmbedPayloadResource{Embed: embedded, Options: resources.EmbedOptions(options)}
+	payload := resources.EmbedPayloadResource{
+		Embed:   resources.Embedded(embed, embeddable, playables, streamURLs, view),
+		Options: resources.EmbedOptions(options),
+	}
 	if !view.Viewer.IsPlus {
 		return payload, nil
 	}

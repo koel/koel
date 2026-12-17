@@ -22,7 +22,7 @@ func ReleaseUploadPath(ctx context.Context, path string) error {
 	return uploadClaimOf(path).ForceRelease(ctx)
 }
 
-func isBeingUploaded(ctx context.Context, path string) (bool, error) {
+func IsBeingUploaded(ctx context.Context, path string) (bool, error) {
 	return uploadClaimOf(path).IsLocked(ctx)
 }
 

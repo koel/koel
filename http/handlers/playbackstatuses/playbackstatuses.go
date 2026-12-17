@@ -7,7 +7,7 @@ import (
 	"app/http/requests"
 	"app/models"
 	"app/repositories"
-	"app/services/queues"
+	"app/services/playqueues"
 	"app/services/viewers"
 )
 
@@ -28,7 +28,7 @@ func Update(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	if err := queues.SavePlaybackStatus(r, user, song, *input.Position); err != nil {
+	if err := playqueues.SavePlaybackStatus(r, user, song, *input.Position); err != nil {
 		return web.Fail(err)
 	}
 

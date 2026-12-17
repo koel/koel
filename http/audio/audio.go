@@ -1,4 +1,4 @@
-// Package audio answers with the audio of songs and episodes.
+// Package audio answers with the audio of songs and episodes, and ends live streams when the server stops.
 package audio
 
 import (
@@ -11,7 +11,7 @@ import (
 	"app/values"
 )
 
-func Response(source values.StreamSource, song models.Song) *web.Response {
+func Response(source values.AudioSource, song models.Song) *web.Response {
 	if source.IsRedirect() {
 		return web.Redirect(source.RedirectURL)
 	}
@@ -25,7 +25,7 @@ func Response(source values.StreamSource, song models.Song) *web.Response {
 }
 
 // Attachment is for clients that keep the file.
-func Attachment(r *web.Request, source values.StreamSource) *web.Response {
+func Attachment(r *web.Request, source values.AudioSource) *web.Response {
 	if source.IsRedirect() {
 		return web.Redirect(source.RedirectURL)
 	}
@@ -46,7 +46,7 @@ func inlineFile(path string) *web.Response {
 }
 
 // contentTypeOf names the type Go may not know from the extension: the song's own, or M4A for a transcode.
-func contentTypeOf(source values.StreamSource, song models.Song) string {
+func contentTypeOf(source values.AudioSource, song models.Song) string {
 	if song.IsEpisode() {
 		return "audio/mpeg"
 	}

@@ -4,7 +4,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/http/requests"
-	"app/http/rest"
+	"app/http/subsonicapi"
 	"app/models"
 	"app/repositories"
 	"app/resources/opensubsonic"
@@ -13,7 +13,7 @@ import (
 )
 
 func Show(r *web.Request) *web.Response {
-	input, err := rest.Input[requests.SubsonicID](r)
+	input, err := subsonicapi.Input[requests.SubsonicID](r)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -28,12 +28,12 @@ func Show(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	return rest.Answer(r, "song", opensubsonic.SongOf(song))
+	return subsonicapi.Answer(r, "song", opensubsonic.SongOf(song))
 }
 
 // Random answers an unknown genre with no songs.
 func Random(r *web.Request) *web.Response {
-	input, err := rest.Input[requests.SubsonicRandomSongs](r)
+	input, err := subsonicapi.Input[requests.SubsonicRandomSongs](r)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -64,7 +64,7 @@ func Random(r *web.Request) *web.Response {
 }
 
 func InGenre(r *web.Request) *web.Response {
-	input, err := rest.Input[requests.SubsonicGenreSongs](r)
+	input, err := subsonicapi.Input[requests.SubsonicGenreSongs](r)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -101,5 +101,5 @@ func limitOf(requested *int) int {
 }
 
 func answerWithSongs(r *web.Request, name string, songs []models.Song) *web.Response {
-	return rest.Answer(r, name, map[string]any{"song": opensubsonic.MapTo(songs, opensubsonic.SongOf)})
+	return subsonicapi.Answer(r, name, map[string]any{"song": opensubsonic.MapTo(songs, opensubsonic.SongOf)})
 }

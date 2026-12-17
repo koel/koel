@@ -6,7 +6,7 @@ import (
 
 	"app/policies"
 	"app/repositories"
-	"app/services/radio"
+	"app/services/radiostations"
 )
 
 func Show(r *web.Request) *web.Response {
@@ -19,7 +19,7 @@ func Show(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	nowPlaying, err := radio.GetNowPlaying(r, station)
+	nowPlaying, err := radiostations.GetNowPlaying(r, station)
 	if err != nil {
 		return web.Fail(err)
 	}

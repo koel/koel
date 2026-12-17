@@ -1,5 +1,5 @@
-// Package rest reads the parameters of the Subsonic API, whose paths start with /rest, and writes its answers.
-package rest
+// Package subsonicapi reads the parameters of the Subsonic API, whose paths start with /rest, and writes its answers.
+package subsonicapi
 
 import (
 	"encoding/json/jsontext"

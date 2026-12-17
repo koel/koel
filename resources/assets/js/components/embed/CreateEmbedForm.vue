@@ -45,7 +45,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
-import { embedService } from '@/stores/embedService'
+import { embedService } from '@/services/embedService'
 import { themeStore } from '@/stores/themeStore'
 import { useKoelPlus } from '@/composables/useKoelPlus'
 import { copyText } from '@/utils/helpers'

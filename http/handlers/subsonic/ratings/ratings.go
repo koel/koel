@@ -6,7 +6,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/http/requests"
-	"app/http/rest"
+	"app/http/subsonicapi"
 	"app/models"
 	"app/repositories"
 	"app/services/ratings"
@@ -16,7 +16,7 @@ import (
 
 // Store rates the song, album or artist with the ID, whichever the user may access. A rating of 0 clears theirs.
 func Store(r *web.Request) *web.Response {
-	input, err := rest.Input[requests.SubsonicRating](r)
+	input, err := subsonicapi.Input[requests.SubsonicRating](r)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -47,7 +47,7 @@ func Store(r *web.Request) *web.Response {
 			return web.Fail(err)
 		}
 
-		return rest.OK(r)
+		return subsonicapi.OK(r)
 	}
 
 	return web.Fail(subsonic.ErrNotFound)

@@ -5,7 +5,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/http/requests"
-	"app/http/rest"
+	"app/http/subsonicapi"
 	"app/models"
 	"app/repositories"
 	"app/resources/opensubsonic"
@@ -18,7 +18,7 @@ func Index(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	return rest.Answer(r, "artists", opensubsonic.ArtistIndexesOf(artists))
+	return subsonicapi.Answer(r, "artists", opensubsonic.ArtistIndexesOf(artists))
 }
 
 // FolderIndex is for clients that browse by folder, with the time of the last change.
@@ -31,7 +31,7 @@ func FolderIndex(r *web.Request) *web.Response {
 	indexes := opensubsonic.ArtistIndexesOf(artists)
 	indexes.LastModified = opensubsonic.LastChangeOf(artists, date.Now(r))
 
-	return rest.Answer(r, "indexes", indexes)
+	return subsonicapi.Answer(r, "indexes", indexes)
 }
 
 func getAlbumArtists(r *web.Request) ([]repositories.ArtistWithAlbumCount, error) {
@@ -45,7 +45,7 @@ func getAlbumArtists(r *web.Request) ([]repositories.ArtistWithAlbumCount, error
 
 // Show also has the albums of others that the artist appears on.
 func Show(r *web.Request) *web.Response {
-	input, err := rest.Input[requests.SubsonicID](r)
+	input, err := subsonicapi.Input[requests.SubsonicID](r)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -71,7 +71,7 @@ func Show(r *web.Request) *web.Response {
 	}
 	artist.AlbumCount = int64(len(albums))
 
-	return rest.Answer(r, "artist", opensubsonic.ArtistWithAlbums{
+	return subsonicapi.Answer(r, "artist", opensubsonic.ArtistWithAlbums{
 		ArtistID3: opensubsonic.ArtistID3Of(artist),
 		Albums:    opensubsonic.AlbumsID3Of(albums, listening),
 	})

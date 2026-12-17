@@ -4,7 +4,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/http/requests"
-	"app/http/rest"
+	"app/http/subsonicapi"
 	"app/models"
 	"app/repositories"
 	"app/resources/opensubsonic"
@@ -12,7 +12,7 @@ import (
 )
 
 func Show(r *web.Request) *web.Response {
-	input, err := rest.Input[requests.SubsonicID](r)
+	input, err := subsonicapi.Input[requests.SubsonicID](r)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -37,7 +37,7 @@ func Show(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	return rest.Answer(r, "album", opensubsonic.AlbumWithSongs{
+	return subsonicapi.Answer(r, "album", opensubsonic.AlbumWithSongs{
 		AlbumID3: opensubsonic.AlbumID3Of(album, listening[album.ID]),
 		Songs:    opensubsonic.MapTo(songs, opensubsonic.SongOf),
 	})

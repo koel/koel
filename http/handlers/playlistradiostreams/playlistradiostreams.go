@@ -8,11 +8,11 @@ import (
 
 	"go.laravel.com/web"
 
+	"app/http/audio"
 	"app/models"
 	"app/repositories"
 	"app/services/icy"
 	"app/services/playlistradios"
-	"app/services/radio"
 )
 
 const (
@@ -36,7 +36,7 @@ func Show(r *web.Request) *web.Response {
 	wantsTitles := strings.TrimSpace(r.Header.Get("Icy-MetaData")) == "1"
 
 	response := web.Stream(func(listener io.Writer) error {
-		ctx, stop := radio.UntilShutdown(r)
+		ctx, stop := audio.UntilShutdown(r)
 		defer stop()
 
 		withTitles := icy.NewWriter(listener, titleInterval)

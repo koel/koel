@@ -82,8 +82,8 @@ type Services struct {
 	// MusicBrainzLimit is the rate MusicBrainz allows an IP address, shared by every process of the installation.
 	MusicBrainzLimit rate.Limit
 
-	// RadiosOnAir are the playlist radios that someone listens to.
-	RadiosOnAir *onair.Stations
+	// RadioBroadcasts are the playlist radios that someone listens to.
+	RadioBroadcasts *onair.Broadcasts
 
 	// SendsLiveEvents is whether browsers hear of changes as they happen.
 	SendsLiveEvents bool
@@ -119,7 +119,7 @@ func New(env *config.Env, app *laravel.App, files Files) Services {
 		ExampleEnv:      files.ExampleEnv,
 		RunAgain:        terminal.RunAgain,
 		SafeHTTP:        safehttp.NewClient(),
-		RadiosOnAir:     onair.NewStations(),
+		RadioBroadcasts: onair.NewBroadcasts(),
 		EventStreams:    eventstreams.NewHub(),
 
 		MusicBrainzLimit: rate.PerSecond(1),

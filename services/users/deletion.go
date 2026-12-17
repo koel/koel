@@ -17,7 +17,7 @@ import (
 	"app/services/listeningsessions"
 	"app/services/playlists"
 	"app/services/podcasts"
-	"app/services/radio"
+	"app/services/radiostations"
 	"app/services/searchindex"
 	"app/services/tokens"
 )
@@ -65,7 +65,7 @@ func Delete(ctx context.Context, user models.User) error {
 		return err
 	}
 
-	if err := radio.DeleteOwnedBy(ctx, user); err != nil {
+	if err := radiostations.DeleteOwnedBy(ctx, user); err != nil {
 		return err
 	}
 

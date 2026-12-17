@@ -6,7 +6,7 @@ import (
 
 	"go.laravel.com/web"
 
-	"app/http/rest"
+	"app/http/subsonicapi"
 	"app/models"
 	"app/repositories"
 	"app/resources/opensubsonic"
@@ -49,7 +49,7 @@ func answerWithFavorites(r *web.Request, name string) *web.Response {
 	}
 	songs = slices.DeleteFunc(songs, models.Song.IsEpisode)
 
-	return rest.Answer(r, name, opensubsonic.Matches[opensubsonic.AlbumID3]{
+	return subsonicapi.Answer(r, name, opensubsonic.Matches[opensubsonic.AlbumID3]{
 		Artists: opensubsonic.MapTo(artists, opensubsonic.ArtistID3Of),
 		Albums:  opensubsonic.AlbumsID3Of(albums, listening),
 		Songs:   opensubsonic.MapTo(songs, opensubsonic.SongOf),

@@ -1,5 +1,4 @@
-// Package downloads finds the file or link a song downloads from.
-package downloads
+package streamsources
 
 import (
 	"context"
@@ -10,8 +9,8 @@ import (
 	"app/values"
 )
 
-// SourceOf is nil for a song whose storage Koel can't reach.
-func SourceOf(ctx context.Context, song models.Song) (*values.StreamSource, error) {
+// OfDownload finds the file or link a song downloads from. It is nil for a song whose storage Koel can't reach.
+func OfDownload(ctx context.Context, song models.Song) (*values.AudioSource, error) {
 	supported, err := songstorage.IsSupported(ctx, song.StorageType())
 	if !supported || err != nil {
 		return nil, err

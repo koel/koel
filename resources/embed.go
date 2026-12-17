@@ -2,23 +2,13 @@ package resources
 
 import (
 	"cmp"
-	"context"
-	"time"
-
-	"go.laravel.com/urls"
 
 	"app/enums"
 	"app/models"
 	"app/repositories"
-	"app/services"
 	"app/services/embeds"
 	"app/values"
 )
-
-// EmbedStreamRoute plays a song in an embed, through a signed link.
-const EmbedStreamRoute = "embeds.stream"
-
-const embedStreamLifetime = 24 * time.Hour
 
 // EmbedResource is an embed as its owner sees it in Koel.
 type EmbedResource struct {
@@ -75,22 +65,10 @@ type EmbeddedResource struct {
 	Playables      []EmbeddedSongResource `json:"playables"`
 }
 
-// EmbedLinks signs the links that an embed plays its songs through.
-type EmbedLinks struct {
-	EmbedID          string
-	EncryptedOptions string
-}
-
-func (links EmbedLinks) streamURL(ctx context.Context, song models.Song) (string, error) {
-	link, err := urls.TemporarySignedRoute(ctx, EmbedStreamRoute, embedStreamLifetime,
-		"embed", links.EmbedID, "song", song.ID, "options", links.EncryptedOptions)
-
-	return services.From(ctx).Koel.SecureURL(link), err
-}
-
+// Embedded takes the link each song plays through, by the song's ID.
 func Embedded(
-	ctx context.Context, embed models.Embed, embeddable embeds.Embeddable, playables []models.Song, links EmbedLinks, view View,
-) (EmbeddedResource, error) {
+	embed models.Embed, embeddable embeds.Embeddable, playables []models.Song, streamURLs map[string]string, view View,
+) EmbeddedResource {
 	resource := EmbeddedResource{
 		Type:           "embeds",
 		ID:             embed.ID,
@@ -99,16 +77,13 @@ func Embedded(
 		Playables:      make([]EmbeddedSongResource, len(playables)),
 	}
 
-	var err error
 	for i, playable := range playables {
-		if resource.Playables[i], err = embeddedSong(ctx, playable, links, view); err != nil {
-			return EmbeddedResource{}, err
-		}
+		resource.Playables[i] = embeddedSong(playable, streamURLs[playable.ID], view)
 	}
 
 	switch embeddable.Type {
 	case enums.EmbedPlayable:
-		resource.Embeddable, err = embeddedSong(ctx, embeddable.Song, links, view)
+		resource.Embeddable = embeddedSong(embeddable.Song, streamURLs[embeddable.Song.ID], view)
 	case enums.EmbedPlaylist:
 		resource.Embeddable = embeddedPlaylist(embeddable.Playlist, view)
 	case enums.EmbedAlbum:
@@ -119,7 +94,7 @@ func Embedded(
 		resource.Embeddable = embeddedFavorites(view)
 	}
 
-	return resource, err
+	return resource
 }
 
 type EmbeddedSongResource struct {
@@ -153,12 +128,7 @@ type EmbeddedPlusAttributes struct {
 	TruePeak *float64 `json:"true_peak"`
 }
 
-func embeddedSong(ctx context.Context, song models.Song, links EmbedLinks, view View) (EmbeddedSongResource, error) {
-	streamURL, err := links.streamURL(ctx, song)
-	if err != nil {
-		return EmbeddedSongResource{}, err
-	}
-
+func embeddedSong(song models.Song, streamURL string, view View) EmbeddedSongResource {
 	full := Song(song, view)
 	resource := EmbeddedSongResource{
 		Type:            full.Type,
@@ -188,7 +158,7 @@ func embeddedSong(ctx context.Context, song models.Song, links EmbedLinks, view 
 		resource.EmbeddedPlusAttributes = &EmbeddedPlusAttributes{Loudness: plus.Loudness, TruePeak: plus.TruePeak}
 	}
 
-	return resource, nil
+	return resource
 }
 
 type EmbeddedAlbumResource struct {

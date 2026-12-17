@@ -6,7 +6,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/models"
-	"app/services/radio"
+	"app/services/radiostations"
 	"app/support"
 )
 
@@ -43,8 +43,8 @@ func unusedStationURL(r *web.Request, id string) validation.Rule {
 	return unused
 }
 
-func (input *SaveRadioStation) Details() radio.Details {
-	return radio.Details{
+func (input *SaveRadioStation) Details() radiostations.Details {
+	return radiostations.Details{
 		URL:         input.URL,
 		Name:        input.Name,
 		Description: support.ValueOf(input.Description),

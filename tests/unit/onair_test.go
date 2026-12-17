@@ -48,8 +48,8 @@ type listener struct {
 	stop func()
 }
 
-func tuneIn(ctx context.Context, stations *onair.Stations, studio *studio) listener {
-	next, stop := iter.Pull(stations.TuneIn(ctx, "token", studio.program()))
+func tuneIn(ctx context.Context, broadcasts *onair.Broadcasts, studio *studio) listener {
+	next, stop := iter.Pull(broadcasts.TuneIn(ctx, "token", studio.program()))
 
 	return listener{next: next, stop: stop}
 }
@@ -73,16 +73,16 @@ func (listener listener) assertHearsTheEnd(t *testing.T) {
 }
 
 func TestListenersShareAStationThatEndsWithTheLastOne(t *testing.T) {
-	client, stations, studio := tests.New(t), onair.NewStations(), newStudio()
+	client, broadcasts, studio := tests.New(t), onair.NewBroadcasts(), newStudio()
 
-	first := tuneIn(client.Context(), stations, studio)
+	first := tuneIn(client.Context(), broadcasts, studio)
 	go studio.play("one")
 	first.assertHears(t, "one")
 	studio.play("two")
 	studio.play("three")
 	first.assertHears(t, "two", "three")
 
-	second := tuneIn(client.Context(), stations, studio)
+	second := tuneIn(client.Context(), broadcasts, studio)
 	second.assertHears(t, "three")
 	studio.play("four")
 	first.assertHears(t, "four")
@@ -100,23 +100,23 @@ func TestListenersShareAStationThatEndsWithTheLastOne(t *testing.T) {
 }
 
 func TestAStoppedOrFinishedStationEndsItsStreams(t *testing.T) {
-	for name, end := range map[string]func(*onair.Stations, *studio){
-		"stopped":  func(stations *onair.Stations, _ *studio) { stations.Stop("token") },
-		"finished": func(_ *onair.Stations, studio *studio) { close(studio.segments) },
+	for name, end := range map[string]func(*onair.Broadcasts, *studio){
+		"stopped":  func(broadcasts *onair.Broadcasts, _ *studio) { broadcasts.Stop("token") },
+		"finished": func(_ *onair.Broadcasts, studio *studio) { close(studio.segments) },
 	} {
 		t.Run(name, func(t *testing.T) {
-			client, stations, studio := tests.New(t), onair.NewStations(), newStudio()
-			listener := tuneIn(client.Context(), stations, studio)
+			client, broadcasts, studio := tests.New(t), onair.NewBroadcasts(), newStudio()
+			listener := tuneIn(client.Context(), broadcasts, studio)
 			go studio.play("one")
 			listener.assertHears(t, "one")
 
-			end(stations, studio)
+			end(broadcasts, studio)
 			<-studio.ended
 			listener.assertHearsTheEnd(t)
 			listener.stop()
 
 			next := newStudio()
-			again := tuneIn(client.Context(), stations, next)
+			again := tuneIn(client.Context(), broadcasts, next)
 			go next.play("again")
 			again.assertHears(t, "again")
 			again.stop()
@@ -125,9 +125,9 @@ func TestAStoppedOrFinishedStationEndsItsStreams(t *testing.T) {
 }
 
 func TestADisconnectedListenerStopsHearing(t *testing.T) {
-	client, stations, studio := tests.New(t), onair.NewStations(), newStudio()
+	client, broadcasts, studio := tests.New(t), onair.NewBroadcasts(), newStudio()
 	ctx, disconnect := context.WithCancel(client.Context())
-	listener := tuneIn(ctx, stations, studio)
+	listener := tuneIn(ctx, broadcasts, studio)
 	go studio.play("one")
 	listener.assertHears(t, "one")
 
@@ -138,8 +138,8 @@ func TestADisconnectedListenerStopsHearing(t *testing.T) {
 }
 
 func TestAListenerWhoFallsBehindDoesNotHoldUpTheOthers(t *testing.T) {
-	client, stations, studio := tests.New(t), onair.NewStations(), newStudio()
-	slow, quick := tuneIn(client.Context(), stations, studio), tuneIn(client.Context(), stations, studio)
+	client, broadcasts, studio := tests.New(t), onair.NewBroadcasts(), newStudio()
+	slow, quick := tuneIn(client.Context(), broadcasts, studio), tuneIn(client.Context(), broadcasts, studio)
 	go studio.play("start")
 	slow.assertHears(t, "start")
 	quick.assertHears(t, "start")

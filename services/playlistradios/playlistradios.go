@@ -40,7 +40,7 @@ func Stop(ctx context.Context, radio *models.PlaylistRadio) error {
 		return err
 	}
 
-	services.From(ctx).RadiosOnAir.Stop(radio.Token)
+	services.From(ctx).RadioBroadcasts.Stop(radio.Token)
 
 	return nil
 }
@@ -55,7 +55,7 @@ func StreamURL(ctx context.Context, radio models.PlaylistRadio) (string, error) 
 func TuneIn(ctx context.Context, radio models.PlaylistRadio) iter.Seq[onair.Segment] {
 	bitRate := mp3BitRate(services.From(ctx).Streaming.BitRate())
 
-	return services.From(ctx).RadiosOnAir.TuneIn(ctx, radio.Token, onair.Program{
+	return services.From(ctx).RadioBroadcasts.TuneIn(ctx, radio.Token, onair.Program{
 		BacklogSize: burstSeconds * bytesPerSecond(bitRate),
 		Play: func(ctx context.Context, send func(onair.Segment)) {
 			player := &player{token: radio.Token, bitRate: bitRate, send: send, pacer: newPacer(bitRate)}

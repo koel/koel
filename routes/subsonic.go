@@ -30,7 +30,7 @@ import (
 	"app/http/handlers/subsonic/system"
 	"app/http/handlers/subsonic/users"
 	koelmiddleware "app/http/middleware"
-	"app/http/rest"
+	"app/http/subsonicapi"
 )
 
 var subsonicMethods = []string{http.MethodGet, http.MethodPost}
@@ -39,9 +39,9 @@ var subsonicMethods = []string{http.MethodGet, http.MethodPost}
 // is no session.
 func subsonicRoutes(route *routing.Router) {
 	route.
-		Prefix(rest.PathPrefix).
+		Prefix(subsonicapi.PathPrefix).
 		Without(middleware.EncryptCookies{}, middleware.StartSession{}, middleware.ValidateCSRFToken{}).
-		Middleware(rest.ReadBody, koelmiddleware.CompressedAnswers).
+		Middleware(subsonicapi.ReadBody, koelmiddleware.CompressedAnswers).
 		Limits(songLists).
 		Group(func(route *routing.Router) {
 			subsonicEndpoint(route, "getOpenSubsonicExtensions", system.Extensions)

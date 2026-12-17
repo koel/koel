@@ -17,7 +17,7 @@ import (
 	"app/enums"
 	"app/models"
 	"app/repositories"
-	"app/resources"
+	"app/services/audiourls"
 	"app/tests"
 )
 
@@ -288,7 +288,7 @@ func TestAnEmbedWithUnreadableOptionsIsRefused(t *testing.T) {
 
 		client.GetJSON("/api/embeds/"+embed.ID+"/"+options).AssertNotFound().AssertJSONPath("message", "Not Found")
 
-		stream, err := urls.TemporarySignedRoute(client.Context(), resources.EmbedStreamRoute, time.Hour,
+		stream, err := urls.TemporarySignedRoute(client.Context(), audiourls.EmbedStreamRoute, time.Hour,
 			"embed", embed.ID, "song", song.ID, "options", options)
 		if err != nil {
 			t.Fatal(err)

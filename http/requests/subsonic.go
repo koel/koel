@@ -9,11 +9,11 @@ import (
 	"go.laravel.com/web"
 
 	"app/models"
-	"app/services/radio"
+	"app/services/radiostations"
 	"app/support"
 )
 
-// The inputs of the Subsonic API have its own parameter names. rest.Input reads them.
+// The inputs of the Subsonic API have its own parameter names. subsonicapi.Input reads them.
 
 const largestSubsonicList = 500
 
@@ -244,8 +244,8 @@ func (input *CreateSubsonicRadioStation) Rules(r *web.Request) (validation.Rules
 	), nil
 }
 
-func (input *CreateSubsonicRadioStation) Details() radio.Details {
-	return radio.Details{URL: input.StreamURL, Name: input.Name, HomepageURL: withWebScheme(input.HomepageURL)}
+func (input *CreateSubsonicRadioStation) Details() radiostations.Details {
+	return radiostations.Details{URL: input.StreamURL, Name: input.Name, HomepageURL: withWebScheme(input.HomepageURL)}
 }
 
 type UpdateSubsonicRadioStation struct {
@@ -265,8 +265,8 @@ func (input *UpdateSubsonicRadioStation) Rules(r *web.Request) (validation.Rules
 }
 
 // DetailsOf keeps what Subsonic has no parameter for, and the homepage when the client names none.
-func (input *UpdateSubsonicRadioStation) DetailsOf(station models.RadioStation) radio.Details {
-	return radio.Details{
+func (input *UpdateSubsonicRadioStation) DetailsOf(station models.RadioStation) radiostations.Details {
+	return radiostations.Details{
 		URL:         input.StreamURL,
 		Name:        input.Name,
 		Description: support.ValueOf(station.Description),

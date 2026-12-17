@@ -58,14 +58,14 @@ func IsNeeded(ctx context.Context, song models.Song) bool {
 
 // Location is where the song's transcode at the bit rate is, made first if needed. One caller makes it while others
 // for the same song wait. A copy of the song already on this machine, at localSource, is used instead of fetching one.
-func Location(ctx context.Context, song models.Song, bitRate int, localSource string) (values.StreamSource, error) {
+func Location(ctx context.Context, song models.Song, bitRate int, localSource string) (values.AudioSource, error) {
 	lockName := support.CacheKey("transcode", song.ID, strconv.Itoa(bitRate))
 
 	return findOrCreateWithLock(ctx, lockName, song, bitRate, nil, localSource)
 }
 
 // PreviewLocation is where the song's preview is, made first if needed.
-func PreviewLocation(ctx context.Context, song models.Song, localSource string) (values.StreamSource, error) {
+func PreviewLocation(ctx context.Context, song models.Song, localSource string) (values.AudioSource, error) {
 	preview := values.PreviewSectionOf(song.Length)
 
 	return findOrCreateWithLock(ctx, support.CacheKey("preview", song.ID), song, PreviewBitRate, &preview, localSource)
@@ -78,8 +78,8 @@ func findOrCreateWithLock(
 	bitRate int,
 	preview *values.PreviewSection,
 	localSource string,
-) (values.StreamSource, error) {
-	var source values.StreamSource
+) (values.AudioSource, error) {
+	var source values.AudioSource
 
 	err := cache.Lock(lockName, lockTime).BlockRun(ctx, lockWaitTime, func(ctx context.Context) error {
 		var err error
@@ -97,10 +97,10 @@ func findOrCreate(
 	bitRate int,
 	preview *values.PreviewSection,
 	localSource string,
-) (values.StreamSource, error) {
+) (values.AudioSource, error) {
 	existing, err := repositories.FindTranscode(ctx, song.ID, bitRate, preview != nil)
 	if err != nil {
-		return values.StreamSource{}, err
+		return values.AudioSource{}, err
 	}
 
 	storage := songstorage.For(ctx, song.StorageType())
@@ -119,7 +119,7 @@ func findOrCreate(
 	if localSource == "" {
 		var cleanUp func()
 		if localSource, cleanUp, err = storage.LocalFile(ctx, song.StorageType().PathOf(song.Path)); err != nil {
-			return values.StreamSource{}, err
+			return values.AudioSource{}, err
 		}
 		defer cleanUp()
 	}
@@ -133,7 +133,7 @@ func findOrCreate(
 	if err := Transcode(ctx, localSource, destination, bitRate, preview); err != nil {
 		_ = os.Remove(destination)
 
-		return values.StreamSource{}, err
+		return values.AudioSource{}, err
 	}
 
 	return values.TranscodeSource(destination), save(ctx, song, destination, destination, bitRate, preview != nil)
@@ -153,20 +153,20 @@ func createInCloud(
 	bitRate int,
 	preview *values.PreviewSection,
 	localSource string,
-) (values.StreamSource, error) {
+) (values.AudioSource, error) {
 	temporary := services.From(ctx).Koel.TemporaryPath(str.ULID() + ".m4a")
 	defer os.Remove(temporary)
 
 	if err := Transcode(ctx, localSource, temporary, bitRate, preview); err != nil {
-		return values.StreamSource{}, err
+		return values.AudioSource{}, err
 	}
 
 	if err := cloud.StoreTranscode(ctx, temporary, name); err != nil {
-		return values.StreamSource{}, err
+		return values.AudioSource{}, err
 	}
 
 	if err := save(ctx, song, temporary, name, bitRate, preview != nil); err != nil {
-		return values.StreamSource{}, errors.Join(err, cloud.Delete(context.WithoutCancel(ctx), name, false))
+		return values.AudioSource{}, errors.Join(err, cloud.Delete(context.WithoutCancel(ctx), name, false))
 	}
 
 	return cloud.PlayableSource(ctx, name)

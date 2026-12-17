@@ -10,6 +10,7 @@ import (
 	"app/models"
 	"app/services/broadcasting"
 	"app/services/library"
+	"app/services/scanning"
 )
 
 const progressInterval = time.Second
@@ -58,7 +59,7 @@ func (job ScanMediaFolder) Handle(ctx context.Context) error {
 	reporter := progressReporter{owner: job.Owner}
 	config := library.ScanConfiguration{Owner: job.Owner, MakesPublic: true, ExtractsFolderStructure: true}
 
-	_, err := library.ScanMediaFolder(ctx, job.MediaPath, config, func(scanned, total int) {
+	_, err := scanning.ScanMediaFolder(ctx, job.MediaPath, config, func(scanned, total int) {
 		reporter.report(ctx, scanned, total)
 	})
 	if err != nil {

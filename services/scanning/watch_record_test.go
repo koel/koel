@@ -1,4 +1,4 @@
-package library
+package scanning
 
 import (
 	"os"

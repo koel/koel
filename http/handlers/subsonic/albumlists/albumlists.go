@@ -5,7 +5,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/http/requests"
-	"app/http/rest"
+	"app/http/subsonicapi"
 	"app/models"
 	"app/repositories"
 	"app/resources/opensubsonic"
@@ -25,7 +25,7 @@ func Index(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	return rest.Answer(r, "albumList2", map[string]any{"album": opensubsonic.AlbumsID3Of(albums, listening)})
+	return subsonicapi.Answer(r, "albumList2", map[string]any{"album": opensubsonic.AlbumsID3Of(albums, listening)})
 }
 
 // FolderIndex is for clients that browse by folder.
@@ -35,11 +35,11 @@ func FolderIndex(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	return rest.Answer(r, "albumList", map[string]any{"album": opensubsonic.MapTo(albums, opensubsonic.AlbumDirectoryOf)})
+	return subsonicapi.Answer(r, "albumList", map[string]any{"album": opensubsonic.MapTo(albums, opensubsonic.AlbumDirectoryOf)})
 }
 
 func getAlbums(r *web.Request) (repositories.Viewer, []models.Album, error) {
-	input, err := rest.Input[requests.SubsonicAlbumList](r)
+	input, err := subsonicapi.Input[requests.SubsonicAlbumList](r)
 	if err != nil {
 		return repositories.Viewer{}, nil, err
 	}

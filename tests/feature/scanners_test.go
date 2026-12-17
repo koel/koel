@@ -16,6 +16,7 @@ import (
 	"app/events"
 	"app/models"
 	"app/services/library"
+	"app/services/scanning"
 	"app/tests"
 )
 
@@ -29,7 +30,7 @@ func TestAnUploadAwaitingADuplicateDecisionIsSkipped(t *testing.T) {
 		upload.Location = path
 	})
 
-	result := library.HandleFile(client.Context(), path, scanConfig(owner))
+	result := scanning.HandleFile(client.Context(), path, scanConfig(owner))
 
 	if result.Type != enums.ScanSkipped {
 		t.Errorf("the upload was scanned as %+v", result)
@@ -39,12 +40,12 @@ func TestAnUploadAwaitingADuplicateDecisionIsSkipped(t *testing.T) {
 func recordOneFile(t *testing.T, client *laraveltest.Client) string {
 	t.Helper()
 
-	recorder, err := library.StartScan(client.Context())
+	recorder, err := scanning.StartScan(client.Context())
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	if err := recorder.Record(client.Context(), library.ScanResult{Path: "/media/foo.mp3", Type: enums.ScanSuccess}); err != nil {
+	if err := recorder.Record(client.Context(), scanning.ScanResult{Path: "/media/foo.mp3", Type: enums.ScanSuccess}); err != nil {
 		t.Fatal(err)
 	}
 
@@ -63,7 +64,7 @@ func TestStartingAScanClearsScansAbandonedForADay(t *testing.T) {
 	runningScanID := recordOneFile(t, client)
 	client.Travel(2 * time.Hour)
 
-	if _, err := library.StartScan(client.Context()); err != nil {
+	if _, err := scanning.StartScan(client.Context()); err != nil {
 		t.Fatal(err)
 	}
 
@@ -73,13 +74,13 @@ func TestStartingAScanClearsScansAbandonedForADay(t *testing.T) {
 
 func TestRecordingWritesResultsInBatches(t *testing.T) {
 	client := tests.New(t)
-	recorder, err := library.StartScan(client.Context())
+	recorder, err := scanning.StartScan(client.Context())
 	if err != nil {
 		t.Fatal(err)
 	}
 
 	for index := range 501 {
-		result := library.ScanResult{Path: fmt.Sprintf("/media/%d.mp3", index), Type: enums.ScanSuccess}
+		result := scanning.ScanResult{Path: fmt.Sprintf("/media/%d.mp3", index), Type: enums.ScanSuccess}
 		if err := recorder.Record(client.Context(), result); err != nil {
 			t.Fatal(err)
 		}
@@ -101,7 +102,7 @@ func TestRecordingWritesResultsInBatches(t *testing.T) {
 func applyWatchRecord(t *testing.T, client *laraveltest.Client, record string) {
 	t.Helper()
 
-	if err := library.ScanWatchRecord(client.Context(), library.ParseWatchRecord(record), scanConfig(admin(client))); err != nil {
+	if err := scanning.ScanWatchRecord(client.Context(), scanning.ParseWatchRecord(record), scanConfig(admin(client))); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -153,16 +154,16 @@ func TestAScanRemovesOnlyTheLocalSongsItDidNotFind(t *testing.T) {
 	client.Travel(time.Minute)
 	listedAt := date.Now(client.Context())
 	addedMeanwhile := client.Create(factories.Song)
-	recorder, err := library.StartScan(client.Context())
+	recorder, err := scanning.StartScan(client.Context())
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	if err := recorder.Record(client.Context(), library.ScanResult{Path: found.Path, Type: enums.ScanSkipped}); err != nil {
+	if err := recorder.Record(client.Context(), scanning.ScanResult{Path: found.Path, Type: enums.ScanSkipped}); err != nil {
 		t.Fatal(err)
 	}
 
-	if err := recorder.Record(client.Context(), library.ScanResult{Path: missing.Path, Type: enums.ScanError}); err != nil {
+	if err := recorder.Record(client.Context(), scanning.ScanResult{Path: missing.Path, Type: enums.ScanError}); err != nil {
 		t.Fatal(err)
 	}
 
@@ -171,7 +172,7 @@ func TestAScanRemovesOnlyTheLocalSongsItDidNotFind(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	deleted, err := library.DeleteLocalSongsMissingFromScan(client.Context(), summary.ScanID, listedAt)
+	deleted, err := scanning.DeleteLocalSongsMissingFromScan(client.Context(), summary.ScanID, listedAt)
 	if err != nil {
 		t.Fatal(err)
 	}

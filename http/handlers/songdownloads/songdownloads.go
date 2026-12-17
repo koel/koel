@@ -10,7 +10,7 @@ import (
 	"app/http/requests"
 	"app/policies"
 	"app/repositories"
-	"app/services/downloads"
+	"app/services/streamsources"
 )
 
 func Show(r *web.Request) *web.Response {
@@ -28,7 +28,7 @@ func Show(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	source, err := downloads.SourceOf(r, song)
+	source, err := streamsources.OfDownload(r, song)
 	if err != nil {
 		return web.Fail(err)
 	}

@@ -5,7 +5,7 @@ import (
 
 	"app/enums"
 	"app/http/requests"
-	"app/http/rest"
+	"app/http/subsonicapi"
 	"app/models"
 	"app/repositories"
 	"app/resources/opensubsonic"
@@ -14,7 +14,7 @@ import (
 
 // Show lets anyone look themselves up, and who manages users also the others in the organization.
 func Show(r *web.Request) *web.Response {
-	input, err := rest.Input[requests.SubsonicUsername](r)
+	input, err := subsonicapi.Input[requests.SubsonicUsername](r)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -33,7 +33,7 @@ func Show(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	return rest.Answer(r, "user", opensubsonic.UserOf(user, role))
+	return subsonicapi.Answer(r, "user", opensubsonic.UserOf(user, role))
 }
 
 func findManagedUser(r *web.Request, manager models.User, email string) (models.User, error) {

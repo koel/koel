@@ -1,4 +1,5 @@
-package library
+// Package scanning reads the media folder into the library, all at once or as it changes.
+package scanning
 
 import (
 	"context"
@@ -20,6 +21,7 @@ import (
 	"app/events"
 	"app/repositories"
 	"app/services"
+	"app/services/library"
 )
 
 var acceptedAudioExtensions = []string{
@@ -32,7 +34,7 @@ var acceptedAudioExtensions = []string{
 func Scan(
 	ctx context.Context,
 	files MediaFiles,
-	config ScanConfiguration,
+	config library.ScanConfiguration,
 	jobs int,
 	onProgress func(ScanResult),
 ) (ScanSummary, error) {
@@ -94,7 +96,7 @@ func Scan(
 
 // ScanMediaFolder scans the whole media folder, as Settings starts it: the songs belong to the owner and are public.
 // onProgress hears how many of how many files are scanned.
-func ScanMediaFolder(ctx context.Context, mediaPath string, config ScanConfiguration, onProgress func(scanned, total int)) (ScanSummary, error) {
+func ScanMediaFolder(ctx context.Context, mediaPath string, config library.ScanConfiguration, onProgress func(scanned, total int)) (ScanSummary, error) {
 	files, err := GatherFiles(ctx, mediaPath)
 	if err != nil {
 		return ScanSummary{}, err
@@ -150,7 +152,7 @@ func isDotFile(name string) bool {
 
 // HandleFile scans one file. An upload still being handled, or waiting for its owner to keep or discard it, is left
 // alone, and so is a file that hasn't changed, unless the scan is forced.
-func HandleFile(ctx context.Context, path string, config ScanConfiguration) ScanResult {
+func HandleFile(ctx context.Context, path string, config library.ScanConfiguration) ScanResult {
 	result, err := handleFile(ctx, path, config)
 	if err != nil {
 		return ScanResult{Path: path, Type: enums.ScanError, Error: err.Error()}
@@ -159,11 +161,11 @@ func HandleFile(ctx context.Context, path string, config ScanConfiguration) Scan
 	return result
 }
 
-func handleFile(ctx context.Context, path string, config ScanConfiguration) (ScanResult, error) {
+func handleFile(ctx context.Context, path string, config library.ScanConfiguration) (ScanResult, error) {
 	skipped := ScanResult{Path: path, Type: enums.ScanSkipped}
 
 	if strings.Contains(path, "__KOEL_UPLOADS_") {
-		uploading, err := isBeingUploaded(ctx, path)
+		uploading, err := library.IsBeingUploaded(ctx, path)
 		if uploading || err != nil {
 			return skipped, err
 		}
@@ -180,17 +182,17 @@ func handleFile(ctx context.Context, path string, config ScanConfiguration) (Sca
 			return ScanResult{}, err
 		}
 
-		if mtime, err := LastModified(path); err == nil && storedMtime != nil && *storedMtime == mtime {
+		if mtime, err := library.LastModified(path); err == nil && storedMtime != nil && *storedMtime == mtime {
 			return skipped, nil
 		}
 	}
 
-	info, err := ReadFile(path)
+	info, err := library.ReadFile(path)
 	if err != nil {
 		return ScanResult{}, err
 	}
 
-	song, err := CreateOrUpdateSongFromScan(ctx, info, config)
+	song, err := library.CreateOrUpdateSongFromScan(ctx, info, config)
 	if err != nil {
 		return ScanResult{}, err
 	}

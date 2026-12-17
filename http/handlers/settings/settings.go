@@ -15,6 +15,7 @@ import (
 	"app/services"
 	"app/services/broadcasting"
 	"app/services/library"
+	"app/services/scanning"
 )
 
 // UpdateMediaPath saves the new media folder, then scans it on the queue when a worker can tell the browser how it
@@ -52,7 +53,7 @@ func UpdateMediaPath(r *web.Request) *web.Response {
 	}
 
 	config := library.ScanConfiguration{Owner: owner, MakesPublic: true, ExtractsFolderStructure: true}
-	if _, err := library.ScanMediaFolder(r, mediaPath, config, func(int, int) {}); err != nil {
+	if _, err := scanning.ScanMediaFolder(r, mediaPath, config, func(int, int) {}); err != nil {
 		return web.Fail(err)
 	}
 

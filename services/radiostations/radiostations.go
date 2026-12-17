@@ -1,5 +1,5 @@
-// Package radio keeps users' radio stations, and relays what they broadcast.
-package radio
+// Package radiostations keeps users' radio stations, and relays what they broadcast.
+package radiostations
 
 import (
 	"context"

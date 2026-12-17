@@ -6,7 +6,7 @@ import (
 
 	"app/enums"
 	"app/http/requests"
-	"app/http/rest"
+	"app/http/subsonicapi"
 	"app/models"
 	"app/repositories"
 	"app/services/favorites"
@@ -22,7 +22,7 @@ func Destroy(r *web.Request) *web.Response {
 }
 
 func changeFavorites(r *web.Request, change favorites.Change) *web.Response {
-	input, err := rest.Input[requests.SubsonicStars](r)
+	input, err := subsonicapi.Input[requests.SubsonicStars](r)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -56,5 +56,5 @@ func changeFavorites(r *web.Request, change favorites.Change) *web.Response {
 		return web.Fail(err)
 	}
 
-	return rest.OK(r)
+	return subsonicapi.OK(r)
 }

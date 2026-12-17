@@ -7,7 +7,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/http/requests"
-	"app/http/rest"
+	"app/http/subsonicapi"
 	"app/models"
 	"app/policies"
 	"app/repositories"
@@ -33,7 +33,7 @@ func Index(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	return rest.Answer(r, "playlists", map[string]any{
+	return subsonicapi.Answer(r, "playlists", map[string]any{
 		"playlist": opensubsonic.MapTo(found, func(playlist models.Playlist) opensubsonic.Playlist {
 			return opensubsonic.PlaylistOf(playlist, totals[playlist.ID])
 		}),
@@ -41,7 +41,7 @@ func Index(r *web.Request) *web.Response {
 }
 
 func Show(r *web.Request) *web.Response {
-	input, err := rest.Input[requests.SubsonicID](r)
+	input, err := subsonicapi.Input[requests.SubsonicID](r)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -56,7 +56,7 @@ func Show(r *web.Request) *web.Response {
 
 // Store creates a playlist, or replaces the songs of the one that the client names.
 func Store(r *web.Request) *web.Response {
-	input, err := rest.Input[requests.CreateSubsonicPlaylist](r)
+	input, err := subsonicapi.Input[requests.CreateSubsonicPlaylist](r)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -107,12 +107,12 @@ func replaceSongs(r *web.Request, id string, songIDs []string) *web.Response {
 
 // Update lets collaborators change the songs, and only the owner the name and the comment.
 func Update(r *web.Request) *web.Response {
-	input, err := rest.Input[requests.UpdateSubsonicPlaylist](r)
+	input, err := subsonicapi.Input[requests.UpdateSubsonicPlaylist](r)
 	if err != nil {
 		return web.Fail(err)
 	}
 
-	if rest.IsBlank(r, "comment") {
+	if subsonicapi.IsBlank(r, "comment") {
 		input.Comment = new("")
 	}
 
@@ -151,7 +151,7 @@ func Update(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	return rest.OK(r)
+	return subsonicapi.OK(r)
 }
 
 // getSongIDsAt takes the places of songs in the list that Show gives the user.
@@ -176,7 +176,7 @@ func getSongIDsAt(r *web.Request, viewer repositories.Viewer, playlist models.Pl
 }
 
 func Destroy(r *web.Request) *web.Response {
-	input, err := rest.Input[requests.SubsonicID](r)
+	input, err := subsonicapi.Input[requests.SubsonicID](r)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -190,7 +190,7 @@ func Destroy(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	return rest.OK(r)
+	return subsonicapi.OK(r)
 }
 
 func getPlaylist(r *web.Request, id string, allow func(playlist *models.Playlist) auth.Ability[models.User]) (repositories.Viewer, models.Playlist, error) {
@@ -213,7 +213,7 @@ func answerWithSongs(r *web.Request, viewer repositories.Viewer, playlist models
 		return web.Fail(err)
 	}
 
-	return rest.Answer(r, "playlist", opensubsonic.PlaylistWithSongsOf(playlist, songs))
+	return subsonicapi.Answer(r, "playlist", opensubsonic.PlaylistWithSongsOf(playlist, songs))
 }
 
 func getSongs(r *web.Request, viewer repositories.Viewer, playlist models.Playlist) ([]models.Song, error) {

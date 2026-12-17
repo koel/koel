@@ -3,7 +3,7 @@ package genres
 import (
 	"go.laravel.com/web"
 
-	"app/http/rest"
+	"app/http/subsonicapi"
 	"app/models"
 	"app/repositories"
 	"app/resources/opensubsonic"
@@ -32,5 +32,5 @@ func Index(r *web.Request) *web.Response {
 		return opensubsonic.GenreOf(genre, albumCounts[genre.PublicID])
 	})
 
-	return rest.Answer(r, "genres", map[string]any{"genre": genres})
+	return subsonicapi.Answer(r, "genres", map[string]any{"genre": genres})
 }

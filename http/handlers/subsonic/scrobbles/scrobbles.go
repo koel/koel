@@ -8,7 +8,7 @@ import (
 
 	"app/events"
 	"app/http/requests"
-	"app/http/rest"
+	"app/http/subsonicapi"
 	"app/jobs"
 	"app/models"
 	"app/repositories"
@@ -19,7 +19,7 @@ import (
 
 // Store counts plays, or only tells the connected services what plays now when it isn't a submission.
 func Store(r *web.Request) *web.Response {
-	input, err := rest.Input[requests.SubsonicScrobble](r)
+	input, err := subsonicapi.Input[requests.SubsonicScrobble](r)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -45,7 +45,7 @@ func Store(r *web.Request) *web.Response {
 		}
 	}
 
-	return rest.OK(r)
+	return subsonicapi.OK(r)
 }
 
 func getSongs(r *web.Request, ids []string) (map[string]models.Song, error) {

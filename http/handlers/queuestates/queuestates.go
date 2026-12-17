@@ -8,7 +8,7 @@ import (
 	"app/models"
 	"app/repositories"
 	"app/resources"
-	"app/services/queues"
+	"app/services/playqueues"
 )
 
 func Show(r *web.Request) *web.Response {
@@ -31,7 +31,7 @@ func Update(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	if err := queues.SaveSongs(r, *r.User[models.User](), input.Songs); err != nil {
+	if err := playqueues.SaveSongs(r, *r.User[models.User](), input.Songs); err != nil {
 		return web.Fail(err)
 	}
 

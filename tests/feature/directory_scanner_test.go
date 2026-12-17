@@ -19,6 +19,7 @@ import (
 	"app/jobs"
 	"app/models"
 	"app/services/library"
+	"app/services/scanning"
 	"app/tests"
 )
 
@@ -196,14 +197,14 @@ func TestParallelScansOfAFileMakeOneSong(t *testing.T) {
 	client := newLibraryClient(t)
 	config := scanConfig(admin(client))
 	folder := t.TempDir()
-	files := library.MediaFiles{ListedAt: time.Now()}
+	files := scanning.MediaFiles{ListedAt: time.Now()}
 	for track := range 16 {
 		path := filepath.Join(folder, strconv.Itoa(track)+".mp3")
 		copyFile(t, mediaFile(t, "full.mp3"), path)
 		files.Paths = append(files.Paths, slices.Repeat([]string{path}, 8)...)
 	}
 
-	summary, err := library.Scan(client.Context(), files, config, 8, func(library.ScanResult) {})
+	summary, err := scanning.Scan(client.Context(), files, config, 8, func(scanning.ScanResult) {})
 
 	if err != nil || summary.ErrorCount != 0 {
 		t.Errorf("the scan summed up as %+v with the error %v", summary, err)
@@ -235,7 +236,7 @@ func TestGatheringFollowsLinksToCanonicalPathsWithoutLooping(t *testing.T) {
 		}
 	}
 
-	files, err := library.GatherFiles(client.Context(), media)
+	files, err := scanning.GatherFiles(client.Context(), media)
 	if err != nil {
 		t.Fatal(err)
 	}

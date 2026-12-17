@@ -26,8 +26,8 @@ type Program struct {
 	Play        func(ctx context.Context, send func(segment Segment))
 }
 
-// Stations are the ones on air, by their secret token.
-type Stations struct {
+// Broadcasts are the stations on air, by their secret token.
+type Broadcasts struct {
 	mutex sync.Mutex
 	onAir map[string]*station
 }
@@ -40,15 +40,15 @@ type station struct {
 	end         context.CancelFunc
 }
 
-func NewStations() *Stations {
-	return &Stations{onAir: map[string]*station{}}
+func NewBroadcasts() *Broadcasts {
+	return &Broadcasts{onAir: map[string]*station{}}
 }
 
 // TuneIn listens to the station until it or ctx ends, starting it with the program when it isn't on air yet.
-func (stations *Stations) TuneIn(ctx context.Context, token string, program Program) iter.Seq[Segment] {
+func (broadcasts *Broadcasts) TuneIn(ctx context.Context, token string, program Program) iter.Seq[Segment] {
 	return func(yield func(Segment) bool) {
-		station, backlog, live := stations.join(ctx, token, program)
-		defer stations.leave(token, station, live)
+		station, backlog, live := broadcasts.join(ctx, token, program)
+		defer broadcasts.leave(token, station, live)
 
 		for _, segment := range backlog {
 			if !yield(segment) {
@@ -70,27 +70,27 @@ func (stations *Stations) TuneIn(ctx context.Context, token string, program Prog
 }
 
 // Stop ends the station, and with it every stream from its link.
-func (stations *Stations) Stop(token string) {
-	stations.mutex.Lock()
-	defer stations.mutex.Unlock()
+func (broadcasts *Broadcasts) Stop(token string) {
+	broadcasts.mutex.Lock()
+	defer broadcasts.mutex.Unlock()
 
-	if station := stations.onAir[token]; station != nil {
-		stations.takeOffAir(token, station)
+	if station := broadcasts.onAir[token]; station != nil {
+		broadcasts.takeOffAir(token, station)
 	}
 }
 
-func (stations *Stations) join(ctx context.Context, token string, program Program) (*station, []Segment, chan Segment) {
-	stations.mutex.Lock()
-	defer stations.mutex.Unlock()
+func (broadcasts *Broadcasts) join(ctx context.Context, token string, program Program) (*station, []Segment, chan Segment) {
+	broadcasts.mutex.Lock()
+	defer broadcasts.mutex.Unlock()
 
-	joined := stations.onAir[token]
+	joined := broadcasts.onAir[token]
 	if joined == nil {
 		joined = &station{listeners: map[chan Segment]bool{}}
 		joined.isOver, joined.end = context.WithCancel(context.Background())
-		stations.onAir[token] = joined
+		broadcasts.onAir[token] = joined
 
 		laravel.Background(ctx, func(ctx context.Context) error {
-			stations.run(ctx, token, joined, program)
+			broadcasts.run(ctx, token, joined, program)
 
 			return nil
 		})
@@ -102,34 +102,34 @@ func (stations *Stations) join(ctx context.Context, token string, program Progra
 	return joined, joined.backlog[:len(joined.backlog):len(joined.backlog)], live
 }
 
-func (stations *Stations) leave(token string, station *station, live chan Segment) {
-	stations.mutex.Lock()
-	defer stations.mutex.Unlock()
+func (broadcasts *Broadcasts) leave(token string, station *station, live chan Segment) {
+	broadcasts.mutex.Lock()
+	defer broadcasts.mutex.Unlock()
 
 	delete(station.listeners, live)
 	if len(station.listeners) == 0 {
-		stations.takeOffAir(token, station)
+		broadcasts.takeOffAir(token, station)
 	}
 }
 
 // takeOffAir leaves alone a newer station that took over the token.
-func (stations *Stations) takeOffAir(token string, station *station) {
+func (broadcasts *Broadcasts) takeOffAir(token string, station *station) {
 	station.end()
-	if stations.onAir[token] == station {
-		delete(stations.onAir, token)
+	if broadcasts.onAir[token] == station {
+		delete(broadcasts.onAir, token)
 	}
 }
 
-func (stations *Stations) run(ctx context.Context, token string, station *station, program Program) {
+func (broadcasts *Broadcasts) run(ctx context.Context, token string, station *station, program Program) {
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
 	defer context.AfterFunc(station.isOver, cancel)()
 
 	defer func() {
-		stations.mutex.Lock()
-		defer stations.mutex.Unlock()
+		broadcasts.mutex.Lock()
+		defer broadcasts.mutex.Unlock()
 
-		stations.takeOffAir(token, station)
+		broadcasts.takeOffAir(token, station)
 		for live := range station.listeners {
 			close(live)
 		}
@@ -137,8 +137,8 @@ func (stations *Stations) run(ctx context.Context, token string, station *statio
 	}()
 
 	program.Play(ctx, func(segment Segment) {
-		stations.mutex.Lock()
-		defer stations.mutex.Unlock()
+		broadcasts.mutex.Lock()
+		defer broadcasts.mutex.Unlock()
 
 		station.remember(segment, program.BacklogSize)
 		for live := range station.listeners {

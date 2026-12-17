@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test'
 import { createHarness } from '@/__tests__/TestHarness'
-import { embedService } from '@/stores/embedService'
+import { embedService } from '@/services/embedService'
 import { themeStore } from '@/stores/themeStore'
 import { screen, waitFor } from '@testing-library/vue'
 import Component from './EmbedWidget.vue'

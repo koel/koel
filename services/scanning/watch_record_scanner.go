@@ -1,4 +1,4 @@
-package library
+package scanning
 
 import (
 	"context"
@@ -11,11 +11,13 @@ import (
 
 	"app/enums"
 	"app/events"
+	"app/models"
 	"app/repositories"
+	"app/services/library"
 )
 
 // ScanWatchRecord applies one change to the media folder to the library.
-func ScanWatchRecord(ctx context.Context, record WatchRecord, config ScanConfiguration) error {
+func ScanWatchRecord(ctx context.Context, record WatchRecord, config library.ScanConfiguration) error {
 	path := record.Path
 	slog.InfoContext(ctx, "Scanning watch record", "path", path)
 
@@ -44,12 +46,12 @@ func deleteFileRecord(ctx context.Context, path string) error {
 		return err
 	}
 
-	_, err = deleteSongs(ctx, []string{song.ID})
+	_, err = library.DeleteSongRecords(ctx, []string{song.ID})
 
 	return err
 }
 
-func scanFileRecord(ctx context.Context, path string, config ScanConfiguration) {
+func scanFileRecord(ctx context.Context, path string, config library.ScanConfiguration) {
 	if result := HandleFile(ctx, path, config); result.Type == enums.ScanError {
 		slog.WarnContext(ctx, "Failed to scan a watched file", "path", path, "error", result.Error)
 	}
@@ -63,12 +65,12 @@ func deleteDirectoryRecord(ctx context.Context, path string) error {
 		return err
 	}
 
-	_, err = deleteSongs(ctx, idsOf(songs))
+	_, err = library.DeleteSongRecords(ctx, idsOf(songs))
 
 	return err
 }
 
-func scanDirectoryRecord(ctx context.Context, path string, config ScanConfiguration) error {
+func scanDirectoryRecord(ctx context.Context, path string, config library.ScanConfiguration) error {
 	files, err := GatherFiles(ctx, path)
 	if err != nil {
 		return err
@@ -82,4 +84,13 @@ func scanDirectoryRecord(ctx context.Context, path string, config ScanConfigurat
 	}
 
 	return nil
+}
+
+func idsOf(songs []models.Song) []string {
+	ids := make([]string, len(songs))
+	for i, song := range songs {
+		ids[i] = song.ID
+	}
+
+	return ids
 }
