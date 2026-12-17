@@ -232,6 +232,17 @@ func TestABrowserHearsOnlyWhatIsMeantForIt(t *testing.T) {
 	listening.assertReceives("SOCKET_FROM_phone", "for everyone")
 }
 
+func TestAnEventStoredByThisServerArrivesWithoutWaitingForTheTick(t *testing.T) {
+	client := tests.New(t, tests.WithLiveEvents)
+	user := client.Create(factories.User)
+	listening := connect(t, client, user, nil)
+	listening.assertReceives("connected")
+
+	tell(t, client, user, "at once")
+
+	listening.assertReceives("at once")
+}
+
 func TestAReconnectingBrowserGetsWhatItMissed(t *testing.T) {
 	client := tests.New(t, tests.WithLiveEvents)
 	user := client.Create(factories.User)

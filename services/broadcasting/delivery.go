@@ -86,6 +86,18 @@ func deliverNewEvents(ctx context.Context) error {
 	})
 }
 
+func deliverStoredEvent(ctx context.Context, eventID int64) error {
+	hub := services.From(ctx).EventStreams
+
+	return hub.TakeTurn(func() error {
+		if !hub.IsFollowing(0) || hub.Position().HasPassed(eventID) {
+			return nil
+		}
+
+		return readNewEvents(ctx, hub)
+	})
+}
+
 func readNewEvents(ctx context.Context, hub *eventstreams.Hub) error {
 	if !hub.IsFollowing(0) {
 		return followEvents(ctx, hub)

@@ -6,6 +6,7 @@ import (
 	"context"
 	"encoding/json/v2"
 
+	laravel "go.laravel.com"
 	"go.laravel.com/config"
 	"go.laravel.com/date"
 	"go.laravel.com/db"
@@ -63,7 +64,12 @@ func store(ctx context.Context, event models.BroadcastEvent, payload any) error 
 
 	return db.AfterCommit(ctx, func(ctx context.Context) error {
 		event.CreatedAt = date.Now(ctx)
+		if err := model.Create(ctx, &event); err != nil {
+			return err
+		}
 
-		return model.Create(ctx, &event)
+		laravel.Background(ctx, func(ctx context.Context) error { return deliverStoredEvent(ctx, event.ID) })
+
+		return nil
 	})
 }
