@@ -3,6 +3,8 @@ package requests
 import (
 	"slices"
 
+	"go.laravel.com/auth"
+	"go.laravel.com/model"
 	"go.laravel.com/validation"
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
@@ -77,4 +79,20 @@ type Rate struct {
 
 func (input *Rate) Rules() validation.Rules {
 	return validation.For(input, rule.Field(&input.Rating, rule.Required, rule.Min(0), rule.Max(5)))
+}
+
+// AuthorizedRating is the rating the input gives the route's item, named by the parameter, when the user may access
+// it.
+func AuthorizedRating[T any](r *web.Request, parameter string, accessItem func(item *T) auth.Ability[models.User]) (int64, error) {
+	item, err := model.FromRoute[T](r, parameter)
+	if err != nil {
+		return 0, err
+	}
+
+	input, err := r.Validate[Rate]()
+	if err != nil {
+		return 0, err
+	}
+
+	return *input.Rating, auth.Authorize(r, accessItem(&item))
 }

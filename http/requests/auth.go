@@ -1,9 +1,15 @@
 package requests
 
 import (
+	"net/http"
+
 	"go.laravel.com/hash"
 	"go.laravel.com/validation"
 	"go.laravel.com/validation/rule"
+	"go.laravel.com/web"
+
+	"app/models"
+	"app/services/twofactor"
 )
 
 type Credentials struct {
@@ -24,6 +30,27 @@ type Code struct {
 
 func (input *Code) Rules() validation.Rules {
 	return validation.For(input, rule.Field(&input.Code, rule.Required))
+}
+
+// VerifiedTwoFactorUser is the user, when the input has a valid code from their authenticator app or a recovery code.
+func VerifiedTwoFactorUser(r *web.Request) (*models.User, error) {
+	input, err := r.Validate[Code]()
+	if err != nil {
+		return nil, err
+	}
+
+	user := r.User[models.User]()
+
+	verified, err := twofactor.Verify(r, user, input.Code)
+	if err != nil {
+		return nil, err
+	}
+
+	if !verified {
+		return nil, web.Errorf(http.StatusUnprocessableEntity, "Invalid code.")
+	}
+
+	return user, nil
 }
 
 type TwoFactorChallenge struct {

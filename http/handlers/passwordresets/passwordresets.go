@@ -7,20 +7,6 @@ import (
 	"app/services/login"
 )
 
-// Create answers the same whether the email has an account or not.
-func Create(r *web.Request) *web.Response {
-	input, err := r.Validate[requests.ForgotPassword]()
-	if err != nil {
-		return web.Fail(err)
-	}
-
-	if err := login.SendResetPasswordLink(r, input.Email); err != nil {
-		return web.Fail(err)
-	}
-
-	return web.NoContent()
-}
-
 func Store(r *web.Request) *web.Response {
 	input, err := r.Validate[requests.ResetPassword]()
 	if err != nil {

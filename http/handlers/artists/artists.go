@@ -15,10 +15,7 @@ import (
 	"app/services/library"
 )
 
-const (
-	randomCount = 15
-	nameTaken   = "An artist with the same name already exists."
-)
+const nameTaken = "An artist with the same name already exists."
 
 func Index(r *web.Request) *web.Response {
 	options, err := r.Query[requests.ListOptions]()
@@ -52,25 +49,6 @@ func Index(r *web.Request) *web.Response {
 	}
 
 	return web.JSON(resources.Page(r, page, data))
-}
-
-func Random(r *web.Request) *web.Response {
-	view, err := resources.ViewOf(r)
-	if err != nil {
-		return web.Fail(err)
-	}
-
-	artists, err := repositories.GetRandomArtists(r, view.Viewer, randomCount)
-	if err != nil {
-		return web.Fail(err)
-	}
-
-	data, err := resources.Artists(artists, view)
-	if err != nil {
-		return web.Fail(err)
-	}
-
-	return web.JSON(data)
 }
 
 func Show(r *web.Request) *web.Response {

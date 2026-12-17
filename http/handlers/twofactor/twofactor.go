@@ -24,24 +24,10 @@ func Store(r *web.Request) *web.Response {
 	return web.JSON(map[string]string{"provisioning_uri": uri})
 }
 
-func Confirm(r *web.Request) *web.Response {
-	user, failure := verifiedUser(r)
-	if failure != nil {
-		return failure
-	}
-
-	codes := twofactor.GenerateRecoveryCodes()
-	if err := twofactor.Confirm(r, user, codes); err != nil {
-		return web.Fail(err)
-	}
-
-	return web.JSON(map[string][]string{"recovery_codes": codes})
-}
-
 func RegenerateRecoveryCodes(r *web.Request) *web.Response {
-	user, failure := verifiedUser(r)
-	if failure != nil {
-		return failure
+	user, err := requests.VerifiedTwoFactorUser(r)
+	if err != nil {
+		return web.Fail(err)
 	}
 
 	codes, err := twofactor.RegenerateRecoveryCodes(r, user)
@@ -53,9 +39,9 @@ func RegenerateRecoveryCodes(r *web.Request) *web.Response {
 }
 
 func Destroy(r *web.Request) *web.Response {
-	user, failure := verifiedUser(r)
-	if failure != nil {
-		return failure
+	user, err := requests.VerifiedTwoFactorUser(r)
+	if err != nil {
+		return web.Fail(err)
 	}
 
 	if err := twofactor.Disable(r, user); err != nil {
@@ -63,24 +49,4 @@ func Destroy(r *web.Request) *web.Response {
 	}
 
 	return web.NoContent()
-}
-
-func verifiedUser(r *web.Request) (*models.User, *web.Response) {
-	input, err := r.Validate[requests.Code]()
-	if err != nil {
-		return nil, web.Fail(err)
-	}
-
-	user := r.User[models.User]()
-
-	verified, err := twofactor.Verify(r, user, input.Code)
-	if err != nil {
-		return nil, web.Fail(err)
-	}
-
-	if !verified {
-		return nil, web.Abortf(http.StatusUnprocessableEntity, "Invalid code.")
-	}
-
-	return user, nil
 }

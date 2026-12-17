@@ -10,7 +10,10 @@ import (
 	"go.laravel.com/web"
 
 	"app/http/handlers/acceptedinvitations"
+	"app/http/handlers/acceptedplaylistinvites"
+	"app/http/handlers/aisettings"
 	"app/http/handlers/albuminformation"
+	"app/http/handlers/albumratings"
 	"app/http/handlers/albums"
 	"app/http/handlers/albumsearches"
 	"app/http/handlers/albumsongs"
@@ -18,10 +21,12 @@ import (
 	"app/http/handlers/artistalbums"
 	"app/http/handlers/artistevents"
 	"app/http/handlers/artistinformation"
+	"app/http/handlers/artistratings"
 	"app/http/handlers/artists"
 	"app/http/handlers/artistsearches"
 	"app/http/handlers/artistsongs"
 	"app/http/handlers/assistantprompts"
+	"app/http/handlers/brandingsettings"
 	"app/http/handlers/democredits"
 	"app/http/handlers/duplicateuploads"
 	"app/http/handlers/emailchanges"
@@ -32,6 +37,7 @@ import (
 	"app/http/handlers/eventstreams"
 	"app/http/handlers/favoritemoves"
 	"app/http/handlers/favorites"
+	"app/http/handlers/favoritesongs"
 	"app/http/handlers/favoritetoggles"
 	"app/http/handlers/folders"
 	"app/http/handlers/foldersongs"
@@ -50,10 +56,12 @@ import (
 	"app/http/handlers/listeningsessions"
 	"app/http/handlers/listeningsessionsongs"
 	"app/http/handlers/listeningstatistics"
+	"app/http/handlers/mediapathsettings"
 	"app/http/handlers/onetimetokens"
 	"app/http/handlers/othersessions"
 	"app/http/handlers/overview"
 	"app/http/handlers/passkeys"
+	"app/http/handlers/passwordresetlinks"
 	"app/http/handlers/passwordresets"
 	"app/http/handlers/passwords"
 	"app/http/handlers/ping"
@@ -61,11 +69,13 @@ import (
 	"app/http/handlers/playlistcollaborators"
 	"app/http/handlers/playlistfolderplaylists"
 	"app/http/handlers/playlistfolders"
+	"app/http/handlers/playlistinvites"
 	"app/http/handlers/playlistradios"
 	"app/http/handlers/playlists"
 	"app/http/handlers/playlistsongs"
 	"app/http/handlers/plays"
 	"app/http/handlers/podcastepisodes"
+	"app/http/handlers/podcastratings"
 	"app/http/handlers/podcasts"
 	"app/http/handlers/podcastsubscriptions"
 	"app/http/handlers/preferences"
@@ -77,15 +87,17 @@ import (
 	"app/http/handlers/radionowplaying"
 	"app/http/handlers/radiostations"
 	"app/http/handlers/radiostreamurls"
-	"app/http/handlers/ratings"
+	"app/http/handlers/randomalbums"
+	"app/http/handlers/randomartists"
+	"app/http/handlers/recentlyplayedsongs"
 	"app/http/handlers/remotecommands"
 	"app/http/handlers/scrobbles"
 	"app/http/handlers/searches"
 	"app/http/handlers/sessions"
-	"app/http/handlers/settings"
 	"app/http/handlers/songdownloadurls"
 	"app/http/handlers/songlists"
 	"app/http/handlers/songplayurls"
+	"app/http/handlers/songratings"
 	"app/http/handlers/songs"
 	"app/http/handlers/songsearches"
 	"app/http/handlers/songuploads"
@@ -95,8 +107,10 @@ import (
 	"app/http/handlers/themes"
 	"app/http/handlers/twofactor"
 	"app/http/handlers/twofactorchallenges"
+	"app/http/handlers/twofactorconfirmations"
 	"app/http/handlers/users"
 	"app/http/handlers/youtubesearches"
+	"app/http/handlers/youtubesettings"
 	"app/http/middleware"
 	"app/services/assistant"
 )
@@ -124,7 +138,7 @@ func API(route *routing.Router, cfg *config.Config) {
 		route.Post("/email-change/confirm/{user}", emailchanges.Confirm)
 
 		route.Middleware(middleware.DisabledInDemoForGuests(http.StatusForbidden)).Group(func(route *routing.Router) {
-			route.Post("/forgot-password", passwordresets.Create)
+			route.Post("/forgot-password", passwordresetlinks.Store)
 			route.Post("/reset-password", passwordresets.Store)
 		})
 	})
@@ -174,7 +188,7 @@ func API(route *routing.Router, cfg *config.Config) {
 			route.Post("/me/passkeys", passkeys.Store)
 			route.Delete("/me/sessions/others", othersessions.Destroy)
 			route.Post("/me/two-factor", twofactor.Store)
-			route.Post("/me/two-factor/confirm", twofactor.Confirm)
+			route.Post("/me/two-factor/confirm", twofactorconfirmations.Store)
 			route.Post("/me/two-factor/recovery-codes", twofactor.RegenerateRecoveryCodes)
 		})
 
@@ -199,9 +213,9 @@ func songRoutes(route *routing.Router) {
 	route.Get("/songs", songs.Index).Name("songs.index")
 	route.Put("/songs", songs.Update).Limits(songLists)
 	route.Delete("/songs", songs.Destroy).Limits(songLists)
-	route.Get("/songs/recently-played", songlists.RecentlyPlayed)
-	route.Get("/songs/favorite", songlists.Favorites)
-	route.Get("/songs/favorites", songlists.Favorites)
+	route.Get("/songs/recently-played", recentlyplayedsongs.Index)
+	route.Get("/songs/favorite", favoritesongs.Index)
+	route.Get("/songs/favorites", favoritesongs.Index)
 	route.Post("/songs/by-ids", songlists.ByIDs).Limits(songLists)
 	route.Get("/songs/radio", playlistradios.Show(playlistradios.Library))
 	route.Post("/songs/radio", playlistradios.Store(playlistradios.Library)).Middleware(middleware.DisabledInDemo(http.StatusForbidden))
@@ -235,7 +249,7 @@ func songRoutes(route *routing.Router) {
 }
 
 func albumAndArtistRoutes(route *routing.Router) {
-	route.Get("/albums/random", albums.Random)
+	route.Get("/albums/random", randomalbums.Index)
 	route.Limits(images).Resource("albums", routing.Resource{
 		Index:  albums.Index,
 		Show:   albums.Show,
@@ -246,7 +260,7 @@ func albumAndArtistRoutes(route *routing.Router) {
 	route.Get("/album/{album}/thumbnail", albumthumbnails.Show)
 	route.Get("/albums/{album}/information", albuminformation.Show)
 
-	route.Get("/artists/random", artists.Random)
+	route.Get("/artists/random", randomartists.Index)
 	route.Limits(images).Resource("artists", routing.Resource{
 		Index:  artists.Index,
 		Show:   artists.Show,
@@ -281,8 +295,8 @@ func playlistRoutes(route *routing.Router) {
 	route.Delete("/playlists/{playlist}/radio", playlistradios.Destroy(playlistradios.Playlist))
 
 	route.Middleware(middleware.RequiresPlus(http.StatusNotFound)).Group(func(route *routing.Router) {
-		route.Post("/playlists/collaborators/accept", playlistcollaborators.Accept)
-		route.Post("/playlists/{playlist}/collaborators/invite", playlistcollaborators.Invite)
+		route.Post("/playlists/collaborators/accept", acceptedplaylistinvites.Store)
+		route.Post("/playlists/{playlist}/collaborators/invite", playlistinvites.Store)
 		route.Get("/playlists/{playlist}/collaborators", playlistcollaborators.Index)
 		route.Delete("/playlists/{playlist}/collaborators", playlistcollaborators.Destroy)
 	})
@@ -346,10 +360,10 @@ func favoriteAndRatingRoutes(route *routing.Router) {
 		route.Post("/interaction/batch/unlike", likes.Destroy)
 	})
 
-	route.Put("/songs/{song}/rating", ratings.UpdateSong)
-	route.Put("/albums/{album}/rating", ratings.UpdateAlbum)
-	route.Put("/artists/{artist}/rating", ratings.UpdateArtist)
-	route.Put("/podcasts/{podcast}/rating", ratings.UpdatePodcast).Middleware(middleware.PodcastsEnabled)
+	route.Put("/songs/{song}/rating", songratings.Update)
+	route.Put("/albums/{album}/rating", albumratings.Update)
+	route.Put("/artists/{artist}/rating", artistratings.Update)
+	route.Put("/podcasts/{podcast}/rating", podcastratings.Update).Middleware(middleware.PodcastsEnabled)
 }
 
 func playbackRoutes(route *routing.Router) {
@@ -420,13 +434,13 @@ func assistantRoutes(route *routing.Router) {
 }
 
 func settingsRoutes(route *routing.Router) {
-	route.Put("/settings/media-path", settings.UpdateMediaPath)
-	route.Put("/settings/youtube", settings.UpdateYouTube)
+	route.Put("/settings/media-path", mediapathsettings.Update)
+	route.Put("/settings/youtube", youtubesettings.Update)
 	route.Post("/licenses/activate", licenses.Activate)
 
 	route.Middleware(middleware.RequiresPlus(http.StatusNotFound)).Group(func(route *routing.Router) {
-		route.Put("/settings/ai", settings.UpdateAI)
-		route.Put("/settings/branding", settings.UpdateBranding).Limits(images)
+		route.Put("/settings/ai", aisettings.Update)
+		route.Put("/settings/branding", brandingsettings.Update).Limits(images)
 		route.Get("/themes", themes.Index)
 		route.Post("/themes", themes.Store).Limits(images)
 		route.Delete("/themes/{theme}", themes.Destroy)

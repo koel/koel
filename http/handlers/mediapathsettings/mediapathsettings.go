@@ -1,4 +1,4 @@
-package settings
+package mediapathsettings
 
 import (
 	"net/http"
@@ -18,9 +18,9 @@ import (
 	"app/services/scanning"
 )
 
-// UpdateMediaPath saves the new media folder, then scans it on the queue when a worker can tell the browser how it
-// went, or while the request waits otherwise.
-func UpdateMediaPath(r *web.Request) *web.Response {
+// Update saves the new media folder, then scans it on the queue when a worker can tell the browser how it went, or
+// while the request waits otherwise.
+func Update(r *web.Request) *web.Response {
 	input, err := r.Validate[requests.UpdateMediaPath]()
 	if err != nil {
 		return web.Fail(err)

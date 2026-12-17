@@ -51,6 +51,7 @@ This is Koel ported to Go on the `go.laravel.com` framework. The frontend is cop
 - Don't give `repositories.Viewer` or a model a method that names `model.Builder[...]` in its signature, unless the framework needs it, as it does `SearchIndexed`: every package that sees the type would compile the whole builder (golang/go#56718). Write a function instead, such as `accessibleAlbums(viewer)`, which returns a scope.
 - Nullable columns are pointer fields. Models with ULID keys fill them lowercase in a `Creating` hook (`ensureULID`), as PHP Koel stores them.
 - Keep handlers thin: parse input, authorize, call a repository or service, and shape the response with a resource.
+- Handlers use the standard resource actions (`Index`, `Show`, `Store`, `Update`, `Destroy`). Use a custom action name only when a resource noun would be forced; the Subsonic API keeps its own names.
 - Write idiomatic Go: clear domain names, short functions, shallow packages. No explanatory comments in code or tests; a doc comment on an exported name only where it says something the name does not, and short.
 - Tests: one test per branch our code takes, named for the behavior. Don't test the framework, and don't cover the same branch twice.
 - Never open a network connection in a test, not even to `127.0.0.1` or a Unix socket: fake it with `httpclienttest`, an in-memory `http.RoundTripper` or `net.Pipe`. Only the test databases are exempt.

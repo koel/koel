@@ -1,8 +1,6 @@
 package playlistcollaborators
 
 import (
-	"net/http"
-
 	"go.laravel.com/model"
 	"go.laravel.com/web"
 
@@ -54,43 +52,4 @@ func Destroy(r *web.Request) *web.Response {
 	}
 
 	return web.NoContent()
-}
-
-// Invite answers with a token that lets whoever holds it join the playlist.
-func Invite(r *web.Request) *web.Response {
-	playlist, err := requests.AuthorizedPlaylist(r, policies.InvitePlaylistCollaborators)
-	if err != nil {
-		return web.Fail(err)
-	}
-
-	token, err := playlists.CreateCollaborationToken(r, playlist)
-	if err != nil {
-		return web.Fail(err)
-	}
-
-	return web.JSON(resources.PlaylistCollaborationToken(token)).WithStatus(http.StatusCreated)
-}
-
-func Accept(r *web.Request) *web.Response {
-	input, err := r.Validate[requests.AcceptPlaylistInvite]()
-	if err != nil {
-		return web.Fail(err)
-	}
-
-	view, err := resources.ViewOf(r)
-	if err != nil {
-		return web.Fail(err)
-	}
-
-	joined, err := playlists.AcceptInvite(r, view.Viewer.User, input.Token)
-	if err != nil {
-		return web.Fail(err)
-	}
-
-	playlist, err := repositories.GetPlaylistForUser(r, view.Viewer.User, joined.ID)
-	if err != nil {
-		return web.Fail(err)
-	}
-
-	return web.JSON(resources.Playlist(playlist, view))
 }
