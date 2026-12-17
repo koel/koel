@@ -21,7 +21,7 @@ import (
 	"app/enums"
 	"app/models"
 	"app/services/license"
-	"app/services/streaming"
+	"app/services/streamsources"
 	"app/services/transcoding"
 	"app/tests"
 	"app/values"
@@ -293,7 +293,7 @@ func TestCloudSongsNeedKoelPlusToStream(t *testing.T) {
 	for _, storage := range []enums.SongStorageType{enums.S3Storage, enums.DropboxStorage, enums.SFTPStorage, enums.WebDAVStorage} {
 		song := client.Create(factories.Song, func(song *models.Song) { song.Storage = &storage })
 
-		if _, err := streaming.SourceOf(client.Context(), song, streaming.Request{}); !errors.Is(err, license.ErrPlusRequired) {
+		if _, err := streamsources.Of(client.Context(), song, streamsources.Request{}); !errors.Is(err, license.ErrPlusRequired) {
 			t.Errorf("a %s song should need Koel Plus, got %v", storage.DriverName(), err)
 		}
 	}

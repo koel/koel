@@ -1,5 +1,5 @@
-// Package streaming finds where a player gets a song's audio from.
-package streaming
+// Package streamsources finds where a player gets a song's audio from.
+package streamsources
 
 import (
 	"context"
@@ -25,9 +25,9 @@ type Request struct {
 	StreamsFile bool
 }
 
-// SourceOf transcodes when the player asks for it, or when the song's format needs it and the player doesn't play
+// Of transcodes when the player asks for it, or when the song's format needs it and the player doesn't play
 // that lossless format itself.
-func SourceOf(ctx context.Context, song models.Song, request Request) (values.StreamSource, error) {
+func Of(ctx context.Context, song models.Song, request Request) (values.StreamSource, error) {
 	supported, err := songstorage.IsSupported(ctx, song.StorageType())
 	if err != nil {
 		return values.StreamSource{}, err

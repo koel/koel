@@ -20,7 +20,7 @@ import (
 	"app/repositories"
 	"app/services"
 	"app/services/onair"
-	"app/services/streaming"
+	"app/services/streamsources"
 	"app/services/transcoding"
 	"app/services/viewers"
 	"app/values"
@@ -148,7 +148,7 @@ func loadAndPrepare(ctx context.Context, viewer repositories.Viewer, id string) 
 }
 
 func prepare(ctx context.Context, song models.Song) preparedSong {
-	source, err := streaming.SourceOf(ctx, song, streaming.Request{StreamsFile: true})
+	source, err := streamsources.Of(ctx, song, streamsources.Request{StreamsFile: true})
 
 	return preparedSong{song: song, source: source, err: err, preparedAt: time.Now()}
 }

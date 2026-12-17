@@ -12,7 +12,7 @@ import (
 	"app/policies"
 	"app/repositories"
 	"app/services"
-	"app/services/streaming"
+	"app/services/streamsources"
 )
 
 // Show plays the song, transcoded at the user's chosen quality when the path asks for a transcode.
@@ -31,13 +31,13 @@ func Show(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	request := streaming.Request{ClientLosslessFormats: options.Lossless}
+	request := streamsources.Request{ClientLosslessFormats: options.Lossless}
 	if transcode, _ := strconv.Atoi(r.PathValue("transcode")); transcode != 0 {
 		request.Transcodes = true
 		request.BitRate = r.User[models.User]().TranscodeQuality(services.From(r).Streaming.BitRate())
 	}
 
-	source, err := streaming.SourceOf(r, song, request)
+	source, err := streamsources.Of(r, song, request)
 	if err != nil {
 		return web.Fail(err)
 	}

@@ -13,7 +13,7 @@ import (
 	"app/repositories"
 	"app/services"
 	"app/services/downloads"
-	"app/services/streaming"
+	"app/services/streamsources"
 	"app/services/subsonic"
 )
 
@@ -30,7 +30,7 @@ func Stream(r *web.Request) *web.Response {
 	}
 
 	wantsOriginal := input.Format == "raw"
-	source, err := streaming.SourceOf(r, song, streaming.Request{
+	source, err := streamsources.Of(r, song, streamsources.Request{
 		Transcodes:  input.MaxBitRate > 0 && !wantsOriginal,
 		BitRate:     input.MaxBitRate,
 		StreamsFile: wantsOriginal,

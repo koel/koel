@@ -10,7 +10,7 @@ import (
 	"app/policies"
 	"app/repositories"
 	"app/services/embeds"
-	"app/services/streaming"
+	"app/services/streamsources"
 	"app/services/transcoding"
 	"app/services/viewers"
 	"app/values"
@@ -65,5 +65,5 @@ func sourceOf(r *web.Request, song models.Song, isPlus bool) (values.StreamSourc
 		}
 	}
 
-	return streaming.SourceOf(r, song, streaming.Request{})
+	return streamsources.Of(r, song, streamsources.Request{})
 }
