@@ -94,6 +94,7 @@ func register(app *laravel.Registrar) error {
 
 		m.Global.Prepend(koelmiddleware.FramedEmbeds)
 		m.Global.Append(koelmiddleware.FrontendFiles)
+		m.Global.Append(koelmiddleware.CachedImages)
 		m.API.Prepend(koelmiddleware.BuildHeader)
 	})
 
