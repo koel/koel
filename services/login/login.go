@@ -42,6 +42,16 @@ type TwoFactorChallenge struct {
 	LoginToken string `json:"login_token"`
 }
 
+// LogInViaCredentials returns nil when the email and password don't match a user.
+func LogInViaCredentials(r *web.Request, email, password string) (any, error) {
+	user, err := auth.Validate[models.User](r, email, password)
+	if user == nil || err != nil {
+		return nil, err
+	}
+
+	return LogInOrStartTwoFactorChallenge(r, *user)
+}
+
 // LogInOrStartTwoFactorChallenge gives tokens.Composite, or a TwoFactorChallenge.
 func LogInOrStartTwoFactorChallenge(ctx context.Context, user models.User) (any, error) {
 	if user.HasTwoFactorEnabled() {
