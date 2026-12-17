@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
-import { defineComponent, h } from 'vue'
+import { defineComponent, h, reactive } from 'vue'
 import { render, screen } from '@testing-library/vue'
 import {
+  appendNewById,
   arrayify,
   defineAsyncComponent,
   flattenParams,
@@ -102,6 +103,14 @@ describe('helpers utils', () => {
     it('throws if the target is not in the list', () => {
       expect(() => moveItemsInList(list, 'a', 'z', 'before')).toThrow('Target not found in list')
     })
+  })
+
+  it('appendNewById() appends only items whose id is not in the list yet', () => {
+    const list = reactive([{ id: 'a' }, { id: 'b' }])
+
+    appendNewById(list, [{ id: 'b' }, { id: 'c' }, { id: 'c' }, { id: 'd' }])
+
+    expect(list.map(({ id }) => id)).toEqual(['a', 'b', 'c', 'd'])
   })
 
   describe('flattenParams', () => {

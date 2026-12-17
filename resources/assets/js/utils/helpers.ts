@@ -7,6 +7,7 @@ import {
   provide,
   readonly,
   shallowReadonly,
+  toRaw,
 } from 'vue'
 import type { ReadonlyInjectionKey } from '@/config/symbols'
 import { logger } from '@/utils/logger'
@@ -52,6 +53,21 @@ export const requireInjection = <T>(key: InjectionKey<T>, defaultValue?: T) => {
   }
 
   return value
+}
+
+export const appendNewById = <T extends { id: string }>(list: T[], items: T[]) => {
+  const knownIds = new Set(toRaw(list).map(({ id }) => id))
+
+  const newItems = items.filter(({ id }) => {
+    if (knownIds.has(id)) {
+      return false
+    }
+
+    knownIds.add(id)
+    return true
+  })
+
+  list.push(...newItems)
 }
 
 export const moveItemsInList = <T>(list: T[], items: T | T[], target: T, placement: Placement) => {

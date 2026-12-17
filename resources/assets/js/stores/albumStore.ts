@@ -3,7 +3,7 @@ import { reactive } from 'vue'
 import { differenceBy, unionBy } from 'lodash-es'
 import { cache } from '@/services/cache'
 import { http } from '@/services/http'
-import { flattenParams } from '@/utils/helpers'
+import { appendNewById, flattenParams } from '@/utils/helpers'
 import { logger } from '@/utils/logger'
 import { useVault } from '@/composables/useVault'
 import { playableStore as songStore } from '@/stores/playableStore'
@@ -115,7 +115,7 @@ export const albumStore = {
     query.set('cursor', params.cursor ?? '')
 
     const resource = await http.get<CursorPaginatorResource<Album>>(`albums?${query}`)
-    this.state.albums = unionBy(this.state.albums, this.syncWithVault(resource.data), 'id')
+    appendNewById(this.state.albums, this.syncWithVault(resource.data))
 
     return resource.meta.next_cursor
   },

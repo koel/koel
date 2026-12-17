@@ -1,7 +1,7 @@
 import isMobile from 'ismobilejs'
 import { chunk, differenceBy, orderBy, unionBy, uniqBy } from 'lodash-es'
 import { nextTick, Reactive, reactive } from 'vue'
-import { arrayify, flattenParams, moveItemsInList, use } from '@/utils/helpers'
+import { appendNewById, arrayify, flattenParams, moveItemsInList, use } from '@/utils/helpers'
 import { isSong } from '@/utils/typeGuards'
 import { logger } from '@/utils/logger'
 import { sha256 } from '@/utils/crypto'
@@ -370,7 +370,7 @@ export const playableStore = {
     query.set('cursor', params.cursor ?? '')
 
     const resource = await http.get<CursorPaginatorResource<Playable>>(`songs?${query}`)
-    this.state.playables = unionBy(this.state.playables, this.syncWithVault(resource.data), 'id')
+    appendNewById(this.state.playables, this.syncWithVault(resource.data))
 
     return resource.meta.next_cursor
   },

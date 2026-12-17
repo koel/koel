@@ -102,6 +102,10 @@ export const useListSelection = <T>(
   }
 
   const reapplySelection = () => {
+    if (!selectedIds.size && !selected.value.length) {
+      return
+    }
+
     selectables.value.forEach(selectable => {
       // Don't use select() here, as it will set lastSelected and cause other side effects.
       selectable.selected = selectedIds.has(get(selectable, resolveIdPath(selectable)))

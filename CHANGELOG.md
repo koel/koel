@@ -101,6 +101,7 @@ What Koel in Go does better than PHP Koel, for the release notes. Setup changes 
 
 ### Interface
 
+- Scrolling down a long list of songs, albums or artists loads the next page faster.
 - Song lists drop the "Add To…" button. Right-click the songs, or tap a row's "…" button, and choose Add To. The menu
   has the same choices.
 

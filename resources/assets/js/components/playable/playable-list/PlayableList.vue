@@ -118,14 +118,15 @@ const rows = computed(() => {
   rowsByPlayableId = new Map()
 
   return playables.value.map<PlayableRow>(playable => {
-    const previousRow = previousRowsByPlayableId.get(playable.id)
+    const rawPlayable = toRaw(playable)
+    const previousRow = previousRowsByPlayableId.get(rawPlayable.id)
 
     const row =
-      previousRow && toRaw(previousRow.playable) === toRaw(playable) && !rowsByPlayableId.has(playable.id)
+      previousRow && toRaw(toRaw(previousRow).playable) === rawPlayable && !rowsByPlayableId.has(rawPlayable.id)
         ? previousRow
         : reactive({ playable, selected: false })
 
-    rowsByPlayableId.set(playable.id, row)
+    rowsByPlayableId.set(rawPlayable.id, row)
 
     return row
   })
@@ -356,7 +357,7 @@ const noOrOneDiscOnly = computed(() => Object.keys(discIndexMap.value).length <=
 const sortingByTrack = computed(() => sortField.value === 'track')
 const inAlbumContext = computed(() => context.type === 'Album')
 
-const noDiscLabel = computed(() => noOrOneDiscOnly.value || !sortingByTrack.value || !inAlbumContext.value)
+const noDiscLabel = computed(() => !inAlbumContext.value || !sortingByTrack.value || noOrOneDiscOnly.value)
 
 const showDiscLabel = (row: Playable) => {
   if (noDiscLabel.value) {

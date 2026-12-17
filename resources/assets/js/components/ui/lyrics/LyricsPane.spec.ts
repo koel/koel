@@ -74,7 +74,7 @@ describe('lyricsPane.vue', () => {
   })
 
   it('provides a button to add lyrics if current user is admin', async () => {
-    const song = h.factory('song').make({ lyrics: null })
+    const song = h.factory('song').make({ lyrics: '' })
 
     h.actingAsAdmin()
     renderComponent(song)
@@ -86,7 +86,7 @@ describe('lyricsPane.vue', () => {
 
   it('does not have a button to add lyrics if current user is not an admin', async () => {
     h.actingAsUser()
-    renderComponent(h.factory('song').make({ lyrics: null }))
+    renderComponent(h.factory('song').make({ lyrics: '' }))
     expect(screen.queryByRole('button', { name: 'Click here' })).toBeNull()
   })
 
