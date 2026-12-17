@@ -108,6 +108,8 @@ What Koel in Go does better than PHP Koel, for the release notes. Setup changes 
 - The binary carries the web app's files and page templates, so updating Koel is copying one file. It sends the
   files compressed, and browsers keep them until the next update.
 - Browsers keep covers, avatars and other images Koel stores, instead of checking each one with the server again.
+- API and Subsonic answers are sent compressed to apps that take that, so song lists, playlists and searches load
+  faster on slow connections.
 - Errors sent to Sentry no longer come with the request's form data and links, and passwords, tokens and email
   addresses are taken out of their messages. A slow Sentry no longer slows Koel down.
 - Pages have plain URLs like `/albums` instead of `/#/albums`, with no web server setup. Old `/#/` links still work.

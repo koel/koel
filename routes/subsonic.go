@@ -41,7 +41,7 @@ func subsonicRoutes(route *routing.Router) {
 	route.
 		Prefix(rest.PathPrefix).
 		Without(middleware.EncryptCookies{}, middleware.StartSession{}, middleware.ValidateCSRFToken{}).
-		Middleware(rest.ReadBody).
+		Middleware(rest.ReadBody, koelmiddleware.CompressedAnswers).
 		Limits(songLists).
 		Group(func(route *routing.Router) {
 			subsonicEndpoint(route, "getOpenSubsonicExtensions", system.Extensions)
