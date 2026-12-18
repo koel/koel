@@ -58,7 +58,7 @@ This is Koel ported to Go on the `go.laravel.com` framework. The frontend is cop
 - Tests: one test per branch our code takes, named for the behavior. Don't test the framework, and don't cover the same branch twice.
 - Never open a network connection in a test, not even to `127.0.0.1` or a Unix socket: fake it with `httpclienttest`, an in-memory `http.RoundTripper` or `net.Pipe`. Only the test databases are exempt.
 - A change to how admins set Koel up goes into `MIGRATE.md`, and an improvement over PHP Koel into `CHANGELOG.md`, in the same commit.
-- Commits and PR titles use Conventional Commits. Never mention any hosted service anywhere: code, comments, docs, commits or PRs. No AI attribution in commits or PRs.
+- Commits and PR titles use Conventional Commits. Never mention any hosted service anywhere: code, comments, docs, commits or PRs. The README's and the docs' existing 'Koel in the cloud' promotion is the one exception; don't add others. No AI attribution in commits or PRs.
 
 ## Skills
 
