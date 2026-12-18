@@ -54,7 +54,7 @@ or gone.
 
 | Variable | Description | Default |
 |---|---|---|
-| `STORAGE_DRIVER` | Where your media files are kept: `local`, `sftp`, `s3` <PlusBadge />, `dropbox` <PlusBadge /> or `webdav` <PlusBadge />. See [Cloud Storage Support](plus/cloud-storage-support). | `local` |
+| `STORAGE_DRIVER` | Where your media files are kept: `local`, `sftp` <PlusBadge />, `s3` <PlusBadge />, `dropbox` <PlusBadge /> or `webdav` <PlusBadge />. See [Cloud Storage Support](plus/cloud-storage-support). | `local` |
 | `MEDIA_PATH` | The absolute path to your media folder, with `STORAGE_DRIVER=local`. Can also be changed in the web interface. | _(empty)_ |
 | `ARTIFACTS_PATH` | The absolute path where Koel keeps transcoded files, podcast episodes, temporary downloads and the like. If empty, Koel uses the system's temporary folder. | _(empty)_ |
 
