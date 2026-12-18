@@ -1,7 +1,7 @@
 <template>
   <div class="flex flex-wrap items-center gap-2" data-testid="smart-playlist-selection">
-    <label class="inline-flex items-center gap-2">
-      <input v-model="limited" class="size-4 appearance-auto accent-k-highlight" name="limited" type="checkbox" />
+    <label class="inline-flex items-center">
+      <CheckBox v-model="limited" name="limited" />
       Limit to
     </label>
 
@@ -34,6 +34,7 @@
 <script lang="ts" setup>
 import { reactive, ref, watch } from 'vue'
 
+import CheckBox from '@/components/ui/form/CheckBox.vue'
 import SelectBox from '@/components/ui/form/SelectBox.vue'
 import TextInput from '@/components/ui/form/TextInput.vue'
 
