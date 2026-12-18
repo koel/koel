@@ -21,6 +21,18 @@ describe('useLyrics', () => {
     expect(isLrc.value).toBe(false)
   })
 
+  it('keeps lyrics as typed and splits lines at any line ending', () => {
+    const song = ref(
+      h.factory('song').make({
+        lyrics: 'Rock & Roll <3\r\nSecond line\rThird line',
+      }),
+    )
+
+    const { plainTextLyrics } = useLyrics(song)
+
+    expect(plainTextLyrics.value).toBe('Rock & Roll <3\nSecond line\nThird line')
+  })
+
   it('handles LRC format', () => {
     const song = ref(
       h.factory('song').make({

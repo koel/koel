@@ -21,7 +21,9 @@ export const useLyrics = (songRef: Ref<Song>) => {
 
       const allPlainLines: string[] = []
 
-      const allLines = cr2lf(lyrics).trim().split('\n')
+      const allLines = cr2lf(lyrics ?? '')
+        .trim()
+        .split('\n')
       const linesWithTimestamps: Array<{ time: number; text: string; originalIndex: number }> = []
       const lrcRegex = /\[(\d{2}):(\d{2})\.(\d{2,3})\](.*)/
 
