@@ -36,7 +36,7 @@ func assertVersionInCheckout(t *testing.T, version string) {
 }
 
 func onMain(client *laraveltest.Client) *processtest.Fake {
-	return processtest.New(client).Respond("git branch --show-current", processtest.Result{Output: "main\n"})
+	return processtest.New(client).Respond("git branch --show-current", processtest.Result{Output: "11.x\n"})
 }
 
 func hasTagged(processes *processtest.Fake) bool {
@@ -69,9 +69,7 @@ func TestAReleaseBumpsCommitsAndTagsTheVersion(t *testing.T) {
 				"git commit -m 'chore(release): bump version to "+version+"'",
 				"git push",
 				"git tag "+version,
-				"git tag latest -f",
 				"git push origin "+version,
-				"git push origin latest -f",
 			)
 		})
 	}
@@ -93,7 +91,7 @@ func TestACustomVersionIsAskedWhenNoneIsGiven(t *testing.T) {
 func TestOnlyACleanMainBranchIsReleased(t *testing.T) {
 	for name, outputs := range map[string][2]string{
 		"another branch":      {"feature", ""},
-		"uncommitted changes": {"main", " M main.go"},
+		"uncommitted changes": {"11.x", " M main.go"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			client := tests.New(t)

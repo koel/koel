@@ -15,7 +15,7 @@ import (
 )
 
 const (
-	releaseBranch = "main"
+	releaseBranch = "11.x"
 	versionFile   = "config/version.go"
 )
 
@@ -160,9 +160,7 @@ func releaseVersion(ctx context.Context, c *console.Console, source []byte, tag 
 		{"commit", "-m", "chore(release): bump version to " + tag},
 		{"push"},
 		{"tag", tag},
-		{"tag", "latest", "-f"},
 		{"push", "origin", tag},
-		{"push", "origin", "latest", "-f"},
 	} {
 		c.Stepf("Executing `git %s`", strings.Join(arguments, " "))
 
@@ -175,7 +173,7 @@ func releaseVersion(ctx context.Context, c *console.Console, source []byte, tag 
 	}
 
 	c.Successf("Success! The new version %s has been tagged.", tag)
-	c.Info("Now run scripts/build-release.sh, and publish a release with the archives in dist at https://github.com/koel/koel-go/releases.")
+	c.Info("Now run scripts/build-release.sh, and publish a release with the archives in dist at https://github.com/koel/koel/releases.")
 
 	return nil
 }
