@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Services\Contracts\Scrobbler;
 use App\Services\Integrations\LastfmService;
 use App\Services\Integrations\ListenBrainzService;
+use App\Services\Integrations\SonosphereService;
 use Illuminate\Support\Arr;
 
 class ScrobbleService
@@ -14,9 +15,9 @@ class ScrobbleService
     /** @var array<Scrobbler> */
     private array $scrobblers;
 
-    public function __construct(LastfmService $lastfm, ListenBrainzService $listenBrainz)
+    public function __construct(LastfmService $lastfm, ListenBrainzService $listenBrainz, SonosphereService $sonosphere)
     {
-        $this->scrobblers = [$lastfm, $listenBrainz];
+        $this->scrobblers = [$lastfm, $listenBrainz, $sonosphere];
     }
 
     public function scrobble(Song $song, User $user, int $timestamp): void

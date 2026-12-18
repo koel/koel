@@ -19,6 +19,7 @@ use App\Values\User\Preferences\Preference;
 use App\Values\User\Preferences\RadioStationsFavoritesOnlyPreference;
 use App\Values\User\Preferences\ShowAlbumArtOverlayPreference;
 use App\Values\User\Preferences\ShowNowPlayingNotificationPreference;
+use App\Values\User\Preferences\SonosphereTokenPreference;
 use App\Values\User\Preferences\SupportBarNoBuggingPreference;
 use App\Values\User\Preferences\TranscodeOnMobilePreference;
 use Generator;
@@ -83,7 +84,12 @@ class PreferenceContractTest extends TestCase
 
         if (in_array(
             $class,
-            [LastfmSessionKeyPreference::class, ListenBrainzTokenPreference::class, EqualizerPresetsPreference::class],
+            [
+                LastfmSessionKeyPreference::class,
+                ListenBrainzTokenPreference::class,
+                SonosphereTokenPreference::class,
+                EqualizerPresetsPreference::class,
+            ],
             true,
         )) {
             self::assertFalse($customizable);

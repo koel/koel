@@ -140,7 +140,7 @@ class PreferenceBehaviorTest extends TestCase
     public function onlyIntegrationTokensAreEncrypted(): void
     {
         self::assertEqualsCanonicalizing(
-            ['lastfm_session_key', 'listenbrainz_token'],
+            ['lastfm_session_key', 'listenbrainz_token', 'sonosphere_token'],
             UserPreferences::encryptedKeys(),
         );
     }
