@@ -200,7 +200,7 @@ func TestProductionPasswordsMustBeStrongAndUnleaked(t *testing.T) {
 	pwned := httpclienttest.New(client).Respond("api.pwnedpasswords.com/range/*", httpclienttest.Text(leakedSuffixes("Leaked-Pass-1!")))
 	user := client.Create(factories.User)
 
-	client.ActingAs(&user).PutJSON("/api/me/password", map[string]string{"current_password": factories.Password, "new_password": "short1!"}).
+	client.ActingAs(&user).PutJSON("/api/me/password", map[string]string{"current_password": factories.Password, "new_password": "Short12!"}).
 		AssertInvalid("new_password")
 
 	client.ActingAs(&user).PutJSON("/api/me/password", map[string]string{"current_password": factories.Password, "new_password": "Leaked-Pass-1!"}).

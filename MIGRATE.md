@@ -132,6 +132,7 @@ Names and defaults stay the same, except for these:
 | `SFTP_PORT` | Takes effect now. PHP Koel always used port 22, so check the value if you set one. |
 | `SERVER_HOST`, `SERVER_PORT`, `SEARCH_INDEX_PATH` | New, see above. |
 | `SERVER_BODY_TIMEOUT` | New. How many seconds an upload may stall before Koel ends it. Defaults to 60. |
+| `AI_ENABLED` | New. Set it to `false` to turn the AI assistant off and hide it and its settings. Defaults to `true`. |
 | `PASSKEYS_DOMAIN` | New. The domain that passkeys belong to, for a Koel with several subdomains. Keep it empty to keep your passkeys: changing the domain makes existing ones unusable. |
 
 ## Cloud storage

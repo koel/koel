@@ -42,6 +42,17 @@ func TestWithoutAMailerANewEmailTakesEffectAtOnce(t *testing.T) {
 	}
 }
 
+func TestANameWithALineBreakIsRefusedButOneWithATabIsKept(t *testing.T) {
+	client := tests.New(t)
+	user := client.Create(factories.User)
+
+	client.ActingAs(&user).PutJSON("/api/me", map[string]string{"name": "Jane\r\nBcc: x@example.com", "email": user.Email}).
+		AssertInvalid("name")
+	client.ActingAs(&user).PutJSON("/api/me", map[string]string{"name": "Jane\tDoe", "email": user.Email}).
+		AssertOK().
+		AssertJSONPath("name", "Jane\tDoe")
+}
+
 func TestAnAvatarIsStoredKeptAndRemoved(t *testing.T) {
 	client := tests.New(t, laraveltest.FakeDisk("images"))
 	user := client.Create(factories.User)

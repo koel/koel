@@ -17,6 +17,7 @@ import (
 	"app/database/factories"
 	"app/enums"
 	"app/models"
+	"app/services"
 	"app/tests"
 )
 
@@ -354,6 +355,22 @@ func TestTheAssistantIsMissingUntilItIsSetUp(t *testing.T) {
 	client.PostJSON("/api/ai/prompt", map[string]any{"prompt": "Hi"}).AssertNotFound()
 	client.PostJSON("/api/ai/prompt", map[string]any{"prompt": strings.Repeat("x", 501)}).AssertUnprocessable()
 	tests.LogIn(tests.New(t)).PostJSON("/api/ai/prompt", map[string]any{"prompt": "Hi"}).AssertNotFound()
+}
+
+func TestTurningAIOffHidesItsRoutes(t *testing.T) {
+	lab := newLab(t)
+	services.From(lab.Context()).Koel.UsesAI = false
+
+	lab.PostJSON("/api/ai/prompt", map[string]any{"prompt": "Hi"}).AssertNotFound()
+	lab.PutJSON("/api/settings/ai", map[string]any{"enabled": false, "provider": "deepseek"}).AssertNotFound()
+	lab.fake.AssertNothingSent()
+}
+
+func TestTurningAIOffHidesTheAssistantFromTheApp(t *testing.T) {
+	lab := newLab(t)
+	services.From(lab.Context()).Koel.UsesAI = false
+
+	lab.GetJSON("/api/data").AssertJSONPath("uses_ai", false).AssertJSONMissingPath("settings.ai")
 }
 
 func TestEachLabIsAskedAtItsOwnAddressWithTheOrganizationsKey(t *testing.T) {

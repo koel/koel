@@ -9,6 +9,7 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/db/postgres"
 	"go.laravel.com/middleware"
+	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
 	koelconfig "app/config"
@@ -49,8 +50,9 @@ func Options(files services.Files) laravel.Options {
 			Health: "/up",
 		},
 
-		Views:  resources.Views,
-		Errors: web.Errors{Render: renderError, Report: reportError},
+		Views:    resources.Views,
+		Errors:   web.Errors{Render: renderError, Report: reportError},
+		Password: rule.Password.Min(10).Letters().Numbers().Symbols(),
 		ViewFuncs: func(ctx context.Context) template.FuncMap {
 			return template.FuncMap{"vite": func(entries ...string) (template.HTML, error) {
 				return services.From(ctx).Frontend.Tags(ctx, entries...)

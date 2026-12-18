@@ -20,6 +20,7 @@ import (
 	"app/database/factories"
 	"app/models"
 	"app/services"
+	"app/services/license"
 	"app/services/version"
 )
 
@@ -77,7 +78,7 @@ func Plus(client *laraveltest.Client) *laraveltest.Client {
 	return client
 }
 
-type plusLicense struct{}
+type plusLicense struct{ license.Stored }
 
 func (plusLicense) IsPlus(context.Context) (bool, error) {
 	return true, nil

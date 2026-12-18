@@ -12,6 +12,7 @@ import (
 	"app/policies"
 	"app/repositories"
 	"app/resources"
+	"app/services"
 	"app/services/library"
 	"app/services/license"
 	"app/services/settings"
@@ -74,7 +75,7 @@ func fillSettings(ctx context.Context, view resources.View, data *resources.Init
 	data.UsesYouTube = youTube.Enabled
 	shown["youtube"] = map[string]bool{"has_api_key": youTube.HasAPIKey}
 
-	if view.Viewer.IsPlus {
+	if view.Viewer.IsPlus && services.From(ctx).Koel.UsesAI {
 		ai, err := settings.AIOf(ctx, view.Viewer.OrganizationID)
 		if err != nil {
 			return err
@@ -139,10 +140,18 @@ func fillQueueState(ctx context.Context, view resources.View, data *resources.In
 }
 
 func fillLicense(ctx context.Context, view resources.View, data *resources.InitialDataResource) error {
-	details, err := license.StoredDetails(ctx)
+	status, err := services.From(ctx).License.Status(ctx)
+	if err != nil {
+		return err
+	}
+
+	var details license.Details
+	if status.License != nil {
+		details = license.DetailsOf(ctx, *status.License)
+	}
 	data.KoelPlus = resources.KoelPlus(details, view.Viewer.IsPlus)
 
-	return err
+	return nil
 }
 
 // fillTheme looks up a theme of the user's own. The name of a built-in one finds nothing.

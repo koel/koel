@@ -56,7 +56,7 @@ type StoreUser struct {
 
 func (input *StoreUser) Rules() validation.Rules {
 	return validation.For(input,
-		rule.Field(&input.Name, rule.Required),
+		rule.Field(&input.Name, rule.Required, userName),
 		rule.Field(&input.Email, rule.Required, rule.Email, model.Unique[models.User]()),
 		rule.Field(&input.Password, rule.Required, NewPassword, hash.Password),
 		rule.Field(&input.Role, rule.Required),
@@ -78,7 +78,7 @@ func (input *UpdateUser) Rules(r *web.Request) (validation.Rules, error) {
 	target, err := repositories.GetUserByRouteKey(r, r.PathValue("user"))
 
 	return validation.For(input,
-		rule.Field(&input.Name, rule.Required),
+		rule.Field(&input.Name, rule.Required, userName),
 		rule.Field(&input.Email, rule.Required, rule.Email, model.Unique[models.User]().Ignore(target.ID)),
 		rule.Field(&input.Password, NewPassword, hash.Password),
 		rule.Field(&input.Role, rule.Required),
@@ -135,7 +135,7 @@ type AcceptInvitation struct {
 
 func (input *AcceptInvitation) Rules() validation.Rules {
 	return validation.For(input,
-		rule.Field(&input.Name, rule.Required),
+		rule.Field(&input.Name, rule.Required, userName),
 		rule.Field(&input.Token, rule.Required),
 		rule.Field(&input.Password, rule.Required, NewPassword, hash.Password),
 	)
@@ -149,7 +149,7 @@ type UpdateProfile struct {
 
 func (input *UpdateProfile) Rules(r *web.Request) (validation.Rules, error) {
 	return validation.For(input,
-		rule.Field(&input.Name, rule.Required),
+		rule.Field(&input.Name, rule.Required, userName),
 		rule.Field(&input.Email, rule.Required, rule.Email, model.Unique[models.User]().Ignore(r.User[models.User]().ID)),
 		rule.Field(&input.Avatar, rule.StartsWith("data:image/")),
 	), nil

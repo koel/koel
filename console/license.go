@@ -9,6 +9,7 @@ import (
 
 	"app/enums"
 	"app/models"
+	"app/services"
 	"app/services/license"
 )
 
@@ -24,7 +25,7 @@ func (*ActivateLicense) Arguments() []laravel.Argument {
 func (*ActivateLicense) Run(ctx context.Context, c *console.Console) error {
 	c.Info("Activating license…")
 
-	activated, err := license.Activate(ctx, c.Args[0])
+	activated, err := services.From(ctx).License.Activate(ctx, c.Args[0])
 	if err != nil {
 		c.Error(err.Error())
 
@@ -47,7 +48,7 @@ func (*DeactivateLicense) Description() string {
 }
 
 func (*DeactivateLicense) Run(ctx context.Context, c *console.Console) error {
-	status, err := license.CurrentStatus(ctx)
+	status, err := services.From(ctx).License.Status(ctx)
 	if err != nil {
 		return err
 	}
@@ -71,7 +72,7 @@ func (*DeactivateLicense) Run(ctx context.Context, c *console.Console) error {
 
 	c.Info("Deactivating your license…")
 
-	if err := license.Deactivate(ctx, *status.License); err != nil {
+	if err := services.From(ctx).License.Deactivate(ctx, *status.License); err != nil {
 		c.Errorf("Failed to deactivate Koel Plus: %s", err)
 
 		return console.Exit(1)
@@ -99,7 +100,7 @@ func (*CheckLicenseStatus) Run(ctx context.Context, c *console.Console) error {
 		c.Warn("Multiple licenses found. This can cause unexpected behaviors.")
 	}
 
-	status, err := license.FreshStatus(ctx)
+	status, err := license.FreshStatusOf(ctx, services.From(ctx).License)
 	if err != nil {
 		slog.ErrorContext(ctx, "The license status can't be read.", "error", err)
 		c.Error(err.Error())
@@ -110,7 +111,9 @@ func (*CheckLicenseStatus) Run(ctx context.Context, c *console.Console) error {
 	switch status.Kind {
 	case enums.LicenseValid:
 		c.Success("You have a valid Koel Plus license. All Plus features are enabled.")
-		showLicense(ctx, c, *status.License)
+		if status.License != nil {
+			showLicense(ctx, c, *status.License)
+		}
 	case enums.NoLicense:
 		c.Info("No license found. You can purchase one at https://koel.dev#plus")
 	case enums.LicenseInvalid:

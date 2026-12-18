@@ -4,6 +4,7 @@ import (
 	"context"
 	"slices"
 	"strings"
+	"unicode"
 
 	"go.laravel.com/validation"
 	"go.laravel.com/validation/rule"
@@ -19,6 +20,16 @@ var (
 	songsExist                = idsCounted(repositories.CountSongsAndEpisodes)
 	songsExistWithoutEpisodes = idsCounted(repositories.CountSongs)
 )
+
+// userName refuses control characters other than tab, which mail can't carry in a recipient's name.
+var userName = rule.Func(func(_ context.Context, field validation.Field) error {
+	name, _ := field.Value.(string)
+	if strings.ContainsFunc(name, func(char rune) bool { return unicode.IsControl(char) && char != '\t' }) {
+		return field.Fail("The :attribute must not contain control characters.")
+	}
+
+	return nil
+})
 
 // idsCounted accepts IDs when count finds every one of them.
 func idsCounted(count func(ctx context.Context, ids []string) (int, error)) validation.Rule {

@@ -10,6 +10,7 @@ import (
 	"encoding/json/v2"
 	"math/big"
 	"testing"
+	"time"
 
 	"github.com/fxamacker/cbor/v2"
 	"go.laravel.com/laraveltest"
@@ -183,6 +184,11 @@ func TestAUserAddsAPasskeyAndLogsInWithIt(t *testing.T) {
 	if used.Credential.V.Counter != 1 || used.LastUsedAt == nil {
 		t.Fatalf("the passkey's use should be recorded: %+v", used)
 	}
+
+	if err := model.Update(client.Context(), &used, map[string]any{"last_used_at": time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)}); err != nil {
+		t.Fatal(err)
+	}
+	client.ActingAs(&user).GetJSON("/api/me/passkeys").AssertJSONPath("0.last_used_at", "2026-01-02T03:04:05.000000Z")
 }
 
 func TestAPasskeyLoginSkipsTheTwoFactorChallenge(t *testing.T) {

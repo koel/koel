@@ -84,12 +84,20 @@ func cachedOrFreshStatus(ctx context.Context) (Status, error) {
 
 // FreshStatus asks the license service whatever the cache says.
 func FreshStatus(ctx context.Context) (Status, error) {
-	license, err := latest(ctx)
-	if license == nil || err != nil {
-		return Status{Kind: enums.NoLicense}, err
+	return FreshStatusOf(ctx, Stored{})
+}
+
+// FreshStatusOf forgets the cached status before asking the service, so Stored asks the license service.
+func FreshStatusOf(ctx context.Context, service Service) (Status, error) {
+	if err := cache.Forget(ctx, statusCacheKey); err != nil {
+		return Status{}, err
 	}
 
-	return validate(ctx, *license)
+	if err := forgetResolvedStatus(ctx); err != nil {
+		return Status{}, err
+	}
+
+	return service.Status(ctx)
 }
 
 // validate finishes even when the visitor leaves, or an abandoned request would turn Koel Plus off for a while.

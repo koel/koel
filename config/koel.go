@@ -48,6 +48,7 @@ type Koel struct {
 	AllowsEmbedding                bool
 	UsesPodcasts                   bool
 	UsesRadio                      bool
+	UsesAI                         bool
 	LyricsServiceList              string
 	GravatarURL                    string
 	GravatarDefault                string
@@ -93,6 +94,7 @@ func KoelFromEnv(env *config.Env) Koel {
 		AllowsEmbedding:                env.Bool("EMBED_ENABLED", true),
 		UsesPodcasts:                   env.Bool("PODCASTS_ENABLED", true),
 		UsesRadio:                      env.Bool("RADIO_ENABLED", true),
+		UsesAI:                         env.Bool("AI_ENABLED", true),
 		LyricsServiceList:              env.String("LYRICS_SERVICES", "genius,azlyrics,musixmatch,lrclib"),
 		GravatarURL:                    env.String("GRAVATAR_URL", "https://www.gravatar.com/avatar"),
 		GravatarDefault:                env.String("GRAVATAR_DEFAULT", "robohash"),

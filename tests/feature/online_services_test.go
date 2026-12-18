@@ -66,6 +66,14 @@ func TestAnArtistsEventsAreLookedForInTheVisitorsCountryFirst(t *testing.T) {
 	online.AssertSentCount(4)
 }
 
+func TestArtistEventsAreMissingWithoutATicketmasterKey(t *testing.T) {
+	client := tests.Plus(tests.New(t))
+	user := client.Create(factories.User)
+	artist := client.Create(factories.Artist.For(user, "user"))
+
+	client.ActingAs(&user).Get("/api/artists/" + artist.ID + "/events").AssertNotFound()
+}
+
 func TestWithoutTheVisitorsCountryEventsAreLookedForInTheDefaultOne(t *testing.T) {
 	client := ticketmasterClient(t)
 	httpclienttest.New(client).PreventStrayRequests().

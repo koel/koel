@@ -20,7 +20,7 @@ type mediaBrowser struct {
 }
 
 func newMediaBrowser(t *testing.T) mediaBrowser {
-	client := tests.Plus(tests.New(t))
+	client := tests.Plus(tests.New(t, laraveltest.Env(map[string]string{"MEDIA_BROWSER_ENABLED": "true"})))
 	browser := mediaBrowser{user: client.Create(factories.User), other: client.Create(factories.User)}
 
 	folderAt := func(path string, parent *models.Folder) models.Folder {
@@ -56,6 +56,13 @@ func newMediaBrowser(t *testing.T) mediaBrowser {
 	browser.Client = client.ActingAs(&browser.user)
 
 	return browser
+}
+
+func TestTheMediaBrowserIsMissingWhenItIsOff(t *testing.T) {
+	client := tests.Plus(tests.New(t))
+	user := client.Create(factories.User)
+
+	client.ActingAs(&user).GetJSON("/api/browse/folders").AssertNotFound()
 }
 
 func TestFoldersAreBrowsedUpAndDown(t *testing.T) {

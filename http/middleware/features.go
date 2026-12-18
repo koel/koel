@@ -19,6 +19,15 @@ var (
 	// PodcastsEnabled hides the routes when PODCASTS_ENABLED is off.
 	PodcastsEnabled = hiddenUnless(func(koel config.Koel) bool { return koel.UsesPodcasts })
 
+	// AIEnabled hides the routes when AI_ENABLED is off.
+	AIEnabled = hiddenUnless(func(koel config.Koel) bool { return koel.UsesAI })
+
+	// MediaBrowserEnabled hides the routes when MEDIA_BROWSER_ENABLED is off.
+	MediaBrowserEnabled = hiddenUnless(func(koel config.Koel) bool { return koel.MediaBrowserEnabled })
+
+	// TicketmasterEnabled hides the routes when TICKETMASTER_API_KEY is empty.
+	TicketmasterEnabled = hiddenUnless(func(koel config.Koel) bool { return koel.TicketmasterAPIKey != "" })
+
 	// EmbeddingAllowed hides the routes when EMBED_ENABLED is off.
 	EmbeddingAllowed = hiddenUnless(func(koel config.Koel) bool { return koel.AllowsEmbedding })
 

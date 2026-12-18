@@ -355,7 +355,7 @@ func checkFailedJobs(ctx context.Context, report *setupReport) {
 func checkLicense(ctx context.Context, report *setupReport) {
 	const label = "Koel Plus license status"
 
-	status, err := license.FreshStatus(ctx)
+	status, err := license.FreshStatusOf(ctx, services.From(ctx).License)
 	switch {
 	case err != nil:
 		report.failure("Cannot check for Koel Plus license status", "WARNING", err)

@@ -88,6 +88,10 @@ What Koel in Go does better than PHP Koel, for the release notes. Setup changes 
 
 - Emptying a playlist's comment in a Subsonic app empties its description in Koel. Before, the old one stayed.
 
+### Users
+
+- A user's name can't contain line breaks or other control characters, which kept mail from reaching the user.
+
 ### Queue
 
 - The background queue works on every supported database (MariaDB, MySQL, PostgreSQL and SQLite).
@@ -116,3 +120,4 @@ What Koel in Go does better than PHP Koel, for the release notes. Setup changes 
 - Errors sent to Sentry no longer come with the request's form data and links, and passwords, tokens and email
   addresses are taken out of their messages. A slow Sentry no longer slows Koel down.
 - Pages have plain URLs like `/albums` instead of `/#/albums`, with no web server setup. Old `/#/` links still work.
+- `AI_ENABLED=false` turns the AI assistant off, and hides it and its settings.

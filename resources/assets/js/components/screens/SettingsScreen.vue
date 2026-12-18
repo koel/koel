@@ -55,6 +55,7 @@ import { computed, ref } from 'vue'
 import { Filter } from '@/config/hooks'
 import { applyFilters } from '@/hooks'
 import { commonStore } from '@/stores/commonStore'
+import { settingStore } from '@/stores/settingStore'
 import { useBranding } from '@/composables/useBranding'
 import { useKoelPlus } from '@/composables/useKoelPlus'
 import { usePolicies } from '@/composables/usePolicies'
@@ -145,9 +146,9 @@ const getInstallSettingSections = (): SettingsTab[] => {
             component: BrandingSettingGroup,
             props: { currentBranding },
           },
-          { id: 'ai', label: 'AI', icon: SparklesIcon, component: AiSettingGroup },
         ]
       : []),
+    ...(settingStore.state.ai ? [{ id: 'ai', label: 'AI', icon: SparklesIcon, component: AiSettingGroup }] : []),
     { id: 'services', label: 'Services', icon: BlocksIcon, component: ServicesSettingGroup },
   ]
 }

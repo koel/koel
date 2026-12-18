@@ -12,17 +12,34 @@ import (
 	"app/models"
 )
 
+// Service is what the install is licensed for. An app running Koel that doesn't let admins activate a license
+// returns an error with a 404 status from Activate.
 type Service interface {
 	IsPlus(ctx context.Context) (bool, error)
+	Status(ctx context.Context) (Status, error)
+	Activate(ctx context.Context, key string) (models.License, error)
+	Deactivate(ctx context.Context, license models.License) error
 }
 
-// Stored follows the status of the stored license.
+// Stored follows the status of the license activated with Koel's license service.
 type Stored struct{}
 
 func (Stored) IsPlus(ctx context.Context) (bool, error) {
 	status, err := CurrentStatus(ctx)
 
 	return status.Kind == enums.LicenseValid, err
+}
+
+func (Stored) Status(ctx context.Context) (Status, error) {
+	return CurrentStatus(ctx)
+}
+
+func (Stored) Activate(ctx context.Context, key string) (models.License, error) {
+	return Activate(ctx, key)
+}
+
+func (Stored) Deactivate(ctx context.Context, license models.License) error {
+	return Deactivate(ctx, license)
 }
 
 var ErrPlusRequired error = plusRequired{}

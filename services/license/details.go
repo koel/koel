@@ -14,16 +14,6 @@ type Details struct {
 	CustomerEmail *string
 }
 
-// StoredDetails are all nil without a license.
-func StoredDetails(ctx context.Context) (Details, error) {
-	license, err := latest(ctx)
-	if license == nil || err != nil {
-		return Details{}, err
-	}
-
-	return DetailsOf(ctx, *license), nil
-}
-
 func DetailsOf(ctx context.Context, license models.License) Details {
 	var details Details
 	if key, err := decryptKey(ctx, license.Key); err == nil {

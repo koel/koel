@@ -19,6 +19,7 @@ import (
 	"go.laravel.com/queue"
 
 	"app/jobs"
+	"app/services"
 	"app/tests"
 )
 
@@ -75,6 +76,13 @@ func TestTheDoctorFindsNothingWrongWithAWorkingSetup(t *testing.T) {
 	newCheckup(t, nil).client.Command("koel:doctor").
 		AssertSuccessful().
 		AssertErrorOutputContains("Your Koel setup should be good to go!")
+}
+
+func TestTheDoctorFollowsTheAppsLicense(t *testing.T) {
+	checkup := newCheckup(t, nil)
+	services.From(checkup.client.Context()).License = licenseWithoutStoredKey{}
+
+	checkup.assertReports(t, map[string]string{"Koel Plus license status": "Active"})
 }
 
 func TestTheDoctorListsWhatIsWrong(t *testing.T) {

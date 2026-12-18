@@ -207,10 +207,12 @@ func songRoutes(route *routing.Router) {
 		route.Get("/songs/hidden", hiddensongs.Index)
 		route.Post("/songs/hide", hiddensongs.Store)
 		route.Post("/songs/unhide", hiddensongs.Destroy)
-		route.Post("/songs/by-folders", foldersongs.ByFolders)
-		route.Get("/songs/in-folder", foldersongs.Index)
-		route.Get("/browse/folders", folders.Index)
-		route.Get("/browse/songs", foldersongs.Paginate)
+		route.Middleware(middleware.MediaBrowserEnabled).Group(func(route *routing.Router) {
+			route.Post("/songs/by-folders", foldersongs.ByFolders)
+			route.Get("/songs/in-folder", foldersongs.Index)
+			route.Get("/browse/folders", folders.Index)
+			route.Get("/browse/songs", foldersongs.Paginate)
+		})
 		route.Put("/songs/publicize", songvisibility.Publicize)
 		route.Put("/songs/privatize", songvisibility.Privatize)
 		route.Get("/songs/{song}/waveform", songwaveforms.Show).
@@ -254,7 +256,8 @@ func albumAndArtistRoutes(route *routing.Router) {
 	route.Post("/artists/{artist}/radio", playlistradios.Store(playlistradios.Artist)).Middleware(middleware.DisabledInDemo(http.StatusForbidden))
 	route.Delete("/artists/{artist}/radio", playlistradios.Destroy(playlistradios.Artist))
 	route.Get("/artists/{artist}/information", artistinformation.Show)
-	route.Get("/artists/{artist}/events", artistevents.Index).Middleware(middleware.RequiresPlus(http.StatusNotFound))
+	route.Get("/artists/{artist}/events", artistevents.Index).
+		Middleware(middleware.TicketmasterEnabled, middleware.RequiresPlus(http.StatusNotFound))
 }
 
 func playlistRoutes(route *routing.Router) {
@@ -437,7 +440,11 @@ func uploadRoutes(route *routing.Router) {
 
 func assistantRoutes(route *routing.Router) {
 	route.Post("/ai/prompt", assistantprompts.Store).
-		Middleware(middleware.RequiresPlus(http.StatusNotFound), lmiddleware.ThrottlePerMinute(10).WithBucket("ai")).
+		Middleware(
+			middleware.AIEnabled,
+			middleware.RequiresPlus(http.StatusNotFound),
+			lmiddleware.ThrottlePerMinute(10).WithBucket("ai"),
+		).
 		Timeout(assistant.Timeout)
 }
 
@@ -447,7 +454,7 @@ func settingsRoutes(route *routing.Router) {
 	route.Post("/licenses/activate", licenses.Activate)
 
 	route.Middleware(middleware.RequiresPlus(http.StatusNotFound)).Group(func(route *routing.Router) {
-		route.Put("/settings/ai", aisettings.Update)
+		route.Put("/settings/ai", aisettings.Update).Middleware(middleware.AIEnabled)
 		route.Put("/settings/branding", brandingsettings.Update).Limits(images)
 		route.Get("/themes", themes.Index)
 		route.Post("/themes", themes.Store).Limits(images)

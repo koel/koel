@@ -16,8 +16,8 @@ import (
 	"go.laravel.com/validation/rule"
 )
 
-// NewPassword is what Koel asks of a new password: in production, ten characters with letters, numbers and symbols
-// that no data leak has exposed, and six characters elsewhere.
+// NewPassword is what Koel asks of a new password: in production, the app's password rule (laravel.Options.Password)
+// and that no data leak has exposed it, and six characters elsewhere.
 var NewPassword validation.Rule = newPassword{}
 
 type newPassword struct{}
@@ -27,7 +27,7 @@ func (newPassword) Validate(ctx context.Context, field validation.Field) error {
 		return rule.Password.Min(6).Validate(ctx, field)
 	}
 
-	if err := rule.Password.Min(10).Letters().Numbers().Symbols().Validate(ctx, field); err != nil {
+	if err := rule.Password.Validate(ctx, field); err != nil {
 		return err
 	}
 

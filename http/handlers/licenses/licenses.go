@@ -6,7 +6,7 @@ import (
 
 	"app/http/requests"
 	"app/policies"
-	"app/services/license"
+	"app/services"
 )
 
 func Activate(r *web.Request) *web.Response {
@@ -19,7 +19,7 @@ func Activate(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	if _, err := license.Activate(r, input.Key); err != nil {
+	if _, err := services.From(r).License.Activate(r, input.Key); err != nil {
 		return web.Fail(err)
 	}
 

@@ -62,10 +62,6 @@ func FindEvents(ctx context.Context, artist models.Artist, ip string) (events []
 		return nil, true
 	}
 
-	if services.From(ctx).Koel.TicketmasterAPIKey == "" {
-		return nil, false
-	}
-
 	nearby := findEventsIn(ctx, artist.Name(), countryCodeOfVisitor(ctx, ip))
 	if len(nearby) > 0 {
 		return nearby, true

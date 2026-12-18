@@ -1,6 +1,7 @@
 package feature_test
 
 import (
+	"context"
 	"net/http"
 	"testing"
 	"time"
@@ -8,6 +9,7 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/httpclienttest"
 	"go.laravel.com/laraveltest"
+	"go.laravel.com/web"
 
 	"app/enums"
 	"app/models"
@@ -93,6 +95,22 @@ func TestOnlyWhoManagesSettingsActivatesALicense(t *testing.T) {
 
 	client.PostJSON("/api/licenses/activate", nil).AssertUnprocessable().AssertInvalid("key")
 	client.PostJSON("/api/licenses/activate", map[string]string{"key": licenseKey}).AssertForbidden()
+
+	fake.AssertNothingSent()
+}
+
+type licenseWithoutActivation struct{ license.Stored }
+
+func (licenseWithoutActivation) Activate(context.Context, string) (models.License, error) {
+	return models.License{}, &web.Error{Status: http.StatusNotFound}
+}
+
+func TestAnAppThatDoesNotSellLicensesAnswersActivationWithNotFound(t *testing.T) {
+	client, fake := newLicenseClient(t)
+	services.From(client.Context()).License = licenseWithoutActivation{}
+	boss := admin(client)
+
+	client.ActingAs(&boss).PostJSON("/api/licenses/activate", map[string]string{"key": licenseKey}).AssertNotFound()
 
 	fake.AssertNothingSent()
 }
@@ -235,6 +253,23 @@ func TestTheStatusCommandShowsWhoTheLicenseBelongsTo(t *testing.T) {
 		AssertOutputContains("License Key: ****-77b872934d51").
 		AssertOutputContains("Registered To: Luke Skywalker <luke@skywalker.com>").
 		AssertOutputMissing(licenseKey)
+}
+
+type licenseWithoutStoredKey struct{ license.Stored }
+
+func (licenseWithoutStoredKey) Status(context.Context) (license.Status, error) {
+	return license.Status{Kind: enums.LicenseValid}, nil
+}
+
+func TestTheStatusCommandFollowsTheAppsLicense(t *testing.T) {
+	client, fake := newLicenseClient(t)
+	services.From(client.Context()).License = licenseWithoutStoredKey{}
+
+	client.Command("koel:license:status").
+		AssertSuccessful().
+		AssertErrorOutputContains("You have a valid Koel Plus license.").
+		AssertOutputMissing("License Key")
+	fake.AssertNothingSent()
 }
 
 func TestARefusedActivationFailsTheCommand(t *testing.T) {

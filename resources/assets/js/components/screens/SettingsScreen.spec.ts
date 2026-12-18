@@ -7,6 +7,7 @@ import { Filter } from '@/config/hooks'
 import { addFilter, type HookHandle, removeFilter } from '@/hooks'
 import Router from '@/router'
 import { commonStore } from '@/stores/commonStore'
+import { settingStore } from '@/stores/settingStore'
 import Component, { type ProfileTab, type SettingsSectionGroup, type SettingsTab } from './SettingsScreen.vue'
 
 describe('settingsScreen.vue', () => {
@@ -19,6 +20,8 @@ describe('settingsScreen.vue', () => {
   let handle: HookHandle | null = null
 
   afterEach(() => {
+    settingStore.state.ai = undefined
+
     if (handle) {
       removeFilter(handle)
       handle = null
@@ -79,6 +82,7 @@ describe('settingsScreen.vue', () => {
   })
 
   it('adds the branding and AI sections for admins in the Plus edition', async () => {
+    settingStore.state.ai = { enabled: false, provider: null, has_api_key: false }
     h.actingAsAdmin()
 
     await h.withPlusEdition(() => {
@@ -94,6 +98,16 @@ describe('settingsScreen.vue', () => {
         'ai',
         'services',
       ])
+    })
+  })
+
+  it('leaves out the AI section when the server sends no AI settings', async () => {
+    h.actingAsAdmin()
+
+    await h.withPlusEdition(() => {
+      renderComponent()
+
+      expect(sectionIds()).not.toContain('ai')
     })
   })
 
