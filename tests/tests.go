@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	laravel "go.laravel.com"
 	"go.laravel.com/cache"
 	"go.laravel.com/config"
 	"go.laravel.com/crypt"
@@ -80,6 +81,22 @@ type plusLicense struct{}
 
 func (plusLicense) IsPlus(context.Context) (bool, error) {
 	return true, nil
+}
+
+// Registering runs register after Koel's own registrations, as the app running Koel does to change Koel's lists.
+func Registering(register func(app *laravel.Registrar)) laraveltest.Option {
+	return laraveltest.OptionFunc(func(_ testing.TB, options *laravel.Options) {
+		registerKoel := options.Register
+		options.Register = func(app *laravel.Registrar) error {
+			if err := registerKoel(app); err != nil {
+				return err
+			}
+
+			register(app)
+
+			return nil
+		}
+	})
 }
 
 // WithMailer sends mail through a mailer, not the log, which Koel's notices skip.

@@ -28,8 +28,10 @@ type emailChange struct {
 	user   models.User
 }
 
-func newEmailChange(t *testing.T) emailChange {
-	client := tests.New(t, tests.WithMailer, laraveltest.Env(map[string]string{"APP_URL": "https://music.example.com"}))
+func newEmailChange(t *testing.T, with ...laraveltest.Option) emailChange {
+	client := tests.New(t, append([]laraveltest.Option{
+		tests.WithMailer, laraveltest.Env(map[string]string{"APP_URL": "https://music.example.com"}),
+	}, with...)...)
 	fake := mailtest.New(client)
 	user := client.Create(factories.User, func(user *models.User) { user.Email = "current@koel.dev" })
 

@@ -90,7 +90,15 @@ func confirmationURL(ctx context.Context, user models.User, newEmail, token stri
 
 	path := base64.StdEncoding.EncodeToString([]byte(strings.TrimPrefix(signed, apiPrefix)))
 
-	return services.ClientURL(ctx, user, "email-change/"+path), nil
+	return services.MailLink[Link](ctx, "email-change/"+path, user)
+}
+
+// Link changes the link that confirms a new email address, which starts as the path of the page that confirms it.
+type Link func(ctx context.Context, link string, user models.User) (string, error)
+
+// Links are Koel's own: client-url.
+func Links() support.NamedList[Link] {
+	return support.NamedList[Link]{{Name: "client-url", Value: services.ClientLink}}
 }
 
 // Cancel makes the link of a pending request useless.

@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strings"
 
+	laravel "go.laravel.com"
 	"go.laravel.com/crypt"
 
 	"app/enums"
@@ -15,6 +16,7 @@ import (
 	"app/policies"
 	"app/repositories"
 	"app/services"
+	"app/support"
 	"app/values"
 )
 
@@ -32,6 +34,9 @@ type UserResource struct {
 	Role        enums.Role  `json:"role"`
 	Permissions Permissions `json:"permissions"`
 	*CurrentUserDetails
+
+	// ExtraFields are written into the same JSON object, for the app running Koel to add its own.
+	ExtraFields map[string]any `json:",embed"`
 }
 
 // CurrentUserDetails are the user's preferences, abilities and sign-in details.
@@ -100,37 +105,57 @@ func userWithRole(ctx context.Context, user models.User, role enums.Role, isMana
 		return resource, nil
 	}
 
-	details, err := currentUserDetails(ctx, user, view)
-	resource.CurrentUserDetails = &details
-
-	return resource, err
-}
-
-func currentUserDetails(ctx context.Context, user models.User, view View) (CurrentUserDetails, error) {
-	abilities, err := abilitiesOf(ctx, user)
-	if err != nil {
-		return CurrentUserDetails{}, err
+	resource.CurrentUserDetails = &CurrentUserDetails{OrganizationID: user.OrganizationID}
+	resource.ExtraFields = map[string]any{}
+	for _, step := range *laravel.ServicesOf[*support.NamedList[CurrentUserStep]](ctx) {
+		if err := step.Value(ctx, user, view, &resource); err != nil {
+			return UserResource{}, err
+		}
 	}
 
+	return resource, nil
+}
+
+// CurrentUserStep fills in part of the viewer's own resource, and may change what earlier steps filled in.
+type CurrentUserStep func(ctx context.Context, user models.User, view View, resource *UserResource) error
+
+// CurrentUserSteps are Koel's own: preferences, abilities and sign-in, in that order.
+func CurrentUserSteps() support.NamedList[CurrentUserStep] {
+	return support.NamedList[CurrentUserStep]{
+		{Name: "preferences", Value: fillPreferences},
+		{Name: "abilities", Value: fillAbilities},
+		{Name: "sign-in", Value: fillSignIn},
+	}
+}
+
+func fillPreferences(ctx context.Context, user models.User, _ View, resource *UserResource) error {
 	preferences := user.Preferences(services.From(ctx).Streaming.BitRate())
 	preferences.LastFMSessionKey = decrypted(ctx, preferences.LastFMSessionKey)
 	preferences.ListenBrainzToken = decrypted(ctx, preferences.ListenBrainzToken)
 
-	details := CurrentUserDetails{
-		Preferences: PreferencesResource{
-			UserPreferences: preferences,
-			Custom:          user.CustomPreferences(services.From(ctx).CustomPreferences),
-		},
-		Abilities:      abilities,
-		TwoFactor:      user.HasTwoFactorEnabled(),
-		HasPassword:    user.Password != nil,
-		OrganizationID: user.OrganizationID,
-	}
-	if user.SubsonicAPIKey != nil {
-		details.SubsonicAPIKey = &user.SubsonicAPIKey.Value
+	resource.Preferences = PreferencesResource{
+		UserPreferences: preferences,
+		Custom:          user.CustomPreferences(services.From(ctx).CustomPreferences),
 	}
 
-	return details, nil
+	return nil
+}
+
+func fillAbilities(ctx context.Context, user models.User, _ View, resource *UserResource) error {
+	var err error
+	resource.Abilities, err = abilitiesOf(ctx, user)
+
+	return err
+}
+
+func fillSignIn(_ context.Context, user models.User, _ View, resource *UserResource) error {
+	resource.TwoFactor = user.HasTwoFactorEnabled()
+	resource.HasPassword = user.Password != nil
+	if user.SubsonicAPIKey != nil {
+		resource.SubsonicAPIKey = &user.SubsonicAPIKey.Value
+	}
+
+	return nil
 }
 
 // UserProspectResource is someone invited who hasn't accepted yet.

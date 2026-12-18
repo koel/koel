@@ -21,6 +21,7 @@ import (
 	"app/repositories"
 	"app/services"
 	"app/services/users"
+	"app/support"
 )
 
 var ErrNotFound error = &web.Error{Status: http.StatusNotFound, Message: "The invitation token is invalid."}
@@ -72,13 +73,24 @@ func sendInvitation(ctx context.Context, prospect, inviter models.User) error {
 		return err
 	}
 
-	path := "invitation/accept/" + *prospect.InvitationToken
+	link, err := services.MailLink[Link](ctx, "invitation/accept/"+*prospect.InvitationToken, prospect)
+	if err != nil {
+		return err
+	}
 
 	return mail.To(prospect.MailAddress()).Queue(ctx, mails.UserInvite{
 		Branded:     branded,
 		InviterName: inviter.Name,
-		URL:         services.ClientURL(ctx, prospect, path),
+		URL:         link,
 	})
+}
+
+// Link changes the link in an invitation, which starts as the path of the page that accepts it.
+type Link func(ctx context.Context, link string, invitee models.User) (string, error)
+
+// Links are Koel's own: client-url.
+func Links() support.NamedList[Link] {
+	return support.NamedList[Link]{{Name: "client-url", Value: services.ClientLink}}
 }
 
 // FindProspect gives ErrNotFound for an unknown or expired invitation.

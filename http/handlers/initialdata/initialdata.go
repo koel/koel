@@ -4,6 +4,7 @@ package initialdata
 import (
 	"context"
 
+	laravel "go.laravel.com"
 	"go.laravel.com/auth"
 	"go.laravel.com/web"
 
@@ -15,6 +16,7 @@ import (
 	"app/services/license"
 	"app/services/settings"
 	"app/services/version"
+	"app/support"
 	"app/values"
 )
 
@@ -25,21 +27,29 @@ func Show(r *web.Request) *web.Response {
 	}
 
 	data := resources.InitialData(r, view)
-	for _, fill := range []func(context.Context, resources.View, *resources.InitialDataResource) error{
-		fillSettings,
-		fillPlaylists,
-		fillUser,
-		fillLibrarySummary,
-		fillQueueState,
-		fillLicense,
-		fillTheme,
-	} {
-		if err := fill(r, view, &data); err != nil {
+	for _, step := range *laravel.ServicesOf[*support.NamedList[Step]](r) {
+		if err := step.Value(r, view, &data); err != nil {
 			return web.Fail(err)
 		}
 	}
 
 	return web.JSON(data)
+}
+
+// Step fills in part of the initial data, and may change what earlier steps filled in.
+type Step func(ctx context.Context, view resources.View, data *resources.InitialDataResource) error
+
+// Steps are Koel's own: settings, playlists, user, library-summary, queue-state, license and theme, in that order.
+func Steps() support.NamedList[Step] {
+	return support.NamedList[Step]{
+		{Name: "settings", Value: fillSettings},
+		{Name: "playlists", Value: fillPlaylists},
+		{Name: "user", Value: fillUser},
+		{Name: "library-summary", Value: fillLibrarySummary},
+		{Name: "queue-state", Value: fillQueueState},
+		{Name: "license", Value: fillLicense},
+		{Name: "theme", Value: fillTheme},
+	}
 }
 
 // fillSettings shows the settings, and the latest release, to whoever manages them.

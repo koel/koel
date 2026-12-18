@@ -153,13 +153,25 @@ func SendResetPasswordLink(r *web.Request, email string) error {
 		}
 
 		payload := base64.StdEncoding.EncodeToString([]byte(user.Email + "|" + path.Base(parsedLink.Path)))
+		resetLink, err := services.MailLink[PasswordResetLink](ctx, "reset-password/"+payload, *user)
+		if err != nil {
+			return err
+		}
 
 		return mail.To(user.MailAddress()).Queue(ctx, mails.ResetPassword{
 			Branded: branded,
-			URL:     services.ClientURL(ctx, *user, "reset-password/"+payload),
+			URL:     resetLink,
 			Minutes: int(mails.ResetLinkLifetime.Minutes()),
 		})
 	})
+}
+
+// PasswordResetLink changes the link in a password reset mail, which starts as the path of the reset form.
+type PasswordResetLink func(ctx context.Context, link string, user models.User) (string, error)
+
+// PasswordResetLinks are Koel's own: client-url.
+func PasswordResetLinks() support.NamedList[PasswordResetLink] {
+	return support.NamedList[PasswordResetLink]{{Name: "client-url", Value: services.ClientLink}}
 }
 
 // ResetPassword returns false for an invalid or expired token. It also accepts the invitation of a user who hadn't,

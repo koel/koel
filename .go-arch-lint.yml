@@ -38,7 +38,7 @@ deps:
         mayDependOn: [http, jobs, events, resources, policies, services, repositories, models, values, enums, config, support]
     console: { mayDependOn: [jobs, services, repositories, models, enums, config, support] }
     jobs: { mayDependOn: [resources, services, repositories, models, values, enums] }
-    listeners: { mayDependOn: [jobs, events, services, repositories, models] }
+    listeners: { mayDependOn: [jobs, events, services, repositories, models, support] }
     events: { mayDependOn: [models, values] }
     mails: { mayDependOn: [services, models] }
     resources:

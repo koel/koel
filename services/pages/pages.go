@@ -5,6 +5,7 @@ import (
 	"context"
 	"slices"
 
+	laravel "go.laravel.com"
 	"go.laravel.com/config"
 	"go.laravel.com/web"
 
@@ -12,6 +13,7 @@ import (
 	"app/services"
 	"app/services/settings"
 	"app/services/users"
+	"app/support"
 )
 
 // Globals are the frontend's window.KOEL.
@@ -25,6 +27,9 @@ type Globals struct {
 	ServerSentEvents bool              `json:"server_sent_events"`
 	Branding         settings.Branding `json:"branding"`
 	Gravatar         Gravatar          `json:"gravatar"`
+
+	// ExtraFields are written into the same JSON object, for the app running Koel to add its own.
+	ExtraFields map[string]any `json:",embed"`
 }
 
 // Pusher is always empty: the frontend expects it, but Koel sends live updates itself.
@@ -53,11 +58,28 @@ type Shell struct {
 }
 
 func ShellOf(r *web.Request) (Shell, error) {
-	branding, err := visitedBranding(r)
-	if err != nil {
-		return Shell{}, err
+	var shell Shell
+	for _, step := range *laravel.ServicesOf[*support.NamedList[ShellStep]](r) {
+		if err := step.Value(r, &shell); err != nil {
+			return Shell{}, err
+		}
 	}
 
+	return shell, nil
+}
+
+// ShellStep fills in part of the shell, and may change what earlier steps filled in.
+type ShellStep func(r *web.Request, shell *Shell) error
+
+// ShellSteps are Koel's own: globals and branding, in that order.
+func ShellSteps() support.NamedList[ShellStep] {
+	return support.NamedList[ShellStep]{
+		{Name: "globals", Value: fillGlobals},
+		{Name: "branding", Value: fillBranding},
+	}
+}
+
+func fillGlobals(r *web.Request, shell *Shell) error {
 	koel := services.From(r).Koel
 	origin := services.OriginOf(r)
 
@@ -66,18 +88,23 @@ func ShellOf(r *web.Request) (Shell, error) {
 		build = &id
 	}
 
-	return Shell{
-		StaticURL: koel.StaticURL(origin, ""),
-		Koel: Globals{
-			BaseURL:          origin + "/",
-			Build:            build,
-			CleanURLs:        koel.UsesCleanURLs,
-			IsDemo:           koel.IsDemo,
-			ServerSentEvents: services.From(r).SendsLiveEvents,
-			Branding:         branding,
-			Gravatar:         Gravatar{URL: koel.GravatarURL, Default: koel.GravatarDefault},
-		},
-	}, nil
+	shell.StaticURL = koel.StaticURL(origin, "")
+	shell.Koel.BaseURL = origin + "/"
+	shell.Koel.Build = build
+	shell.Koel.CleanURLs = koel.UsesCleanURLs
+	shell.Koel.IsDemo = koel.IsDemo
+	shell.Koel.ServerSentEvents = services.From(r).SendsLiveEvents
+	shell.Koel.Gravatar = Gravatar{URL: koel.GravatarURL, Default: koel.GravatarDefault}
+	shell.Koel.ExtraFields = map[string]any{}
+
+	return nil
+}
+
+func fillBranding(r *web.Request, shell *Shell) error {
+	var err error
+	shell.Koel.Branding, err = visitedBranding(r)
+
+	return err
 }
 
 func AppGlobalsOf(ctx context.Context) (AppGlobals, error) {

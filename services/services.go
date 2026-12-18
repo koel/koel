@@ -24,6 +24,7 @@ import (
 	"app/services/remotedisk"
 	"app/services/safehttp"
 	"app/services/terminal"
+	"app/support"
 	"app/values"
 )
 
@@ -152,6 +153,28 @@ func OriginOf(r *web.Request) string {
 // ClientURL is the address of a page of the web app, for a mail to the user.
 func ClientURL(ctx context.Context, user models.User, path string) string {
 	return From(ctx).Koel.ClientURL(From(ctx).HomeURL(ctx, user), path)
+}
+
+// ClientLink is the entry named client-url that starts each list of mail links: it makes the path of a page of the
+// web app into its address.
+func ClientLink(ctx context.Context, path string, user models.User) (string, error) {
+	return ClientURL(ctx, user, path), nil
+}
+
+// MailLink is the link in a mail to the user: the path of a page of the web app, passed through the list of Link in
+// order.
+func MailLink[Link ~func(ctx context.Context, link string, user models.User) (string, error)](
+	ctx context.Context, path string, user models.User,
+) (string, error) {
+	link := path
+	for _, entry := range *laravel.ServicesOf[*support.NamedList[Link]](ctx) {
+		var err error
+		if link, err = entry.Value(ctx, link, user); err != nil {
+			return "", err
+		}
+	}
+
+	return link, nil
 }
 
 func appURL(ctx context.Context, _ models.User) string {

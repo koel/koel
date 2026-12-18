@@ -15,6 +15,7 @@ import (
 	"app/console"
 	"app/database/migrations"
 	"app/database/schema"
+	"app/http/handlers/initialdata"
 	koelmiddleware "app/http/middleware"
 	"app/jobs"
 	"app/listeners"
@@ -23,9 +24,14 @@ import (
 	"app/routes"
 	"app/services"
 	"app/services/broadcasting"
+	"app/services/emailchange"
+	"app/services/invitations"
 	"app/services/listeningsessions"
+	"app/services/login"
 	"app/services/mailers"
+	"app/services/pages"
 	"app/services/searchindex"
+	"app/services/statistics"
 )
 
 var ticks = []laravel.Tick{
@@ -67,7 +73,7 @@ func Options(files services.Files) laravel.Options {
 		Ticks:      ticks,
 
 		Commands:  console.All,
-		Listeners: listeners.All,
+		Listeners: listeners.All().Values(),
 		Jobs:      jobs.All,
 		Schedule:  console.Schedule,
 	}
@@ -81,6 +87,14 @@ func register(app *laravel.Registrar) error {
 	settings := koelconfig.SearchFromEnv(app.Env())
 	app.SearchEngine(koelconfig.Bleve, searchindex.NewBleveFromConfig(app.Config().App, settings))
 	app.SearchEngine(koelconfig.Algolia, searchindex.NewAlgolia(settings))
+
+	app.Services(new(initialdata.Steps()))
+	app.Services(new(resources.CurrentUserSteps()))
+	app.Services(new(statistics.LibraryFigures()))
+	app.Services(new(pages.ShellSteps()))
+	app.Services(new(invitations.Links()))
+	app.Services(new(login.PasswordResetLinks()))
+	app.Services(new(emailchange.Links()))
 
 	koel := koelconfig.KoelFromEnv(app.Env())
 	app.Middleware(func(m *laravel.Middleware) {

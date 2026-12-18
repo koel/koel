@@ -44,6 +44,9 @@ type InitialDataResource struct {
 	SupportsPresignedUploads bool                     `json:"supports_presigned_uploads"`
 	DirSeparator             string                   `json:"dir_separator"`
 	CurrentTheme             *ThemeResource           `json:"current_theme"`
+
+	// ExtraFields are written into the same JSON object, for the app running Koel to add its own.
+	ExtraFields map[string]any `json:",embed"`
 }
 
 type KoelPlusResource struct {
@@ -90,5 +93,6 @@ func InitialData(ctx context.Context, view View) InitialDataResource {
 		StorageDriver:            koel.StorageDriver.DriverName(),
 		SupportsPresignedUploads: koel.StorageDriver == enums.S3Storage,
 		DirSeparator:             string(os.PathSeparator),
+		ExtraFields:              map[string]any{},
 	}
 }
