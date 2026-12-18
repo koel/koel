@@ -6,6 +6,7 @@
       :alt="`Theme - ${theme.name}`"
       :src="theme.src"
       class="theme"
+      tabindex="0"
     />
   </div>
 </template>
@@ -38,16 +39,17 @@ div .theme + .theme {
 .theme {
   transition: clip-path .3s ease-in;
   will-change: clip-path;
+  outline-offset: -3px;
 
-  &:hover {
+  &:is(:hover, :focus-visible) {
     clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%) !important;
   }
 
-  &:hover ~ & {
+  &:is(:hover, :focus-visible) ~ & {
     clip-path: polygon(100% 0, 100% 0, 100% 100%, 100% 100%) !important;
   }
 
-  &:has(~ &:hover) {
+  &:has(~ &:is(:hover, :focus-visible)) {
     clip-path: polygon(0 0, 0 0, 0 100%, 0 100%) !important;
   }
 }
