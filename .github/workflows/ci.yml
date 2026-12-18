@@ -13,25 +13,85 @@ concurrency:
     cancel-in-progress: true
 
 jobs:
-    go:
-        name: Go
+    checks:
+        name: Go checks
+        runs-on: ubuntu-latest
+        defaults:
+            run:
+                shell: bash
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+            - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+              with:
+                  go-version-file: go.mod
+                  cache: false
+
+            - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+              with:
+                  path: |
+                      ~/.cache/go-build
+                      ~/go/pkg/mod
+                  key: go-${{ runner.os }}-checks-${{ hashFiles('go.mod', 'go.sum') }}
+                  restore-keys: |
+                      go-${{ runner.os }}-checks-
+                      go-${{ runner.os }}-
+
+            - name: Check formatting
+              run: test -z "$(gofmt -l .)" || { gofmt -l .; exit 1; }
+
+            - name: Vet
+              run: go vet ./...
+
+            - name: Lint
+              run: go run honnef.co/go/tools/cmd/staticcheck@v0.8.2 ./...
+
+            - name: Check function complexity
+              run: go run github.com/mgechev/revive@v1.17.1 -config revive.toml -set_exit_status ./...
+
+            - name: Check the layers
+              run: go run github.com/fe3dback/go-arch-lint@v1.19.3 check
+
+    sqlite:
+        name: Test on SQLite
+        runs-on: ubuntu-latest
+        defaults:
+            run:
+                shell: bash
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+            - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+              with:
+                  go-version-file: go.mod
+                  cache: false
+
+            - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+              with:
+                  path: |
+                      ~/.cache/go-build
+                      ~/go/pkg/mod
+                  key: go-${{ runner.os }}-sqlite-${{ hashFiles('go.mod', 'go.sum') }}
+                  restore-keys: |
+                      go-${{ runner.os }}-sqlite-
+                      go-${{ runner.os }}-
+
+            - name: Install database clients
+              run: sudo apt-get update && sudo apt-get install -y sqlite3 mariadb-client postgresql-client ffmpeg
+
+            - name: Test
+              run: go test ./... | grep -v 'no test files'
+
+            - name: Look for data races
+              run: go test -race ./console ./services/... | grep -v 'no test files'
+
+    mariadb:
+        name: Test on MariaDB
         runs-on: ubuntu-latest
         defaults:
             run:
                 shell: bash
         services:
-            postgres:
-                image: postgres:18-alpine
-                env:
-                    POSTGRES_PASSWORD: password
-                    POSTGRES_DB: koel_test
-                ports:
-                    - 5432:5432
-                options: >-
-                    --health-cmd "pg_isready -U postgres"
-                    --health-interval 5s
-                    --health-timeout 5s
-                    --health-retries 10
             mariadb:
                 image: mariadb:11
                 env:
@@ -57,40 +117,61 @@ jobs:
                   path: |
                       ~/.cache/go-build
                       ~/go/pkg/mod
-                  key: go-${{ runner.os }}-${{ hashFiles('go.mod', 'go.sum') }}
-                  restore-keys: go-${{ runner.os }}-
+                  key: go-${{ runner.os }}-db-${{ hashFiles('go.mod', 'go.sum') }}
+                  restore-keys: |
+                      go-${{ runner.os }}-db-
+                      go-${{ runner.os }}-
 
             - name: Install database clients
               run: sudo apt-get update && sudo apt-get install -y sqlite3 mariadb-client postgresql-client ffmpeg
 
-            - name: Check formatting
-              run: test -z "$(gofmt -l .)" || { gofmt -l .; exit 1; }
-
-            - name: Vet
-              run: go vet ./...
-
-            - name: Lint
-              run: go run honnef.co/go/tools/cmd/staticcheck@v0.8.2 ./...
-
-            - name: Check function complexity
-              run: go run github.com/mgechev/revive@v1.17.1 -config revive.toml -set_exit_status ./...
-
-            - name: Check the layers
-              run: go run github.com/fe3dback/go-arch-lint@v1.19.3 check
-
-            - name: Test on SQLite
-              run: go test ./... | grep -v 'no test files'
-
-            - name: Look for data races on SQLite
-              run: go test -race ./console ./services/... | grep -v 'no test files'
-
-            - name: Test on MariaDB
+            - name: Test
               run: go test ./... | grep -v 'no test files'
               env:
                   TEST_DB_CONNECTION: mariadb
                   TEST_DATABASE_URL: mariadb://root:password@127.0.0.1:3306/koel_test
 
-            - name: Test on PostgreSQL
+    postgres:
+        name: Test on PostgreSQL
+        runs-on: ubuntu-latest
+        defaults:
+            run:
+                shell: bash
+        services:
+            postgres:
+                image: postgres:18-alpine
+                env:
+                    POSTGRES_PASSWORD: password
+                    POSTGRES_DB: koel_test
+                ports:
+                    - 5432:5432
+                options: >-
+                    --health-cmd "pg_isready -U postgres"
+                    --health-interval 5s
+                    --health-timeout 5s
+                    --health-retries 10
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+            - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+              with:
+                  go-version-file: go.mod
+                  cache: false
+
+            - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+              with:
+                  path: |
+                      ~/.cache/go-build
+                      ~/go/pkg/mod
+                  key: go-${{ runner.os }}-db-${{ hashFiles('go.mod', 'go.sum') }}
+                  restore-keys: |
+                      go-${{ runner.os }}-db-
+                      go-${{ runner.os }}-
+
+            - name: Install database clients
+              run: sudo apt-get update && sudo apt-get install -y sqlite3 mariadb-client postgresql-client ffmpeg
+
+            - name: Test
               run: go test ./... | grep -v 'no test files'
               env:
                   TEST_DB_CONNECTION: pgsql
