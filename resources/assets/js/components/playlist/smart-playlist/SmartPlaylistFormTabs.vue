@@ -49,9 +49,9 @@
             <Icon :icon="faPlus" />
             Group
           </Btn>
-        </div>
 
-        <SmartPlaylistSelectionFields v-model:limit="limit" v-model:order="order" class="mt-5" />
+          <SmartPlaylistSelectionFields v-model:limit="limit" v-model:order="order" />
+        </div>
       </TabPanel>
     </TabPanelContainer>
   </Tabs>
