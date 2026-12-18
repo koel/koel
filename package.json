@@ -11,7 +11,7 @@
   "author": "Phan An <me@phanan.net>",
   "repository": {
     "type": "git",
-    "url": "https://github.com/koel/koel-go"
+    "url": "https://github.com/koel/koel"
   },
   "type": "module",
   "scripts": {

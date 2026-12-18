@@ -175,7 +175,7 @@ func releaseVersion(ctx context.Context, c *console.Console, source []byte, tag 
 	}
 
 	c.Successf("Success! The new version %s has been tagged.", tag)
-	c.Info("Now run scripts/build-release.sh, and publish a release with the archives in dist at https://github.com/koel/koel-go/releases.")
+	c.Info("Now run scripts/build-release.sh, and publish a release with the archives in dist at https://github.com/koel/koel/releases.")
 
 	return nil
 }

@@ -1,4 +1,4 @@
-# koel [![CI](https://github.com/koel/koel-go/actions/workflows/ci.yml/badge.svg)](https://github.com/koel/koel-go/actions/workflows/ci.yml) [![OpenCollective](https://opencollective.com/koel/backers/badge.svg)](#sponsors-and-backers) [![OpenCollective](https://opencollective.com/koel/sponsors/badge.svg)](#sponsors-and-backers)
+# koel [![CI](https://github.com/koel/koel/actions/workflows/ci.yml/badge.svg?branch=11.x)](https://github.com/koel/koel/actions/workflows/ci.yml?query=branch%3A11.x) [![OpenCollective](https://opencollective.com/koel/backers/badge.svg)](#sponsors-and-backers) [![OpenCollective](https://opencollective.com/koel/sponsors/badge.svg)](#sponsors-and-backers)
 
 ![Showcase](https://user-images.githubusercontent.com/8056274/115028055-bc02a280-9ec4-11eb-991c-69cd2a45b69c.png)
 
