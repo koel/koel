@@ -102,6 +102,7 @@ return [
         'sftp' => [
             'driver' => 'sftp',
             'host' => env('SFTP_HOST', ''),
+            'port' => (int) env('SFTP_PORT') ?: 22,
             'root' => rtrim(env('SFTP_ROOT') ?? '', '/\\'),
 
             'username' => env('SFTP_USERNAME', ''),
