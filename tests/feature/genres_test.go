@@ -2,6 +2,7 @@ package feature_test
 
 import (
 	"slices"
+	"strings"
 	"testing"
 
 	"app/database/factories"
@@ -82,4 +83,11 @@ func TestAGenresSongsArePagedAndQueued(t *testing.T) {
 	for _, query := range []string{"limit=5&random=true", "limit=5"} {
 		assertIDs(t, listedIDs(client, "/api/genres/no-genre/songs/queue?"+query), without.ID)
 	}
+}
+
+func TestAGenreIsFoundByItsPublicIDInCapitals(t *testing.T) {
+	client := tests.New(t)
+	rock := client.Create(factories.Genre)
+
+	tests.LogIn(client).GetJSON("/api/genres/"+strings.ToUpper(rock.PublicID)).AssertOK().AssertJSONPath("id", rock.PublicID)
 }

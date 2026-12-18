@@ -4,6 +4,7 @@ package repositories
 import (
 	"context"
 	"slices"
+	"strings"
 	"time"
 
 	"go.laravel.com/db"
@@ -43,7 +44,12 @@ func GetUsersByIDs(ctx context.Context, ids []int64) (map[int64]models.User, err
 }
 
 func GetUserByPublicID(ctx context.Context, publicID string) (models.User, error) {
-	return orModelNotFound(model.Query[models.User]().WhereEq("public_id", publicID).First(ctx))
+	return orModelNotFound(model.Query[models.User]().WhereEq("public_id", strings.ToLower(publicID)).First(ctx))
+}
+
+// GetUserByRouteKey finds the user by the public ID a route names, in any case, and fails as route binding does.
+func GetUserByRouteKey(ctx context.Context, publicID string) (models.User, error) {
+	return model.Query[models.User]().WhereEq("public_id", strings.ToLower(publicID)).First(ctx)
 }
 
 // FindUserBySSO finds the user by the SSO account first, then by the email address.

@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"net/url"
+	"slices"
 	"strings"
 
 	"go.laravel.com/crypt"
@@ -68,7 +69,12 @@ func Users(ctx context.Context, users []models.User, view View) ([]UserResource,
 	shown := make([]UserResource, len(users))
 	for i, user := range users {
 		role := models.SoleRole(user.Roles)
-		if shown[i], err = userWithRole(ctx, user, role, rights.Manages(user, role), view); err != nil {
+		isManaged, err := rights.Manages(ctx, user, role)
+		if err != nil {
+			return nil, err
+		}
+
+		if shown[i], err = userWithRole(ctx, user, role, isManaged, view); err != nil {
 			return nil, err
 		}
 	}
@@ -101,7 +107,7 @@ func userWithRole(ctx context.Context, user models.User, role enums.Role, isMana
 }
 
 func currentUserDetails(ctx context.Context, user models.User, view View) (CurrentUserDetails, error) {
-	abilities, err := repositories.GetPermissionsThroughRoles(ctx, user)
+	abilities, err := abilitiesOf(ctx, user)
 	if err != nil {
 		return CurrentUserDetails{}, err
 	}
@@ -201,4 +207,22 @@ func AssignableRoles(role enums.Role, isPlus bool) []RoleResource {
 	return mapTo(role.Assignable(isPlus), func(assignable enums.Role) RoleResource {
 		return roleResource(assignable, isPlus)
 	})
+}
+
+// abilitiesOf lists managing the settings as the app's user rules decide, when it has its own.
+func abilitiesOf(ctx context.Context, user models.User) ([]string, error) {
+	abilities, err := repositories.GetPermissionsThroughRoles(ctx, user)
+	rules := services.From(ctx).UserRules
+	if err != nil || rules == nil {
+		return abilities, err
+	}
+
+	managesSettings, err := rules.ManagesSettings(ctx, user)
+	abilities = slices.DeleteFunc(abilities, func(ability string) bool { return ability == string(enums.ManageSettings) })
+	if managesSettings {
+		abilities = append(abilities, string(enums.ManageSettings))
+		slices.Sort(abilities)
+	}
+
+	return abilities, err
 }

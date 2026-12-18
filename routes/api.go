@@ -144,7 +144,6 @@ func API(route *routing.Router, cfg *config.Config) {
 	})
 
 	route.Middleware(middleware.APITokens).Group(func(route *routing.Router) {
-		route.Get("/one-time-token", onetimetokens.Show)
 		route.Get("/data", initialdata.Show)
 		route.Get("/overview", overview.Index)
 
@@ -176,26 +175,9 @@ func API(route *routing.Router, cfg *config.Config) {
 		route.Patch("/me/preferences", preferences.Update)
 		route.Post("/me/equalizer-presets", equalizerpresets.Store)
 		route.Delete("/me/equalizer-presets/{preset}", equalizerpresets.Destroy)
-		route.Post("/me/subsonic-api-key/regenerate", subsonicapikeys.Store)
-
-		route.Delete("/me/two-factor", twofactor.Destroy)
-		route.Get("/me/passkeys/confirmation-options", passkeys.ConfirmationOptions)
 		route.Get("/me/passkeys", passkeys.Index)
-		route.Delete("/me/passkeys/{passkey}", passkeys.Destroy)
 
-		route.Middleware(middleware.DisabledInDemo(http.StatusForbidden)).Group(func(route *routing.Router) {
-			route.Post("/me/passkeys/registration-options", passkeys.RegistrationOptions)
-			route.Post("/me/passkeys", passkeys.Store)
-			route.Delete("/me/sessions/others", othersessions.Destroy)
-			route.Post("/me/two-factor", twofactor.Store)
-			route.Post("/me/two-factor/confirm", twofactorconfirmations.Store)
-			route.Post("/me/two-factor/recovery-codes", twofactor.RegenerateRecoveryCodes)
-		})
-
-		route.Middleware(middleware.DisabledInDemo(http.StatusNoContent)).Group(func(route *routing.Router) {
-			route.Put("/me/password", passwords.Update)
-			route.Put("/me", profile.Update).Limits(images)
-		})
+		route.Middleware(middleware.SelfOnly).Group(accountRoutes)
 	})
 }
 
@@ -389,20 +371,46 @@ func playbackRoutes(route *routing.Router) {
 
 func scrobblingRoutes(route *routing.Router) {
 	route.Post("/songs/{song}/scrobble", scrobbles.Store)
+}
+
+func userRoutes(route *routing.Router) {
+	route.Get("/user", users.Index)
+	route.Get("/users", users.Index)
+}
+
+// accountRoutes change how the user signs in, the services their account is connected to, or other users.
+func accountRoutes(route *routing.Router) {
+	route.Get("/one-time-token", onetimetokens.Show)
+	route.Post("/me/subsonic-api-key/regenerate", subsonicapikeys.Store)
+
+	route.Delete("/me/two-factor", twofactor.Destroy)
+	route.Get("/me/passkeys/confirmation-options", passkeys.ConfirmationOptions)
+	route.Delete("/me/passkeys/{passkey}", passkeys.Destroy)
+
+	route.Middleware(middleware.DisabledInDemo(http.StatusForbidden)).Group(func(route *routing.Router) {
+		route.Post("/me/passkeys/registration-options", passkeys.RegistrationOptions)
+		route.Post("/me/passkeys", passkeys.Store)
+		route.Delete("/me/sessions/others", othersessions.Destroy)
+		route.Post("/me/two-factor", twofactor.Store)
+		route.Post("/me/two-factor/confirm", twofactorconfirmations.Store)
+		route.Post("/me/two-factor/recovery-codes", twofactor.RegenerateRecoveryCodes)
+	})
+
+	route.Middleware(middleware.DisabledInDemo(http.StatusNoContent)).Group(func(route *routing.Router) {
+		route.Put("/me/password", passwords.Update)
+		route.Put("/me", profile.Update).Limits(images)
+	})
 
 	route.Get("/lastfm/authorization-url", lastfmconnections.Create)
 	route.Post("/lastfm/session-key", lastfmconnections.Store)
 	route.Delete("/lastfm/disconnect", lastfmconnections.Destroy)
 	route.Post("/listenbrainz/token", listenbrainztokens.Store)
 	route.Delete("/listenbrainz/token", listenbrainztokens.Destroy)
-}
 
-func userRoutes(route *routing.Router) {
 	route.Post("/invitations", invitations.Store)
 	route.Delete("/invitations", invitations.Destroy)
 
 	for _, path := range []string{"/user", "/users"} {
-		route.Get(path, users.Index)
 		route.Post(path, users.Store)
 		route.Put(path+"/{user}", users.Update)
 		route.Patch(path+"/{user}", users.Update)

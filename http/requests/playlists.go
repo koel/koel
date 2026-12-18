@@ -3,6 +3,7 @@ package requests
 import (
 	"context"
 	"encoding/json/v2"
+	"strings"
 
 	"go.laravel.com/auth"
 	"go.laravel.com/validation"
@@ -249,5 +250,7 @@ type RemovePlaylistCollaborator struct {
 }
 
 func (input *RemovePlaylistCollaborator) Rules() validation.Rules {
+	input.Collaborator = strings.ToLower(input.Collaborator)
+
 	return validation.For(input, rule.Field(&input.Collaborator, rule.Required, rule.Exists("users", "public_id")))
 }

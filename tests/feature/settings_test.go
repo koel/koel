@@ -1,7 +1,9 @@
 package feature_test
 
 import (
+	"context"
 	"fmt"
+	"slices"
 	"strings"
 	"testing"
 
@@ -15,7 +17,9 @@ import (
 	"app/database/factories"
 	"app/enums"
 	"app/models"
+	"app/services"
 	"app/services/settings"
+	"app/services/users"
 	"app/services/version"
 	"app/tests"
 )
@@ -203,4 +207,51 @@ func TestOnlyWhoManagesSettingsSetsUpTheAssistant(t *testing.T) {
 		PutJSON("/api/settings/ai", map[string]any{"enabled": true, "provider": "openai", "api_key": labKey}).
 		AssertForbidden()
 	client.ActingAs(&member).GetJSON("/api/data").AssertJSONMissingPath("settings.ai")
+}
+
+type rulesOnManagingSettings struct {
+	users.KoelRules
+	managesSettings bool
+}
+
+func (rules rulesOnManagingSettings) ManagesSettings(context.Context, models.User) (bool, error) {
+	return rules.managesSettings, nil
+}
+
+func abilitiesInInitialData(t *testing.T, client *laraveltest.Client) []string {
+	t.Helper()
+
+	return client.GetJSON("/api/data").AssertOK().JSON[struct {
+		CurrentUser struct {
+			Abilities []string `json:"abilities"`
+		} `json:"current_user"`
+	}]().CurrentUser.Abilities
+}
+
+func TestTheAppsUserRulesDecideWhoManagesTheSettings(t *testing.T) {
+	client := tests.New(t)
+	services.From(client.Context()).UserRules = rulesOnManagingSettings{managesSettings: false}
+	boss := admin(client)
+	client = client.ActingAs(&boss)
+
+	client.PutJSON("/api/settings/youtube", map[string]any{"api_key": "secret"}).AssertForbidden()
+	client.PostJSON("/api/licenses/activate", map[string]string{"key": "any"}).AssertForbidden()
+	client.GetJSON("/api/data").AssertJSONMissingPath("settings.youtube")
+
+	if abilities := abilitiesInInitialData(t, client); slices.Contains(abilities, string(enums.ManageSettings)) {
+		t.Fatalf("the abilities %v should leave out managing the settings", abilities)
+	}
+}
+
+func TestTheAppsUserRulesCanLetAPlainUserManageTheSettings(t *testing.T) {
+	client := tests.New(t)
+	services.From(client.Context()).UserRules = rulesOnManagingSettings{managesSettings: true}
+	client = tests.LogIn(client)
+
+	client.PutJSON("/api/settings/youtube", map[string]any{"api_key": "secret"}).AssertOK()
+	client.GetJSON("/api/data").AssertJSONPath("settings.youtube.has_api_key", true)
+
+	if abilities := abilitiesInInitialData(t, client); !slices.Contains(abilities, string(enums.ManageSettings)) {
+		t.Fatalf("the abilities %v should include managing the settings", abilities)
+	}
 }

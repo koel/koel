@@ -1,6 +1,7 @@
 package feature_test
 
 import (
+	"context"
 	"strings"
 	"testing"
 	"time"
@@ -16,6 +17,7 @@ import (
 	"app/enums"
 	"app/mails"
 	"app/models"
+	"app/services"
 	"app/services/tokens"
 	"app/services/users"
 	"app/tests"
@@ -393,4 +395,31 @@ func demoUserSince(at time.Time) func(*models.User) {
 		user.Email = name + "@demo.koel.dev"
 		user.CreatedAt = &at
 	}
+}
+
+type rulesRefusingToManageUsers struct{ users.KoelRules }
+
+func (rulesRefusingToManageUsers) ManagesUser(context.Context, models.User, enums.Role, models.User, enums.Role) (bool, error) {
+	return false, nil
+}
+
+func TestTheAppsUserRulesDecideWhomAManagerManages(t *testing.T) {
+	client := tests.New(t)
+	services.From(client.Context()).UserRules = rulesRefusingToManageUsers{}
+	boss := admin(client)
+	user := colleagueOf(client, boss, enums.RoleUser)
+	client = client.ActingAs(&boss)
+
+	client.GetJSON("/api/users").AssertOK().AssertJSONPath("1.permissions.edit", false)
+	client.PutJSON("/api/users/"+*user.PublicID, userPayload(user, enums.RoleUser)).AssertForbidden()
+}
+
+func TestAUserIsFoundByTheirPublicIDInCapitals(t *testing.T) {
+	client := tests.New(t)
+	boss := admin(client)
+	user := colleagueOf(client, boss, enums.RoleUser)
+
+	client.ActingAs(&boss).PutJSON("/api/users/"+strings.ToUpper(*user.PublicID), map[string]string{
+		"name": "Renamed", "email": user.Email, "role": "user",
+	}).AssertOK().AssertJSONPath("id", *user.PublicID)
 }

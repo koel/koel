@@ -9,6 +9,8 @@ import (
 	"app/enums"
 	"app/models"
 	"app/repositories"
+	"app/services"
+	"app/services/users"
 )
 
 func UpdateUser(target *models.User) auth.Ability[models.User] {
@@ -38,7 +40,7 @@ func Upload() auth.Ability[models.User] {
 
 func ActivateLicense() auth.Ability[models.User] {
 	return func(ctx context.Context, user *models.User) error {
-		manages, err := hasPermission(ctx, user, enums.ManageSettings)
+		manages, err := users.RulesOf(ctx).ManagesSettings(ctx, *user)
 		if !manages || err != nil {
 			return denyUnless(manages, err)
 		}
@@ -49,8 +51,7 @@ func ActivateLicense() auth.Ability[models.User] {
 	}
 }
 
-// managesUser allows someone else in the user's organization who manages users, with a role that may manage the
-// user's.
+// managesUser allows whoever manages users and whom the user rules let manage the target.
 func managesUser(target *models.User) auth.Ability[models.User] {
 	return func(ctx context.Context, user *models.User) error {
 		rights, err := UserRightsOf(ctx, *user)
@@ -59,8 +60,11 @@ func managesUser(target *models.User) auth.Ability[models.User] {
 		}
 
 		targetRole, err := repositories.GetUserRole(ctx, *target)
+		if err != nil {
+			return err
+		}
 
-		return denyUnless(rights.Manages(*target, targetRole), err)
+		return denyUnless(rights.Manages(ctx, *target, targetRole))
 	}
 }
 
@@ -69,6 +73,7 @@ type UserRights struct {
 	manager      models.User
 	role         enums.Role
 	managesUsers bool
+	rules        services.UserRules
 }
 
 func UserRightsOf(ctx context.Context, user models.User) (UserRights, error) {
@@ -79,32 +84,34 @@ func UserRightsOf(ctx context.Context, user models.User) (UserRights, error) {
 
 	role, err := repositories.GetUserRole(ctx, user)
 
-	return UserRights{manager: user, role: role, managesUsers: true}, err
+	return UserRights{manager: user, role: role, managesUsers: true, rules: users.RulesOf(ctx)}, err
 }
 
-func (rights UserRights) Manages(target models.User, targetRole enums.Role) bool {
-	return rights.managesUsers &&
-		target.ID != rights.manager.ID &&
-		target.OrganizationID == rights.manager.OrganizationID &&
-		rights.role.CanManage(targetRole)
+func (rights UserRights) Manages(ctx context.Context, target models.User, targetRole enums.Role) (bool, error) {
+	if !rights.managesUsers {
+		return false, nil
+	}
+
+	return rights.rules.ManagesUser(ctx, rights.manager, rights.role, target, targetRole)
 }
 
 func ManageUsers() auth.Ability[models.User] {
-	return permittedTo(enums.ManageUsers)
+	return func(ctx context.Context, user *models.User) error {
+		return denyPlainlyUnless(hasPermission(ctx, user, enums.ManageUsers))
+	}
 }
 
 func UpdateSettings() auth.Ability[models.User] {
-	return permittedTo(enums.ManageSettings)
+	return func(ctx context.Context, user *models.User) error {
+		return denyPlainlyUnless(users.RulesOf(ctx).ManagesSettings(ctx, *user))
+	}
 }
 
-// permittedTo denies with the plain message koel-rust gives where no policy decides.
-func permittedTo(permission enums.Permission) auth.Ability[models.User] {
-	return func(ctx context.Context, user *models.User) error {
-		allowed, err := hasPermission(ctx, user, permission)
-		if allowed || err != nil {
-			return err
-		}
-
-		return auth.Deny(http.StatusText(http.StatusForbidden))
+// denyPlainlyUnless denies with the plain message koel-rust gives where no policy decides.
+func denyPlainlyUnless(allowed bool, err error) error {
+	if allowed || err != nil {
+		return err
 	}
+
+	return auth.Deny(http.StatusText(http.StatusForbidden))
 }

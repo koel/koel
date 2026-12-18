@@ -2,6 +2,7 @@ package repositories
 
 import (
 	"context"
+	"strings"
 
 	"go.laravel.com/model"
 
@@ -28,7 +29,7 @@ func FindGenreByRouteKey(ctx context.Context, key string) (*models.Genre, error)
 
 // GetGenre finds no genre for "no-genre".
 func GetGenre(ctx context.Context, publicID string) (models.Genre, error) {
-	return orModelNotFound(model.Query[models.Genre]().WhereEq("public_id", publicID).First(ctx))
+	return orModelNotFound(model.Query[models.Genre]().WhereEq("public_id", strings.ToLower(publicID)).First(ctx))
 }
 
 // FindGenreMatching prefers the genre of exactly that name over the first one whose name contains the text.

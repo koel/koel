@@ -414,7 +414,7 @@ func TestRemovingACollaboratorRemovesTheSongsTheyAdded(t *testing.T) {
 	client = client.ActingAs(&owner)
 	client.DeleteJSON(path, map[string]any{"collaborator": owner.PublicID}).AssertForbidden()
 	client.DeleteJSON(path, map[string]any{"collaborator": client.Create(factories.User).PublicID}).AssertNotFound()
-	client.DeleteJSON(path, map[string]any{"collaborator": user.PublicID}).AssertNoContent()
+	client.DeleteJSON(path, map[string]any{"collaborator": strings.ToUpper(*user.PublicID)}).AssertNoContent()
 	client.AssertDatabaseEmpty("playlist_song")
 }
 

@@ -64,6 +64,14 @@ type Services struct {
 	// the route's own middleware. Public embeds and radio links have no logged-in user, so they skip it.
 	UserMiddleware web.Stack
 
+	// ActingForSomeoneElse is whether the request comes from someone the app running Koel lets act as the user. Koel
+	// then refuses the routes that change the account's sign-in, its connected services and other users. Nil acts for
+	// no one.
+	ActingForSomeoneElse func(r *web.Request) bool
+
+	// UserRules decide who manages which user and the settings. Nil stands for users.KoelRules.
+	UserRules UserRules
+
 	// RunAgain repeats the running command in a new process without these environment variables.
 	RunAgain func(ctx context.Context, withoutVariables []string) error
 
