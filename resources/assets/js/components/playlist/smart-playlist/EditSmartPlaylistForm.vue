@@ -51,7 +51,7 @@ const { data, loading, handleSubmit, maybeClose } = useForm<UpdatePlaylistData>(
     ...pick(playlist, 'name', 'folder_id', 'description', 'cover'),
     folder_name: null,
     limit: playlist.limit ? { ...playlist.limit } : null,
-    order: playlist.order ?? 'title',
+    order: playlist.order ?? null,
   },
   isPristine: (original, current) => isEqual(original, current) && isEqual(ruleGroups.value, playlist.rules),
   toast: {

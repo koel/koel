@@ -57,7 +57,7 @@ const { data, loading, handleSubmit, maybeClose } = useForm<CreatePlaylistData>(
     folder_name: null,
     cover: null,
     limit: null,
-    order: 'title',
+    order: null,
   },
   isPristine: (original, current) => isEqual(original, current) && isEqual(ruleGroups.value, initialRuleGroups),
   toast: {

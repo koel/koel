@@ -91,6 +91,19 @@ describe('createSmartPlaylistForm', () => {
     })
   })
 
+  it('selects songs at random by default once limited', async () => {
+    const storeMock = h.mock(playlistStore, 'store').mockResolvedValue(h.factory('playlist').make())
+    renderComponent()
+
+    await h.type(screen.getByRole('textbox', { name: 'name' }), 'Top Rock')
+    await h.user.click(screen.getByText('Rules'))
+    await h.type(await screen.findByRole('textbox', { name: 'value[]' }), 'Rock')
+    await h.user.click(screen.getByRole('checkbox'))
+    await h.user.click(screen.getByRole('button', { name: 'Save' }))
+
+    await waitFor(() => expect(storeMock.mock.calls[0][0].order).toBe('random'))
+  })
+
   it('pre-selects folder when folder prop is provided', () => {
     const folder = h.factory('playlist-folder').make()
     playlistFolderStore.state.folders = [folder]
