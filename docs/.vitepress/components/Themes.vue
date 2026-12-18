@@ -30,14 +30,13 @@ const themes: Theme[] = [
 ]
 </script>
 
-
 <style lang="postcss" scoped>
 div .theme + .theme {
   margin-left: -100%;
 }
 
 .theme {
-  transition: clip-path .3s ease-in;
+  transition: clip-path 0.3s ease-in;
   will-change: clip-path;
   outline-offset: -3px;
 
@@ -45,11 +44,11 @@ div .theme + .theme {
     clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%) !important;
   }
 
-  &:is(:hover, :focus-visible) ~ & {
+  &:is(:hover, :focus-visible) ~ &:not(:is(:hover, :focus-visible)) {
     clip-path: polygon(100% 0, 100% 0, 100% 100%, 100% 100%) !important;
   }
 
-  &:has(~ &:is(:hover, :focus-visible)) {
+  &:has(~ &:is(:hover, :focus-visible)):not(:is(:hover, :focus-visible)) {
     clip-path: polygon(0 0, 0 0, 0 100%, 0 100%) !important;
   }
 }
