@@ -21,8 +21,8 @@ ANALYZE_AUDIO_ON_SCAN=true
 ```
 
 From then on, Koel measures the loudness and draws the waveform of every song as soon as it's scanned or uploaded. This
-typically takes about a second per song. Songs scanned before you turned it on play as before. To analyze them too, run
-`php artisan koel:scan --force`. This also reads the tags from the files again, so it undoes tag changes you made in
+typically takes about a second per song. Songs scanned before you turned it on play as before. With local storage, run
+`php artisan koel:scan --force` to analyze them too. This also reads the tags from the files again, so it undoes tag changes you made in
 Koel; add [`--ignore`](../cli-commands#koel-scan) to keep them.
 
 If you use a [queue](https://laravel.com/docs/queues), the analysis runs in the background. To keep it from slowing

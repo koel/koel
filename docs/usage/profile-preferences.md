@@ -82,7 +82,7 @@ This tab shows your personal API key for connecting [Subsonic-compatible clients
 ## QR Code Authentication
 
 This tab displays a QR code that you can scan to log in to [Koel Player](../mobile-apps.md) on your phone without having to manually enter your credentials.
-The code refreshes every minute, five times. After that, click it for a new one.
+The code refreshes every minute for five minutes. After that, click it for a new one.
 
 <script lang="ts" setup>
 import uploadIcon from '../assets/icons/upload.svg'

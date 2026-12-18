@@ -1,5 +1,5 @@
 ---
-description: Set up two-factor authentication on your Koel account to add a one-time code to every login.
+description: Set up two-factor authentication on your Koel account to add a one-time code to logging in.
 ---
 
 # Two-Factor Authentication

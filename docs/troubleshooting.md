@@ -127,7 +127,8 @@ itself, you can do so manually by following these steps:
 2. Have you backed up your database yet?
 3. No, seriously, make sure you have a backup of your database
 4. (Koel Plus) [Deactivate](plus/purchase-activation.md#deactivation) your license
-5. Back up `.env` and your images folder: `public/storage/images`, or `public/<IMAGE_STORAGE_DIR>` if you set one.
+5. Back up `.env` and, unless you keep images on S3, your images folder: `public/storage/images`, or
+   `public/<IMAGE_STORAGE_DIR>` if you set one.
    This is where your album art, artist images, user avatars, etc. are stored.
 6. Delete or empty the root Koel directory
 7. Follow the [installation guide](guide/getting-started#installation) to install Koel afresh
