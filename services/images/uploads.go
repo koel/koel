@@ -57,5 +57,9 @@ func StoreBase64(ctx context.Context, source string, config WritingConfig) (stri
 		return "", err
 	}
 
+	if strings.HasPrefix(source, svgDataURLPrefix) {
+		return storeSVG(ctx, image)
+	}
+
 	return StoreBytes(ctx, image, config, "")
 }

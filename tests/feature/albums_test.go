@@ -235,3 +235,31 @@ func TestAnAlbumsThumbnailIsMadeWhenMissing(t *testing.T) {
 	client.GetJSON("/api/album/"+album.ID+"/thumbnail").AssertOK().AssertJSONPathWhere("thumbnailUrl", func(url string) bool { return strings.Contains(url, "_thumb") })
 
 }
+
+func TestAnSVGCoverIsStoredCleanAndKeptWithoutSmallerCopies(t *testing.T) {
+	client := adminClient(t)
+	album := client.Create(factories.Album)
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" onload="alert(1)"><script>alert(2)</script><rect width="1" height="1"/></svg>`
+
+	cover := client.PutJSON("/api/albums/"+album.ID, map[string]any{
+		"name": "Name", "cover": "data:image/svg+xml;base64," + base64.StdEncoding.EncodeToString([]byte(svg)),
+	}).
+		AssertOK().
+		AssertNothingReported().
+		JSON[map[string]any]()["cover"].(string)
+
+	if !strings.HasSuffix(cover, ".svg") {
+		t.Fatalf("the cover was stored as %s", cover)
+	}
+
+	client.Get(cover[strings.Index(cover, "/storage/"):]).
+		AssertOK().
+		AssertHeader("Content-Type", "image/svg+xml").
+		AssertSee(`<rect width="1" height="1">`).
+		AssertDontSee("alert")
+	client.GetJSON("/api/albums/"+album.ID+"/thumbnail").AssertOK().AssertJSONPath("thumbnailUrl", nil)
+
+	if count := storedImages(client); count != 1 {
+		t.Errorf("%d images were stored", count)
+	}
+}

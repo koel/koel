@@ -131,9 +131,9 @@ func announceLibraryChangeOfOwner(ctx context.Context, ownerID int64) error {
 }
 
 // AlbumThumbnail is the file name of the album's thumbnail, made again when storage lost it, or empty for an album
-// without a cover.
+// without a cover or with an SVG one.
 func AlbumThumbnail(ctx context.Context, album models.Album) (string, error) {
-	if album.Cover == nil || *album.Cover == "" {
+	if !hasRasterCover(album) {
 		return "", nil
 	}
 

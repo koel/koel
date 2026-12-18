@@ -196,10 +196,14 @@ func setMissingAlbumCoverFromScan(ctx context.Context, album *models.Album, info
 	})
 }
 
+func hasRasterCover(album models.Album) bool {
+	return album.Cover != nil && *album.Cover != "" && !images.IsSVG(*album.Cover)
+}
+
 var ErrMissingCover = errors.New("the album's cover is missing from storage")
 
 func GenerateAlbumThumbnail(ctx context.Context, album models.Album) error {
-	if album.Cover == nil || *album.Cover == "" {
+	if !hasRasterCover(album) {
 		return nil
 	}
 
@@ -219,7 +223,7 @@ func GenerateAlbumThumbnail(ctx context.Context, album models.Album) error {
 // GenerateAlbumSmallCover keeps a small cover the album got since it was loaded, and drops its own when the cover was
 // replaced meanwhile.
 func GenerateAlbumSmallCover(ctx context.Context, album *models.Album) error {
-	if album.Cover == nil || *album.Cover == "" {
+	if !hasRasterCover(*album) {
 		return nil
 	}
 
