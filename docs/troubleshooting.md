@@ -84,16 +84,17 @@ Passkeys also don't work when Koel is opened by IP address (like `192.168.1.10`)
 In the worst case scenario, you can always reinstall Koel. Although Koel doesn't provide a built-in way to reinstall
 itself, you can do so manually by following these steps:
 
-1. Backup your database
+1. Stop Koel's server, worker and watcher, then back up your database
 2. Have you backed up your database yet?
 3. No, seriously, make sure you have a backup of your database
 4. <PlusBadge /> [Deactivate](plus/purchase-activation.md#deactivation) your Koel Plus license
-5. Back up `.env` and your images folder: `storage/app/public/images`, or the folder you set in `IMAGE_STORAGE_DIR`.
+5. Back up `.env` and your images folder: `storage/app/public/images`, or `public/<IMAGE_STORAGE_DIR>` if you set one.
    This is where your album art, artist images, user avatars, etc. are stored.
 6. Delete or empty Koel's folder
 7. Follow the [installation guide](guide/getting-started#installation) up to and including `koel:init`, but don't start
    Koel yet. Until your data is back, the fresh install has the default admin account.
-8. Restore your database, `.env` and images folder, then start Koel
+8. Restore your database, `.env` and images folder. If Koel's folder changed, update your service files to match.
+   Then start Koel
 9. <PlusBadge /> [Reactivate](plus/purchase-activation.md#activation) your Koel Plus license
 
 By now you should have a fresh Koel installation with all your data intact and hopefully without the issue you were
