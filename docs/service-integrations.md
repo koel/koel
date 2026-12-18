@@ -8,8 +8,9 @@ To further enhance your music experience, Koel supports several 3rd-party servic
 ListenBrainz, Spotify, and YouTube.
 
 :::tip Note
-Koel prefers MusicBrainz/Wikipedia for artist and album information, the Cover Art Archive for album covers, and
-Wikidata for artist images. Spotify is used for images only when those have none.
+With Last.fm set up, Koel gets artist and album information from Last.fm; otherwise, from MusicBrainz/Wikipedia. It
+prefers the Cover Art Archive for album covers and Wikidata for artist images. Spotify is used for images only when
+those have none.
 :::
 
 ## MusicBrainz (+Wikipedia)

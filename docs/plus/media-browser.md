@@ -18,7 +18,7 @@ Since this is not a common use case, the media browser is not enabled by default
 MEDIA_BROWSER_ENABLED=true
 ```
 
-For the first run, you also need to run the following command to extract the folder structure from your music library.
+With local storage, for the first run, you also need to run the following command to extract the folder structure from your music library.
 This may take a while depending on the library size.
 
 ```bash
