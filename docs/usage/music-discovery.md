@@ -30,7 +30,7 @@ including MP3, Ogg Vorbis, Opus, AAC, FLAC, ALAC, AIFF, WAV, Monkey's Audio, Wav
 
 Do note that, to play audio formats that are not
 [natively supported by modern browsers](https://caniuse.com/?search=audio%20format), you'll need proper
-[setup and configuration](streaming.md#transcoding).
+[setup and configuration](streaming.md#lossless-transcoding).
 
 ## Compilation Albums
 

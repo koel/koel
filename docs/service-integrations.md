@@ -38,7 +38,7 @@ request per second. Koel keeps to that across everything it runs at once (web re
 and keeps what it retrieves in the database, so each artist or album is looked up only once and `cache:clear` does not
 throw the lookups away. When MusicBrainz is busy, the information shows up on a later visit, or in the background if
 you run a [queue worker](./guide/getting-started#running-koel-as-a-service). Koel also uses a conformed user agent, which you can customize via the
-`MUSICBRAINZ_USER_AGENT` variable in `.env`. The default user agent is `Koel/<current-version> (<app-url>)`.
+`MUSICBRAINZ_USER_AGENT` variable in `.env`. By default, it's made from `APP_NAME`, Koel's version and `APP_URL`.
 
 ## Last.fm
 

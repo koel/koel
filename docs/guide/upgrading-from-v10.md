@@ -140,5 +140,7 @@ For API clients:
 
 ## What's New
 
-Koel v11 also brings new features, such as Listen Together, playlist radio, typo-tolerant search with lyrics, and live
-updates without Pusher. See the [release notes](https://github.com/koel/koel/releases) for the full list.
+Koel v11 also brings new features, such as [Listen Together](../plus/listen-together) <PlusBadge />,
+[playlist radio](../usage/radio#playlist-radio), [search](../usage/search) that forgives typos and finds lyrics, a
+[folder watcher](../usage/music-discovery#watch-the-media-directory), and [live updates](../usage/remote-controller)
+with nothing to set up. See the [release notes](https://github.com/koel/koel/releases) for the full list.

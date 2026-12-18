@@ -41,6 +41,7 @@ If you forgot the default admin’s password and are unable to log in, you can c
 With the `manage users` permission (admin and manager roles), you can add more users and manage their profiles under
 Settings → Users. If Koel has been [configured](../guide/getting-started#configure-a-mailer) with a mailer, you can also invite a user via email. An invitation expires after a week.
 You cannot add, invite, edit, or delete users whose roles are higher than yours.
+A user's name can't contain line breaks or other control characters.
 
 When you change a user's email address, it takes effect right away. If a mailer is configured, Koel lets the user know at both the old and the new address.
 

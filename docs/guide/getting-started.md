@@ -139,7 +139,7 @@ location / {
 ```
 
 * Koel trusts the `X-Forwarded-*` headers only from the addresses in
-  [`TRUSTED_PROXIES`](../environment-variables#miscellaneous), which are private networks by default. Set it if your
+  [`TRUSTED_PROXIES`](../environment-variables#server), which are private networks by default. Set it if your
   proxy is on a public address.
 * Don't compress or buffer `/api/events` (live updates), `/api/ai/prompt` (the AI assistant's replies) and playlist
   radios (`/radio/…/stream.mp3`).

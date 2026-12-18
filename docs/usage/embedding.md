@@ -6,7 +6,7 @@ description: Embedding tracks, playlists, albums, artists, and favorites via ifr
 
 Koel supports embedding tracks, playlists (including smart playlists), albums, and artists. To create a new embed,
 right-click on the track/playlist/album/artist to bring up the context menu and select "Embed…". The Create Embed dialog
-will appear.
+will appear. `EMBED_ENABLED=false` in `.env` turns embeds off.
 
 You can embed your favorites too: on the Favorites screen, click the "More Actions" (⋯) button and select "Embed…".
 
@@ -33,8 +33,7 @@ Embedded tracks are available publicly by nature, so make sure you have the righ
 Koel is not responsible for any copyright issues.
 :::
 
-:::info Allow iframes
-Since the embed is an iframe, make sure your Koel's webserver sends the proper `X-Frame-Options` response header—or
-doesn't send one at all, which would allow the iframe to be embedded _anywhere_. If you're not familiar with the
-concept, read more about it
-[here](https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/X-Frame-Options).
+:::info Embeds and other pages
+Koel lets other sites show its embeds in a frame, and keeps them from framing any other page. If a reverse proxy in
+front of Koel adds its own `X-Frame-Options` header, make sure it leaves `/embed/` out.
+:::
