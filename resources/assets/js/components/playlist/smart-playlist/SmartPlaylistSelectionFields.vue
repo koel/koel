@@ -1,7 +1,7 @@
 <template>
   <div class="flex flex-wrap items-center gap-2" data-testid="smart-playlist-selection">
     <label class="inline-flex items-center gap-2">
-      <input v-model="limited" class="size-4 accent-k-highlight" name="limited" type="checkbox" />
+      <input v-model="limited" class="size-4 appearance-auto accent-k-highlight" name="limited" type="checkbox" />
       Limit to
     </label>
 
