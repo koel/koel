@@ -66,6 +66,13 @@ Koel implements the OpenSubsonic API for browsing, streaming, search, playlists,
 
 Sharing, bookmarks, and chat endpoints are not implemented.
 
+A few things to know:
+
+* Emptying a playlist's comment in a Subsonic app empties its description in Koel.
+* Repeated wrong sign-ins from Subsonic clients are limited.
+* API answers are sent compressed to apps that take that, so song lists, playlists and searches load faster on slow
+  connections.
+
 <script lang="ts" setup>
 import feishin from '../assets/img/interface/feishin.avif'
 </script>

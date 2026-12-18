@@ -376,7 +376,7 @@ Koel runs some tasks on a schedule. Every day, it:
 * scans the media folder (`koel:scan`), with local storage
 * syncs podcasts (`koel:podcasts:sync`), unless podcasts are turned off
 
-Every five minutes, it also ends [Listen Together](./usage/listen-together) sessions that have been idle for half an
+Every five minutes, it also ends [Listen Together](./plus/listen-together) sessions that have been idle for half an
 hour.
 
 For this, cron runs `./koel schedule:run` every minute. `koel:init` adds the line to the crontab of the user that

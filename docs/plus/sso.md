@@ -27,7 +27,7 @@ Finally, set the Google-hosted domain that you want to restrict logins. For exam
 SSO_GOOGLE_HOSTED_DOMAIN=your-koel.com
 ```
 
-Save the `.env` file and reload Koel. You should now see a "Log in with Google" button on the login page:
+Save the `.env` file and restart Koel. You should now see a "Log in with Google" button on the login page:
 
 <img src="../assets/img/plus/login-form-google.webp" loading="lazy" style="width: 324px" alt="Google login button">
 
@@ -51,7 +51,7 @@ Optionally, customize the label shown on the login button (defaults to "OpenID C
 SSO_OIDC_BUTTON_LABEL=Authentik
 ```
 
-Save the `.env` file and reload Koel. A corresponding button appears on the login page.
+Save the `.env` file and restart Koel. A corresponding button appears on the login page.
 
 ## User Management
 

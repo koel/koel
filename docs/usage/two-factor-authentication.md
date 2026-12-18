@@ -36,6 +36,9 @@ If you run out (or just want fresh ones), open the **Security** tab and click **
 
 You're in. Logging in with single sign-on (Google or OpenID Connect) asks for the code too.
 
+After 5 wrong codes, Koel makes you wait before you can try again, then allows one more try every 12 minutes. A right
+code clears the count.
+
 ## Disable Two-Factor Authentication
 
 1. Go to the **Security** tab.

@@ -40,10 +40,10 @@ interface or the command line.
 
 ### Via the Command Line
 
-From the root of your Koel installation, run:
+From Koel's folder, run:
 
 ```bash
-php artisan koel:license:activate YOUR_LICENSE_KEY
+./koel koel:license:activate YOUR_LICENSE_KEY
 ```
 
 If the key is valid, you'll see a Success message.
@@ -59,12 +59,11 @@ You should see the information about your Koel Plus license in the modal.
 
 ## Deactivation
 
-Since Koel Plus only supports one installation per license key, if you're about to reinstall (including Docker
-re-creation) or move Koel to another server, **make sure to deactivate the license first**.
+Since Koel Plus only supports one installation per license key, if you're about to reinstall or move Koel to another server, **make sure to deactivate the license first**.
 You can do so via the command line:
 
 ```bash
-php artisan koel:license:deactivate
+./koel koel:license:deactivate
 ```
 
 Reload Koel, and it will revert to the Community edition. You can re-activate it at any time following the steps above.

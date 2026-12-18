@@ -32,11 +32,9 @@ Koel stores the key encrypted and never shows it again; to change it, paste a ne
 
 To turn the assistant off, untick **Use AI assistant**. It's off right away, and your provider and key are kept, so ticking it again turns it back on.
 
-:::tip Upgrading from an earlier version
-If you had set up the assistant with `AI_ENABLED`, `AI_PROVIDER` and a provider key in `.env`, upgrading moves that setup into Settings, as long as Settings offers that provider. Afterwards those `.env` variables are no longer read and can be removed.
-:::
+To turn the assistant off for everyone, and hide it and its settings, set `AI_ENABLED=false` in `.env`.
 
-The AI assistant is powered by [Laravel's AI SDK](https://laravel.com/docs/12.x/ai-sdk).
+The assistant's replies appear as they're written. Behind a reverse proxy, don't buffer or compress `/api/ai/prompt`.
 
 ## Using the Assistant
 

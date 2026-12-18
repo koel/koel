@@ -1,5 +1,5 @@
 ---
-description: Using Koel's remote controller, powered by Pusher or Reverb, to control a desktop instance from your phone.
+description: Using Koel's remote controller to control a desktop instance from your phone, with live updates that work out of the box.
 ---
 
 # Remote Controller
@@ -8,37 +8,11 @@ Koel has a built-in remote controller that lets you control a desktop instance.
 
 ## Configuration
 
+The remote controller works out of the box: Koel sends live updates to browsers itself, with nothing to set up.
+Behind a reverse proxy, make sure the proxy doesn't buffer or compress `/api/events`. See
+[Reverse Proxy](../guide/getting-started#reverse-proxy).
 
-In order for the remote controller to work, [register](https://dashboard.pusher.com/accounts/sign_up) for a Pusher account
-and create an app. Then, populate the app's credentials into `.env`:
-
-```
-PUSHER_APP_ID=
-PUSHER_APP_KEY=
-PUSHER_APP_SECRET=
-PUSHER_APP_CLUSTER=
-```
-
-Finally, reload your Koel instance to apply the changes.
-
-### Using your own server
-
-Instead of Pusher, you can run [Laravel Reverb](https://reverb.laravel.com), which comes with Koel. Set these in `.env`:
-
-```
-BROADCAST_CONNECTION=reverb
-REVERB_APP_ID=my-koel
-REVERB_APP_KEY=any-random-string
-REVERB_APP_SECRET=another-random-string
-REVERB_HOST=ws.example.com
-REVERB_PORT=443
-REVERB_SCHEME=https
-```
-
-Then keep `php artisan reverb:start` running (with Supervisor, for example). It listens on port 8080; have your web server pass all traffic for `REVERB_HOST` (WebSocket and HTTP) to it. See [Reverb's docs](https://laravel.com/docs/reverb#production) for an nginx example.
-
-The [Docker image](https://github.com/koel/docker#background-jobs-and-live-updates) and the
-[standalone binary](../guide/standalone-binary.md#live-updates-with-reverb) run Reverb for you.
+To turn live updates and the remote controller off, set `BROADCAST_CONNECTION=discard` in `.env`.
 
 ## Usage
 

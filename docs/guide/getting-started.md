@@ -4,8 +4,8 @@ description: Install Koel from its single binary, configure it, run it as a serv
 
 # Getting Started
 
-Koel is one program, `koel`. It carries the web app with it, so there's no PHP, Composer, Node.js or separate web
-server to install.
+Koel is one program, `koel`. It carries the web app and its own web server with it, so there's nothing else to
+install.
 
 ## Requirements
 

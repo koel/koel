@@ -24,14 +24,14 @@ From then on, Koel measures the loudness and draws the waveform of every song as
 typically takes about a second per song. Songs scanned before you turned it on aren't analyzed until they are scanned
 again, and play as before.
 
-If you use a [queue](https://laravel.com/docs/queues), the analysis runs in the background. To keep it from slowing
+If you [run a queue worker](../guide/getting-started#running-koel-as-a-service), the analysis runs in the background. To keep it from slowing
 down uploads, give it its own queue:
 
 ```dotenv
 AUDIO_ANALYSIS_QUEUE=analysis
 ```
 
-Then start your queue workers with `php artisan queue:work --queue=default,analysis`.
+Then start your queue workers with `./koel queue:work --queue=default,analysis`.
 
 ## Turning It Off
 

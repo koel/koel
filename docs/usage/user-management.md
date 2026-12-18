@@ -18,8 +18,7 @@ A private library can only be managed by its owner.
 :::
 
 ## First Admin User
-Upon installation, Koel prompts to create a first (default) admin user.
-If you're using the [Docker image](../guide/getting-started#using-docker), the admin user will be created automatically with these credentials:
+Upon installation, `koel:init` creates a first (default) admin user with these credentials:
 
 ```
 Email: admin@koel.dev
@@ -34,7 +33,7 @@ Make sure to change these credentials immediately after logging in for the first
 If you forgot the default admin’s password and are unable to log in, you can change it via the command line:
 
 ```bash
-php artisan koel:admin:change-password
+./koel koel:admin:change-password
 ```
 
 ## Adding More Users

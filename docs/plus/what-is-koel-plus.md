@@ -11,6 +11,7 @@ Koel Plus is the premium version of Koel. It offers additional features and enha
 - **Multi-library Support**: Each user has their own library, which they populate by uploading their own music.
 - **Music Sharing**: By default, uploaded music is private to the user who uploaded it. However, users can choose to share their music with others by marking songs as public.
 - **[Collaboration](./collaboration)**: Invite other users to collaborate on playlists, allowing them to add, remove, and reorder songs.
+- **[Listen Together](./listen-together)**: Share your queue with other users, so everyone hears the same song at the same moment.
 - **[Cloud Storage Support](./cloud-storage-support)**: Remote and cloud storage drivers like SFTP, Amazon S3 (or any S3-compatible service), Dropbox, and WebDAV (NextCloud, Owncloud, …) are supported in addition to local storage.
 - **[Single Sign-On (SSO) Support](./sso)**: Log in with your existing credentials from another service like Google.
 - **[Authentication via Proxy-Authorization Header](./proxy-auth)**: Seamlessly log in users already authenticated via a proxy server, allowing Koel to be used in a corporate environment.

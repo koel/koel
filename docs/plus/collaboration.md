@@ -25,7 +25,7 @@ When you scan for music with the `koel:scan` command, discovered songs will be m
 You can change this behavior by passing the `--private` option to the command and/or explicitly specify the owner of the songs with the `--owner` option.
 
 ```bash
-php artisan koel:scan --private --owner=2
+./koel koel:scan --private --owner=2
 ```
 
 ### Migrating from Community Edition
@@ -62,3 +62,5 @@ To invite more collaborators, click the "Invite" button. A link will be generate
 
 To remove a collaborator, click the "Remove" button next to their name.
 
+Collaborative playlists stay in step: when a member adds, removes or reorders songs, the others see it without
+reloading.

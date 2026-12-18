@@ -37,7 +37,7 @@ Do note that MusicBrainz [rate-limits](https://musicbrainz.org/doc/MusicBrainz_A
 request per second. Koel keeps to that across everything it runs at once (web requests, queue workers and commands),
 and keeps what it retrieves in the database, so each artist or album is looked up only once and `cache:clear` does not
 throw the lookups away. When MusicBrainz is busy, the information shows up on a later visit, or in the background if
-you run a [queue worker](https://laravel.com/docs/queues#running-the-queue-worker). Koel also uses a conformed user agent, which you can customize via the
+you run a [queue worker](./guide/getting-started#running-koel-as-a-service). Koel also uses a conformed user agent, which you can customize via the
 `MUSICBRAINZ_USER_AGENT` variable in `.env`. The default user agent is `Koel/<current-version> (<app-url>)`.
 
 ## Last.fm
@@ -47,7 +47,7 @@ scrobbling. To enable the connection:
 
 1. [Create a Last.fm API account](https://www.last.fm/api/account/create). In the **Callback URL** field, fill in `https://<your-koel-host>/api/lastfm/callback` (though this is not used).
 2. Populate the two variables `LASTFM_API_KEY` and `LASTFM_API_SECRET` in `.env` with the credentials grabbed from step 1. This enables Koel to retrieve media information from Last.fm.
-3. To enable scrobbling, go to `https://<your-koel-host>/#/profile` and click the **Connect** button under Last.fm Integration. This connection is per-user, i.e. each user can connect their own Last.fm account.
+3. To enable scrobbling, go to `https://<your-koel-host>/profile` and click the **Connect** button under Last.fm Integration. This connection is per-user, i.e. each user can connect their own Last.fm account.
 
 Koel keeps the artist and album information it gets from Last.fm in the database for a month before asking again.
 
@@ -59,7 +59,7 @@ there, on its own or alongside Last.fm.
 
 No server-side setup is needed — each user connects their own account:
 
-1. Go to `https://<your-koel-host>/#/profile` and find **ListenBrainz Integration**.
+1. Go to `https://<your-koel-host>/profile` and find **ListenBrainz Integration**.
 2. Paste the user token from your [ListenBrainz settings](https://listenbrainz.org/settings/) and click **Connect**.
 
 If you run your own ListenBrainz server, point Koel at it with the `LISTENBRAINZ_API_ENDPOINT` variable in `.env`.

@@ -38,6 +38,10 @@ Koel treats podcast episodes not much differently from songs. You can stream the
 If you have Koel's [command scheduler](../cli-commands.md#command-scheduling) set up, the `koel:podcasts:sync` command will automatically run at midnight to keep your podcasts up to date.
 You can also update a podcast's episodes manually from the web interface by clicking the <InterfaceIcon :src="refreshIcon" alt="Refresh" /> button on the podcast's page.
 
+New episodes found by the daily sync show up in the open tabs of everyone subscribed.
+
+When a podcast is deleted, Koel also deletes its downloaded episodes from your server.
+
 <script lang="ts" setup>
 import plusIcon from '../assets/icons/plus.svg'
 import refreshIcon from '../assets/icons/refresh.svg'

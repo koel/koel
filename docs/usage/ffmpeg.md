@@ -14,10 +14,10 @@ requirement for Koel to function, it unlocks these features:
   and lower bit rates for [Subsonic apps](./subsonic).
 * **Song previews:** 30-second clips for [embeds](./embedding) in Preview mode <PlusBadge />.
 * **Even volume and waveforms:** [volume normalization and waveforms](../plus/volume-normalization) <PlusBadge />.
+* **Playlist radio:** [playlists, favorites, genres, artists and the whole library as radio stations](./radio#playlist-radio).
+  This needs an FFmpeg with the `libmp3lame` encoder, which most builds include.
 
 ## Installing FFmpeg
-
-If you use the [Docker image](https://github.com/koel/docker/), FFmpeg is already installed.
 
 On Debian or Ubuntu:
 
@@ -53,7 +53,7 @@ FFMPEG_PATH=/usr/bin/ffmpeg
 Run:
 
 ```bash
-php artisan koel:doctor
+./koel koel:doctor
 ```
 
 It tells you whether Koel can find and run FFmpeg.

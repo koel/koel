@@ -1,32 +1,12 @@
 ---
-description: Streaming methods (PHP, x-accel-redirect, x-sendfile), transcoding with FFmpeg, cloud storage streaming, and crossfade.
+description: How Koel streams songs, from local and cloud storage, transcoding with FFmpeg, and crossfade.
 ---
 
 # Streaming Music
 
-## Streaming Methods
+## How Koel Streams
 
-Koel supports three streaming methods which can be configured via the `STREAMING_METHOD` setting in `.env` file:
-
-* `php`: Uses native PHP file reading. This is the default method.
-* `x-accel-redirect`: Only applicable if your webserver is nginx. Uses
-  nginx's [X-Accel](https://www.nginx.com/resources/wiki/start/topics/examples/x-accel/) module, designed for serving
-  larger contents directly to the end user. Refer to [`nginx.conf.example`](https://github.com/koel/koel/blob/master/nginx.conf.example)
-  for a sample nginx configuration file.
-* `x-sendfile`: Only applicable if your webserver is Apache (with or without a proxy server like nginx). Uses
-  Apache's [mod_xsendfile](https://tn123.org/mod_xsendfile/) module. You'll need to install and configure the module
-  manually. A sample configuration is as follows:
-    ```apache
-    LoadModule xsendfile_module   libexec/apache2/mod_xsendfile.so
-
-    # These configuration can be put in the VirtualHost directive as well
-    <IfModule mod_xsendfile.c>
-      XSendFile on
-      XSendFilePath /mnt/media
-    </IfModule>
-    ```
-  Note that although its home page denotes "Apache2/Apache2.2," the module itself is known to work with later versions
-  of Apache as well.
+Koel sends songs from your media folder itself, with nothing to set up. Players can seek anywhere in a song.
 
 When streaming from a cloud storage like S3 or Dropbox, Koel will simply use the presigned URL provided by the
 storage service. A **pre-signed URL** is a secret, generated on-the-fly URL that provides temporary access to your
@@ -50,15 +30,15 @@ necessary).
 
 To skip that delay, set `TRANSCODE_ON_SCAN=true` in `.env`: Koel then transcodes songs as soon as they're scanned or
 uploaded. Songs uploaded to cloud or remote storage are transcoded while the upload is processed, from the copy Koel
-already has. Other songs are transcoded by a job, in the background if you've
-[configured a queue](https://laravel.com/docs/queues#running-the-queue-worker); otherwise, Koel transcodes an applicable
+already has. Other songs are transcoded by a job, in the background if you
+[run a queue worker](../guide/getting-started#running-koel-as-a-service); otherwise, Koel transcodes an applicable
 song upon scanning or uploading it, which typically takes a couple of seconds.
 
 ### FLAC Transcoding
 
-Since FLAC is [well-supported](https://caniuse.com/?search=flac) by modern browsers, Koel streams FLAC files as-is by
-default and maintains the lossless experience. You can also force transcoding FLAC as well by setting `TRANSCODE_FLAC`
-to `true` in the `.env` file.
+Since FLAC is [well-supported](https://caniuse.com/?search=flac) by modern browsers, a new Koel streams FLAC files as
+they are and keeps the lossless experience. To transcode FLAC as well, set `TRANSCODE_FLAC` to `true` in the `.env`
+file.
 
 ### Streaming Lossless When Supported
 

@@ -29,4 +29,4 @@ Open the **Security** section, find the passkey under **Passkeys**, and click **
 
 ## For Admins
 
-Passkeys are tied to the domain in your `APP_URL` and work at that domain and its subdomains, on any port. If you move Koel to a different domain, passkeys added before the move stop working, and users need to add new ones. If passkeys don't work at all, see [Troubleshooting](../troubleshooting).
+Passkeys are tied to the domain in your `APP_URL` and work at that domain and its subdomains, on any port. If you open Koel at several subdomains, such as `music.example.com` and `koel.example.com`, set [`PASSKEYS_DOMAIN`](../environment-variables#passkeys) to their shared domain, `example.com`, so a passkey works on all of them. If you move Koel to a different domain, or change `PASSKEYS_DOMAIN`, passkeys added before stop working, and users need to add new ones. If passkeys don't work at all, see [Troubleshooting](../troubleshooting).

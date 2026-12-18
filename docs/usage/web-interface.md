@@ -49,8 +49,8 @@ On any screen with a song list (a "song-list screen") you can:
 * Drag and drop one or more songs to reorder them when applicable
 * Drag and drop one or more songs to applicable menu items to the left to perform actions like adding to a playlist,
   queueing, or marking them as favorite
-* Right-click on a song to bring up a context menu with options to play, queue, mark as favorite, add to a playlist, and
-  more
+* Right-click on a song, or tap a row's "…" button, to bring up a context menu with options to play, queue, mark as
+  favorite, add to a playlist or the queue (**Add To**), and more
 
 To search globally for songs, artists, and albums, see [Instant Search](./search).
 

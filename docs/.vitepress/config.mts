@@ -97,6 +97,7 @@ export default defineConfig({
           { text: 'Purchase & Activation', link: '/plus/purchase-activation' },
           { text: 'Cloud Storage Support', link: '/plus/cloud-storage-support' },
           { text: 'Collaboration', link: '/plus/collaboration' },
+          { text: 'Listen Together', link: '/plus/listen-together' },
           { text: 'Single Sign-On', link: '/plus/sso' },
           { text: 'Proxy Authentication', link: '/plus/proxy-auth' },
           { text: 'Media Browser', link: '/plus/media-browser' },

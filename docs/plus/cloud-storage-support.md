@@ -22,10 +22,10 @@ The general idea, however, should remain the same.
 The default storage driver stores media files on the same server Koel is installed on. Most installations are configured this way automatically by `koel:init`, but you can re-run the setup at any time:
 
 ```bash
-php artisan koel:storage:local
+./koel koel:storage:local
 ```
 
-You'll be prompted for the absolute path to your media files (the path must already exist and be readable and writable by the web server user). Koel saves the path to its settings, writes `STORAGE_DRIVER=local` to your `.env`, and then offers to run `koel:scan` so the directory is indexed right away.
+You'll be prompted for the absolute path to your media files (the path must already exist and be readable and writable by the user that runs Koel). Koel saves the path to its settings, writes `STORAGE_DRIVER=local` to your `.env`, and then offers to run `koel:scan` so the directory is indexed right away.
 
 ## SFTP
 
@@ -51,7 +51,7 @@ SFTP_PRIVATE_KEY=
 SFTP_PASSPHRASE=
 ```
 
-After reloading, Koel will start using SFTP as its storage driver. You can now upload your music files to your SFTP server directly from Koel’s web interface.
+After you restart Koel, it starts using SFTP as its storage driver. You can now upload your music files to your SFTP server directly from Koel’s web interface.
 
 ## Amazon S3 and Compatible Services
 
@@ -63,12 +63,12 @@ Koel has been tested with Amazon S3, [DigitalOcean Spaces](https://www.digitaloc
 From the root folder of your Koel installation, run:
 
 ```bash
-php artisan koel:storage:s3
+./koel koel:storage:s3
 ```
 
 You'll be prompted for the access key ID, secret access key, region, endpoint, and bucket name. Koel writes the values to your `.env` file and uploads a test file to confirm the connection. The secret access key is hidden as you type; leave it blank on a re-run to keep the existing value.
 
-If the test fails, Koel restores your previous `.env` and exits. Fix the credentials and run the command again.
+If the test fails, Koel leaves your `.env` as it was and exits. Fix the credentials and run the command again.
 
 ### Amazon S3
 
@@ -84,7 +84,7 @@ AWS_ENDPOINT=
 AWS_BUCKET=
 ```
 
-After reloading, Koel will start using S3 as its storage. You can now upload your music files to your S3 bucket directly from Koel’s web interface.
+After you restart Koel, it starts using S3 as its storage. You can now upload your music files to your S3 bucket directly from Koel’s web interface.
 
 In order to use S3 for streaming, you'll also need to set up a cross-origin resource sharing (CORS) configuration for your bucket by going to the Permissions tab. Here's a sample policy that allows streaming from any origin:
 
@@ -182,7 +182,7 @@ Koel Plus also supports using Dropbox as a storage driver, although the setup is
     <CaptionedImage :src="dropboxAppSettings" alt="Dropbox app permissions">Set sufficient app permissions</CaptionedImage>
 2. Under your Dropbox app's Settings tab, make a note of the "App key" and "App secret" values. Now, from the root folder of your Koel installation, run the following command:
     ```bash
-    php artisan koel:storage:dropbox
+    ./koel koel:storage:dropbox
     ```
     You'll be prompted to enter the "App key" and "App secret" values obtained earlier.
 3. Koel will generate a URL for you to visit and authorize the Dropbox app. Afterward, you'll receive an access code.
@@ -203,12 +203,12 @@ Koel Plus can use any WebDAV server as a storage backend, including [NextCloud](
 From the root folder of your Koel installation, run:
 
 ```bash
-php artisan koel:storage:webdav
+./koel koel:storage:webdav
 ```
 
 You'll be prompted for the base URL, username, password, and optional path prefix. Koel writes the values to your `.env` file and uploads a test file to confirm the connection. For NextCloud, the base URL looks like `https://your-nextcloud.example/remote.php/dav/files/<username>/`.
 
-If the test fails, Koel restores your previous `.env` and exits. Fix the credentials and run the command again.
+If the test fails, Koel leaves your `.env` as it was and exits. Fix the credentials and run the command again.
 
 ### Manual setup
 
