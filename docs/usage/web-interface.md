@@ -88,7 +88,7 @@ Right-clicking the footer area brings up the context menu for the currently play
 
 ## Editing Songs
 
-As a user with `manage songs` permission (Community edition) or, with Koel Plus, the song's owner, you can edit a song's metadata by right-clicking on it and
+As a user with `manage songs` permission (Community edition) or the song owner (Koel Plus), you can edit a song's metadata by right-clicking on it and
 choosing "Edit…".
 A dialog will appear, allowing you to change the song's title, artist, album, genres, lyrics, and more.
 
@@ -114,7 +114,7 @@ To bring a song back, right-click it and choose "Unhide," or unhide it in Settin
 
 ## Deleting Songs
 
-As a user with `manage songs` permission (Community edition) or, with Koel Plus, the song's owner, you can delete a song by
+As a user with `manage songs` permission (Community edition) or the song owner (Koel Plus), you can delete a song by
 right-clicking on it and choosing "Delete from Filesystem."
 You'll be prompted to confirm the deletion, and once confirmed, the song will be removed from the database and the
 filesystem.
