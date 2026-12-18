@@ -33,6 +33,7 @@ import (
 	"app/services/pages"
 	"app/services/searchindex"
 	"app/services/statistics"
+	"app/services/uploads"
 )
 
 var ticks = []laravel.Tick{
@@ -97,6 +98,7 @@ func register(app *laravel.Registrar) error {
 	app.Services(new(invitations.Links()))
 	app.Services(new(login.PasswordResetLinks()))
 	app.Services(new(emailchange.Links()))
+	app.Services(new(uploads.JobQueueChoices()))
 
 	koel := koelconfig.KoelFromEnv(app.Env())
 	app.Middleware(func(m *laravel.Middleware) {

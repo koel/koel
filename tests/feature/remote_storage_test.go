@@ -13,6 +13,7 @@ import (
 	"testing"
 	"time"
 
+	laravel "go.laravel.com"
 	"go.laravel.com/cache"
 	"go.laravel.com/db"
 	"go.laravel.com/laraveltest"
@@ -27,6 +28,8 @@ import (
 	"app/models"
 	"app/services"
 	"app/services/remotedisk"
+	"app/services/uploads"
+	"app/support"
 	"app/tests"
 	"app/values"
 )
@@ -548,4 +551,30 @@ func TestDropboxAuthorizationNeedsKoelPlus(t *testing.T) {
 	if location != want {
 		t.Fatalf("the page leads to %s", location)
 	}
+}
+
+func TestTheAppChoosesTheQueueOfUploadJobs(t *testing.T) {
+	test := newRemoteStorageTest(t, "s3", tests.WithLiveEvents,
+		laraveltest.Env(map[string]string{"QUEUE_CONNECTION": "database"}),
+		tests.Registering(func(app *laravel.Registrar) {
+			choices := uploads.JobQueueChoices()
+			choices.Append(support.Named[uploads.JobQueueChoice]{
+				Name: "per-uploader",
+				Value: func(_ context.Context, _ string, uploader models.User) (string, error) {
+					return "uploads-of-" + uploader.Name, nil
+				},
+			})
+			app.Services(&choices)
+		}),
+	)
+	queued := queuetest.New(test.Client, queuetest.Only(jobs.HandleSongUpload{}, jobs.HandlePresignedUpload{}))
+	key := test.presign(t, "full.mp3").Key
+	test.putRemoteFile(t, key, "full.mp3")
+
+	test.upload(t, "full.mp3", "full.mp3").AssertStatus(http.StatusAccepted)
+	test.complete(key).AssertStatus(http.StatusAccepted)
+
+	queue := "uploads-of-" + test.user.Name
+	queued.AssertPushed(func(job queuetest.Job[jobs.HandleSongUpload]) bool { return job.Queue == queue })
+	queued.AssertPushed(func(job queuetest.Job[jobs.HandlePresignedUpload]) bool { return job.Queue == queue })
 }

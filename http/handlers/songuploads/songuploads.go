@@ -4,7 +4,6 @@ import (
 	"errors"
 	"net/http"
 
-	"go.laravel.com/queue"
 	"go.laravel.com/web"
 
 	"app/http/requests"
@@ -67,7 +66,7 @@ func queueUpload(r *web.Request, input requests.UploadSong, uploader models.User
 	}
 
 	job := jobs.HandleSongUpload{Path: staged, FileName: input.File.Name, Uploader: uploader}
-	if _, err := queue.Dispatch(r, job); err != nil {
+	if err := uploads.DispatchJob(r, job, uploader); err != nil {
 		uploads.Unstage(r, staged)
 
 		return web.Fail(err)

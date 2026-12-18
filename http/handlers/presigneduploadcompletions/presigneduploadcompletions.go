@@ -5,7 +5,6 @@ import (
 	"net/http"
 
 	laravel "go.laravel.com"
-	"go.laravel.com/queue"
 	"go.laravel.com/web"
 
 	"app/http/handlers/songuploads"
@@ -39,7 +38,7 @@ func Store(r *web.Request) *web.Response {
 }
 
 func queueUpload(r *web.Request, job jobs.HandlePresignedUpload) *web.Response {
-	if _, err := queue.Dispatch(r, job); err != nil {
+	if err := uploads.DispatchJob(r, job, job.Uploader); err != nil {
 		laravel.Report(r, uploads.DiscardUnusedFile(context.WithoutCancel(r), job.Location))
 
 		return web.Fail(err)
