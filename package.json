@@ -27,7 +27,10 @@
     "dev:build": "nodemon --ignore node_modules --ignore public --ignore storage --ignore tests --watch . --ext go,html,sql,mod,env --delay 300ms --signal SIGTERM --exec \"go build -o koel .\"",
     "dev:server": "nodemon --watch koel --delay 300ms --signal SIGTERM --exec \"./koel serve\"",
     "dev:queue": "nodemon --watch koel --delay 300ms --signal SIGTERM --exec \"./koel queue:work\"",
-    "dev:vite": "vp dev"
+    "dev:vite": "vp dev",
+    "docs:dev": "vitepress dev docs",
+    "docs:build": "vitepress build docs",
+    "docs:preview": "vitepress preview docs"
   },
   "dependencies": {
     "@fortawesome/fontawesome-svg-core": "^6.7.2",
@@ -96,6 +99,8 @@
     "typescript": "^5.8.3",
     "vite": "catalog:",
     "vite-plus": "catalog:",
+    "vitepress": "^1.6.3",
+    "vitepress-plugin-llms": "^1.11.0",
     "vitest": "catalog:",
     "vue-tsc": "^3.2.5",
     "concurrently": "^10.0.6",
