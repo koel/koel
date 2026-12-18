@@ -9,7 +9,8 @@ Your own settings are listed under **Account**. If you're allowed to manage Koel
 
 ## Profile
 
-Under **Profile**, you can update your name and email.
+Under **Profile**, you can update your name and email. If you log in with single sign-on, your email comes from
+there and can't be changed in Koel.
 
 To change your password, go to **Security** and enter your current password and a new one.
 If your account doesn't have a password yet, you can set one there without a current password.
@@ -31,10 +32,10 @@ Under **Security**, click **Log Out Other Sessions** to log out of Koel on every
 ## Custom Avatar
 
 By default, Koel uses [Gravatar](https://gravatar.com) to fetch your avatar based on your email address.
-By hovering over the avatar and clicking the <InterfaceIcon :src="uploadIcon" /> icon, you can select an image file from your computer, crop it, and set it as your custom avatar.
+By hovering over the avatar and clicking the upload <InterfaceIcon :src="uploadIcon" /> icon, you can select an image file from your computer, crop it, and set it as your custom avatar.
 Remember to click Save for the change to take effect.
 
-To remove your custom avatar and revert to using Gravatar, click the <InterfaceIcon :src="timesIcon" /> icon.
+To remove your custom avatar and revert to using Gravatar, click the remove <InterfaceIcon :src="timesIcon" /> icon.
 
 ## Themes
 
@@ -43,7 +44,7 @@ will be applied immediately.
 
 ![Theme selection](../assets/img/themes.avif)
 
-More themes are to be added in the future, along with the ability to create your own theme.
+You can also [create your own themes](../plus/custom-themes) <PlusBadge />.
 
 ## Preferences
 
@@ -82,7 +83,7 @@ This tab shows your personal API key for connecting [Subsonic-compatible clients
 ## QR Code Authentication
 
 This tab displays a QR code that you can scan to log in to [Koel Player](../mobile-apps.md) on your phone without having to manually enter your credentials.
-The code refreshes every ten minutes, but you can also manually refresh it.
+The code refreshes every minute, five times. After that, click it for a new one.
 
 <script lang="ts" setup>
 import uploadIcon from '../assets/icons/upload.svg'

@@ -90,7 +90,10 @@ files, such as the search index, and files that one user creates can't always be
 :::
 
 To have Koel start on boot and restart on failure, use `systemd`. Put Koel somewhere stable, such as `/opt/koel`,
-and create `/etc/systemd/system/koel.service`:
+before you run `koel:init`: the cron line it adds points at Koel's folder. If you move the folder later, remove the old
+line with `crontab -e` and run `./koel koel:scheduler:install` in the new place.
+
+Create `/etc/systemd/system/koel.service`, with `User` set to the user that ran `koel:init`:
 
 ```ini
 [Unit]

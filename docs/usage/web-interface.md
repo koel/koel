@@ -120,7 +120,8 @@ You'll be prompted to confirm the deletion, and once confirmed, the song will be
 filesystem.
 
 :::danger Backup on Delete
-By default, Koel keeps a backup of the song before deleting it.
+By default, Koel keeps a backup of the song before deleting it. With cloud or remote storage, if making the backup
+fails, Koel deletes the song anyway, so don't rely on this as your only backup.
 You can disable this behavior by setting `BACKUP_ON_DELETE` to `false` in your `.env` file, but be aware that this will
 make it impossible to recover a song once it's deleted.
 :::

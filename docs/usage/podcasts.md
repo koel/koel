@@ -31,7 +31,7 @@ Koel treats podcast episodes not much differently from songs. You can stream the
 * You can't edit the metadata of podcasts and episodes like you can with songs.
 * Podcast episodes don't have "genres" (though they may have categories), so you can't browse them by genre.
 * [Playlist collaboration](../plus/collaboration) <PlusBadge /> doesn't work with podcasts.
-* When streaming an episode, Koel will first try with its original source and only download it to your server if a CORS error occurs in the attempt. This means that you can stream podcasts without worrying about your server's storage space, but your streaming experience will depend on the podcast's hosting service.
+* When streaming an episode, Koel plays it from its original source if the podcast's host allows that. Otherwise, Koel downloads the episode to your server first.
 
 ## Updating Podcasts
 

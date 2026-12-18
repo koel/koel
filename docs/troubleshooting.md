@@ -62,8 +62,8 @@ Make sure your proxy doesn't buffer or compress `/api/events`. For nginx, that m
 
 ::: details You receive a `Multiple licenses found` warning when running `koel:license:status` command
 Koel Plus only requires one license key. If it detects more than one key in the database, the warning will be issued.
-Most of the time this shouldn't cause any problem, but if you're experiencing issues, try emptying the `licenses` table
-and re-activating your license key.
+Most of the time this shouldn't cause any problem, but if you're experiencing issues, run
+`./koel koel:license:deactivate` first, then empty the `licenses` table and activate your license key again.
 :::
 
 ::: details You've reinstalled or moved Koel to another server and receive a Koel Plus license error
@@ -88,11 +88,11 @@ itself, you can do so manually by following these steps:
 2. Have you backed up your database yet?
 3. No, seriously, make sure you have a backup of your database
 4. <PlusBadge /> [Deactivate](plus/purchase-activation.md#deactivation) your Koel Plus license
-5. Back up `.env` and the `storage/app/public/images` folder. This is where your album art, artist images, user
-   avatars, etc. are stored.
+5. Back up `.env` and your images folder: `storage/app/public/images`, or the folder you set in `IMAGE_STORAGE_DIR`.
+   This is where your album art, artist images, user avatars, etc. are stored.
 6. Delete or empty Koel's folder
 7. Follow the [installation guide](guide/getting-started#installation) to install Koel afresh
-8. Restore your database, `.env` and the `storage/app/public/images` folder
+8. Stop Koel, restore your database, `.env` and images folder, then start Koel again
 9. <PlusBadge /> [Reactivate](plus/purchase-activation.md#activation) your Koel Plus license
 
 By now you should have a fresh Koel installation with all your data intact and hopefully without the issue you were

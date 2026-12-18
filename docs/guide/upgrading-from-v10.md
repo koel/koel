@@ -9,10 +9,11 @@ Koel v11 runs on the database, media and `.env` of your Koel v10. This page list
 ## Moving Over
 
 1. Update your Koel v10 to v10.0.0, and run `php artisan migrate` there. Koel v11 refuses an older database.
-2. Back up the database and `.env`. Going back to v10 means restoring this backup.
-3. Let v10's queue worker finish its jobs, then stop it, PHP-FPM and any `inotifywait` script. Jobs that are still
+2. Let v10's queue worker finish its jobs, then stop it, PHP-FPM and any `inotifywait` script. Jobs that are still
    waiting are dropped.
-4. Remove v10's line (`php artisan schedule:run`) from the crontab. Koel doesn't do that for you.
+3. Remove v10's line (`php artisan schedule:run`) from the crontab. Koel doesn't do that for you.
+4. Back up the database, `.env` and `public/img/storage`, where old versions kept images. Koel v11 moves those
+   images, so going back to v10 means restoring this backup.
 5. Move v10's code, such as `app/`, `resources/` and `vendor/`, out of its folder. Keep `.env`, `storage/` and
    `public/`, and your music and SQLite database if they're in there.
 6. [Download](./getting-started#installation) the `koel` binary and put it in that folder. Keep `APP_KEY` as it is:
@@ -22,7 +23,8 @@ Koel v11 runs on the database, media and `.env` of your Koel v10. This page list
    new cron line.
 9. Start the [services](./getting-started#running-koel-as-a-service), and run `./koel koel:doctor`.
 
-Once Koel runs, the old code can go, and `public/` too, unless you set `IMAGE_STORAGE_DIR` to your own folder.
+Once Koel runs, the old code can go. `public/` can go too, unless you set `IMAGE_STORAGE_DIR` to your own folder, or
+`koel:init` warned that some images in `public/img/storage` couldn't be moved.
 
 Users stay logged in, and their API tokens, passkeys and two-factor logins keep working. Password reset links sent by
 v10 stop working, so ask for a new one.

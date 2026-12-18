@@ -42,11 +42,12 @@ SFTP_PORT=
 # Make sure the directory exists and is writable by the SFTP user.
 SFTP_ROOT=
 
-# You can use either a username/password pair…
 SFTP_USERNAME=
+
+# Log in with either a password…
 SFTP_PASSWORD=
 
-# …or private key authentication:
+# …or a private key:
 SFTP_PRIVATE_KEY=
 SFTP_PASSPHRASE=
 ```

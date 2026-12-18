@@ -10,7 +10,7 @@ Koel sends songs from your media folder itself, with nothing to set up. Players 
 
 When streaming from a cloud storage like S3 or Dropbox, Koel will simply use the presigned URL provided by the
 storage service. A **pre-signed URL** is a secret, generated on-the-fly URL that provides temporary access to your
-(private) files stored in the cloud. Koel sets the expiration time of these URLs to 1 hour.
+(private) files stored in the cloud. S3 URLs expire after 1 hour, Dropbox URLs after 4 hours.
 
 ## Lossless Transcoding
 
@@ -30,9 +30,9 @@ necessary).
 
 To skip that delay, set `TRANSCODE_ON_SCAN=true` in `.env`: Koel then transcodes songs as soon as they're scanned or
 uploaded. Songs uploaded to cloud or remote storage are transcoded while the upload is processed, from the copy Koel
-already has. Other songs are transcoded by a job, in the background if you
-[run a queue worker](../guide/getting-started#running-koel-as-a-service); otherwise, Koel transcodes an applicable
-song upon scanning or uploading it, which typically takes a couple of seconds.
+already has. Other songs are transcoded by a job. With `QUEUE_CONNECTION=sync`, the job runs right away as the song is
+scanned or uploaded, which typically takes a couple of seconds. With any other queue, the job runs in the background,
+so you need to [run a queue worker](../guide/getting-started#running-koel-as-a-service).
 
 ### FLAC Transcoding
 

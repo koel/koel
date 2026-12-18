@@ -36,7 +36,7 @@ You can always change the visibility of the songs and/or reassign them to other 
 
 ```sql
 --- Mark all songs as private
-UPDATE songs SET is_public = 0;
+UPDATE songs SET is_public = FALSE;
 
 --- Assign all songs, albums, and artists to another user
 UPDATE songs SET owner_id = 2;

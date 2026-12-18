@@ -101,7 +101,7 @@ as the files will be uploaded into the `%media_path%/__KOEL__UPLOADS__` director
 
 Dropped the wrong folder? Click **Stop All** to stop the remaining uploads and clear them from the list. Songs that already finished uploading stay in your library.
 
-Koel automatically detects duplicate uploads by comparing file hashes (not song metadata). If a file you upload matches a song already in your library, it will be flagged and held in a duplicate uploads panel on the Upload screen. You can then choose to discard the upload or continue and keep the duplicate.
+Koel automatically detects duplicate uploads by comparing file hashes (not song metadata). If a file you upload matches one of your own songs, it will be flagged and held in a duplicate uploads panel on the Upload screen. You can then choose to discard the upload or continue and keep the duplicate. To turn this off, use the "Detect and flag duplicate file uploads" [preference](./profile-preferences#preferences).
 
 Uploads are refused while the media folder is missing, or empty although the library has songs in it, as a drive that
 isn't mounted looks like that.
