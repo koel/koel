@@ -91,8 +91,9 @@ itself, you can do so manually by following these steps:
 5. Back up `.env` and your images folder: `storage/app/public/images`, or the folder you set in `IMAGE_STORAGE_DIR`.
    This is where your album art, artist images, user avatars, etc. are stored.
 6. Delete or empty Koel's folder
-7. Follow the [installation guide](guide/getting-started#installation) to install Koel afresh
-8. Stop Koel, restore your database, `.env` and images folder, then start Koel again
+7. Follow the [installation guide](guide/getting-started#installation) up to and including `koel:init`, but don't start
+   Koel yet. Until your data is back, the fresh install has the default admin account.
+8. Restore your database, `.env` and images folder, then start Koel
 9. <PlusBadge /> [Reactivate](plus/purchase-activation.md#activation) your Koel Plus license
 
 By now you should have a fresh Koel installation with all your data intact and hopefully without the issue you were
