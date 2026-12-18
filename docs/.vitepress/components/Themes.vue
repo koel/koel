@@ -44,11 +44,11 @@ div .theme + .theme {
     clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%) !important;
   }
 
-  &:is(:hover, :focus-visible) ~ &:not(:is(:hover, :focus-visible)) {
+  &:is(:hover, :focus-visible) ~ & {
     clip-path: polygon(100% 0, 100% 0, 100% 100%, 100% 100%) !important;
   }
 
-  &:has(~ &:is(:hover, :focus-visible)):not(:is(:hover, :focus-visible)) {
+  &:has(~ &:is(:hover, :focus-visible)) {
     clip-path: polygon(0 0, 0 0, 0 100%, 0 100%) !important;
   }
 }
