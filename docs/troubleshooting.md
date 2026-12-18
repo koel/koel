@@ -102,8 +102,8 @@ alternatives.
 
 ::: details You receive a `Multiple licenses found` warning when running `koel:license:status` command
 Koel Plus only requires one license key. If it detects more than one key in the database, the warning will be issued.
-Most of the time this shouldn't cause any problem, but if you're experiencing issues, try emptying the `licenses` table
-and re-activating your license key.
+Most of the time this shouldn't cause any problem, but if you're experiencing issues, run
+`php artisan koel:license:deactivate` first, then empty the `licenses` table and activate your license key again.
 :::
 
 ::: details You've reinstalled or moved Koel to another server and receive a Koel Plus license error
@@ -123,14 +123,16 @@ Passkeys also don't work when Koel is opened by IP address (like `192.168.1.10`)
 In the worst case scenario, you can always reinstall Koel. Although Koel doesn't provide a built-in way to reinstall
 itself, you can do so manually by following these steps:
 
-1. Backup your database
+1. Stop your web server and queue worker, then back up your database
 2. Have you backed up your database yet?
 3. No, seriously, make sure you have a backup of your database
 4. <PlusBadge /> [Deactivate](plus/purchase-activation.md#deactivation) your Koel Plus license
-5. Back up the `public/img` directory. This is where your album art, artist images, user avatars, etc. are stored.
+5. Back up `.env` and your images folder: `public/storage/images`, or `public/<IMAGE_STORAGE_DIR>` if you set one.
+   This is where your album art, artist images, user avatars, etc. are stored.
 6. Delete or empty the root Koel directory
-7. Follow the [installation guide](guide/getting-started#installation) to install Koel afresh
-8. Restore your database and the `public/img` directory
+7. Follow the [installation guide](guide/getting-started#installation) to install Koel afresh, but keep the web server
+   stopped
+8. Restore your database, `.env` and images folder, then start the web server and queue worker again
 9. <PlusBadge /> [Reactivate](plus/purchase-activation.md#activation) your Koel Plus license
 
 By now you should have a fresh Koel installation with all your data intact and hopefully without the issue you were

@@ -8,7 +8,7 @@ description: Set up two-factor authentication on your Koel account to add a one-
 Older versions of Koel Player may not support two-factor authentication. Update to the latest version before enabling 2FA on an account you sign in to from mobile.
 :::
 
-Two-factor authentication (2FA) adds a second step to logging in. After your email and password, Koel asks for a one-time code from your authenticator app. Without that code (or one of your recovery codes), nobody can sign in to your account — even with your password.
+Two-factor authentication (2FA) adds a second step to logging in. After your email and password, Koel asks for a one-time code from your authenticator app. Without that code (or one of your recovery codes), nobody can sign in to your account — even with your password. Logging in with a [passkey](./passkeys) or a QR code doesn't ask for the code.
 
 ## Enable Two-Factor Authentication
 

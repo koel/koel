@@ -122,4 +122,4 @@ This means you can have follow-up requests like:
 - "Play some jazz" → "Actually, add those to the queue instead"
 - "Tell me about Radiohead" → "Play their most popular songs"
 
-The conversation resets when you close and reopen the assistant.
+The conversation resets when you reload Koel.
