@@ -75,7 +75,7 @@ export const parseValidationError = (error: ServerValidationError) => {
 export const br2nl = (str: string) => (str ? str.replace(/<br\s*\/?>/gi, '\n') : '')
 
 /**
- * Turn carriage returns (\r) to line feeds (\n) using JavaScript's implicit DOM-writing behavior
+ * Turn carriage returns (\r and \r\n) into line feeds (\n)
  */
 export const cr2lf = (str: string) => str.replace(/\r\n?/g, '\n')
 
