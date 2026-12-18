@@ -9,30 +9,36 @@ describe('smartPlaylistSelectionFields', () => {
   const renderComponent = (limit: SmartPlaylistLimit | null, order: SmartPlaylistOrder | null) =>
     h.render(Component, { props: { limit, order } })
 
-  it('turns on a limit of 25 songs', async () => {
+  it('turns on a limit of 25 songs selected at random', async () => {
     const { emitted } = renderComponent(null, null)
 
     await h.user.click(screen.getByRole('checkbox'))
 
-    expect(emitted()['update:limit'][0]).toEqual([{ value: 25, unit: 'songs' }])
+    expect(emitted()['update:limit'].at(-1)).toEqual([{ value: 25, unit: 'songs' }])
+    expect(emitted()['update:order'].at(-1)).toEqual(['random'])
   })
 
-  it('turns the limit off', async () => {
-    const { emitted } = renderComponent({ value: 2, unit: 'hours' }, 'random')
+  it('turns the limit and its selection off', async () => {
+    const { emitted } = renderComponent({ value: 2, unit: 'hours' }, 'most_played')
 
     await h.user.click(screen.getByRole('checkbox'))
 
-    expect(emitted()['update:limit'][0]).toEqual([null])
+    expect(emitted()['update:limit'].at(-1)).toEqual([null])
+    expect(emitted()['update:order'].at(-1)).toEqual([null])
   })
 
-  it('selects by title until another order is picked', async () => {
-    const { emitted } = renderComponent(null, null)
+  it('keeps the limit fields in place but disabled while the limit is off', () => {
+    renderComponent(null, null)
 
-    const select = screen.getByRole('combobox', { name: 'Selected by' }) as HTMLSelectElement
-    expect(select.value).toBe('title')
+    expect(screen.getByRole('spinbutton', { name: 'Limit' }).matches(':disabled')).toBe(true)
+    expect(screen.getByRole('combobox', { name: 'Selected by' }).matches(':disabled')).toBe(true)
+  })
 
-    await h.user.selectOptions(select, 'most_played')
+  it('picks another selection while the limit is on', async () => {
+    const { emitted } = renderComponent({ value: 25, unit: 'songs' }, 'random')
 
-    expect(emitted()['update:order'][0]).toEqual(['most_played'])
+    await h.user.selectOptions(screen.getByRole('combobox', { name: 'Selected by' }), 'most_played')
+
+    expect(emitted()['update:order'].at(-1)).toEqual(['most_played'])
   })
 })

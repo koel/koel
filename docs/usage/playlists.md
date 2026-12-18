@@ -52,12 +52,10 @@ tool for creating dynamic playlists.
 Some criteria are personal: **Rating**, **Favorite**, and **Playlist** match against your own ratings, your favorites,
 and the playlists you own or collaborate on. Unrated songs count as zero stars, so "Rating is less than 3" includes them.
 
-Below the criteria, you can also:
-
-* **Limit** the playlist to a number of songs, minutes, or hours.
-* Pick how songs are **selected**: at random, by most or least played, most recently added, most or least recently
-  played, highest rated, or title. This decides which songs make the cut when there's a limit, and the order they're
-  listed in. A random playlist reshuffles every time you open it.
+Below the criteria, you can also **limit** the playlist to a number of songs, minutes, or hours, and pick how those
+songs are **selected**: at random, by most or least played, most recently added, most or least recently played, highest
+rated, or title. This decides which songs make the cut and the order they're listed in. A random playlist reshuffles
+every time you open it.
 
 For example, "Rating is greater than 3", limited to 2 hours and selected at random, gives you a fresh two hours of
 your best-rated songs each time.
