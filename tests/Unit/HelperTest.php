@@ -3,6 +3,7 @@
 namespace Tests\Unit;
 
 use Illuminate\Http\Request;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -67,5 +68,26 @@ class HelperTest extends TestCase
             ['/opt/koel/frankenphp', 'php-cli', base_path('artisan'), 'koel:scan'],
             artisan_command(['koel:scan'], '/opt/koel/frankenphp'),
         );
+    }
+
+    /** @return array<string, array{?string, ?string}> */
+    public static function provideWebUrlCases(): array
+    {
+        return [
+            'http' => ['http://example.com', 'http://example.com'],
+            'https in capitals' => ['HTTPS://example.com', 'HTTPS://example.com'],
+            'script' => ['javascript:alert(1)', null],
+            'script after spaces' => ['  javascript:alert(1)', null],
+            'data' => ['data:text/html,hi', null],
+            'relative' => ['/episodes/1', null],
+            'null' => [null, null],
+        ];
+    }
+
+    #[Test]
+    #[DataProvider('provideWebUrlCases')]
+    public function webUrlKeepsOnlyWebLinks(?string $url, ?string $expected): void
+    {
+        self::assertSame($expected, web_url($url));
     }
 }

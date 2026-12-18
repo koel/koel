@@ -256,6 +256,13 @@ function artisan_command(array $arguments, string $phpBinary = PHP_BINARY): arra
     ];
 }
 
+function web_url(?string $url): ?string
+{
+    $isWebUrl = Str::startsWith(Str::lower(trim((string) $url)), ['http://', 'https://']);
+
+    return $isWebUrl ? $url : null;
+}
+
 function koel_build_id(): ?string
 {
     return once(static function (): ?string {
