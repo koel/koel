@@ -43,8 +43,10 @@ For example, with the criteria shown in the following screenshot:
 
 Koel will include in the playlist:
 
-* all songs by Pink Floyd, and
-* songs by Iron Maiden that have been played more than 99 times by the current user
+* all songs by Marrow Tide, and
+* songs by Lumen Harbor that have been played more than 10 times by the current user
+
+It then picks up to 25 of those songs at random.
 
 There are a great variety of criteria to choose from, and you can combine them in any way you like, providing a powerful
 tool for creating dynamic playlists.

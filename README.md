@@ -1,6 +1,6 @@
 # koel [![CI](https://github.com/koel/koel/actions/workflows/ci.yml/badge.svg?branch=11.x)](https://github.com/koel/koel/actions/workflows/ci.yml?query=branch%3A11.x) [![OpenCollective](https://opencollective.com/koel/backers/badge.svg)](#sponsors-and-backers) [![OpenCollective](https://opencollective.com/koel/sponsors/badge.svg)](#sponsors-and-backers)
 
-![Showcase](https://user-images.githubusercontent.com/8056274/115028055-bc02a280-9ec4-11eb-991c-69cd2a45b69c.png)
+![Showcase](./.github/assets/readme/showcase.webp)
 
 ## Intro
 
@@ -48,7 +48,7 @@ and `APP_DEBUG=true` there. See [AGENTS.md](AGENTS.md) for the project's layout,
 
 ## Koel Player
 
-![Koel Player screenshots](https://user-images.githubusercontent.com/8056274/126907318-f3e1e09d-556e-4696-8277-29fd5332aaa1.jpg)
+![Koel Player screenshots](./.github/assets/readme/player-collage.webp)
 
 [Koel Player](https://github.com/koel/player) is the official mobile app for Koel, which supports both iOS and Android
 without the limitations of the mobile web version. For more information on the project,
