@@ -46,7 +46,7 @@ Koel will include in the playlist:
 * all songs by Marrow Tide, and
 * songs by Lumen Harbor that have been played more than 10 times by the current user
 
-It then picks 25 of those songs at random.
+It then picks up to 25 of those songs at random.
 
 There are a great variety of criteria to choose from, and you can combine them in any way you like, providing a powerful
 tool for creating dynamic playlists.
