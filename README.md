@@ -54,8 +54,6 @@ and `APP_DEBUG=true` there. See [AGENTS.md](AGENTS.md) for the project's layout,
 without the limitations of the mobile web version. For more information on the project,
 visit [its repository](https://github.com/koel/player).
 
-iPhone, iPad and MacBook Pro are trademarks of Apple Inc., registered in the U.S. and other countries.
-
 ## Sponsors and Backers
 
 [<img style="margin-right: 5px" src="./.github/assets/sponsors/whatthediff.svg" height="32" alt="What The Diff logo" title="What The Diff — AI assistant for your pull requests">](https://whatthediff.ai/)
