@@ -26,4 +26,4 @@ The remote controller will scan for an active Koel instance.
 If found, it will connect to it and allow you to control the playback as well as like/unlike the current song and adjust the volume.
 
 
-<img loading="lazy" src="../assets/img/remote.jpg" alt="Remote controller" class="rounded-3xl" style="width: 375px" />
+<img loading="lazy" src="../assets/img/remote.webp" alt="Remote controller" class="rounded-3xl" style="width: 375px" />
