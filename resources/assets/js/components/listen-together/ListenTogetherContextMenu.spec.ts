@@ -44,6 +44,7 @@ describe('listenTogetherContextMenu.vue', () => {
     listenTogetherService.state.session = {
       type: 'listening-sessions',
       token: crypto.randomUUID(),
+      code: 'K7QF3M',
       current_song_id: null,
       anchor_position: 0,
       anchored_at: 0,
@@ -59,7 +60,7 @@ describe('listenTogetherContextMenu.vue', () => {
 
   it('copies the invite link', async () => {
     h.mock(listenTogetherService, 'inviteLink').mockReturnValue('https://koel.test/listen-together/abc')
-    h.render(Component)
+    renderForMember({ isHost: true })
 
     await h.user.click(screen.getByText('Copy Invite Link'))
 
@@ -68,7 +69,7 @@ describe('listenTogetherContextMenu.vue', () => {
 
   it('leaves the session', async () => {
     const leaveMock = h.mock(listenTogetherService, 'leave').mockResolvedValue(undefined)
-    h.render(Component)
+    renderForMember({ isHost: true })
 
     await h.user.click(screen.getByText('Leave'))
 

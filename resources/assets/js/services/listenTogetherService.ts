@@ -441,6 +441,10 @@ export const listenTogetherService = {
     await this.enter(await fetchSession(() => http.post<ListeningSession>(`listening-sessions/${token}/members`)))
   },
 
+  async joinWithCode(code: string) {
+    await this.enter(await fetchSession(() => http.post<ListeningSession>('listening-sessions/join', { code })))
+  },
+
   /** After a reload, the tab takes its place again in the session it was in. */
   async rejoin() {
     const token = storage().get<string>(SESSION_STORAGE_KEY)

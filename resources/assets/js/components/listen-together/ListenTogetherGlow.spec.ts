@@ -29,6 +29,7 @@ describe('listenTogetherGlow.vue', () => {
     listenTogetherService.state.session = {
       type: 'listening-sessions',
       token: crypto.randomUUID(),
+      code: 'K7QF3M',
       current_song_id: null,
       anchor_position: 0,
       anchored_at: 0,

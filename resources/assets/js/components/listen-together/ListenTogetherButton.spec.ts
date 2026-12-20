@@ -1,71 +1,55 @@
 import { screen } from '@testing-library/vue'
+import type { Mock } from 'vite-plus/test'
 import { describe, expect, it, vi } from 'vite-plus/test'
 import { createHarness } from '@/__tests__/TestHarness'
+import { assertOpenContextMenu } from '@/__tests__/assertions'
 import { listenTogetherService } from '@/services/listenTogetherService'
 import { socketService } from '@/services/socketService'
-import { queueStore } from '@/stores/queueStore'
+import { useContextMenu } from '@/composables/useContextMenu'
+import ListenTogetherContextMenu from '@/components/listen-together/ListenTogetherContextMenu.vue'
+import ListenTogetherStartContextMenu from '@/components/listen-together/ListenTogetherStartContextMenu.vue'
 import Component from './ListenTogetherButton.vue'
 
-const mockHandleHttpError = vi.fn()
-
-vi.mock('@/composables/useErrorHandler', () => ({
-  useErrorHandler: () => ({
-    handleHttpError: mockHandleHttpError,
-  }),
-}))
+vi.mock('@/composables/useContextMenu')
 
 describe('listenTogetherButton.vue', () => {
   const h = createHarness({
     afterEach: () => {
       listenTogetherService.state.session = null
-      queueStore.state.playables = []
     },
   })
 
-  const member = (): ListeningSessionMember => ({
+  const member = (overrides: Partial<ListeningSessionMember> = {}): ListeningSessionMember => ({
     id: crypto.randomUUID(),
     name: 'Member',
     avatar: 'https://example.com/avatar.jpg',
     is_host: false,
     is_connected: true,
+    ...overrides,
+  })
+
+  const makeSession = (members: ListeningSessionMember[]): ListeningSession => ({
+    type: 'listening-sessions',
+    token: crypto.randomUUID(),
+    code: 'K7QF3M',
+    current_song_id: null,
+    anchor_position: 0,
+    anchored_at: 0,
+    is_playing: false,
+    version: 0,
+    server_time: 0,
+    songs: [],
+    members,
   })
 
   it('is hidden without Plus', () => {
-    queueStore.state.playables = h.factory('song').make(2)
+    h.mock(socketService, 'reachesBrowsers').mockReturnValue(true)
     h.render(Component)
 
     expect(screen.queryByRole('button')).toBeNull()
   })
 
-  it('starts a session from the queue', async () => {
-    queueStore.state.playables = h.factory('song').make(2)
-    h.mock(socketService, 'reachesBrowsers').mockReturnValue(true)
-    const startMock = h.mock(listenTogetherService, 'start').mockResolvedValue('http://localhost/#/listen-together/x')
-
-    await h.withPlusEdition(async () => {
-      h.render(Component)
-      await h.user.click(screen.getByRole('button', { name: 'Listen Together' }))
-    })
-
-    expect(startMock).toHaveBeenCalled()
-  })
-
-  it('reports a failed start', async () => {
-    queueStore.state.playables = h.factory('song').make(2)
-    h.mock(socketService, 'reachesBrowsers').mockReturnValue(true)
-    const error = new Error('Server error')
-    h.mock(listenTogetherService, 'start').mockRejectedValue(error)
-
-    await h.withPlusEdition(async () => {
-      h.render(Component)
-      await h.user.click(screen.getByRole('button', { name: 'Listen Together' }))
-    })
-
-    expect(mockHandleHttpError).toHaveBeenCalledWith(error)
-  })
-
   it('is hidden when live updates cannot reach browsers', async () => {
-    queueStore.state.playables = h.factory('song').make(2)
     h.mock(socketService, 'reachesBrowsers').mockReturnValue(false)
 
     await h.withPlusEdition(() => {
@@ -75,29 +59,21 @@ describe('listenTogetherButton.vue', () => {
     })
   })
 
-  it('is hidden with an empty queue', async () => {
-    await h.withPlusEdition(() => {
-      h.render(Component)
+  it('opens the start menu, even with an empty queue', async () => {
+    const { openContextMenu } = useContextMenu()
+    h.mock(socketService, 'reachesBrowsers').mockReturnValue(true)
 
-      expect(screen.queryByRole('button')).toBeNull()
+    await h.withPlusEdition(async () => {
+      h.render(Component)
+      await h.user.click(screen.getByRole('button', { name: 'Listen Together' }))
     })
+
+    await assertOpenContextMenu(openContextMenu as Mock, ListenTogetherStartContextMenu)
   })
 
-  it('shows the members and does not start another session while in one', async () => {
-    listenTogetherService.state.session = {
-      type: 'listening-sessions',
-      token: crypto.randomUUID(),
-      current_song_id: null,
-      anchor_position: 0,
-      anchored_at: 0,
-      is_playing: false,
-      version: 0,
-      server_time: 0,
-      songs: [],
-      members: [member(), member()],
-    }
-
-    const startMock = h.mock(listenTogetherService, 'start')
+  it('shows the members and opens the session menu while in a session', async () => {
+    const { openContextMenu } = useContextMenu()
+    listenTogetherService.state.session = makeSession([member(), member()])
 
     await h.withPlusEdition(async () => {
       h.render(Component)
@@ -107,6 +83,21 @@ describe('listenTogetherButton.vue', () => {
       await h.user.click(screen.getByRole('button', { name: 'Listen Together' }))
     })
 
-    expect(startMock).not.toHaveBeenCalled()
+    await assertOpenContextMenu(openContextMenu as Mock, ListenTogetherContextMenu)
+  })
+
+  it('shows the current user first among the members', async () => {
+    const me = h.factory('user').state('current').make() as CurrentUser
+    h.actingAsUser(me)
+    listenTogetherService.state.session = makeSession([
+      member({ name: 'Host', is_host: true }),
+      member({ id: me.id, name: me.name }),
+    ])
+
+    await h.withPlusEdition(() => {
+      h.render(Component)
+
+      expect(screen.getAllByRole('img')[0].getAttribute('alt')).toBe(`Avatar of ${me.name}`)
+    })
   })
 })

@@ -19,15 +19,16 @@ What Koel in Go does better than PHP Koel, for the release notes. Setup changes 
 
 ### Listen Together
 
-- Koel Plus users can listen together with others in their Koel. Start a session from the Current Queue screen to
-  share your queue and copy an invite link. The screen shows who is listening, and the footer's queue icon lights up
-  while you're in a session. Everyone who joins hears the same song at the same moment, and anyone can play, pause, skip,
-  seek or change the queue for all. Members can play the session's songs even when the songs aren't shared with them,
-  but can't open, favorite, download or add those songs to playlists. Your own queue comes back when you leave, and a
-  reloaded page takes its place in the session again. Members who close Koel stay in the session, faded in the list
-  until they come back. Whoever started the session can end it for everyone, and the others are told. While someone
-  else in your session has Koel open, the window's edge glows softly in moving colors, which a preference turns off.
-  Listen Together needs live updates, so it's offered only when they reach the browser.
+- Koel Plus users can listen together with others in their Koel. Start a session from the Current Queue screen to share
+  your queue, and others join by typing its six-character code or opening an invite link. The screen shows who is
+  listening, and the footer's queue icon lights up while you're in a session. Everyone who joins hears the same song at
+  the same moment, and anyone can play, pause, skip, seek or change the queue for all. Members can play the session's
+  songs even when the songs aren't shared with them, but can't open, favorite, download or add those songs to playlists.
+  Your own queue comes back when you leave, and a reloaded page takes its place in the session again. Members who close
+  Koel stay in the session, faded in the list until they come back. Whoever started the session can end it for everyone,
+  and the others are told. While someone else in your session has Koel open, the window's edge glows softly in moving
+  colors, which a preference turns off. Listen Together needs live updates, so it's offered only when they reach the
+  browser.
 
 ### Playlist radio
 

@@ -7,6 +7,7 @@ import (
 	"errors"
 	"net/http"
 	"slices"
+	"strings"
 
 	"go.laravel.com/date"
 	"go.laravel.com/db"
@@ -164,6 +165,20 @@ func Join(ctx context.Context, token string, user models.User) error {
 	}
 
 	return markConnected(ctx, user)
+}
+
+// JoinWithCode is Join for a code people type, so it ignores case and spaces. It returns the session's token.
+func JoinWithCode(ctx context.Context, code string, user models.User) (string, error) {
+	token, err := repositories.FindListeningSessionToken(ctx, strings.ToUpper(strings.Join(strings.Fields(code), "")))
+	if err != nil {
+		return "", err
+	}
+
+	if token == nil {
+		return "", ErrNotFound
+	}
+
+	return *token, Join(ctx, *token, user)
 }
 
 // Leave ends the session when its last member leaves. The member's other browsers leave with this one.

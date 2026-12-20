@@ -7,6 +7,14 @@ import (
 	"app/services/listeningsessions"
 )
 
+type JoinListeningSession struct {
+	Code string `json:"code"`
+}
+
+func (input *JoinListeningSession) Rules() validation.Rules {
+	return validation.For(input, rule.Field(&input.Code, rule.Required))
+}
+
 type StartListeningSession struct {
 	Songs       []string `json:"songs"`
 	CurrentSong string   `json:"current_song"`

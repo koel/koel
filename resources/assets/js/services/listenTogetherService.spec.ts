@@ -87,6 +87,7 @@ describe('listenTogetherService', () => {
     return {
       type: 'listening-sessions',
       token: crypto.randomUUID(),
+      code: 'K7QF3M',
       current_song_id: songs[0].id,
       anchor_position: 10,
       anchored_at: Date.now(),
@@ -140,6 +141,16 @@ describe('listenTogetherService', () => {
     expect(playMock).toHaveBeenCalledWith(expect.objectContaining({ id: session.current_song_id }), expect.any(Number))
     expect(playMock.mock.calls[0][1]).toBeGreaterThanOrEqual(10)
     expect(pauseMock).not.toHaveBeenCalled()
+  })
+
+  it('joins a session with its code', async () => {
+    const session = makeSession()
+    const postMock = h.mock(http, 'post').mockResolvedValue(session)
+
+    await service.joinWithCode('K7QF3M')
+
+    expect(postMock).toHaveBeenCalledWith('listening-sessions/join', { code: 'K7QF3M' })
+    expect(service.state.session?.token).toBe(session.token)
   })
 
   it('pauses after joining a paused session', async () => {

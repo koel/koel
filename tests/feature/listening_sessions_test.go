@@ -27,6 +27,7 @@ import (
 
 type listeningSession struct {
 	Token          string  `json:"token"`
+	Code           string  `json:"code"`
 	CurrentSongID  *string `json:"current_song_id"`
 	AnchorPosition float64 `json:"anchor_position"`
 	AnchoredAt     int64   `json:"anchored_at"`
@@ -224,6 +225,29 @@ func TestJoiningAgainChangesNothing(t *testing.T) {
 	if again := listeners.join(listeners.guest); again.Version != first.Version || len(again.Members) != 2 {
 		t.Fatalf("joining again made the session %+v", again)
 	}
+}
+
+func TestAGuestJoinsWithTheCodeTypedInLowercaseAndSpaced(t *testing.T) {
+	listeners := listenTogether(t)
+	started := listeners.start(listeners.host, 0, listeners.songs...)
+	typed := strings.ToLower(started.Code[:3] + " " + started.Code[3:])
+
+	session := listeners.ActingAs(&listeners.guest).
+		PostJSON("/api/listening-sessions/join", map[string]any{"code": typed}).
+		AssertOK().
+		JSON[listeningSession]()
+
+	if session.Token != started.Token || len(session.Members) != 2 {
+		t.Fatalf("the guest joined %+v", session)
+	}
+}
+
+func TestAnUnknownCodeJoinsNothing(t *testing.T) {
+	listeners := listenTogether(t)
+
+	listeners.ActingAs(&listeners.guest).
+		PostJSON("/api/listening-sessions/join", map[string]any{"code": "AAAAAA"}).
+		AssertNotFound()
 }
 
 func TestOnlyMembersReachASession(t *testing.T) {

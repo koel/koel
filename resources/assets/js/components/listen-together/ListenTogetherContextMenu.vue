@@ -1,5 +1,8 @@
 <template>
   <ul>
+    <li class="px-4 py-2">
+      <ListeningSessionCode :code="code" class="w-full" @copied="closeContextMenu" />
+    </li>
     <MenuItem @click="copyInviteLink">Copy Invite Link</MenuItem>
     <Separator />
     <MenuItem @click="leave">Leave</MenuItem>
@@ -11,6 +14,7 @@
 </template>
 
 <script lang="ts" setup>
+import { computed } from 'vue'
 import { listenTogetherService } from '@/services/listenTogetherService'
 import { copyText } from '@/utils/helpers'
 import { useContextMenu } from '@/composables/useContextMenu'
@@ -18,10 +22,14 @@ import { useDialogBox } from '@/composables/useDialogBox'
 import { useErrorHandler } from '@/composables/useErrorHandler'
 import { useMessageToaster } from '@/composables/useMessageToaster'
 
-const { MenuItem, Separator, trigger } = useContextMenu()
+import ListeningSessionCode from '@/components/listen-together/ListeningSessionCode.vue'
+
+const { MenuItem, Separator, closeContextMenu, trigger } = useContextMenu()
 const { showConfirmDialog } = useDialogBox()
 const { toastSuccess } = useMessageToaster()
 const { handleHttpError } = useErrorHandler()
+
+const code = computed(() => listenTogetherService.state.session!.code)
 
 const copyInviteLink = () =>
   trigger(async () => {

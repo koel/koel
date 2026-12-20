@@ -7,6 +7,7 @@ export interface ContextMenus {
   FAVORITES: { playables: Playable[] }
   GENRE: { genre: Genre }
   LISTEN_TOGETHER: Record<string, never>
+  LISTEN_TOGETHER_START: Record<string, never>
   MEDIA_BROWSER: { items: MaybeArray<Song | Folder> }
   PLAYABLES: { playables: Playable[] }
   PLAYLIST: { playlist: Playlist }

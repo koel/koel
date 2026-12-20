@@ -18,6 +18,8 @@ export interface Modals {
   EDIT_USER_FORM: { user: User }
   EQUALIZER: never
   INVITE_USER_FORM: never
+  JOIN_LISTENING_SESSION_FORM: never
+  LISTENING_SESSION_STARTED: never
   KEYBOARD_SHORTCUTS: never
   KOEL_PLUS: never
   MANAGE_MILKDROP_PRESETS: never

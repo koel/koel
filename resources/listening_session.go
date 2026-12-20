@@ -11,6 +11,7 @@ import (
 type ListeningSessionResource struct {
 	Type           string                           `json:"type"`
 	Token          string                           `json:"token"`
+	Code           string                           `json:"code"`
 	CurrentSongID  *string                          `json:"current_song_id"`
 	AnchorPosition float64                          `json:"anchor_position"`
 	AnchoredAt     int64                            `json:"anchored_at"`
@@ -71,6 +72,7 @@ func ListeningSession(
 	return ListeningSessionResource{
 		Type:           "listening-sessions",
 		Token:          session.Token,
+		Code:           session.Code,
 		CurrentSongID:  session.CurrentSongID,
 		AnchorPosition: session.AnchorPosition,
 		AnchoredAt:     session.AnchoredAtMs,

@@ -69,4 +69,13 @@ describe('oneTimeCodeInput.vue', () => {
     expect(boxes[0].value).toBe('')
     expect(lastUpdate(emitted())).toBe('')
   })
+
+  it('takes letters in capitals when alphanumeric', async () => {
+    const { emitted } = h.render(Component, { props: { alphanumeric: true } })
+
+    await h.type(getBoxes()[0], 'k')
+
+    expect(getBoxes()[0].value).toBe('K')
+    expect(lastUpdate(emitted())).toBe('K')
+  })
 })
