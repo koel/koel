@@ -1,6 +1,6 @@
 <template>
   <ul>
-    <li class="px-4 py-2">
+    <li v-if="code" class="px-4 py-2">
       <ListeningSessionCode :code="code" class="w-full" @copied="closeContextMenu" />
     </li>
     <MenuItem @click="copyInviteLink">Copy Invite Link</MenuItem>
@@ -29,7 +29,7 @@ const { showConfirmDialog } = useDialogBox()
 const { toastSuccess } = useMessageToaster()
 const { handleHttpError } = useErrorHandler()
 
-const code = computed(() => listenTogetherService.state.session!.code)
+const code = computed(() => listenTogetherService.state.session?.code)
 
 const copyInviteLink = () =>
   trigger(async () => {

@@ -137,7 +137,7 @@ const showSubmenu = async (item: MenuItem, submenu: HTMLElement) => {
 }
 
 const getMenuItems = (container: HTMLElement): HTMLElement[] =>
-  Array.from(container.querySelectorAll<HTMLElement>('li:not(.separator)')).filter((li: HTMLElement) => {
+  Array.from(container.querySelectorAll<HTMLElement>('li[tabindex]:not(.separator)')).filter((li: HTMLElement) => {
     const closestSubmenu = li.closest('.submenu')
     return !closestSubmenu || closestSubmenu === container
   })
@@ -270,8 +270,10 @@ const onKeyDown = (event: KeyboardEvent) => {
       break
 
     case 'Enter':
-      event.preventDefault()
-      activateFocused()
+      if (document.activeElement?.matches('li')) {
+        event.preventDefault()
+        activateFocused()
+      }
       break
 
     case 'Escape':

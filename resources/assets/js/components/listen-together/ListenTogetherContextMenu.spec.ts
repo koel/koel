@@ -58,6 +58,12 @@ describe('listenTogetherContextMenu.vue', () => {
     h.actingAsUser(user).render(Component)
   }
 
+  it('hides the code once the session is gone', () => {
+    h.render(Component)
+
+    expect(screen.queryByTestId('listen-together-code')).toBeNull()
+  })
+
   it('copies the invite link', async () => {
     h.mock(listenTogetherService, 'inviteLink').mockReturnValue('https://koel.test/listen-together/abc')
     renderForMember({ isHost: true })
