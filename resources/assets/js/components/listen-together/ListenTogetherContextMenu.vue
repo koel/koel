@@ -14,7 +14,7 @@
 </template>
 
 <script lang="ts" setup>
-import { computed } from 'vue'
+import { computed, watch } from 'vue'
 import { listenTogetherService } from '@/services/listenTogetherService'
 import { copyText } from '@/utils/helpers'
 import { useContextMenu } from '@/composables/useContextMenu'
@@ -30,6 +30,11 @@ const { toastSuccess } = useMessageToaster()
 const { handleHttpError } = useErrorHandler()
 
 const code = computed(() => listenTogetherService.state.session?.code)
+
+watch(
+  () => listenTogetherService.state.session,
+  session => !session && closeContextMenu(),
+)
 
 const copyInviteLink = () =>
   trigger(async () => {

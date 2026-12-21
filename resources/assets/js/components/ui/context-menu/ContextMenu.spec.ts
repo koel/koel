@@ -143,7 +143,7 @@ describe('contextMenu', () => {
     expect(parentItem.getAttribute('aria-expanded')).toBe('false')
   })
 
-  it('moves past a row that is not a menu item, and lets Enter reach its button', async () => {
+  it('moves to the button of a row that is not a menu item, and lets Enter press it', async () => {
     h.mock(HTMLElement.prototype, 'showPopover')
     const onButtonClick = vi.fn()
 
@@ -165,10 +165,12 @@ describe('contextMenu', () => {
     await h.tick(2)
 
     await h.user.keyboard('{ArrowDown}')
-    expect(document.activeElement).toBe(screen.getByRole('menuitem', { hidden: true }))
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Copy', hidden: true }))
 
-    screen.getByRole('button', { name: 'Copy', hidden: true }).focus()
     await h.user.keyboard('{Enter}')
     expect(onButtonClick).toHaveBeenCalled()
+
+    await h.user.keyboard('{ArrowDown}')
+    expect(document.activeElement).toBe(screen.getByRole('menuitem', { hidden: true }))
   })
 })
