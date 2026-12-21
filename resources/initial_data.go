@@ -29,6 +29,7 @@ type InitialDataResource struct {
 	AllowsEmbedding          bool                     `json:"allows_embedding"`
 	UsesPodcasts             bool                     `json:"uses_podcasts"`
 	UsesRadio                bool                     `json:"uses_radio"`
+	UsesListenTogether       bool                     `json:"uses_listen_together"`
 	LyricsServices           []string                 `json:"lyrics_services"`
 	SupportsBatchDownloading bool                     `json:"supports_batch_downloading"`
 	MediaPathSet             bool                     `json:"media_path_set"`
@@ -84,6 +85,7 @@ func InitialData(ctx context.Context, view View) InitialDataResource {
 		AllowsEmbedding:          koel.AllowsEmbedding,
 		UsesPodcasts:             koel.UsesPodcasts,
 		UsesRadio:                koel.UsesRadio,
+		UsesListenTogether:       isPlus && services.From(ctx).SendsLiveEvents,
 		LyricsServices:           koel.LyricsServices(),
 		SupportsBatchDownloading: true,
 		SupportsTranscoding:      services.From(ctx).Streaming.FFmpegPath() != "",

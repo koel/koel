@@ -195,6 +195,12 @@ func TestASessionNeedsLiveUpdates(t *testing.T) {
 	tests.LogIn(tests.Plus(tests.New(t))).PostJSON("/api/listening-sessions", nil).AssertStatus(http.StatusServiceUnavailable)
 }
 
+func TestTheAppIsToldWhetherItMayListenTogether(t *testing.T) {
+	tests.LogIn(tests.Plus(tests.New(t, tests.WithLiveEvents))).GetJSON("/api/data").AssertJSONPath("uses_listen_together", true)
+	tests.LogIn(tests.New(t, tests.WithLiveEvents)).GetJSON("/api/data").AssertJSONPath("uses_listen_together", false)
+	tests.LogIn(tests.Plus(tests.New(t))).GetJSON("/api/data").AssertJSONPath("uses_listen_together", false)
+}
+
 func TestAGuestWhoJoinsGetsTheQueueWhereTheHostIs(t *testing.T) {
 	listeners := listenTogether(t)
 	listeners.path = "/api/listening-sessions/" + listeners.start(listeners.host, 12.5, listeners.songs...).Token
