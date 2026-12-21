@@ -350,6 +350,7 @@ interface ListeningSessionMember {
 interface ListeningSession {
   type: 'listening-sessions'
   token: string
+  code: string
   current_song_id: Playable['id'] | null
   anchor_position: number
   anchored_at: number

@@ -14,6 +14,11 @@ func FindListeningSession(ctx context.Context, token string) (*models.ListeningS
 	return optional(model.Query[models.ListeningSession]().With("members").WhereEq("token", token).First(ctx))
 }
 
+// FindListeningSessionToken is nil when no session has the code.
+func FindListeningSessionToken(ctx context.Context, code string) (*string, error) {
+	return optional(model.Query[models.ListeningSession]().WhereEq("code", code).Value[string](ctx, "token"))
+}
+
 // LockListeningSession keeps other changes of the session waiting until the transaction ends.
 func LockListeningSession(ctx context.Context, token string) (*models.ListeningSession, error) {
 	return optional(model.Query[models.ListeningSession]().

@@ -10,19 +10,25 @@ moment, and anyone can play, pause, skip, seek or change the queue for all.
 ## Starting a Session
 
 1. Add some songs to your queue and open the **Current Queue** screen.
-2. Click the **Listen Together** button. Koel starts a session and copies an invite link.
-3. Send the link to the people you want to listen with. They join by opening it.
+2. Click the **Listen Together** button and choose **Start a Session**. Koel starts a session, copies its invite link,
+   and shows its six-character code.
+3. Send the link or the code to the people you want to listen with.
 
 While you're in a session, the Current Queue screen shows who is listening, and the footer's queue icon lights up.
-Click the **Listen Together** button again to copy the invite link once more or to leave.
+Click the **Listen Together** button again to see the code, copy it or an invite link, or leave.
+
+## Joining a Session
+
+Open the **Current Queue** screen, click the **Listen Together** button and choose **Join with a Code**. Type the code,
+and you join as soon as all six characters are in. Opening an invite link works too.
 
 ## While Listening
 
-* Members can play the session's songs even when the songs aren't shared with them, but can't open, favorite,
+- Members can play the session's songs even when the songs aren't shared with them, but can't open, favorite,
   download or add those songs to playlists.
-* Members who close Koel stay in the session, faded in the list until they come back. A reloaded page takes its place
+- Members who close Koel stay in the session, faded in the list until they come back. A reloaded page takes its place
   in the session again.
-* While someone else in your session has Koel open, the window's edge glows softly in moving colors. To turn this off,
+- While someone else in your session has Koel open, the window's edge glows softly in moving colors. To turn this off,
   switch off **Glow while listening together** in your [preferences](../usage/profile-preferences#preferences).
 
 ## Leaving and Ending

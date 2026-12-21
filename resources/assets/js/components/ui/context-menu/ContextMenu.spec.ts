@@ -142,4 +142,35 @@ describe('contextMenu', () => {
     await h.user.keyboard('{ArrowLeft}')
     expect(parentItem.getAttribute('aria-expanded')).toBe('false')
   })
+
+  it('moves to the button of a row that is not a menu item, and lets Enter press it', async () => {
+    h.mock(HTMLElement.prototype, 'showPopover')
+    const onButtonClick = vi.fn()
+
+    const MenuWithPlainRow = defineComponent({
+      components: { ContextMenuItem },
+      setup: () => ({ onButtonClick }),
+      template: `
+        <ul>
+          <li><button type="button" @click="onButtonClick">Copy</button></li>
+          <ContextMenuItem>Leave</ContextMenuItem>
+        </ul>
+      `,
+    })
+
+    const options = shallowRef<any>({ component: null, position: { top: 0, left: 0 } })
+    h.render(Component, provide(options))
+
+    options.value = { component: MenuWithPlainRow, position: { top: 100, left: 200 } }
+    await h.tick(2)
+
+    await h.user.keyboard('{ArrowDown}')
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Copy', hidden: true }))
+
+    await h.user.keyboard('{Enter}')
+    expect(onButtonClick).toHaveBeenCalled()
+
+    await h.user.keyboard('{ArrowDown}')
+    expect(document.activeElement).toBe(screen.getByRole('menuitem', { hidden: true }))
+  })
 })

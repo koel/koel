@@ -137,10 +137,13 @@ const showSubmenu = async (item: MenuItem, submenu: HTMLElement) => {
 }
 
 const getMenuItems = (container: HTMLElement): HTMLElement[] =>
-  Array.from(container.querySelectorAll<HTMLElement>('li:not(.separator)')).filter((li: HTMLElement) => {
-    const closestSubmenu = li.closest('.submenu')
-    return !closestSubmenu || closestSubmenu === container
-  })
+  Array.from(container.querySelectorAll<HTMLElement>('li:not(.separator)'))
+    .filter((li: HTMLElement) => {
+      const closestSubmenu = li.closest('.submenu')
+      return !closestSubmenu || closestSubmenu === container
+    })
+    .map(li => (li.hasAttribute('tabindex') ? li : li.querySelector<HTMLElement>(':scope > button')))
+    .filter((item): item is HTMLElement => item !== null)
 
 const getFocusedItem = (): HTMLElement | null => {
   const active = document.activeElement as HTMLElement | null
@@ -187,7 +190,7 @@ const navigateVertical = (direction: 'up' | 'down') => {
   }
 
   const focused = getFocusedItem()
-  const currentIndex = focused ? items.indexOf(focused) : -1
+  const currentIndex = focused ? items.findIndex(item => item.closest('li') === focused) : -1
 
   let nextIndex: number
 
@@ -270,8 +273,10 @@ const onKeyDown = (event: KeyboardEvent) => {
       break
 
     case 'Enter':
-      event.preventDefault()
-      activateFocused()
+      if (document.activeElement?.matches('li')) {
+        event.preventDefault()
+        activateFocused()
+      }
       break
 
     case 'Escape':

@@ -97,6 +97,10 @@ dialog {
     }
   }
 
+  &:has(> .narrow) {
+    @apply md:min-w-0;
+  }
+
   &.resizable[open] {
     @apply flex flex-col;
   }

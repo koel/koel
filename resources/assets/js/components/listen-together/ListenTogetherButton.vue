@@ -1,5 +1,5 @@
 <template>
-  <div v-if="session || canStart" class="flex items-center gap-1">
+  <div v-if="session || canListenTogether" class="flex items-center gap-1">
     <BtnGroup>
       <Btn
         v-koel-tooltip
@@ -17,7 +17,7 @@
     <UserAvatarStack
       v-if="session"
       :away-user-ids="awayMemberIds"
-      :users="session.members"
+      :users="members"
       class="members flex! items-center"
     />
   </div>
@@ -28,40 +28,38 @@ import { faUserGroup } from '@fortawesome/free-solid-svg-icons'
 import { computed } from 'vue'
 import { listenTogetherService } from '@/services/listenTogetherService'
 import { socketService } from '@/services/socketService'
-import { queueStore } from '@/stores/queueStore'
-import { copyText, defineAsyncComponent } from '@/utils/helpers'
+import { userStore } from '@/stores/userStore'
+import { defineAsyncComponent } from '@/utils/helpers'
 import { useContextMenu } from '@/composables/useContextMenu'
-import { useErrorHandler } from '@/composables/useErrorHandler'
 import { useKoelPlus } from '@/composables/useKoelPlus'
-import { useMessageToaster } from '@/composables/useMessageToaster'
 
 import Btn from '@/components/ui/form/Btn.vue'
 import BtnGroup from '@/components/ui/form/BtnGroup.vue'
 import UserAvatarStack from '@/components/user/UserAvatarStack.vue'
 
 const ContextMenu = defineAsyncComponent(() => import('@/components/listen-together/ListenTogetherContextMenu.vue'))
+const StartContextMenu = defineAsyncComponent(
+  () => import('@/components/listen-together/ListenTogetherStartContextMenu.vue'),
+)
 
 const { isPlus } = useKoelPlus()
-const { toastSuccess } = useMessageToaster()
 const { openContextMenu } = useContextMenu()
 
 const session = computed(() => listenTogetherService.state.session)
+const members = computed(() =>
+  (session.value?.members ?? []).toSorted(
+    (a, b) => Number(b.id === userStore.current.id) - Number(a.id === userStore.current.id),
+  ),
+)
 const awayMemberIds = computed(() =>
   (session.value?.members ?? []).filter(({ is_connected }) => !is_connected).map(({ id }) => id),
 )
-const canStart = computed(() => isPlus.value && socketService.reachesBrowsers() && queueStore.all.length > 0)
-
-const start = async () => {
-  try {
-    await copyText(await listenTogetherService.start())
-    toastSuccess('Invite link copied.')
-  } catch (error: unknown) {
-    useErrorHandler().handleHttpError(error)
-  }
-}
+const canListenTogether = computed(() => isPlus.value && socketService.reachesBrowsers())
 
 const onClick = (event: MouseEvent) =>
-  session.value ? openContextMenu<'LISTEN_TOGETHER'>(ContextMenu, event, {}) : start()
+  session.value
+    ? openContextMenu<'LISTEN_TOGETHER'>(ContextMenu, event, {})
+    : openContextMenu<'LISTEN_TOGETHER_START'>(StartContextMenu, event, {})
 </script>
 
 <style lang="postcss" scoped>

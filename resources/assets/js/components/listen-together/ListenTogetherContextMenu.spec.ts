@@ -1,6 +1,8 @@
 import { screen, waitFor } from '@testing-library/vue'
 import { describe, expect, it, vi } from 'vite-plus/test'
+import { shallowRef } from 'vue'
 import { createHarness } from '@/__tests__/TestHarness'
+import { ContextMenuKey } from '@/config/symbols'
 import { listenTogetherService } from '@/services/listenTogetherService'
 import { copyText } from '@/utils/helpers'
 import Component from './ListenTogetherContextMenu.vue'
@@ -30,7 +32,7 @@ describe('listenTogetherContextMenu.vue', () => {
     },
   })
 
-  const renderForMember = ({ isHost }: { isHost: boolean }) => {
+  const renderForMember = ({ isHost }: { isHost: boolean }, menu = shallowRef<any>({ component: null })) => {
     const user = h.factory('user').make() as CurrentUser
 
     const makeMember = (id: string, is_host: boolean): ListeningSessionMember => ({
@@ -44,6 +46,7 @@ describe('listenTogetherContextMenu.vue', () => {
     listenTogetherService.state.session = {
       type: 'listening-sessions',
       token: crypto.randomUUID(),
+      code: 'K7QF3M',
       current_song_id: null,
       anchor_position: 0,
       anchored_at: 0,
@@ -54,12 +57,23 @@ describe('listenTogetherContextMenu.vue', () => {
       members: [makeMember(user.id, isHost), makeMember(crypto.randomUUID(), !isHost)],
     }
 
-    h.actingAsUser(user).render(Component)
+    h.actingAsUser(user).render(Component, { global: { provide: { [ContextMenuKey as symbol]: menu } } })
   }
+
+  it('hides the code and closes once the session ends', async () => {
+    const menu = shallowRef<any>({ component: Component, position: { top: 0, left: 0 } })
+    renderForMember({ isHost: true }, menu)
+    expect(screen.getByTestId('listen-together-code')).toBeTruthy()
+
+    listenTogetherService.state.session = null
+
+    await waitFor(() => expect(screen.queryByTestId('listen-together-code')).toBeNull())
+    expect(menu.value.component).toBeNull()
+  })
 
   it('copies the invite link', async () => {
     h.mock(listenTogetherService, 'inviteLink').mockReturnValue('https://koel.test/listen-together/abc')
-    h.render(Component)
+    renderForMember({ isHost: true })
 
     await h.user.click(screen.getByText('Copy Invite Link'))
 
@@ -68,7 +82,7 @@ describe('listenTogetherContextMenu.vue', () => {
 
   it('leaves the session', async () => {
     const leaveMock = h.mock(listenTogetherService, 'leave').mockResolvedValue(undefined)
-    h.render(Component)
+    renderForMember({ isHost: true })
 
     await h.user.click(screen.getByText('Leave'))
 

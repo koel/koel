@@ -2,6 +2,7 @@ package models
 
 import (
 	"context"
+	"crypto/rand"
 	"encoding/json/jsontext"
 	"slices"
 	"time"
@@ -220,6 +221,7 @@ const ListeningSessionIdleTime = 30 * time.Minute
 type ListeningSession struct {
 	ID             int64      `json:"id"`
 	Token          string     `json:"token"`
+	Code           string     `json:"code"`
 	HostID         int64      `json:"host_id"`
 	CurrentSongID  *string    `json:"current_song_id"`
 	AnchorPosition float64    `json:"anchor_position" db:",default"`
@@ -240,7 +242,28 @@ func (session *ListeningSession) Creating(context.Context) error {
 		session.Token = str.UUID()
 	}
 
+	if session.Code == "" {
+		session.Code = NewListeningSessionCode()
+	}
+
 	return nil
+}
+
+const (
+	ListeningSessionCodeLength = 6
+	listeningSessionCodeChars  = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+)
+
+// NewListeningSessionCode is a code people can read out and type, so it leaves out letters and digits that look alike.
+func NewListeningSessionCode() string {
+	code := make([]byte, ListeningSessionCodeLength)
+	rand.Read(code)
+
+	for i, b := range code {
+		code[i] = listeningSessionCodeChars[int(b)%len(listeningSessionCodeChars)]
+	}
+
+	return string(code)
 }
 
 // IsIdle reports whether nobody has played anything for half an hour.
