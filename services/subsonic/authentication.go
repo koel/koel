@@ -17,8 +17,8 @@ import (
 
 // Wrong API keys count together for everyone on the same network, so they get more room.
 var (
-	wrongKeysPerUsername  = rate.PerMinute(10)
-	wrongKeysPerNetwork = rate.PerMinute(60)
+	wrongKeysPerUsername = rate.PerMinute(10)
+	wrongKeysPerNetwork  = rate.PerMinute(60)
 )
 
 // Credentials are an API key, or a username with either a token and its salt or a password. Both stand for the API
