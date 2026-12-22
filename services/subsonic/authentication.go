@@ -15,10 +15,10 @@ import (
 	"app/support"
 )
 
-// Wrong API keys count together for everyone behind an IP address, so they get more room.
+// Wrong API keys count together for everyone on the same network, so they get more room.
 var (
-	wrongKeysPerUsername  = rate.PerMinute(10)
-	wrongKeysPerIPAddress = rate.PerMinute(60)
+	wrongKeysPerUsername = rate.PerMinute(10)
+	wrongKeysPerNetwork  = rate.PerMinute(60)
 )
 
 // Credentials are an API key, or a username with either a token and its salt or a password. Both stand for the API
@@ -32,8 +32,8 @@ type Credentials struct {
 }
 
 // Authenticate uses the first kind of credentials given. Only wrong ones are limited, so a device with an old key
-// doesn't lock out the others behind its IP address.
-func Authenticate(ctx context.Context, credentials Credentials, ip string) (*models.User, error) {
+// doesn't lock out the others on its network.
+func Authenticate(ctx context.Context, credentials Credentials, network string) (*models.User, error) {
 	if !credentials.areComplete() {
 		return nil, ErrMissingParameter
 	}
@@ -44,19 +44,19 @@ func Authenticate(ctx context.Context, credentials Credentials, ip string) (*mod
 	}
 
 	if user == nil || user.IsPendingDeletion() {
-		return nil, credentials.refuse(ctx, ip)
+		return nil, credentials.refuse(ctx, network)
 	}
 
 	return user, nil
 }
 
-func (credentials Credentials) refuse(ctx context.Context, ip string) error {
+func (credentials Credentials) refuse(ctx context.Context, network string) error {
 	username, limit := strings.ToLower(credentials.Username), wrongKeysPerUsername
 	if credentials.APIKey != "" {
-		username, limit = "", wrongKeysPerIPAddress
+		username, limit = "", wrongKeysPerNetwork
 	}
 
-	key := support.CacheKey("failed Subsonic sign-ins", username, ip)
+	key := support.CacheKey("failed Subsonic sign-ins", username, network)
 	_, err := rate.Attempt(ctx, key, limit)
 
 	return cmp.Or(err, error(ErrInvalidCredentials))
