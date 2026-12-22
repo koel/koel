@@ -284,7 +284,7 @@ func youTubeAPIKey(ctx context.Context) (string, error) {
 
 type testEmail struct{}
 
-func (testEmail) Build() mail.Message {
+func (testEmail) Build(context.Context) mail.Message {
 	return mail.Message{Subject: "Koel test email", Text: "This is a test email."}
 }
 

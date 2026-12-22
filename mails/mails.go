@@ -30,25 +30,25 @@ type ResetPassword struct {
 	Minutes int
 }
 
-func (m ResetPassword) Build() mail.Message {
+func (m ResetPassword) Build(context.Context) mail.Message {
 	return mail.Message{Subject: "Reset your " + m.Brand + " password", View: "mails.reset-password", Data: m}
 }
 
 type PasswordChanged struct{ Branded }
 
-func (m PasswordChanged) Build() mail.Message {
+func (m PasswordChanged) Build(context.Context) mail.Message {
 	return mail.Message{Subject: "Your password was changed", View: "mails.password-changed", Data: m}
 }
 
 type TwoFactorEnabled struct{ Branded }
 
-func (m TwoFactorEnabled) Build() mail.Message {
+func (m TwoFactorEnabled) Build(context.Context) mail.Message {
 	return mail.Message{Subject: "Two-factor authentication was turned on", View: "mails.two-factor-enabled", Data: m}
 }
 
 type TwoFactorDisabled struct{ Branded }
 
-func (m TwoFactorDisabled) Build() mail.Message {
+func (m TwoFactorDisabled) Build(context.Context) mail.Message {
 	return mail.Message{Subject: "Two-factor authentication was turned off", View: "mails.two-factor-disabled", Data: m}
 }
 
@@ -58,7 +58,7 @@ type ConfirmEmailChange struct {
 	URL      string
 }
 
-func (m ConfirmEmailChange) Build() mail.Message {
+func (m ConfirmEmailChange) Build(context.Context) mail.Message {
 	return mail.Message{Subject: "Confirm your new email address", View: "mails.confirm-email-change", Data: m}
 }
 
@@ -67,7 +67,7 @@ type EmailChangeRequested struct {
 	NewEmail string
 }
 
-func (m EmailChangeRequested) Build() mail.Message {
+func (m EmailChangeRequested) Build(context.Context) mail.Message {
 	return mail.Message{Subject: "Your email address is being changed", View: "mails.email-change-requested", Data: m}
 }
 
@@ -77,7 +77,7 @@ type EmailChanged struct {
 	NewEmail      string
 }
 
-func (m EmailChanged) Build() mail.Message {
+func (m EmailChanged) Build(context.Context) mail.Message {
 	return mail.Message{Subject: "Your email address was changed", View: "mails.email-changed", Data: m}
 }
 
@@ -88,7 +88,7 @@ type UserInvite struct {
 	URL         string
 }
 
-func (m UserInvite) Build() mail.Message {
+func (m UserInvite) Build(context.Context) mail.Message {
 	return mail.Message{Subject: "Invitation to join " + m.Brand, View: "mails.user-invite", Data: m}
 }
 
