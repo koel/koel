@@ -246,7 +246,7 @@ return [
         'enabled' => env('PROXY_AUTH_ENABLED', false),
         'user_header' => env('PROXY_AUTH_USER_HEADER', 'remote-user'),
         'preferred_name_header' => env('PROXY_AUTH_PREFERRED_NAME_HEADER', 'remote-preferred-name'),
-        'allow_list' => array_map(static fn ($entry) => trim($entry), explode(',', env('PROXY_AUTH_ALLOW_LIST', ''))),
+        'allow_list' => array_map(trim(...), explode(',', env('PROXY_AUTH_ALLOW_LIST', ''))),
     ],
 
     'sso' => [
