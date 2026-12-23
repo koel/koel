@@ -192,9 +192,24 @@ jobs:
 
             - name: Deactivate the license
               if: always()
-              # Frees the license's seat. Koel only asks for confirmation on a terminal, so script gives it one, and
-              # yes answers.
-              run: yes | script -qec './koel koel:license:deactivate' /dev/null >/dev/null 2>&1 || true
+              # Frees the license's seat. Koel only asks for confirmation on a terminal, so script gives it one. The
+              # prompt reads one key at a time, so the answer is typed slowly: a flood of keys arrives as one unknown
+              # key. The output stays hidden, as it names the licensee.
+              run: |
+                  answer() {
+                      for _ in $(seq 1 20); do
+                          printf y
+                          sleep 0.3
+                          printf '\r'
+                          sleep 0.7
+                      done
+                  }
+                  output=$(answer | script -qec './koel koel:license:deactivate' /dev/null 2>&1 || true)
+                  if grep -q 'has been deactivated' <<<"$output"; then
+                      echo "The license is deactivated."
+                  else
+                      echo "::warning::The license could not be deactivated."
+                  fi
 
             - name: Upload logs on failure
               if: failure()
