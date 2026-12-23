@@ -43,7 +43,7 @@ class EqualizerPresetTest extends TestCase
         self::assertNotEmpty($response['id']);
         self::assertSame('My Bass', $response['name']);
         self::assertSame(1.5, $response['preamp']);
-        self::assertSame(array_map('floatval', self::VALID_GAINS), array_map('floatval', $response['gains']));
+        self::assertSame(array_map(floatval(...), self::VALID_GAINS), array_map(floatval(...), $response['gains']));
 
         $user->refresh();
         self::assertCount(1, $user->preferences->equalizerPresets);

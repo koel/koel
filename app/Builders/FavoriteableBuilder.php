@@ -27,7 +27,7 @@ abstract class FavoriteableBuilder extends Builder
     {
         $joinMethod = $favoritesOnly ? 'join' : 'leftJoin';
 
-        $this->$joinMethod('favorites', function (JoinClause $join): void {
+        $this->{$joinMethod}('favorites', function (JoinClause $join): void {
             $joinColumn = $this->model->getTable() . '.' . $this->model->getKeyName();
 
             $join->on('favorites.favoriteable_id', $joinColumn)->where(

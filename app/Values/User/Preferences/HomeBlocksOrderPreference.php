@@ -21,6 +21,6 @@ class HomeBlocksOrderPreference extends Preference
     /** @return list<string> */
     protected function cast(mixed $value): array
     {
-        return is_array($value) ? array_values(array_filter($value, 'is_string')) : [];
+        return is_array($value) ? array_values(array_filter($value, is_string(...))) : [];
     }
 }

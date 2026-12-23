@@ -24,7 +24,7 @@ use Throwable;
 // @mago-ignore lint:cyclomatic-complexity
 class LicenseService implements LicenseServiceInterface
 {
-    private const UNKNOWN_STATUS_CACHE_TTL_IN_MINUTES = 15;
+    private const int UNKNOWN_STATUS_CACHE_TTL_IN_MINUTES = 15;
 
     private ?LicenseStatus $resolvedStatus = null;
 

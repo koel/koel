@@ -3,8 +3,9 @@
 namespace App\Values\WatchRecord;
 
 use App\Values\WatchRecord\Contracts\WatchRecordInterface;
+use Stringable;
 
-abstract class WatchRecord implements WatchRecordInterface
+abstract class WatchRecord implements WatchRecordInterface, Stringable
 {
     /**
      * Array of the occurred events.
@@ -17,19 +18,16 @@ abstract class WatchRecord implements WatchRecordInterface
     protected string $path;
 
     /**
-     * The input of the watch record.
-     * For example, an inotifywatch record should have an input similar to
-     * "DELETE /var/www/media/song.mp3".
-     */
-    protected string $input;
-
-    /**
      * @param string $input The output from a watcher command (which is an input for our script)
      */
-    public function __construct(string $input)
-    {
-        $this->input = $input;
-    }
+    public function __construct(
+        /**
+         * The input of the watch record.
+         * For example, an inotifywatch record should have an input similar to
+         * "DELETE /var/www/media/song.mp3".
+         */
+        protected string $input,
+    ) {}
 
     public function isFile(): bool
     {

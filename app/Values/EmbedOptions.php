@@ -7,8 +7,9 @@ use App\Facades\License;
 use Illuminate\Contracts\Support\Arrayable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
+use Stringable;
 
-class EmbedOptions implements Arrayable
+class EmbedOptions implements Arrayable, Stringable
 {
     private function __construct(
         public string $theme,

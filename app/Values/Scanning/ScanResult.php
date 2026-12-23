@@ -3,8 +3,9 @@
 namespace App\Values\Scanning;
 
 use App\Enums\ScanResultType;
+use Stringable;
 
-final readonly class ScanResult
+final readonly class ScanResult implements Stringable
 {
     private function __construct(
         public string $path,

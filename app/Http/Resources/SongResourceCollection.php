@@ -7,7 +7,7 @@ use Illuminate\Http\Resources\Json\ResourceCollection;
 
 class SongResourceCollection extends ResourceCollection
 {
-    protected ?User $user;
+    protected ?User $user = null;
 
     public function for(?User $user): static
     {

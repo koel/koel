@@ -95,7 +95,7 @@ class HandlePresignedSongUploadJobTest extends TestCase
         $job->setJob(Mockery::mock(Job::class));
 
         try {
-            app()->call([$job, 'handle']);
+            app()->call($job->handle(...));
         } catch (Exception $e) {
             $job->failed($e);
         }

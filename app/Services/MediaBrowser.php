@@ -18,7 +18,7 @@ class MediaBrowser
     /** @var array<string, Folder> */
     private static array $folderCache = [];
 
-    private static ?string $mediaPath;
+    private static ?string $mediaPath = null;
 
     public function __construct(
         private readonly FolderRepository $folderRepository,

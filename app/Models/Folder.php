@@ -48,7 +48,7 @@ class Folder extends Model
 
     public function parent(): BelongsTo
     {
-        return $this->belongsTo(__CLASS__);
+        return $this->belongsTo(self::class);
     }
 
     public function uploader(): BelongsTo
@@ -58,7 +58,7 @@ class Folder extends Model
 
     public function subfolders(): HasMany
     {
-        return $this->hasMany(__CLASS__, 'parent_id')->orderBy('path');
+        return $this->hasMany(self::class, 'parent_id')->orderBy('path');
     }
 
     public function browsableBy(User $user): bool
