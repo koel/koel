@@ -38,14 +38,14 @@ class ScannerCacheStrategyTest extends TestCase
     #[Test]
     public function differentKeysAreCachedIndependently(): void
     {
-        $a = $this->cache->remember('a', static fn () => 'foo');
-        $b = $this->cache->remember('b', static fn () => 'bar');
+        $a = $this->cache->remember('a', static fn (): string => 'foo');
+        $b = $this->cache->remember('b', static fn (): string => 'bar');
 
         self::assertSame('foo', $a);
         self::assertSame('bar', $b);
 
-        $a2 = $this->cache->remember('a', static fn () => 'baz');
-        $b2 = $this->cache->remember('b', static fn () => 'qux');
+        $a2 = $this->cache->remember('a', static fn (): string => 'baz');
+        $b2 = $this->cache->remember('b', static fn (): string => 'qux');
 
         self::assertSame('foo', $a2);
         self::assertSame('bar', $b2);
@@ -61,15 +61,15 @@ class ScannerCacheStrategyTest extends TestCase
         }
 
         // Last entry before eviction
-        $valueForK1 = $this->cache->remember('k1', static function (): void {
+        $valueForK1 = $this->cache->remember('k1', static function (): never {
             throw new RuntimeException('Callback for k1 should not be executed before eviction.');
         });
         self::assertSame(1, $valueForK1);
 
         //Trigger eviction
-        $this->cache->remember('k4', static fn () => 4);
+        $this->cache->remember('k4', static fn (): int => 4);
 
-        $new = $this->cache->remember('k1', static fn () => 9999);
+        $new = $this->cache->remember('k1', static fn (): int => 9999);
         self::assertSame(9999, $new);
     }
 }

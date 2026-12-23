@@ -18,7 +18,10 @@ class UpdatePlaylistTest extends PlusTestCase
         $collaborator = create_user();
         $playlist->addCollaborator($collaborator);
         $songs = Song::factory()->for($collaborator, 'owner')->count(2)->create();
-        $songParams = implode('&', array_map(static fn (Song $song) => 'songIdToAdd=' . $song->id, $songs->all()));
+        $songParams = implode('&', array_map(
+            static fn (Song $song): string => 'songIdToAdd=' . $song->id,
+            $songs->all(),
+        ));
 
         $this
             ->getJson(

@@ -181,7 +181,7 @@ class WorkerProcessPoolTest extends TestCase
                     onOutputLine: static function (string $line) use (&$runningWorkerPid): void {
                         $runningWorkerPid = (int) $line;
                     },
-                    onWorkerFailure: static fn () => throw new RuntimeException('Worker failed'),
+                    onWorkerFailure: static fn (): never => throw new RuntimeException('Worker failed'),
                 );
             },
             RuntimeException::class,

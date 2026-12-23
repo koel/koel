@@ -180,7 +180,7 @@ function simple_hash(?string $string): string
 
 function is_image(string $path): bool
 {
-    return rescue(static fn () => (bool) exif_imagetype($path)) ?? false;
+    return rescue(static fn (): bool => (bool) exif_imagetype($path)) ?? false;
 }
 
 /**

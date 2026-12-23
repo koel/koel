@@ -70,7 +70,7 @@ class DropboxStorageTest extends PlusTestCase
         /** @var DropboxStorage $service */
         $service = app(DropboxStorage::class);
 
-        Http::assertSent(static function (Request $request) {
+        Http::assertSent(static function (Request $request): bool {
             return (
                 $request->hasHeader('Authorization', 'Basic ' . base64_encode('dropbox-key:dropbox-secret'))
                 && $request->isForm()

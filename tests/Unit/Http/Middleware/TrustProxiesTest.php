@@ -43,7 +43,7 @@ class TrustProxiesTest extends TestCase
             'HTTP_X_FORWARDED_HOST' => 'forwarded.example',
         ]);
 
-        (new TrustProxies())->handle($request, static fn () => null);
+        (new TrustProxies())->handle($request, static fn (): null => null);
 
         return $request;
     }

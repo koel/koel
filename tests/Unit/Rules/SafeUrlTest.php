@@ -23,7 +23,7 @@ class SafeUrlTest extends TestCase
     {
         $failed = false;
 
-        $this->rule->validate('url', $url, static function () use (&$failed) { // @phpstan-ignore argument.type
+        $this->rule->validate('url', $url, static function () use (&$failed): void { // @phpstan-ignore argument.type
             $failed = true;
         });
 
@@ -88,7 +88,7 @@ class SafeUrlTest extends TestCase
     #[Test]
     public function rejectsUnreachableUrls(): void
     {
-        Http::fake(static fn () => throw new RuntimeException('Connection refused'));
+        Http::fake(static fn (): never => throw new RuntimeException('Connection refused'));
 
         self::assertFalse($this->passes('https://8.8.8.8/feed'));
     }

@@ -17,7 +17,7 @@ class AddBuildHeaderTest extends TestCase
         $buildIdentifier = Mockery::mock(BuildIdentifier::class);
         $buildIdentifier->expects('getId')->andReturn($build);
 
-        return (new AddBuildHeader($buildIdentifier))->handle(new Request(), static fn () => new Response());
+        return (new AddBuildHeader($buildIdentifier))->handle(new Request(), static fn (): Response => new Response());
     }
 
     #[Test]

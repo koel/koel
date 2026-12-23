@@ -18,7 +18,7 @@ class RadioStreamService
      */
     public function stream(RadioStation $station): StreamedResponse
     {
-        return new StreamedResponse(function () use ($station) {
+        return new StreamedResponse(function () use ($station): void {
             $stream = $this->connector->connect($station->url);
 
             if (!$stream) {

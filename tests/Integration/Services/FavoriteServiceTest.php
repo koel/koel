@@ -117,7 +117,9 @@ class FavoriteServiceTest extends TestCase
             ]);
         }
 
-        Event::assertDispatched(MultipleSongsLiked::class, static function (MultipleSongsLiked $event) use ($user) {
+        Event::assertDispatched(MultipleSongsLiked::class, static function (MultipleSongsLiked $event) use (
+            $user,
+        ): bool {
             return $event->songs->count() === 2 && $event->user->is($user);
         });
     }
@@ -167,7 +169,9 @@ class FavoriteServiceTest extends TestCase
             $this->assertDatabaseMissing(Favorite::class, ['id' => $favorite->id]);
         }
 
-        Event::assertDispatched(MultipleSongsUnliked::class, static function (MultipleSongsUnliked $event) use ($user) {
+        Event::assertDispatched(MultipleSongsUnliked::class, static function (MultipleSongsUnliked $event) use (
+            $user,
+        ): bool {
             return $event->songs->count() === 2 && $event->user->is($user);
         });
     }

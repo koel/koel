@@ -55,7 +55,7 @@ class ImageStorage
             return ImageChange::make(ImageChangeType::REMOVE);
         }
 
-        $fileName = rescue(fn () => $this->storeImage($source));
+        $fileName = rescue(fn (): string => $this->storeImage($source));
 
         return $fileName
             ? ImageChange::make(ImageChangeType::REPLACE, $fileName)

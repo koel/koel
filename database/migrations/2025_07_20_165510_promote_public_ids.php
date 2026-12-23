@@ -32,16 +32,21 @@ return new class extends Migration {
                 $table->timestamps();
             });
 
-            DB::table('artists_new')->insert(DB::table('artists')->get()->map(static function ($artist) {
-                return [
-                    'id' => $artist->public_id,
-                    'name' => $artist->name,
-                    'image' => $artist->image,
-                    'user_id' => $artist->user_id,
-                    'created_at' => $artist->created_at,
-                    'updated_at' => $artist->updated_at,
-                ];
-            })->toArray());
+            DB::table('artists_new')->insert(
+                DB::table('artists')
+                    ->get()
+                    ->map(static function ($artist): array {
+                        return [
+                            'id' => $artist->public_id,
+                            'name' => $artist->name,
+                            'image' => $artist->image,
+                            'user_id' => $artist->user_id,
+                            'created_at' => $artist->created_at,
+                            'updated_at' => $artist->updated_at,
+                        ];
+                    })
+                    ->toArray(),
+            );
 
             Schema::dropIfExists('artists');
             Schema::rename('artists_new', 'artists');
@@ -58,19 +63,24 @@ return new class extends Migration {
                 $table->timestamps();
             });
 
-            DB::table('albums_new')->insert(DB::table('albums')->get()->map(static function ($album) {
-                return [
-                    'id' => $album->public_id,
-                    'name' => $album->name,
-                    'cover' => $album->cover,
-                    'artist_id' => $album->artist_ulid,
-                    'artist_name' => $album->artist_name,
-                    'year' => $album->year,
-                    'user_id' => $album->user_id,
-                    'created_at' => $album->created_at,
-                    'updated_at' => $album->updated_at,
-                ];
-            })->toArray());
+            DB::table('albums_new')->insert(
+                DB::table('albums')
+                    ->get()
+                    ->map(static function ($album): array {
+                        return [
+                            'id' => $album->public_id,
+                            'name' => $album->name,
+                            'cover' => $album->cover,
+                            'artist_id' => $album->artist_ulid,
+                            'artist_name' => $album->artist_name,
+                            'year' => $album->year,
+                            'user_id' => $album->user_id,
+                            'created_at' => $album->created_at,
+                            'updated_at' => $album->updated_at,
+                        ];
+                    })
+                    ->toArray(),
+            );
 
             Schema::dropIfExists('albums');
             Schema::rename('albums_new', 'albums');

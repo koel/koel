@@ -236,7 +236,7 @@ class GetAlbumList2Test extends TestCase
         )->assertOk();
 
         $albums = $response->json('subsonic-response.albumList2.album');
-        $tuples = array_map(static fn (array $a) => [$a['artist'], $a['name']], $albums);
+        $tuples = array_map(static fn (array $a): array => [$a['artist'], $a['name']], $albums);
 
         self::assertSame([['Alice', 'A Album'], ['Alice', 'Z Album'], ['Bob', 'A Album']], $tuples);
     }

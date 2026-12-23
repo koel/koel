@@ -53,7 +53,7 @@ class AiControllerTest extends PlusTestCase
         $this->postAs('api/ai/prompt', ['prompt' => 'Play some jazz'], $user)->assertSuccessful();
 
         KoelAssistant::assertPrompted(
-            static fn (AgentPrompt $prompt) => (
+            static fn (AgentPrompt $prompt): bool => (
                 $prompt->provider instanceof Provider
                 && $prompt->provider->driver() === 'anthropic'
                 && $prompt->provider->providerCredentials()['key'] === 'sk-ant-test'

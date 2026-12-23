@@ -102,11 +102,11 @@ class AlbumResource extends JsonResource
             'mbid' => $this->when($musicBrainzEnabled && !$embedding, $this->album->mbid),
             'year' => $this->album->year,
             'description' => $this->unless($embedding, $this->album->description),
-            'is_external' => $this->unless($embedding, fn () => $isPlus && $this->album->user_id !== $user->id),
+            'is_external' => $this->unless($embedding, fn (): bool => $isPlus && $this->album->user_id !== $user->id),
             'favorite' => $this->unless($embedding, $this->album->favorite),
-            'length' => $this->unless($embedding, fn () => (float) ($this->album->length ?? 0)),
-            'rating' => $this->unless($embedding, fn () => (int) ($this->album->rating ?? 0)),
-            'permissions' => $this->unless($embedding, fn () => [
+            'length' => $this->unless($embedding, fn (): float => (float) ($this->album->length ?? 0)),
+            'rating' => $this->unless($embedding, fn (): int => (int) ($this->album->rating ?? 0)),
+            'permissions' => $this->unless($embedding, fn (): array => [
                 'edit' => $user->can('edit', $this->album),
             ]),
         ];

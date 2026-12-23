@@ -72,7 +72,7 @@ final class AlbumInformation implements Arrayable
     {
         $self = clone $this;
 
-        $self->tracks = collect($tracks)->map(static function (array $track) {
+        $self->tracks = collect($tracks)->map(static function (array $track): array {
             $recordingMbid = Arr::get($track, 'recording.id');
 
             return [

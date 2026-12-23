@@ -61,7 +61,7 @@ class PlaylistResource extends JsonResource
             'order' => $this->unless($embedding, $this->playlist->smart_order),
             'cover' => image_storage_url($this->playlist->cover),
             'created_at' => $this->unless($embedding, $this->playlist->created_at),
-            'permissions' => $this->unless($embedding, fn () => [
+            'permissions' => $this->unless($embedding, fn (): array => [
                 'edit' => $user->can('edit', $this->playlist),
                 'delete' => $user->can('delete', $this->playlist),
             ]),

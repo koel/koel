@@ -109,7 +109,9 @@ class ReleaseCommand extends Command
                 label: 'Enter the version you want to release',
                 placeholder: $patchVersion,
                 required: true,
-                validate: static fn (string $value) => self::tryParseVersion($value) ? null : 'Invalid version format',
+                validate: static fn (string $value): ?string => self::tryParseVersion($value)
+                    ? null
+                    : 'Invalid version format',
             );
         }
 

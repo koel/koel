@@ -69,7 +69,7 @@ class FavoriteService
             }
         });
 
-        $songs = $entities->filter(static fn (Model $entity) => $entity instanceof Song);
+        $songs = $entities->filter(static fn (Model $entity): bool => $entity instanceof Song);
 
         if ($songs->isNotEmpty()) {
             event(new MultipleSongsLiked($songs, $user));
@@ -95,7 +95,7 @@ class FavoriteService
             }
         });
 
-        $songs = $entities->filter(static fn (Model $entity) => $entity instanceof Song);
+        $songs = $entities->filter(static fn (Model $entity): bool => $entity instanceof Song);
 
         if ($songs->isNotEmpty()) {
             event(new MultipleSongsUnliked($songs, $user));

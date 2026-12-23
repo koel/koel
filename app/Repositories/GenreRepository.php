@@ -34,7 +34,7 @@ class GenreRepository extends Repository
             )
             ->toBase()
             ->get()
-            ->map(static fn (object $genre) => GenreSummary::make(
+            ->map(static fn (object $genre): GenreSummary => GenreSummary::make(
                 publicId: $genre->public_id,
                 name: $genre->name,
                 songCount: $genre->song_count,
@@ -66,7 +66,7 @@ class GenreRepository extends Repository
             ->select('genres.public_id', DB::raw('COUNT(DISTINCT songs.album_id) AS album_count'))
             ->toBase()
             ->pluck('album_count', 'public_id')
-            ->map(static fn (mixed $count) => (int) $count)
+            ->map(static fn (mixed $count): int => (int) $count)
             ->all();
 
         $genrelessAlbumCount = Song::query(type: PlayableType::SONG, user: $scopedUser)

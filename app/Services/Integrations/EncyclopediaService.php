@@ -60,9 +60,9 @@ class EncyclopediaService
             fn () => Cache::remember(
                 self::resolveAlbumInformationCacheKey($album),
                 self::resolveInformationCacheTtl(...),
-                fn () => $this->fetchAlbumInformation($album),
+                fn (): AlbumInformation => $this->fetchAlbumInformation($album),
             ),
-            fn () => $this->fetchAlbumInformation($album),
+            fn (): AlbumInformation => $this->fetchAlbumInformation($album),
         );
     }
 
@@ -98,9 +98,9 @@ class EncyclopediaService
             fn () => Cache::remember(
                 self::resolveArtistInformationCacheKey($artist),
                 self::resolveInformationCacheTtl(...),
-                fn () => $this->fetchArtistInformation($artist),
+                fn (): ArtistInformation => $this->fetchArtistInformation($artist),
             ),
-            fn () => $this->fetchArtistInformation($artist),
+            fn (): ArtistInformation => $this->fetchArtistInformation($artist),
         );
     }
 

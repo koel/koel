@@ -108,7 +108,7 @@ class SongTest extends TestCase
         Song::factory()->createMany(999);
 
         Song::deleteWhereValueNotIn(
-            array_map(static fn (int $i) => "/missing/$i.mp3", range(1, 1_000)),
+            array_map(static fn (int $i): string => "/missing/$i.mp3", range(1, 1_000)),
             'path',
             static fn (Builder $builder) => $builder->whereNull('podcast_id'),
         );
@@ -122,7 +122,7 @@ class SongTest extends TestCase
         $kept = Song::factory()->createOne();
         $deleted = Song::factory()->createOne();
 
-        $values = array_map(static fn (int $i) => "/missing/$i.mp3", range(1, 1_000));
+        $values = array_map(static fn (int $i): string => "/missing/$i.mp3", range(1, 1_000));
         $values[] = $kept->path;
 
         self::assertSame(1, Song::deleteWhereValueNotIn($values, 'path'));

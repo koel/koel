@@ -196,7 +196,7 @@ class ValidSmartPlaylistRulePayloadTest extends TestCase
     {
         $this->expectExceptionMessage('Invalid smart playlist rules');
 
-        $fail = static fn (string $message) => throw new Exception($message);
+        $fail = static fn (string $message): never => throw new Exception($message);
         (new ValidSmartPlaylistRulePayload())->validate('rules', $value, $fail);
     }
 

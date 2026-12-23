@@ -35,7 +35,7 @@ class DeleteNonExistingRecordsPostSyncTest extends TestCase
     public function handleDoesNotDeleteCloudEntries(): void
     {
         collect(SongStorageType::cases())
-            ->filter(static fn ($type) => $type !== SongStorageType::LOCAL)
+            ->filter(static fn ($type): bool => $type !== SongStorageType::LOCAL)
             ->each(function ($type): void {
                 $song = Song::factory()->createOne(['storage' => $type]);
                 $this->listener->handle($this->recordScan(ScanResult::success('/media/other.mp3')));
@@ -149,7 +149,7 @@ class DeleteNonExistingRecordsPostSyncTest extends TestCase
         // operator with a library that stopped updating and nothing saying why.
         Log::shouldHaveReceived('warning') // @phpstan-ignore-line
             ->once()
-            ->withArgs(static fn (string $message) => str_contains($message, 'Refusing to delete'));
+            ->withArgs(static fn (string $message): bool => str_contains($message, 'Refusing to delete'));
     }
 
     #[Test]
@@ -164,7 +164,7 @@ class DeleteNonExistingRecordsPostSyncTest extends TestCase
 
         Log::shouldHaveReceived('info') // @phpstan-ignore-line
             ->once()
-            ->withArgs(static fn (string $message) => str_contains($message, 'Removed 2 song(s)'));
+            ->withArgs(static fn (string $message): bool => str_contains($message, 'Removed 2 song(s)'));
     }
 
     #[Test]

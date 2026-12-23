@@ -20,7 +20,7 @@ class ScrobbleTest extends TestCase
     {
         $user = create_user();
         $songs = Song::factory()->count(2)->create(['owner_id' => $user->id]);
-        $ids = implode('&', array_map(static fn (Song $song) => 'id=' . $song->id, $songs->all()));
+        $ids = implode('&', array_map(static fn (Song $song): string => 'id=' . $song->id, $songs->all()));
         Dispatcher::expects('dispatch')->twice();
 
         $this

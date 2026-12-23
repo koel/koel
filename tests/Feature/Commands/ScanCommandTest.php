@@ -49,7 +49,7 @@ class ScanCommandTest extends TestCase
             ->with(
                 Mockery::any(),
                 Mockery::on(
-                    static fn (ScanConfiguration $config) => (
+                    static fn (ScanConfiguration $config): bool => (
                         $config->ignores === [
                             'album',
                             'genre',
@@ -90,7 +90,7 @@ class ScanCommandTest extends TestCase
             ->with(
                 Mockery::any(),
                 Mockery::on(
-                    static fn (ScanConfiguration $config) => (
+                    static fn (ScanConfiguration $config): bool => (
                         $config->ignores === [
                             'album',
                             'albumartist',

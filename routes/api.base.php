@@ -125,7 +125,7 @@ Route::prefix('api')
     ->middleware('api')
     // @mago-ignore lint:halstead (a flat list of route definitions, not logic to break up)
     ->group(static function (): void {
-        Route::get('ping', static fn () => null);
+        Route::get('ping', static fn (): null => null);
 
         Route::middleware('throttle:10,1')->group(static function (): void {
             Route::post('me', LoginWithCredentialsController::class)->name('auth.login');

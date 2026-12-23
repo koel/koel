@@ -15,7 +15,7 @@ readonly class UnloveMultipleTracksOnLastfm implements ShouldQueue
 
     public function handle(MultipleSongsUnliked $event): void
     {
-        $songs = $event->songs->filter(static fn (Song $song) => $song->isScrobbleable());
+        $songs = $event->songs->filter(static fn (Song $song): bool => $song->isScrobbleable());
 
         if ($songs->isEmpty() || !$this->lastfm->isConnected($event->user)) {
             return;

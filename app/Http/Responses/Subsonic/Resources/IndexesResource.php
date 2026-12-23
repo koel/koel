@@ -35,11 +35,13 @@ final class IndexesResource
         $ignored = array_map(Str::lower(...), explode(' ', self::IGNORED_ARTICLES));
 
         $index = $artists
-            ->groupBy(static fn (Artist $artist) => self::indexLetter($artist->name, $ignored))
+            ->groupBy(static fn (Artist $artist): string => self::indexLetter($artist->name, $ignored))
             ->sortKeys()
-            ->map(static fn (Collection $group, string $letter) => [
+            ->map(static fn (Collection $group, string $letter): array => [
                 'name' => $letter,
-                'artist' => $group->map(static fn (Artist $artist) => ArtistResource::toArray($artist, $user))->all(),
+                'artist' => $group->map(
+                    static fn (Artist $artist): array => ArtistResource::toArray($artist, $user),
+                )->all(),
             ])
             ->values()
             ->all();

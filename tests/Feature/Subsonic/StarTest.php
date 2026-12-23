@@ -60,7 +60,7 @@ class StarTest extends TestCase
         $songs = Song::factory()->count(3)->create(['owner_id' => $user->id]);
         // request order: songs[2], songs[0], songs[1]
         $ordered = [$songs[2]->id, $songs[0]->id, $songs[1]->id];
-        $idParams = implode('&', array_map(static fn (string $id) => "id={$id}", $ordered));
+        $idParams = implode('&', array_map(static fn (string $id): string => "id={$id}", $ordered));
 
         $this->getJson("/rest/star.view?apiKey={$user->subsonic_api_key}&f=json&{$idParams}")->assertOk();
 

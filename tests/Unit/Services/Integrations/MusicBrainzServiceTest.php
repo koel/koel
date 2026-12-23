@@ -16,7 +16,7 @@ class MusicBrainzServiceTest extends TestCase
         $this->expectException(MusicBrainzBusyException::class);
 
         MusicBrainzService::rescueUnlessMusicBrainzIsBusy(
-            static fn () => throw MusicBrainzBusyException::create(),
+            static fn (): never => throw MusicBrainzBusyException::create(),
             static fn (): string => 'fallback',
         );
     }
@@ -25,7 +25,7 @@ class MusicBrainzServiceTest extends TestCase
     public function fallBackOnOtherFailures(): void
     {
         $result = MusicBrainzService::rescueUnlessMusicBrainzIsBusy(
-            static fn () => throw new RuntimeException('Boom'),
+            static fn (): never => throw new RuntimeException('Boom'),
             static fn (): string => 'fallback',
         );
 

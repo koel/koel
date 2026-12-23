@@ -111,7 +111,7 @@ class AlbumService
         $embeddedCover = rescue(fn () => Arr::get($this->fileScanner->scan($path)->cover, 'data'), report: false);
 
         if ($embeddedCover) {
-            rescue(fn () => $this->storeAlbumCover($album, $embeddedCover), report: true);
+            rescue(fn (): ?string => $this->storeAlbumCover($album, $embeddedCover), report: true);
         } else {
             $this->trySetAlbumCoverFromDirectory($album, dirname($path));
         }

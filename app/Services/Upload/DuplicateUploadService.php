@@ -125,7 +125,7 @@ class DuplicateUploadService
 
     public function discard(Collection $uploads): void
     {
-        $songFiles = $uploads->map(static fn (DuplicateUpload $upload) => SongFileInfo::fromLocation(
+        $songFiles = $uploads->map(static fn (DuplicateUpload $upload): SongFileInfo => SongFileInfo::fromLocation(
             $upload->location,
             $upload->storage,
         ));

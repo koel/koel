@@ -49,7 +49,7 @@ class RadioStreamConnectorTest extends TestCase
         $this->opener
             ->expects('open')
             ->withArgs(
-                static fn (string $url, mixed $context) => (
+                static fn (string $url, mixed $context): bool => (
                     $url === 'http://203.0.113.7:8000/stream'
                     && str_contains(self::headersOf($context), 'Host: rebind.test:8000')
                     && str_contains(self::headersOf($context), 'Icy-MetaData: 1')
@@ -68,7 +68,7 @@ class RadioStreamConnectorTest extends TestCase
 
         $this->opener
             ->expects('open')
-            ->withArgs(static fn (string $url, mixed $context) => str_contains(
+            ->withArgs(static fn (string $url, mixed $context): bool => str_contains(
                 self::headersOf($context),
                 'Icy-MetaData: 1',
             ))
@@ -77,7 +77,7 @@ class RadioStreamConnectorTest extends TestCase
         $this->opener
             ->expects('open')
             ->withArgs(
-                static fn (string $url, mixed $context) => (
+                static fn (string $url, mixed $context): bool => (
                     !str_contains(self::headersOf($context), 'Icy-MetaData')
                     && str_contains(self::headersOf($context), 'Host: rebind.test:8000')
                 ),

@@ -17,7 +17,7 @@ final class EqualizerPresetCollection extends Collection
 
         return new self(array_values(array_filter(
             $presets,
-            static fn (?EqualizerPreset $preset) => (
+            static fn (?EqualizerPreset $preset): bool => (
                 $preset !== null
                 && $preset->id !== null
                 && $preset->name !== null

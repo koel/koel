@@ -21,7 +21,7 @@ class DeactivateLicenseCommandTest extends TestCase
 
         $licenseService
             ->shouldReceive('deactivate')
-            ->with(Mockery::on(static fn (License $l) => $l->id === $license->id))
+            ->with(Mockery::on(static fn (License $l): bool => $l->id === $license->id))
             ->once();
 
         $this->app->instance(LicenseServiceInterface::class, $licenseService);
