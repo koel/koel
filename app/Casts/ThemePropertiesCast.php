@@ -13,7 +13,7 @@ class ThemePropertiesCast implements CastsAttributes
     {
         try {
             return $value ? ThemeProperties::unserialize(json_decode($value)) : ThemeProperties::empty();
-        } catch (Throwable $e) {
+        } catch (Throwable) {
             Log::error('Failed to cast-get theme properties', [
                 'model' => $model,
                 'key' => $key,
