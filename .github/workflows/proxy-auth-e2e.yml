@@ -211,9 +211,9 @@ jobs:
               run: |
                   answer() {
                       for _ in $(seq 1 20); do
-                          printf y
+                          printf y 2>/dev/null || return
                           sleep 0.3
-                          printf '\r'
+                          printf '\r' 2>/dev/null || return
                           sleep 0.7
                       done
                   }
