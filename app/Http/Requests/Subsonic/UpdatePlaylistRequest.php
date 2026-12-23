@@ -40,7 +40,7 @@ class UpdatePlaylistRequest extends Request
     protected function passedValidation(): void
     {
         $this->merge([
-            'songIndexToRemove' => array_map('intval', Arr::wrap($this->input('songIndexToRemove'))),
+            'songIndexToRemove' => array_map(intval(...), Arr::wrap($this->input('songIndexToRemove'))),
         ]);
     }
 
