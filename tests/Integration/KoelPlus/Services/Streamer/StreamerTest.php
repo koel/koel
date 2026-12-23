@@ -44,9 +44,6 @@ class StreamerTest extends PlusTestCase
                     break;
 
                 case SongStorageType::SFTP:
-                    self::assertInstanceOf(RemoteDiskStreamerAdapter::class, $streamer->getAdapter());
-                    break;
-
                 case SongStorageType::WEBDAV:
                     self::assertInstanceOf(RemoteDiskStreamerAdapter::class, $streamer->getAdapter());
                     break;
