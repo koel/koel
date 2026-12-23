@@ -10,12 +10,12 @@ use App\Values\Subsonic\SubsonicCredentials;
 use Illuminate\Container\Attributes\Config;
 use SensitiveParameter;
 
-final class ApiKeyAuthenticator implements Authenticator
+final readonly class ApiKeyAuthenticator implements Authenticator
 {
     public function __construct(
-        private readonly UserRepository $userRepository,
+        private UserRepository $userRepository,
         #[Config('app.key')]
-        private readonly string $appKey,
+        private string $appKey,
     ) {}
 
     public function attempt(SubsonicCredentials $credentials): ?User

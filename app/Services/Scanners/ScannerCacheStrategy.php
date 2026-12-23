@@ -9,7 +9,7 @@ use Illuminate\Support\Collection;
 class ScannerCacheStrategy implements ScannerCacheStrategyContract
 {
     /** @var Collection<string, mixed> */
-    private Collection $cache;
+    private readonly Collection $cache;
 
     public function __construct(
         private readonly int $maxCacheSize = 1000,

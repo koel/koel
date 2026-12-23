@@ -7,7 +7,7 @@ use App\Services\Image\ModelImageObserver;
 
 class PlaylistObserver
 {
-    private ModelImageObserver $coverObserver;
+    private readonly ModelImageObserver $coverObserver;
 
     public function __construct()
     {

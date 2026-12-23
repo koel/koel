@@ -7,7 +7,7 @@ use App\Services\Image\ModelImageObserver;
 
 class ArtistObserver
 {
-    private ModelImageObserver $imageObserver;
+    private readonly ModelImageObserver $imageObserver;
 
     public function __construct()
     {

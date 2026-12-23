@@ -7,7 +7,7 @@ use App\Services\Image\ModelImageObserver;
 
 class RadioStationObserver
 {
-    private ModelImageObserver $logoObserver;
+    private readonly ModelImageObserver $logoObserver;
 
     public function __construct()
     {

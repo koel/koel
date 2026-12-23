@@ -9,11 +9,11 @@ use Illuminate\Contracts\Support\Jsonable;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\File;
 
-final class EpisodePlayable implements Arrayable, Jsonable
+final readonly class EpisodePlayable implements Arrayable, Jsonable
 {
     private function __construct(
-        public readonly string $path,
-        public readonly string $checksum,
+        public string $path,
+        public string $checksum,
     ) {}
 
     public static function make(string $path, string $sum): self

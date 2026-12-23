@@ -10,10 +10,10 @@ use App\Services\Subsonic\Contracts\Authenticator;
 use App\Values\Subsonic\SubsonicCredentials;
 use Illuminate\Support\Str;
 
-final class TokenAuthenticator implements Authenticator
+final readonly class TokenAuthenticator implements Authenticator
 {
     public function __construct(
-        private readonly UserRepository $userRepository,
+        private UserRepository $userRepository,
     ) {}
 
     public function attempt(SubsonicCredentials $credentials): ?User

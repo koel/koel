@@ -16,7 +16,7 @@ use App\Services\Subsonic\AuthenticationService as SubsonicAuthenticationService
 
 class UserObserver
 {
-    private ModelImageObserver $avatarObserver;
+    private readonly ModelImageObserver $avatarObserver;
 
     public function __construct(
         private readonly SubsonicAuthenticationService $subsonicAuth,

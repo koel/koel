@@ -14,7 +14,7 @@ class TwoFactorAuthenticator
 {
     private const int RECOVERY_CODE_COUNT = 8;
 
-    private Totp $totp;
+    private readonly Totp $totp;
 
     public function __construct(
         private readonly RecoveryCodeFactory $recoveryCodeFactory,

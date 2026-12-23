@@ -12,7 +12,7 @@ use Illuminate\Support\Arr;
 class ScrobbleService
 {
     /** @var array<Scrobbler> */
-    private array $scrobblers;
+    private readonly array $scrobblers;
 
     public function __construct(LastfmService $lastfm, ListenBrainzService $listenBrainz)
     {

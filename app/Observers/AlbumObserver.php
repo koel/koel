@@ -11,8 +11,8 @@ use App\Services\Image\ModelImageObserver;
 
 class AlbumObserver
 {
-    private ModelImageObserver $coverObserver;
-    private ModelImageObserver $smallCoverObserver;
+    private readonly ModelImageObserver $coverObserver;
+    private readonly ModelImageObserver $smallCoverObserver;
 
     public function __construct(
         private readonly ImageStorage $imageStorage,
