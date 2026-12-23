@@ -32,7 +32,7 @@ class PingTest extends TestCase
     {
         $user = create_user();
 
-        $response = $this
+        $this
             ->getJson('/rest/ping.view?apiKey=' . $user->subsonic_api_key . '&f=json')
             ->assertOk()
             ->assertJsonPath('subsonic-response.status', 'ok')

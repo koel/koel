@@ -62,7 +62,7 @@ class PlaySimilarSongsToolTest extends PlusTestCase
         app()->instance(AiRequestContext::class, new AiRequestContext($this->user, currentSongId: $referenceSong->id));
         $this->tool = app()->make(PlaySimilarSongs::class);
 
-        $response = $this->tool->handle(new Request([]));
+        $this->tool->handle(new Request([]));
 
         self::assertSame('play_songs', $this->result->action);
         self::assertNotEmpty($this->result->data['songs']);
