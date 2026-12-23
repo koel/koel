@@ -3,8 +3,9 @@
 namespace App\Values\WatchRecord;
 
 use App\Values\WatchRecord\Contracts\WatchRecordInterface;
+use Stringable;
 
-abstract class WatchRecord implements WatchRecordInterface
+abstract class WatchRecord implements WatchRecordInterface, Stringable
 {
     /**
      * Array of the occurred events.
