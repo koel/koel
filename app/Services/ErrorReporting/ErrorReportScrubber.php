@@ -22,9 +22,12 @@ final class ErrorReportScrubber
     {
         $event->setRequest([]);
 
-        $event->setExceptions(array_map(static fn (ExceptionDataBag $exception): ExceptionDataBag => $exception->setValue(
-            self::redact($exception->getValue()),
-        ), $event->getExceptions()));
+        $event->setExceptions(array_map(
+            static fn (ExceptionDataBag $exception): ExceptionDataBag => $exception->setValue(
+                self::redact($exception->getValue()),
+            ),
+            $event->getExceptions(),
+        ));
 
         $event->setBreadcrumb(array_map(self::scrubBreadcrumb(...), $event->getBreadcrumbs()));
 

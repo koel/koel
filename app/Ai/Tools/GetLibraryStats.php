@@ -51,7 +51,11 @@ class GetLibraryStats implements Tool
             ->getGenreSummaries($user)
             ->sortByDesc(static fn (GenreSummary $genre): int => $genre->songCount)
             ->take(self::TOP_GENRE_COUNT)
-            ->map(static fn (GenreSummary $genre): string => sprintf('- %s: %d song(s)', $genre->name, $genre->songCount))
+            ->map(static fn (GenreSummary $genre): string => sprintf(
+                '- %s: %d song(s)',
+                $genre->name,
+                $genre->songCount,
+            ))
             ->implode("\n");
 
         $response = sprintf('%d song(s), %s of music in total.', $songCount, $totalLength);

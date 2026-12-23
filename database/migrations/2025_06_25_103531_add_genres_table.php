@@ -50,11 +50,12 @@ return new class extends Migration {
                 $songGenres = [];
 
                 foreach ($genres as $name) {
-                    $genreId = DB::table('genres')->where('name', $name)->first()?->id
-                        ?: DB::table('genres')->insertGetId([
-                            'public_id' => Ulid::generate(),
-                            'name' => $name,
-                        ]);
+                    $genreId = DB::table('genres')->where('name', $name)->first()?->id ?: DB::table(
+                        'genres',
+                    )->insertGetId([
+                        'public_id' => Ulid::generate(),
+                        'name' => $name,
+                    ]);
 
                     $songGenres[] = [
                         'song_id' => $song->id,

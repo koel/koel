@@ -25,7 +25,9 @@ class LibrarySummaryService
 
     public function getSongCount(User $user): int
     {
-        return $this->rememberSummaryForUser($user, 'song count', fn (): int => $this->songRepository->countSongs($user));
+        return $this->rememberSummaryForUser($user, 'song count', fn (): int => $this->songRepository->countSongs(
+            $user,
+        ));
     }
 
     public function getAlbumCount(User $user): int
@@ -57,17 +59,21 @@ class LibrarySummaryService
 
     public function getTotalSongLength(User $user): float
     {
-        return $this->rememberSummaryForUser($user, 'song length', fn (): float => $this->songRepository->getTotalSongLength(
+        return $this->rememberSummaryForUser(
             $user,
-        ));
+            'song length',
+            fn (): float => $this->songRepository->getTotalSongLength($user),
+        );
     }
 
     /** @return Collection<int, GenreSummary> */
     public function getGenreSummaries(User $user): Collection
     {
-        return $this->rememberSummaryForUser($user, 'genre summaries', fn (): Collection => $this->genreRepository->getAllSummaries(
+        return $this->rememberSummaryForUser(
             $user,
-        ));
+            'genre summaries',
+            fn (): Collection => $this->genreRepository->getAllSummaries($user),
+        );
     }
 
     public function markLibraryChanged(): void

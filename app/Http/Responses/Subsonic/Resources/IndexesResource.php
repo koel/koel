@@ -39,7 +39,9 @@ final class IndexesResource
             ->sortKeys()
             ->map(static fn (Collection $group, string $letter): array => [
                 'name' => $letter,
-                'artist' => $group->map(static fn (Artist $artist): array => ArtistResource::toArray($artist, $user))->all(),
+                'artist' => $group->map(
+                    static fn (Artist $artist): array => ArtistResource::toArray($artist, $user),
+                )->all(),
             ])
             ->values()
             ->all();

@@ -108,7 +108,10 @@ class ImageWriter
             : $this
                 ->read($source)
                 ->scale(width: $config->maxWidth)
-                ->when($config->blur, static fn (ProcessableImage $image): ProcessableImage => $image->blur($config->blur))
+                ->when(
+                    $config->blur,
+                    static fn (ProcessableImage $image): ProcessableImage => $image->blur($config->blur),
+                )
                 ->optimize($this->format, $config->quality)
                 ->toBytes();
 

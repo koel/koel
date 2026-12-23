@@ -77,7 +77,9 @@ class AlbumServiceTest extends TestCase
         $album = Album::factory()->createOne(['cover' => '']);
         $previousAlbum = Album::factory()->createOne(['cover' => 'previous.webp']);
         $song = Song::factory()->createOne(['path' => test_path('songs/full.mp3')]);
-        $this->imageStorage->allows('exists')->andReturnUsing(static fn (?string $name): bool => $name === 'embedded.webp');
+        $this->imageStorage
+            ->allows('exists')
+            ->andReturnUsing(static fn (?string $name): bool => $name === 'embedded.webp');
         $this->imageStorage->expects('storeImage')->andReturn('embedded.webp');
 
         $this->service->fillMissingCoverFromEditedSong($album, $song, $previousAlbum);
@@ -91,7 +93,9 @@ class AlbumServiceTest extends TestCase
         $album = Album::factory()->createOne(['cover' => '']);
         $previousAlbum = Album::factory()->createOne(['cover' => 'previous.webp']);
         $song = Song::factory()->createOne(['path' => test_path('songs/subdir/sic.mp3')]);
-        $this->imageStorage->allows('exists')->andReturnUsing(static fn (?string $name): bool => $name === 'folder.webp');
+        $this->imageStorage
+            ->allows('exists')
+            ->andReturnUsing(static fn (?string $name): bool => $name === 'folder.webp');
         $this->imageStorage
             ->expects('storeImage')
             ->with(test_path('songs/subdir/folder.png'))
@@ -320,7 +324,10 @@ class AlbumServiceTest extends TestCase
 
         $this->imageStorage
             ->expects('storeImage')
-            ->with('cover-bytes', Mockery::on(static fn (ImageWritingConfig $config): bool => $config->maxWidth === 144))
+            ->with(
+                'cover-bytes',
+                Mockery::on(static fn (ImageWritingConfig $config): bool => $config->maxWidth === 144),
+            )
             ->andReturn('small.webp');
 
         $this->service->generateAlbumSmallCover($album);

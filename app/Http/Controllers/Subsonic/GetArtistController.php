@@ -31,7 +31,9 @@ class GetArtistController extends Controller
             'artist' => ['albumCount' => $albums->count()]
                 + ArtistResource::toArray($artist, $user)
                 + [
-                    'album' => $albums->map(static fn (Album $album): array => AlbumResource::toArray($album, $user))->all(),
+                    'album' => $albums->map(
+                        static fn (Album $album): array => AlbumResource::toArray($album, $user),
+                    )->all(),
                 ],
         ]);
     }
