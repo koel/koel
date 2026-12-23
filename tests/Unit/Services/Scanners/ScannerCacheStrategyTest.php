@@ -61,7 +61,7 @@ class ScannerCacheStrategyTest extends TestCase
         }
 
         // Last entry before eviction
-        $valueForK1 = $this->cache->remember('k1', static function (): void {
+        $valueForK1 = $this->cache->remember('k1', static function (): never {
             throw new RuntimeException('Callback for k1 should not be executed before eviction.');
         });
         self::assertSame(1, $valueForK1);
