@@ -82,7 +82,7 @@ class Folder extends Model
 
     protected function uploaderId(): Attribute
     {
-        return Attribute::get(function () {
+        return Attribute::get(function (): ?int {
             if (!$this->is_uploads_folder) {
                 return null;
             }

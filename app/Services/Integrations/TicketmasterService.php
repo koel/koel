@@ -81,7 +81,7 @@ class TicketmasterService
 
                     return $attractions->firstWhere(static function (TicketmasterAttraction $attraction) use (
                         $artistName,
-                    ) {
+                    ): bool {
                         return Str::lower($attraction->name) === Str::lower($artistName);
                     })?->id;
                 },

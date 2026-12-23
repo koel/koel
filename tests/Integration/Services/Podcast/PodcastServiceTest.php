@@ -248,7 +248,7 @@ class PodcastServiceTest extends TestCase
         Event::assertDispatched(UserUnsubscribedFromPodcast::class, static function (UserUnsubscribedFromPodcast $event) use (
             $user,
             $podcast,
-        ) {
+        ): bool {
             return $event->user->is($user) && $event->podcast->is($podcast);
         });
     }

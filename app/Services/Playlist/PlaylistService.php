@@ -128,7 +128,7 @@ class PlaylistService
         Collection|Playable|array $playables,
         User $user,
     ): EloquentCollection {
-        return DB::transaction(function () use ($playlist, $playables, $user) {
+        return DB::transaction(function () use ($playlist, $playables, $user): EloquentCollection {
             $playables = Collection::wrap($playables);
             $playableIds = $playables->pluck('id')->all();
 

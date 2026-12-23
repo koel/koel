@@ -32,7 +32,7 @@ return new class extends Migration {
                 $table->timestamps();
             });
 
-            DB::table('artists_new')->insert(DB::table('artists')->get()->map(static function ($artist) {
+            DB::table('artists_new')->insert(DB::table('artists')->get()->map(static function ($artist): array {
                 return [
                     'id' => $artist->public_id,
                     'name' => $artist->name,
@@ -58,7 +58,7 @@ return new class extends Migration {
                 $table->timestamps();
             });
 
-            DB::table('albums_new')->insert(DB::table('albums')->get()->map(static function ($album) {
+            DB::table('albums_new')->insert(DB::table('albums')->get()->map(static function ($album): array {
                 return [
                     'id' => $album->public_id,
                     'name' => $album->name,

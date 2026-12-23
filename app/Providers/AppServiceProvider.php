@@ -64,7 +64,7 @@ class AppServiceProvider extends ServiceProvider
 
         do_action(Action::APPLICATION_BOOTED);
 
-        $this->app->bind(SpotifySession::class, static function () {
+        $this->app->bind(SpotifySession::class, static function (): ?SpotifySession {
             return SpotifyService::enabled()
                 ? new SpotifySession(
                     config('koel.services.spotify.client_id'),
