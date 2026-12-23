@@ -18,19 +18,16 @@ abstract class WatchRecord implements WatchRecordInterface, Stringable
     protected string $path;
 
     /**
-     * The input of the watch record.
-     * For example, an inotifywatch record should have an input similar to
-     * "DELETE /var/www/media/song.mp3".
-     */
-    protected string $input;
-
-    /**
      * @param string $input The output from a watcher command (which is an input for our script)
      */
-    public function __construct(string $input)
-    {
-        $this->input = $input;
-    }
+    public function __construct(
+        /**
+         * The input of the watch record.
+         * For example, an inotifywatch record should have an input similar to
+         * "DELETE /var/www/media/song.mp3".
+         */
+        protected string $input,
+    ) {}
 
     public function isFile(): bool
     {
