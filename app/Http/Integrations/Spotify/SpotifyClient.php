@@ -45,6 +45,6 @@ class SpotifyClient
     {
         throw_unless(SpotifyService::enabled(), SpotifyIntegrationDisabledException::create());
 
-        return $this->wrapped->$name(...$arguments);
+        return $this->wrapped->{$name}(...$arguments);
     }
 }
