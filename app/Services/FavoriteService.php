@@ -28,7 +28,7 @@ class FavoriteService
                 ->favorites()
                 ->create([
                     'user_id' => $user->id,
-                    'position' => $this->getNextPosition($user),
+                    'position' => self::getNextPosition($user),
                 ])
             : null;
 
@@ -46,7 +46,7 @@ class FavoriteService
      */
     public function batchFavorite(Collection $entities, User $user): void
     {
-        $position = $this->getNextPosition($user);
+        $position = self::getNextPosition($user);
         $favorites = [];
 
         foreach ($entities as $entity) {
