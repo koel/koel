@@ -158,8 +158,8 @@ class FavoriteTest extends TestCase
             ->whereKey($unfavorited->getKey())
             ->firstOrFail();
 
-        self::assertSame(true, $loadedFavorited->favorite);
-        self::assertSame(false, $loadedUnfavorited->favorite);
+        self::assertTrue($loadedFavorited->favorite);
+        self::assertFalse($loadedUnfavorited->favorite);
     }
 
     #[Test]

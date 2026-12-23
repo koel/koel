@@ -31,7 +31,7 @@ class GetLyricsBySongIdTest extends TestCase
         self::assertSame('Karma Police', $structured['displayTitle']);
         self::assertSame('und', $structured['lang']);
         self::assertSame(0, $structured['offset']);
-        self::assertSame(false, $structured['synced']);
+        self::assertFalse($structured['synced']);
         self::assertSame(
             [['value' => 'Line one'], ['value' => 'Line two'], ['value' => 'Line three']],
             $structured['line'],

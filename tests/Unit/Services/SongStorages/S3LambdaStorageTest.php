@@ -19,19 +19,18 @@ class S3LambdaStorageTest extends TestCase
 {
     private SongRepository|MockInterface $songRepository;
     private UserRepository|MockInterface $userRepository;
-    private AlbumService|MockInterface $albumService;
     private S3LambdaStorage $storage;
 
     public function setUp(): void
     {
         parent::setUp();
 
-        $this->albumService = Mockery::mock(AlbumService::class);
+        $albumService = Mockery::mock(AlbumService::class);
         $this->songRepository = Mockery::mock(SongRepository::class);
         $this->userRepository = Mockery::mock(UserRepository::class);
 
         $this->storage = new S3LambdaStorage(
-            $this->albumService,
+            $albumService,
             $this->songRepository,
             $this->userRepository,
             Mockery::mock(S3UploadUrlSigner::class),

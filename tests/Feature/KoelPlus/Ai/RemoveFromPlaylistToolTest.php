@@ -8,7 +8,6 @@ use App\Ai\Tools\RemoveFromPlaylist;
 use App\Helpers\Uuid;
 use App\Models\Playlist;
 use App\Models\Song;
-use App\Models\User;
 use Laravel\Ai\Tools\Request;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\PlusTestCase;
@@ -18,18 +17,17 @@ use function Tests\create_user;
 class RemoveFromPlaylistToolTest extends PlusTestCase
 {
     private AiAssistantResult $result;
-    private User $user;
     private RemoveFromPlaylist $tool;
 
     public function setUp(): void
     {
         parent::setUp();
 
-        $this->user = create_user();
+        $user = create_user();
         $this->result = new AiAssistantResult();
 
         app()->instance(AiAssistantResult::class, $this->result);
-        app()->instance(AiRequestContext::class, new AiRequestContext($this->user));
+        app()->instance(AiRequestContext::class, new AiRequestContext($user));
         $this->tool = app()->make(RemoveFromPlaylist::class);
     }
 

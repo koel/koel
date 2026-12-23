@@ -59,7 +59,7 @@ class TagFixerTest extends TestCase
     public function passesThroughEmptyAndNonString(): void
     {
         self::assertSame('', TagFixer::fix(''));
-        self::assertSame(null, TagFixer::fix(null));
+        self::assertNull(TagFixer::fix(null));
         self::assertSame(42, TagFixer::fix(42));
     }
 }

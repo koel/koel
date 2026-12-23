@@ -490,6 +490,7 @@ class SongServiceTest extends TestCase
 
         $info = app(FileScanner::class)->scan(test_path('songs/full.mp3'));
         $song = $this->service->createOrUpdateSongFromScan($info, ScanConfiguration::make(owner: create_admin()));
+        self::assertInstanceOf(Song::class, $song);
 
         self::assertArraySubset(
             [

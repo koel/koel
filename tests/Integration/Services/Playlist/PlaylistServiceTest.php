@@ -186,7 +186,7 @@ class PlaylistServiceTest extends TestCase
         self::assertSame('bar', $playlist->name);
         self::assertSame('baz', $playlist->description);
         self::assertTrue($playlist->is_smart);
-        self::assertSame($playlist->rule_groups->first()->rules->first()->value, ['bar']);
+        self::assertSame(['bar'], $playlist->rule_groups->first()->rules->first()->value);
     }
 
     #[Test]

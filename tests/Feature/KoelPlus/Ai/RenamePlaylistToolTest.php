@@ -5,7 +5,6 @@ namespace Tests\Feature\KoelPlus\Ai;
 use App\Ai\AiRequestContext;
 use App\Ai\Tools\RenamePlaylist;
 use App\Models\Playlist;
-use App\Models\User;
 use Laravel\Ai\Tools\Request;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\PlusTestCase;
@@ -14,16 +13,15 @@ use function Tests\create_user;
 
 class RenamePlaylistToolTest extends PlusTestCase
 {
-    private User $user;
     private RenamePlaylist $tool;
 
     public function setUp(): void
     {
         parent::setUp();
 
-        $this->user = create_user();
+        $user = create_user();
 
-        app()->instance(AiRequestContext::class, new AiRequestContext($this->user));
+        app()->instance(AiRequestContext::class, new AiRequestContext($user));
         $this->tool = app()->make(RenamePlaylist::class);
     }
 
