@@ -8,12 +8,12 @@ use Saloon\Http\PendingRequest;
 use Saloon\Repositories\Body\FormBodyRepository;
 use SensitiveParameter;
 
-final class LastfmAuthenticator implements Authenticator
+final readonly class LastfmAuthenticator implements Authenticator
 {
     public function __construct(
-        private readonly string $key,
+        private string $key,
         #[SensitiveParameter]
-        private readonly string $secret,
+        private string $secret,
     ) {}
 
     public function set(PendingRequest $pendingRequest): void

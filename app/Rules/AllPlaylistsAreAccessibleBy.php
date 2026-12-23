@@ -8,10 +8,10 @@ use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Support\Arr;
 
-final class AllPlaylistsAreAccessibleBy implements ValidationRule
+final readonly class AllPlaylistsAreAccessibleBy implements ValidationRule
 {
     public function __construct(
-        private readonly User $user,
+        private User $user,
     ) {}
 
     public function validate(string $attribute, mixed $value, Closure $fail): void

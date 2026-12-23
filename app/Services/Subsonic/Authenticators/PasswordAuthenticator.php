@@ -8,10 +8,10 @@ use App\Repositories\UserRepository;
 use App\Services\Subsonic\Contracts\Authenticator;
 use App\Values\Subsonic\SubsonicCredentials;
 
-final class PasswordAuthenticator implements Authenticator
+final readonly class PasswordAuthenticator implements Authenticator
 {
     public function __construct(
-        private readonly UserRepository $userRepository,
+        private UserRepository $userRepository,
     ) {}
 
     public function attempt(SubsonicCredentials $credentials): ?User

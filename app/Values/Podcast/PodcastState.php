@@ -7,11 +7,11 @@ use Illuminate\Contracts\Support\Jsonable;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 
-final class PodcastState implements Arrayable, Jsonable
+final readonly class PodcastState implements Arrayable, Jsonable
 {
     private function __construct(
-        public readonly ?string $currentEpisode,
-        public readonly Collection $progresses,
+        public ?string $currentEpisode,
+        public Collection $progresses,
     ) {}
 
     public static function fromArray(array $data): self

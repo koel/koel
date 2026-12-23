@@ -5,13 +5,13 @@ namespace App\Services\Image;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
 
-final class ModelImageObserver
+final readonly class ModelImageObserver
 {
-    private readonly ImageStorage $imageStorage;
+    private ImageStorage $imageStorage;
 
     private function __construct(
-        private readonly string $fieldName,
-        private readonly bool $hasThumbnail,
+        private string $fieldName,
+        private bool $hasThumbnail,
     ) {
         $this->imageStorage = app(ImageStorage::class);
     }
