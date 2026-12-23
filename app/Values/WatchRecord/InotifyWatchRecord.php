@@ -20,7 +20,7 @@ final class InotifyWatchRecord extends WatchRecord
      */
     public function parse(string $string): void
     {
-        list($events, $this->path) = explode(' ', $string, 2);
+        [$events, $this->path] = explode(' ', $string, 2);
         $this->events = explode(',', $events);
     }
 
