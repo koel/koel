@@ -11,6 +11,8 @@ use App\Models\Album;
 use App\Models\Artist;
 use App\Models\Song;
 use App\Services\Integrations\LastfmService;
+use App\Values\Album\AlbumInformation;
+use App\Values\Artist\ArtistInformation;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\File;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -86,6 +88,7 @@ class LastfmServiceTest extends TestCase
         ]);
 
         $info = $this->service->getArtistInformation($artist);
+        self::assertInstanceOf(ArtistInformation::class, $info);
 
         Saloon::assertSent(static function (GetArtistInfoRequest $request): bool {
             self::assertSame(
@@ -140,6 +143,7 @@ class LastfmServiceTest extends TestCase
         ]);
 
         $info = $this->service->getAlbumInformation($album);
+        self::assertInstanceOf(AlbumInformation::class, $info);
 
         Saloon::assertSent(static function (GetAlbumInfoRequest $request): bool {
             self::assertSame(
@@ -195,6 +199,7 @@ class LastfmServiceTest extends TestCase
         ]);
 
         $info = $this->service->getAlbumInformation($album);
+        self::assertInstanceOf(AlbumInformation::class, $info);
 
         self::assertCount(1, $info->toArray()['tracks']);
         self::assertSame(

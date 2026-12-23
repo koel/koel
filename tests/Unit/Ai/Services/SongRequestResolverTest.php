@@ -39,6 +39,7 @@ class SongRequestResolverTest extends TestCase
 
         $context = new AiRequestContext($this->user);
         $result = $this->resolver->resolveSong(new Request(['query' => 'bohemian']), $context);
+        self::assertInstanceOf(Song::class, $result);
 
         self::assertTrue($result->is($songs->first()));
     }
@@ -52,6 +53,7 @@ class SongRequestResolverTest extends TestCase
 
         $context = new AiRequestContext($this->user, currentSongId: $song->id);
         $result = $this->resolver->resolveSong(new Request([]), $context);
+        self::assertInstanceOf(Song::class, $result);
 
         self::assertTrue($result->is($song));
     }
@@ -75,6 +77,7 @@ class SongRequestResolverTest extends TestCase
 
         $context = new AiRequestContext($this->user, currentSongId: $currentSong->id);
         $result = $this->resolver->resolveSong(new Request(['query' => 'queried']), $context);
+        self::assertInstanceOf(Song::class, $result);
 
         self::assertTrue($result->is($queriedSongs->first()));
     }
@@ -88,6 +91,7 @@ class SongRequestResolverTest extends TestCase
 
         $context = new AiRequestContext($this->user);
         $result = $this->resolver->resolveSong(new Request(['song_title' => 'test']), $context, 'song_title');
+        self::assertInstanceOf(Song::class, $result);
 
         self::assertTrue($result->is($songs->first()));
     }

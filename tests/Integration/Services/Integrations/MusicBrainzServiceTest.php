@@ -14,6 +14,7 @@ use App\Pipelines\Encyclopedia\GetWikipediaPageSummaryUsingPageTitle;
 use App\Pipelines\Encyclopedia\GetWikipediaPageTitleUsingWikidataId;
 use App\Services\Integrations\MusicBrainzService;
 use App\Values\Album\AlbumInformation;
+use App\Values\Artist\ArtistInformation;
 use Exception;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\File;
@@ -66,6 +67,7 @@ class MusicBrainzServiceTest extends TestCase
         $artist = Artist::factory()->createOne(['name' => 'Skid Row']);
 
         $info = $this->service->getArtistInformation($artist);
+        self::assertInstanceOf(ArtistInformation::class, $info);
 
         self::assertSame(
             [
