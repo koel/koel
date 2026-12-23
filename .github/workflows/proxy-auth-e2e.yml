@@ -173,7 +173,7 @@ jobs:
                   fi
                   echo "Caddy rejects wrong credentials."
 
-                  status=$(curl -s -o /dev/null -w '%{http_code}' -u 'alice:koeltest' http://127.0.0.1:8001/)
+                  status=$(curl -s -o /tmp/home.html -w '%{http_code}' -u 'alice:koeltest' http://127.0.0.1:8001/)
                   if [ "$status" != "200" ]; then
                       echo "Expected 200 after basic auth through the proxy, got $status"
                       exit 1
@@ -189,6 +189,19 @@ jobs:
                       exit 1
                   fi
                   echo "Koel created the user: $row"
+
+                  token=$(grep -oP 'auth_token = .*?"token":\s*"\K[^"]+' /tmp/home.html || true)
+                  if [ -z "$token" ]; then
+                      echo "The page carries no auth token."
+                      exit 1
+                  fi
+                  email=$(curl -s -H "Authorization: Bearer $token" -H 'Accept: application/json' \
+                      http://127.0.0.1:8000/api/me | jq -r .email)
+                  if [ "$email" != "alice@reverse.proxy" ]; then
+                      echo "Expected the page's token to belong to alice@reverse.proxy, got '$email'"
+                      exit 1
+                  fi
+                  echo "Koel logged the user in."
 
             - name: Deactivate the license
               if: always()
