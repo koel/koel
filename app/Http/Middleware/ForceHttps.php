@@ -9,7 +9,7 @@ use Illuminate\Routing\UrlGenerator;
 class ForceHttps
 {
     public function __construct(
-        private UrlGenerator $url,
+        private readonly UrlGenerator $url,
     ) {}
 
     public function handle(Request $request, Closure $next)

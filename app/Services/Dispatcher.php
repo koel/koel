@@ -9,7 +9,7 @@ class Dispatcher
     /**
      * Whether the job should be queued or run synchronously.
      */
-    private bool $shouldQueue;
+    private readonly bool $shouldQueue;
 
     public function __construct()
     {
