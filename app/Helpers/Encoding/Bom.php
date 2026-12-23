@@ -18,7 +18,7 @@ final class Bom
      * ORDER MATTERS: 4-byte BOMs are tested before 2-byte BOMs so that UTF-32LE
      * (\xFF\xFE\x00\x00) is not misidentified as UTF-16LE (\xFF\xFE).
      */
-    private const BOMS = [
+    private const array BOMS = [
         "\x00\x00\xFE\xFF" => 'UTF-32BE',
         "\xFF\xFE\x00\x00" => 'UTF-32LE',
         "\xFE\xFF" => 'UTF-16BE',

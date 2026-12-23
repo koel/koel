@@ -12,7 +12,7 @@ use Illuminate\Support\LazyCollection;
 
 readonly class WriteScanLog
 {
-    private const DEFAULT_MAX_FILES = 30;
+    private const int DEFAULT_MAX_FILES = 30;
 
     public function __construct(
         private ScannedFileRepository $scannedFileRepository,
