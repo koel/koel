@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration {
     public function up(): void
     {
-        Schema::table('favorites', function (Blueprint $table) {
+        Schema::table('favorites', function (Blueprint $table): void {
             $table->unsignedInteger('position')->default(0)->index();
         });
 
@@ -31,7 +31,7 @@ return new class extends Migration {
 
     public function down(): void
     {
-        Schema::table('favorites', function (Blueprint $table) {
+        Schema::table('favorites', function (Blueprint $table): void {
             $table->dropColumn('position');
         });
     }

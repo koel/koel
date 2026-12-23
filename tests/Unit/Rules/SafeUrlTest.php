@@ -23,7 +23,7 @@ class SafeUrlTest extends TestCase
     {
         $failed = false;
 
-        $this->rule->validate('url', $url, static function () use (&$failed) { // @phpstan-ignore argument.type
+        $this->rule->validate('url', $url, static function () use (&$failed): void { // @phpstan-ignore argument.type
             $failed = true;
         });
 
