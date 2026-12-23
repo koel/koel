@@ -1,0 +1,207 @@
+name: Proxy Auth E2E
+
+on:
+    pull_request:
+        branches: [11.x]
+        paths:
+            - config/sso.go
+            - services/sso/**
+            - services/license/**
+            - console/license.go
+            - http/handlers/home/**
+            - .github/workflows/proxy-auth-e2e.yml
+    push:
+        branches: [11.x]
+        paths:
+            - config/sso.go
+            - services/sso/**
+            - services/license/**
+            - console/license.go
+            - http/handlers/home/**
+            - .github/workflows/proxy-auth-e2e.yml
+    workflow_dispatch:
+
+permissions:
+    contents: read
+
+concurrency:
+    group: ${{ github.workflow }}-${{ github.ref == 'refs/heads/11.x' && github.run_id || github.ref }}
+    cancel-in-progress: true
+
+jobs:
+    e2e:
+        name: Reverse proxy auth flow
+        runs-on: ubuntu-latest
+        # Fork PRs get no secrets, so there's no license to activate.
+        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+        defaults:
+            run:
+                shell: bash
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
+
+            - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+              with:
+                  go-version-file: go.mod
+                  cache: false
+
+            - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+              with:
+                  path: |
+                      ~/.cache/go-build
+                      ~/go/pkg/mod
+                  key: go-${{ runner.os }}-build-${{ hashFiles('go.mod', 'go.sum') }}
+                  restore-keys: |
+                      go-${{ runner.os }}-build-
+                      go-${{ runner.os }}-
+
+            - name: Build Koel with a stub frontend
+              # The home page only needs the manifest to name its entry point.
+              run: |
+                  cat > public/build/manifest.json <<'EOF'
+                  {
+                    "resources/assets/js/app.ts": {
+                      "file": "assets/app.js",
+                      "src": "resources/assets/js/app.ts",
+                      "isEntry": true
+                    }
+                  }
+                  EOF
+                  go build -o koel .
+
+            - name: Configure Koel for proxy auth
+              run: |
+                  cp .env.example .env
+                  ./koel key:generate
+
+                  set_env() {
+                      local key=$1 value=$2
+                      if grep -q "^${key}=" .env; then
+                          sed -i "s|^${key}=.*|${key}=${value}|" .env
+                      else
+                          echo "${key}=${value}" >> .env
+                      fi
+                  }
+
+                  set_env DB_CONNECTION sqlite
+                  sed -i '/^DB_HOST=/d;/^DB_PORT=/d;/^DB_DATABASE=/d;/^DB_USERNAME=/d;/^DB_PASSWORD=/d' .env
+                  set_env PROXY_AUTH_ENABLED true
+                  set_env PROXY_AUTH_USER_HEADER remote-user
+                  set_env PROXY_AUTH_PREFERRED_NAME_HEADER remote-preferred-name
+                  set_env PROXY_AUTH_ALLOW_LIST 127.0.0.1
+
+                  ./koel migrate --force
+
+            - name: Activate the license
+              env:
+                  KOEL_PLUS_LICENSE_KEY: ${{ secrets.KOEL_PLUS_LICENSE_KEY }}
+              # The command prints the licensee's name and email.
+              run: |
+                  if [ -z "$KOEL_PLUS_LICENSE_KEY" ]; then
+                      echo "KOEL_PLUS_LICENSE_KEY secret is not set."
+                      exit 1
+                  fi
+                  ./koel koel:license:activate "$KOEL_PLUS_LICENSE_KEY" >/dev/null 2>&1 || {
+                      echo "License activation failed (network or invalid key)."
+                      exit 1
+                  }
+
+            - name: Install Caddy
+              env:
+                  CADDY_VERSION: 2.11.4
+              run: |
+                  cd /tmp
+                  base="https://github.com/caddyserver/caddy/releases/download/v${CADDY_VERSION}"
+                  archive="caddy_${CADDY_VERSION}_linux_amd64.tar.gz"
+                  curl -fsSLO "$base/$archive"
+                  curl -fsSLO "$base/caddy_${CADDY_VERSION}_checksums.txt"
+                  grep " $archive\$" "caddy_${CADDY_VERSION}_checksums.txt" | sha512sum -c -
+                  tar -xzf "$archive" caddy
+                  sudo install -m 755 caddy /usr/local/bin/caddy
+                  caddy version
+
+            - name: Write Caddyfile
+              run: |
+                  PASS_HASH=$(caddy hash-password --plaintext 'koeltest')
+                  cat > /tmp/Caddyfile <<EOF
+                  {
+                      admin off
+                      auto_https off
+                  }
+                  :8001 {
+                      basic_auth {
+                          alice ${PASS_HASH}
+                      }
+                      reverse_proxy 127.0.0.1:8000 {
+                          header_up remote-user {http.auth.user.id}
+                          header_up remote-preferred-name "Alice (CI)"
+                      }
+                  }
+                  EOF
+
+            - name: Start Koel
+              run: nohup ./koel serve > /tmp/koel.log 2>&1 &
+
+            - name: Start Caddy
+              run: nohup caddy run --config /tmp/Caddyfile > /tmp/caddy.log 2>&1 &
+
+            - name: Wait for services
+              run: |
+                  for attempt in $(seq 1 30); do
+                      koel_ok=$(curl -sS -o /dev/null -w '%{http_code}' http://127.0.0.1:8000/ 2>/dev/null || echo 0)
+                      caddy_ok=$(curl -sS -o /dev/null -w '%{http_code}' http://127.0.0.1:8001/ 2>/dev/null || echo 0)
+                      if [ "$koel_ok" = "200" ] && [ "$caddy_ok" = "401" ]; then
+                          echo "Koel is ready on :8000, and Caddy asks for basic auth on :8001."
+                          exit 0
+                      fi
+                      sleep 1
+                  done
+                  echo "Services did not come up in time (last koel=$koel_ok caddy=$caddy_ok). Koel log:"
+                  cat /tmp/koel.log
+                  echo "Caddy log:"
+                  cat /tmp/caddy.log
+                  exit 1
+
+            - name: Verify the proxy auth round trip
+              run: |
+                  status=$(curl -s -o /dev/null -w '%{http_code}' -u 'alice:wrong' http://127.0.0.1:8001/)
+                  if [ "$status" != "401" ]; then
+                      echo "Expected 401 for wrong credentials, got $status"
+                      exit 1
+                  fi
+                  echo "Caddy rejects wrong credentials."
+
+                  status=$(curl -s -o /dev/null -w '%{http_code}' -u 'alice:koeltest' http://127.0.0.1:8001/)
+                  if [ "$status" != "200" ]; then
+                      echo "Expected 200 after basic auth through the proxy, got $status"
+                      exit 1
+                  fi
+                  echo "Caddy forwards the logged-in request to Koel."
+
+                  row=$(sqlite3 database/database.sqlite "select email, name, sso_provider from users where sso_provider = 'Reverse Proxy';")
+                  expected="alice@reverse.proxy|Alice (CI)|Reverse Proxy"
+                  if [ "$row" != "$expected" ]; then
+                      echo "User row mismatch. Expected: '$expected', got: '$row'"
+                      echo "Koel log tail:"
+                      tail -50 storage/logs/*.log 2>/dev/null || true
+                      exit 1
+                  fi
+                  echo "Koel created the user: $row"
+
+            - name: Deactivate the license
+              if: always()
+              # Frees the license's seat. Koel only asks for confirmation on a terminal, so script gives it one, and
+              # yes answers.
+              run: yes | script -qec './koel koel:license:deactivate' /dev/null >/dev/null 2>&1 || true
+
+            - name: Upload logs on failure
+              if: failure()
+              uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+              with:
+                  name: proxy-auth-e2e-logs-${{ github.run_id }}
+                  path: |
+                      storage/logs
+                      /tmp/koel.log
+                      /tmp/caddy.log
