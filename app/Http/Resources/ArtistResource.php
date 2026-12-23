@@ -94,10 +94,10 @@ class ArtistResource extends JsonResource
             'description' => $this->unless($embedding, $this->artist->description),
             'created_at' => $this->unless($embedding, $this->artist->created_at),
             'mbid' => $this->when($musicBrainzEnabled && !$embedding, $this->artist->mbid),
-            'is_external' => $this->unless($embedding, fn () => $isPlus && $this->artist->user_id !== $user->id),
+            'is_external' => $this->unless($embedding, fn (): bool => $isPlus && $this->artist->user_id !== $user->id),
             'favorite' => $this->unless($embedding, $this->artist->favorite),
-            'rating' => $this->unless($embedding, fn () => (int) ($this->artist->rating ?? 0)),
-            'permissions' => $this->unless($embedding, fn () => [
+            'rating' => $this->unless($embedding, fn (): int => (int) ($this->artist->rating ?? 0)),
+            'permissions' => $this->unless($embedding, fn (): array => [
                 'edit' => $user->can('edit', $this->artist),
             ]),
         ];

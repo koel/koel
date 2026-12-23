@@ -125,7 +125,7 @@ class UserRatingTest extends SubsonicTestCase
      */
     private static function userRatingsById(array $items): array
     {
-        return collect($items)->mapWithKeys(static fn (array $item) => [
+        return collect($items)->mapWithKeys(static fn (array $item): array => [
             $item['id'] => $item['userRating'] ?? null,
         ])->all();
     }

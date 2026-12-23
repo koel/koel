@@ -51,7 +51,7 @@ class GetIndexesTest extends TestCase
         $response = $this->getJson('/rest/getIndexes.view?apiKey=' . $user->subsonic_api_key . '&f=json')->assertOk();
 
         $names = collect($response->json('subsonic-response.indexes.index') ?? [])
-            ->flatMap(static fn (array $idx) => array_column($idx['artist'], 'name'));
+            ->flatMap(static fn (array $idx): array => array_column($idx['artist'], 'name'));
 
         self::assertNotContains('Lonely', $names);
     }

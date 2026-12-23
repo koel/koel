@@ -270,7 +270,7 @@ class SongRepository extends Repository implements ScoutableRepository
                     'genres.id',
                     $genre->id,
                 ))
-                ->when(!$genre, static fn (SongBuilder $builder) => $builder->genreless())
+                ->when(!$genre, static fn (SongBuilder $builder): SongBuilder => $builder->genreless())
                 ->sort($sortColumns, $sortDirection),
             idColumn: 'songs.id',
             perPage: 50,
@@ -717,7 +717,7 @@ class SongRepository extends Repository implements ScoutableRepository
         return Song::query(type: PlayableType::SONG, user: $scopedUser)
             ->withUserContext()
             ->when($genre, static fn (Builder $builder) => $builder->whereRelation('genres', 'genres.id', $genre->id))
-            ->when(!$genre, static fn (SongBuilder $builder) => $builder->genreless())
+            ->when(!$genre, static fn (SongBuilder $builder): SongBuilder => $builder->genreless())
             ->orderBy('songs.title_sort')
             ->orderBy('songs.id')
             ->when($offset > 0, static fn (Builder $builder) => $builder->offset($offset))
@@ -865,7 +865,7 @@ class SongRepository extends Repository implements ScoutableRepository
         bool $random = false,
         ?User $scopedUser = null,
     ): Collection {
-        $paths = array_map(static fn (?string $path) => $path ? trim($path, DIRECTORY_SEPARATOR) : '', $paths);
+        $paths = array_map(static fn (?string $path): string => $path ? trim($path, DIRECTORY_SEPARATOR) : '', $paths);
 
         if (!$paths) {
             return Collection::empty();

@@ -60,24 +60,24 @@ class GetListeningStats implements Tool
                 $statistics->summary->songCount,
                 $statistics->summary->artistCount,
             ),
-            self::formatTopList('Top songs', $statistics->topSongs, static fn (array $entry) => sprintf(
+            self::formatTopList('Top songs', $statistics->topSongs, static fn (array $entry): string => sprintf(
                 '%s by %s (%d play(s))',
                 $entry['song']->title,
                 $entry['song']->artist_name,
                 $entry['plays'],
             )),
-            self::formatTopList('Top artists', $statistics->topArtists, static fn (array $entry) => sprintf(
+            self::formatTopList('Top artists', $statistics->topArtists, static fn (array $entry): string => sprintf(
                 '%s (%s)',
                 $entry['artist']->name,
                 self::formatDuration($entry['listening_time']),
             )),
-            self::formatTopList('Top albums', $statistics->topAlbums, static fn (array $entry) => sprintf(
+            self::formatTopList('Top albums', $statistics->topAlbums, static fn (array $entry): string => sprintf(
                 '%s by %s (%s)',
                 $entry['album']->name,
                 $entry['album']->artist->name,
                 self::formatDuration($entry['listening_time']),
             )),
-            self::formatTopList('Top genres', $statistics->topGenres, static fn (array $entry) => sprintf(
+            self::formatTopList('Top genres', $statistics->topGenres, static fn (array $entry): string => sprintf(
                 '%s (%s)',
                 $entry['name'],
                 self::formatDuration($entry['listening_time']),
@@ -98,7 +98,7 @@ class GetListeningStats implements Tool
 
         $items = collect($entries)
             ->take(self::TOP_ENTRY_COUNT)
-            ->map(static fn (array $entry) => '- ' . $formatEntry($entry))
+            ->map(static fn (array $entry): string => '- ' . $formatEntry($entry))
             ->implode("\n");
 
         return "$heading:\n$items";

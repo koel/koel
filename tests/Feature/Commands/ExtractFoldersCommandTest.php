@@ -41,7 +41,7 @@ class ExtractFoldersCommandTest extends TestCase
         $browser
             ->shouldReceive('maybeCreateFolderStructureForSong')
             ->once()
-            ->with(Mockery::on(static fn (Song $s) => $s->id === $song->id));
+            ->with(Mockery::on(static fn (Song $s): bool => $s->id === $song->id));
 
         $this->app->instance(MediaBrowser::class, $browser);
 

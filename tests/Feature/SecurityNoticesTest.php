@@ -27,7 +27,7 @@ class SecurityNoticesTest extends TestCase
     {
         Mail::assertQueued(
             PasswordChanged::class,
-            static fn (PasswordChanged $mail) => $mail->hasTo($user->email) && $mail->user->is($user),
+            static fn (PasswordChanged $mail): bool => $mail->hasTo($user->email) && $mail->user->is($user),
         );
     }
 

@@ -38,7 +38,7 @@ class UpdatePlaylistTest extends TestCase
         $user = create_user();
         $playlist = self::playlistOwnedBy($user);
         $songs = Song::factory()->count(2)->create(['owner_id' => $user->id]);
-        $songParams = implode('&', array_map(static fn (Song $song) => 'songIdToAdd=' . $song->id, $songs->all()));
+        $songParams = implode('&', array_map(static fn (Song $song): string => 'songIdToAdd=' . $song->id, $songs->all()));
 
         $this->getJson(
             "/rest/updatePlaylist.view?apiKey={$user->subsonic_api_key}"

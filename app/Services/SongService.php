@@ -409,7 +409,7 @@ class SongService
         $coverData = Arr::get($data, 'cover.data');
 
         if ($coverData) {
-            rescue(fn () => $this->albumService->storeAlbumCover($album, $coverData), report: true);
+            rescue(fn (): ?string => $this->albumService->storeAlbumCover($album, $coverData), report: true);
         } else {
             $this->albumService->trySetAlbumCoverFromDirectory($album, dirname($data['path']));
         }
@@ -473,7 +473,7 @@ class SongService
 
         return $this->cache->remember(
             key: cache_key(__METHOD__, $user->id, $name),
-            callback: static fn () => Artist::getOrCreate($user, $name),
+            callback: static fn (): Artist => Artist::getOrCreate($user, $name),
         );
     }
 
@@ -483,7 +483,7 @@ class SongService
 
         return $this->cache->remember(
             key: cache_key(__METHOD__, $artist->id, $name),
-            callback: static fn () => Album::getOrCreate($artist, $name),
+            callback: static fn (): Album => Album::getOrCreate($artist, $name),
         );
     }
 }

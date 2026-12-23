@@ -63,7 +63,7 @@ class FindInLibrary implements Tool
         $response = sprintf(
             "Found %d result(s):\n%s",
             count($lines),
-            implode("\n", array_map(static fn (string $line) => "- $line", $lines)),
+            implode("\n", array_map(static fn (string $line): string => "- $line", $lines)),
         );
 
         if (count($lines) === self::RESULT_LIMIT) {
@@ -82,7 +82,7 @@ class FindInLibrary implements Tool
 
         return $this->songRepository
             ->search($request['query'], self::RESULT_LIMIT, $this->context->user)
-            ->map(static fn (Song $song) => sprintf(
+            ->map(static fn (Song $song): string => sprintf(
                 '%s by %s, on %s',
                 $song->title,
                 $song->artist_name,
@@ -116,7 +116,7 @@ class FindInLibrary implements Tool
             default => $this->albumRepository
                 ->search($query, PHP_INT_MAX, $this->context->user)
                 ->filter(
-                    static fn (Album $album) => (
+                    static fn (Album $album): bool => (
                         $album->year >= min($fromYear, $toYear)
                         && $album->year <= max($fromYear, $toYear)
                     ),
@@ -125,7 +125,7 @@ class FindInLibrary implements Tool
         };
 
         return $albums
-            ->map(static fn (Album $album) => sprintf(
+            ->map(static fn (Album $album): string => sprintf(
                 '%s by %s%s',
                 $album->name,
                 $album->artist->name,

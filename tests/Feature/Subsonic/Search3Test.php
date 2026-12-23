@@ -155,15 +155,15 @@ class Search3Test extends TestCase
                 ->json('subsonic-response.searchResult3');
         }
 
-        $artistNames = array_merge(...array_map(static fn (array $page) => array_column(
+        $artistNames = array_merge(...array_map(static fn (array $page): array => array_column(
             $page['artist'],
             'name',
         ), $pages));
-        $albumNames = array_merge(...array_map(static fn (array $page) => array_column(
+        $albumNames = array_merge(...array_map(static fn (array $page): array => array_column(
             $page['album'],
             'name',
         ), $pages));
-        $songTitles = array_merge(...array_map(static fn (array $page) => array_column(
+        $songTitles = array_merge(...array_map(static fn (array $page): array => array_column(
             $page['song'],
             'title',
         ), $pages));

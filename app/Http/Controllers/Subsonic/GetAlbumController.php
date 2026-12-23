@@ -31,7 +31,7 @@ class GetAlbumController extends Controller
         return SubsonicResponse::ok([
             'album' => AlbumResource::toArray($album, $user)
                 + [
-                    'song' => $songs->map(static fn (Song $song) => SongResource::toArray($song, $user))->all(),
+                    'song' => $songs->map(static fn (Song $song): array => SongResource::toArray($song, $user))->all(),
                 ],
         ]);
     }

@@ -131,7 +131,7 @@ class ProxyAuthTest extends PlusTestCase
 
         Log::shouldHaveReceived('warning')
             ->withArgs(
-                static fn (string $message, array $context) => (
+                static fn (string $message, array $context): bool => (
                     str_contains($message, 'Remote address not in allow list')
                     && $context['remote_addr'] === '255.168.1.127'
                 ),
@@ -154,7 +154,7 @@ class ProxyAuthTest extends PlusTestCase
 
         Log::shouldHaveReceived('warning')
             ->withArgs(
-                static fn (string $message, array $context) => (
+                static fn (string $message, array $context): bool => (
                     str_contains($message, 'User header not present')
                     && $context['expected_header'] === 'remote-user'
                 ),
@@ -177,7 +177,7 @@ class ProxyAuthTest extends PlusTestCase
         self::assertNull($response->viewData('token'));
 
         Log::shouldHaveReceived('warning')
-            ->withArgs(static fn (string $message) => str_contains($message, 'Remote address not in allow list'))
+            ->withArgs(static fn (string $message): bool => str_contains($message, 'Remote address not in allow list'))
             ->once();
     }
 
@@ -235,7 +235,7 @@ class ProxyAuthTest extends PlusTestCase
 
         Log::shouldHaveReceived('error')
             ->withArgs(
-                static fn (string $message, array $context) => (
+                static fn (string $message, array $context): bool => (
                     str_contains($message, 'Failed to create or update user from SSO headers')
                     && $context['expected_header'] === 'remote-user'
                     && $context['remote_addr'] === '192.168.1.127'

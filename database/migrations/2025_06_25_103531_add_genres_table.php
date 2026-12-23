@@ -39,7 +39,7 @@ return new class extends Migration {
             ->get()
             ->each(static function ($song): void {
                 $genres = collect(explode(',', $song->genre))
-                    ->map(static fn ($genre) => trim($genre))
+                    ->map(static fn ($genre): string => trim($genre))
                     ->filter() // remove empty strings
                     ->unique();
 

@@ -25,7 +25,7 @@ class GetGenresController extends Controller
 
         $genres = $this->librarySummaryService
             ->getGenreSummaries($user)
-            ->map(static fn (GenreSummary $genre) => GenreResource::toArray(
+            ->map(static fn (GenreSummary $genre): array => GenreResource::toArray(
                 $genre,
                 $albumCounts[$genre->publicId] ?? 0,
             ))

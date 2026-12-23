@@ -11,7 +11,7 @@ class RadioStreamOpener
      */
     public function open(string $url, mixed $context): mixed
     {
-        set_error_handler(static fn () => true);
+        set_error_handler(static fn (): bool => true);
 
         try {
             return fopen($url, 'r', false, $context);

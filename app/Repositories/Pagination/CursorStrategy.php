@@ -72,11 +72,11 @@ final readonly class CursorStrategy implements PaginationStrategy
     private static function makeSortKeys(Builder $builder, Collection $orders, Cursor $cursor): Collection
     {
         $nullsSortLowest = !$builder->getQuery()->getGrammar() instanceof PostgresGrammar;
-        $sortsNullsLast = static fn (array $order) => ($order['direction'] === 'asc') !== $nullsSortLowest;
+        $sortsNullsLast = static fn (array $order): bool => ($order['direction'] === 'asc') !== $nullsSortLowest;
 
         $notNullColumns = $orders->contains($sortsNullsLast) ? self::getNotNullColumns($builder) : [];
 
-        return $orders->map(static fn (array $order) => CursorSortKey::make(
+        return $orders->map(static fn (array $order): CursorSortKey => CursorSortKey::make(
             expression: self::resolveSortExpression($builder, $order['column']),
             value: $cursor->parameter($order['column']),
             ascending: $order['direction'] === 'asc',
@@ -95,7 +95,7 @@ final readonly class CursorStrategy implements PaginationStrategy
 
         return collect($builder->getModel()->getConnection()->getSchemaBuilder()->getColumns($table))
             ->reject(static fn (array $column) => $column['nullable'])
-            ->map(static fn (array $column) => "$table.{$column['name']}")
+            ->map(static fn (array $column): string => "$table.{$column['name']}")
             ->values()
             ->all();
     }

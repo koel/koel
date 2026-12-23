@@ -44,7 +44,7 @@ class UserFactory extends Factory
     public function prospect(): self
     {
         // @mago-ignore lint:prefer-static-closure
-        return $this->state(fn () => [
+        return $this->state(fn (): array => [
             'invitation_token' => Str::random(),
             'invited_at' => now(),
             'invited_by_id' => User::factory()->admin(),

@@ -36,9 +36,9 @@ final class SearchResult2Resource
     public static function toArray(Collection $artists, Collection $albums, Collection $songs, User $user): array
     {
         return [
-            'artist' => $artists->map(static fn (Artist $artist) => ArtistResource::toArray($artist, $user))->all(),
+            'artist' => $artists->map(static fn (Artist $artist): array => ArtistResource::toArray($artist, $user))->all(),
             'album' => $albums->map(AlbumChildResource::toArray(...))->all(),
-            'song' => $songs->map(static fn (Song $song) => SongResource::toArray($song, $user))->all(),
+            'song' => $songs->map(static fn (Song $song): array => SongResource::toArray($song, $user))->all(),
         ];
     }
 }

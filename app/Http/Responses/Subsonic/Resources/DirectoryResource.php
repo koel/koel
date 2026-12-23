@@ -56,7 +56,7 @@ final class DirectoryResource
             'id' => $album->id,
             'parent' => $album->artist_id,
             'name' => $album->name,
-            'child' => $songs->map(static fn (Song $song) => SongResource::toArray($song, $user))->all(),
+            'child' => $songs->map(static fn (Song $song): array => SongResource::toArray($song, $user))->all(),
         ];
     }
 }

@@ -317,7 +317,7 @@ class DirectoryScannerTest extends TestCase
         $engine = new RecordingSearchEngine();
         $manager = $this->app->make(EngineManager::class);
         // @mago-ignore lint:prefer-static-closure
-        $manager->extend('meilisearch', fn () => $engine);
+        $manager->extend('meilisearch', fn (): RecordingSearchEngine => $engine);
         $manager->forgetDrivers();
         config(['scout.driver' => 'meilisearch']);
 

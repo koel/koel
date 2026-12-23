@@ -82,7 +82,7 @@ class PlaySimilarSongs implements Tool
         if ($preview) {
             /** @var Collection<int, Song> $songs */
             $list = $songs->map(
-                static fn (Song $s, int $i) => ($i + 1) . '. **' . $s->title . '** — ' . $s->artist->name,
+                static fn (Song $s, int $i): string => ($i + 1) . '. **' . $s->title . '** — ' . $s->artist->name,
             )->implode("\n");
 
             $this->result->action = 'suggest_songs';

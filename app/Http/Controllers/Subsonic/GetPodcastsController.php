@@ -30,7 +30,7 @@ class GetPodcastsController extends Controller
 
         return SubsonicResponse::ok([
             'podcasts' => [
-                'channel' => $podcasts->map(static fn (Podcast $podcast) => PodcastChannelResource::toArray(
+                'channel' => $podcasts->map(static fn (Podcast $podcast): array => PodcastChannelResource::toArray(
                     $podcast,
                     $request->includeEpisodes,
                 ))->all(),

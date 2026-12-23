@@ -109,7 +109,7 @@ class SongServiceTest extends TestCase
             ->mock(AlbumService::class)
             ->expects('fillMissingCoverFromEditedSong')
             ->withArgs(
-                static fn (Album $album, Song $edited, Album $previous) => (
+                static fn (Album $album, Song $edited, Album $previous): bool => (
                     $album->name === 'New Album'
                     && $edited->is($song)
                     && $previous->is($previousAlbum)
@@ -717,7 +717,7 @@ class SongServiceTest extends TestCase
 
         self::assertCount(1, array_filter(
             $dispatchedJobs,
-            static fn (object $job) => $job instanceof GenerateAlbumSmallCoverJob,
+            static fn (object $job): bool => $job instanceof GenerateAlbumSmallCoverJob,
         ));
     }
 

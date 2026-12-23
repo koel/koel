@@ -73,8 +73,8 @@ class LibraryStatisticsServiceTest extends TestCase
         $this->user->organization->claimOwnership($this->user);
 
         add_filter(Filter::LIBRARY_STATISTICS, static fn (Collection $statistics, User $user) => $statistics
-            ->reject(static fn (LibraryStatistic $statistic) => $statistic->key === 'episodes')
-            ->map(static fn (LibraryStatistic $statistic) => $statistic->key === 'storage'
+            ->reject(static fn (LibraryStatistic $statistic): bool => $statistic->key === 'episodes')
+            ->map(static fn (LibraryStatistic $statistic): LibraryStatistic => $statistic->key === 'storage'
                 ? LibraryStatistic::make(
                     'storage',
                     'Storage used',

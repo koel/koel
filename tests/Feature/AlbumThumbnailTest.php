@@ -33,7 +33,7 @@ class AlbumThumbnailTest extends TestCase
             ->expects('storeImage')
             ->with(
                 'cover-bytes',
-                Mockery::on(static fn (ImageWritingConfig $config) => $config->maxWidth === 48),
+                Mockery::on(static fn (ImageWritingConfig $config): bool => $config->maxWidth === 48),
                 'foo_thumb.jpg',
             )
             ->andReturn('foo_thumb.jpg');

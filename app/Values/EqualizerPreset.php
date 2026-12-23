@@ -47,7 +47,7 @@ final readonly class EqualizerPreset implements Arrayable, JsonSerializable
             id: $id,
             name: $name,
             preamp: (float) $preamp,
-            gains: array_values(array_map(static fn ($gain) => (float) $gain, $gains)),
+            gains: array_values(array_map(static fn ($gain): float => (float) $gain, $gains)),
         );
     }
 

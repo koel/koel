@@ -22,7 +22,7 @@ final class ErrorReportScrubber
     {
         $event->setRequest([]);
 
-        $event->setExceptions(array_map(static fn (ExceptionDataBag $exception) => $exception->setValue(
+        $event->setExceptions(array_map(static fn (ExceptionDataBag $exception): ExceptionDataBag => $exception->setValue(
             self::redact($exception->getValue()),
         ), $event->getExceptions()));
 

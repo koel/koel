@@ -17,7 +17,7 @@ class CreatePlaylistTest extends TestCase
     {
         $user = create_user();
         $songs = Song::factory()->count(2)->create(['owner_id' => $user->id]);
-        $songParams = implode('&', array_map(static fn (Song $song) => 'songId=' . $song->id, $songs->all()));
+        $songParams = implode('&', array_map(static fn (Song $song): string => 'songId=' . $song->id, $songs->all()));
 
         $this
             ->getJson(

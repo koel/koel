@@ -199,7 +199,7 @@ class PlaylistService
     public function isPlaylistCollaborative(Playlist $playlist): bool
     {
         return once(
-            static fn () => !$playlist->is_smart && LicenseFacade::isPlus() && $playlist->collaborators->isNotEmpty(),
+            static fn (): bool => !$playlist->is_smart && LicenseFacade::isPlus() && $playlist->collaborators->isNotEmpty(),
         );
     }
 

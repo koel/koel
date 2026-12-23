@@ -18,7 +18,7 @@ trait HasUserAttributes
 
     protected function hasCustomAvatar(): Attribute
     {
-        return Attribute::get(fn () => (bool) $this->getRawOriginal('avatar'))->shouldCache();
+        return Attribute::get(fn (): bool => (bool) $this->getRawOriginal('avatar'))->shouldCache();
     }
 
     protected function isProspect(): Attribute

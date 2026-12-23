@@ -26,7 +26,7 @@ trait SupportsDeleteWhereValueNotIn
         ?Closure $queryModifier = null,
     ): int {
         $field ??= (new static())->getKeyName();
-        $queryModifier ??= static fn (Builder $builder) => $builder;
+        $queryModifier ??= static fn (Builder $builder): Builder => $builder;
 
         $maxChunkSize = DB::getDriverName() === 'sqlite' ? 999 : 65_535;
 

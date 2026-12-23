@@ -81,8 +81,8 @@ final class ScanConfiguration
     private static function parseTags(array $options): array
     {
         return collect($options)
-            ->flatMap(static fn (string $tags) => explode(',', $tags))
-            ->map(static fn (string $tag) => trim($tag))
+            ->flatMap(static fn (string $tags): array => explode(',', $tags))
+            ->map(static fn (string $tag): string => trim($tag))
             ->filter()
             ->unique()
             ->sort()

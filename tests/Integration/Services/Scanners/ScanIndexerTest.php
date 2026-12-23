@@ -137,7 +137,7 @@ class ScanIndexerTest extends TestCase
         Log::shouldHaveReceived('warning') // @phpstan-ignore-line
             ->once()
             ->withArgs(
-                static fn (string $message) => (
+                static fn (string $message): bool => (
                     str_contains($message, 'database is locked') && str_contains($message, $song->path)
                 ),
             );
@@ -218,7 +218,7 @@ class ScanIndexerTest extends TestCase
     {
         $manager = $this->app->make(EngineManager::class);
         // @mago-ignore lint:prefer-static-closure
-        $manager->extend($driver, fn () => $engine);
+        $manager->extend($driver, fn (): Engine => $engine);
         $manager->forgetDrivers();
         config(['scout.driver' => $driver]);
     }

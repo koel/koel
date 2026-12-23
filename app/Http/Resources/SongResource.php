@@ -134,7 +134,7 @@ class SongResource extends JsonResource
             'length' => $this->song->length,
             'liked' => $this->unless($embedding, $this->song->favorite), // backwards compatibility
             'favorite' => $this->unless($embedding, $this->song->favorite),
-            'rating' => $this->unless($embedding, fn () => (int) ($this->song->rating ?? 0)),
+            'rating' => $this->unless($embedding, fn (): int => (int) ($this->song->rating ?? 0)),
             'play_count' => $this->unless($embedding, (int) $this->song->play_count),
             'track' => $this->song->track,
             'track_label' => $this->song->track_label,
@@ -161,7 +161,7 @@ class SongResource extends JsonResource
             $data += [
                 'owner_id' => $this->unless($embedding, $this->song->owner->public_id),
                 'file_size' => $this->unless($embedding, $this->song->file_size),
-                'is_external' => $this->unless($embedding, fn () => $isPlus && !$this->song->ownedBy($user)),
+                'is_external' => $this->unless($embedding, fn (): bool => $isPlus && !$this->song->ownedBy($user)),
             ];
         }
 

@@ -18,7 +18,7 @@ final class CursorCondition
     {
         $canCompareRowValues =
             $keys->pluck('ascending')->unique()->count() === 1
-            && $keys->every(static fn (CursorSortKey $key) => $key->value !== null && !$key->nullsComeAfter);
+            && $keys->every(static fn (CursorSortKey $key): bool => $key->value !== null && !$key->nullsComeAfter);
 
         self::whereLeadingKeyNotBeforeCursor($builder, $keys->first());
 
@@ -35,7 +35,7 @@ final class CursorCondition
         $grammar = $builder->getQuery()->getGrammar();
 
         $columns = $keys->map(static fn (CursorSortKey $key) => $grammar->getValue($key->expression))->implode(', ');
-        $placeholders = $keys->map(static fn () => '?')->implode(', ');
+        $placeholders = $keys->map(static fn (): string => '?')->implode(', ');
         $operator = $keys->first()->ascending ? '>' : '<';
 
         $builder->whereRaw("($columns) $operator ($placeholders)", $keys->pluck('value')->all());

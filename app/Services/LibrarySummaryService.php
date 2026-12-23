@@ -25,7 +25,7 @@ class LibrarySummaryService
 
     public function getSongCount(User $user): int
     {
-        return $this->rememberSummaryForUser($user, 'song count', fn () => $this->songRepository->countSongs($user));
+        return $this->rememberSummaryForUser($user, 'song count', fn (): int => $this->songRepository->countSongs($user));
     }
 
     public function getAlbumCount(User $user): int
@@ -33,7 +33,7 @@ class LibrarySummaryService
         return $this->rememberSummaryForUser(
             $user,
             'album count',
-            fn () => $this->albumRepository->countAccessibleByUser($user),
+            fn (): int => $this->albumRepository->countAccessibleByUser($user),
         );
     }
 
@@ -42,7 +42,7 @@ class LibrarySummaryService
         return $this->rememberSummaryForUser(
             $user,
             'artist count',
-            fn () => $this->artistRepository->countAccessibleByUser($user),
+            fn (): int => $this->artistRepository->countAccessibleByUser($user),
         );
     }
 
@@ -51,13 +51,13 @@ class LibrarySummaryService
         return $this->rememberSummaryForUser(
             $user,
             'song file size',
-            fn () => $this->songRepository->getTotalSongFileSize($user->organization),
+            fn (): int => $this->songRepository->getTotalSongFileSize($user->organization),
         );
     }
 
     public function getTotalSongLength(User $user): float
     {
-        return $this->rememberSummaryForUser($user, 'song length', fn () => $this->songRepository->getTotalSongLength(
+        return $this->rememberSummaryForUser($user, 'song length', fn (): float => $this->songRepository->getTotalSongLength(
             $user,
         ));
     }
@@ -65,7 +65,7 @@ class LibrarySummaryService
     /** @return Collection<int, GenreSummary> */
     public function getGenreSummaries(User $user): Collection
     {
-        return $this->rememberSummaryForUser($user, 'genre summaries', fn () => $this->genreRepository->getAllSummaries(
+        return $this->rememberSummaryForUser($user, 'genre summaries', fn (): Collection => $this->genreRepository->getAllSummaries(
             $user,
         ));
     }

@@ -42,7 +42,7 @@ class CreatePlaylistController extends Controller
         return SubsonicResponse::ok([
             'playlist' => PlaylistResource::toArray($playlist)
                 + [
-                    'entry' => $songs->map(static fn (Song $song) => SongResource::toArray($song, $user))->all(),
+                    'entry' => $songs->map(static fn (Song $song): array => SongResource::toArray($song, $user))->all(),
                 ],
         ]);
     }

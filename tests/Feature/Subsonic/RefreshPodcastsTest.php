@@ -25,8 +25,8 @@ class RefreshPodcastsTest extends SubsonicTestCase
         $service
             ->expects('refreshPodcast')
             ->twice()
-            ->with(Mockery::on(static fn (Podcast $p) => $p->is($podcastA) || $p->is($podcastB)))
-            ->andReturnUsing(static fn (Podcast $p) => $p);
+            ->with(Mockery::on(static fn (Podcast $p): bool => $p->is($podcastA) || $p->is($podcastB)))
+            ->andReturnUsing(static fn (Podcast $p): Podcast => $p);
 
         $this->getSubsonic('refreshPodcasts.view', $user)->assertSubsonicOk();
     }

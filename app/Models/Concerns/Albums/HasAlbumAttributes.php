@@ -28,7 +28,7 @@ trait HasAlbumAttributes
      */
     protected function name(): Attribute
     {
-        return Attribute::get(static fn (?string $value) => html_entity_decode($value))->shouldCache();
+        return Attribute::get(static fn (?string $value): string => html_entity_decode($value))->shouldCache();
     }
 
     protected function thumbnail(): Attribute

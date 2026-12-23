@@ -33,7 +33,7 @@ class FolderResourceTest extends TestCase
         DB::enableQueryLog();
 
         $request = Request::create('/');
-        $rendered = $folders->map(static fn (Folder $folder) => (new FolderResource($folder))->toArray($request));
+        $rendered = $folders->map(static fn (Folder $folder): array => (new FolderResource($folder))->toArray($request));
 
         self::assertSame([], DB::getQueryLog());
         self::assertSame(['Uploads by Alice', 'Uploads by Bob', 'Uploads by Eve'], $rendered->pluck('name')->all());

@@ -111,11 +111,11 @@ class KoelAssistant implements Agent, Conversational, HasTools
     {
         $tools = collect(Finder::create()->files()->name('*.php')->in(app_path('Ai/Tools')))
             ->map(
-                static fn ($file) => 'App\\Ai\\Tools\\'
+                static fn ($file): string => 'App\\Ai\\Tools\\'
                 . str_replace(['/', '.php'], ['\\', ''], $file->getRelativePathname()),
             )
-            ->filter(static fn (string $class) => is_subclass_of($class, Tool::class))
-            ->reject(fn (string $class) => in_array($class, $this->collectDisabledFeatureTools(), true))
+            ->filter(static fn (string $class): bool => is_subclass_of($class, Tool::class))
+            ->reject(fn (string $class): bool => in_array($class, $this->collectDisabledFeatureTools(), true))
             ->map(static fn (string $class) => app()->make($class))
             ->values()
             ->all();

@@ -57,7 +57,7 @@ final readonly class ParsedLyrics
         }
 
         if ($timedLines) {
-            usort($timedLines, static fn (array $a, array $b) => $a['start'] <=> $b['start']);
+            usort($timedLines, static fn (array $a, array $b): int => $a['start'] <=> $b['start']);
 
             return new self(synced: true, offset: $offset, lines: $timedLines);
         }

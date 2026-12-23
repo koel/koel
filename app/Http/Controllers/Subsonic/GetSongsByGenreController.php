@@ -34,7 +34,7 @@ class GetSongsByGenreController extends Controller
 
         return SubsonicResponse::ok([
             'songsByGenre' => [
-                'song' => $songs->map(static fn (Song $song) => SongResource::toArray($song, $user))->all(),
+                'song' => $songs->map(static fn (Song $song): array => SongResource::toArray($song, $user))->all(),
             ],
         ]);
     }

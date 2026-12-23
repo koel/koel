@@ -90,7 +90,7 @@ class EpisodePlayableTest extends TestCase
             EpisodePlayable::getForEpisode($episode, $this->safeHttp);
         } finally {
             // The redirect target must never be requested.
-            Http::assertNotSent(static fn ($request) => str_contains($request->url(), '169.254.169.254'));
+            Http::assertNotSent(static fn ($request): bool => str_contains($request->url(), '169.254.169.254'));
         }
     }
 }

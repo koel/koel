@@ -90,7 +90,7 @@ class TrustHostsTest extends TestCase
         $this->app['env'] = 'production';
 
         $request = Request::create("http://$host/");
-        (new TrustHosts($this->app))->handle($request, static fn () => null);
+        (new TrustHosts($this->app))->handle($request, static fn (): null => null);
 
         return $request;
     }

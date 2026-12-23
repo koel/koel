@@ -41,19 +41,19 @@ class SongFactory extends Factory
     public function public(): self
     {
         // @mago-ignore lint:prefer-static-closure
-        return $this->state(fn () => ['is_public' => true]);
+        return $this->state(fn (): array => ['is_public' => true]);
     }
 
     public function private(): self
     {
         // @mago-ignore lint:prefer-static-closure
-        return $this->state(fn () => ['is_public' => false]);
+        return $this->state(fn (): array => ['is_public' => false]);
     }
 
     public function asEpisode(): self
     {
         // @mago-ignore lint:prefer-static-closure
-        return $this->state(fn () => [
+        return $this->state(fn (): array => [
             'podcast_id' => Podcast::factory(),
             'episode_metadata' => EpisodeMetadata::fromArray([
                 'link' => fake()->url(),

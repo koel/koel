@@ -56,7 +56,7 @@ class PodcastService
 
         if ($podcast) {
             if ($this->isPodcastObsolete($podcast)) {
-                rescue(fn () => $this->refreshPodcast($podcast));
+                rescue(fn (): Podcast => $this->refreshPodcast($podcast));
             }
 
             $this->subscribeUserToPodcast($user, $podcast);
