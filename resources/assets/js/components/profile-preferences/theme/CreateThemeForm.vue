@@ -210,8 +210,8 @@ onMounted(async () => {
 })
 </script>
 
-<style scoped lang="postcss">
-@reference '@css/app.pcss';
+<style scoped>
+@reference '@css/app.css';
 label {
   @apply flex items-center;
 }

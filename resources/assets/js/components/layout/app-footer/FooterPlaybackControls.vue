@@ -66,8 +66,8 @@ const toggleFavorite = () => {
 }
 </script>
 
-<style lang="postcss" scoped>
-@reference '@css/app.pcss';
+<style scoped>
+@reference '@css/app.css';
 :fullscreen .playback-controls {
   @apply scale-125;
 }

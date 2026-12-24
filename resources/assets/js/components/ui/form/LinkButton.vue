@@ -8,8 +8,8 @@
 defineProps<{ variant?: 'highlight' }>()
 </script>
 
-<style lang="postcss" scoped>
-@reference '@css/app.pcss';
+<style scoped>
+@reference '@css/app.css';
 
 button[data-variant='highlight'] {
   @apply text-k-highlight hover:text-k-fg;

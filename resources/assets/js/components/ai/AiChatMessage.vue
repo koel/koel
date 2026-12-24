@@ -61,8 +61,8 @@ onBeforeUnmount(() => {
 })
 </script>
 
-<style lang="postcss" scoped>
-@reference '@css/app.pcss';
+<style scoped>
+@reference '@css/app.css';
 .user {
   @apply bg-white/5 text-k-fg;
 }

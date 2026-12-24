@@ -106,8 +106,8 @@ const stop = async () => {
 }
 </script>
 
-<style lang="postcss" scoped>
-@reference '@css/app.pcss';
+<style scoped>
+@reference '@css/app.css';
 .uploaded:hover {
   @apply bg-k-fg-10;
 }

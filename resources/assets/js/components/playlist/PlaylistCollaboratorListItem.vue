@@ -42,8 +42,8 @@ const { collaborator, removable, role } = toRefs(props)
 const { currentUser } = useAuthorization()
 </script>
 
-<style lang="postcss" scoped>
-@reference '@css/app.pcss';
+<style scoped>
+@reference '@css/app.css';
 span {
   @apply inline-block min-w-0 leading-normal;
 }

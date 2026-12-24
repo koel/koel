@@ -77,7 +77,7 @@ const { data, loading, handleSubmit, maybeClose } = useForm<CreatePlaylistData>(
 })
 </script>
 
-<style lang="postcss" scoped>
+<style scoped>
 form {
   max-height: calc(100vh - 4rem);
 }

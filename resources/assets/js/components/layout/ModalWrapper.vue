@@ -72,8 +72,8 @@ watch(
 onBeforeUnmount(() => dialog.value?.close())
 </script>
 
-<style lang="postcss" scoped>
-@reference '@css/app.pcss';
+<style scoped>
+@reference '@css/app.css';
 dialog {
   :deep(> *:not(.grip)) {
     @apply relative;

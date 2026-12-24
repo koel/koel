@@ -85,8 +85,8 @@ onMounted(() => {
 })
 </script>
 
-<style lang="postcss" scoped>
-@reference '@css/app.pcss';
+<style scoped>
+@reference '@css/app.css';
 .extra-controls {
   :fullscreen & {
     @apply pr-0;

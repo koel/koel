@@ -117,8 +117,8 @@ const onContextMenu = (event: MouseEvent) =>
   })
 </script>
 
-<style scoped lang="postcss">
-@reference '@css/app.pcss';
+<style scoped>
+@reference '@css/app.css';
 .cover-art {
   mask-image: linear-gradient(
     to right,

@@ -36,8 +36,8 @@ const rowCount = computed(() => Math.ceil(props.items.length / COLUMN_COUNT))
 const isLastInColumn = (index: number) => (index + 1) % rowCount.value === 0 || index === props.items.length - 1
 </script>
 
-<style lang="postcss" scoped>
-@reference '@css/app.pcss';
+<style scoped>
+@reference '@css/app.css';
 
 @media (min-width: 768px) {
   .last-in-column {

@@ -35,8 +35,8 @@ const description = defineModel<Playlist['description']>('description', { requir
 const cover = defineModel<string | null | undefined>('cover', { required: true })
 </script>
 
-<style lang="postcss" scoped>
-@reference '@css/app.pcss';
+<style scoped>
+@reference '@css/app.css';
 .description :deep(label) {
   @apply flex-1 flex flex-col;
 }

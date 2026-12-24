@@ -33,7 +33,7 @@ const play = () => {
 }
 </script>
 
-<style lang="postcss" scoped>
+<style scoped>
 aside {
   overflow-wrap: anywhere;
 }

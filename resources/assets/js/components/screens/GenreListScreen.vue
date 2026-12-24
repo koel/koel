@@ -137,7 +137,7 @@ onMounted(async () => {
 })
 </script>
 
-<style lang="postcss">
+<style>
 .genre-list {
   content-visibility: auto;
 }

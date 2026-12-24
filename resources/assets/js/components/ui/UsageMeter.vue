@@ -23,7 +23,7 @@ const meterAttributes = computed(() =>
 )
 </script>
 
-<style lang="postcss" scoped>
+<style scoped>
 .bar {
   background: linear-gradient(to right, var(--color-success), var(--color-warning), var(--color-danger));
 }

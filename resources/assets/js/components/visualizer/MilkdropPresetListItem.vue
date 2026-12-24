@@ -29,8 +29,8 @@ const apply = () => milkdropPresetStore.select(props.name)
 const remove = () => milkdropPresetStore.remove(props.name)
 </script>
 
-<style lang="postcss" scoped>
-@reference '@css/app.pcss';
+<style scoped>
+@reference '@css/app.css';
 
 .active .name {
   @apply text-k-highlight;

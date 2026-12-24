@@ -27,8 +27,8 @@ const props = withDefaults(defineProps<{ playing?: boolean; size?: 'sm' | 'lg' }
 const iconSize = computed(() => (props.size === 'lg' ? 'lg' : undefined))
 </script>
 
-<style lang="postcss" scoped>
-@reference '@css/app.pcss';
+<style scoped>
+@reference '@css/app.css';
 .play-icon.sm {
   @apply w-[24px];
 }

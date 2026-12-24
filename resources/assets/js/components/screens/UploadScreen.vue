@@ -240,8 +240,8 @@ onMounted(async () => {
 })
 </script>
 
-<style lang="postcss" scoped>
-@reference '@css/app.pcss';
+<style scoped>
+@reference '@css/app.css';
 .droppable {
   @apply border-2 border-dashed border-white/40 bg-black/20 rounded-3xl;
 }

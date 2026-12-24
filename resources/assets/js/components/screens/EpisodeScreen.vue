@@ -162,8 +162,8 @@ const toggleFavorite = () => episodeStore.toggleFavorite(episode.value!)
 onScreenActivated('Episode', () => (episodeId.value = getRouteParam('id')!))
 </script>
 
-<style scoped lang="postcss">
-@reference '@css/app.pcss';
+<style scoped>
+@reference '@css/app.css';
 .description {
   :deep(p) {
     @apply mb-3;

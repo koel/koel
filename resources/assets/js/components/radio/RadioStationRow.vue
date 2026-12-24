@@ -75,8 +75,8 @@ const togglePlay = () => {
 }
 </script>
 
-<style lang="postcss" scoped>
-@reference '@css/app.pcss';
+<style scoped>
+@reference '@css/app.css';
 .radio-station-row > span {
   @apply text-left p-2 align-middle truncate;
 

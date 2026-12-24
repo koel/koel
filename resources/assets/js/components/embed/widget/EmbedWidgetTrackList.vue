@@ -29,8 +29,8 @@ const rows = computed(() => {
 })
 </script>
 
-<style scoped lang="postcss">
-@reference '@css/app.pcss';
+<style scoped>
+@reference '@css/app.css';
 .track-list-wrap {
   .virtual-scroller {
     @apply flex-1;

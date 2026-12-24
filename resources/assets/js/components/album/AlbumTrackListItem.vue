@@ -45,8 +45,8 @@ const iTunesUrl = computed(() => {
 const play = () => matchedSong.value && playback().play(matchedSong.value)
 </script>
 
-<style lang="postcss" scoped>
-@reference '@css/app.pcss';
+<style scoped>
+@reference '@css/app.css';
 .track-list-item {
   &:focus,
   &.active {

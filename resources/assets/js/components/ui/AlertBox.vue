@@ -27,8 +27,8 @@ const props = withDefaults(defineProps<{ type?: 'default' | 'info' | 'danger' | 
 })
 </script>
 
-<style lang="postcss" scoped>
-@reference '@css/app.pcss';
+<style scoped>
+@reference '@css/app.css';
 
 .alert-box-info {
   @apply border-k-primary;

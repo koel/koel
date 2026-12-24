@@ -33,7 +33,7 @@ provide(PlayablesKey, songs)
 onMounted(async () => (songs.value = await playableStore.fetchSongsForAlbum(album.value)))
 </script>
 
-<style lang="postcss" scoped>
+<style scoped>
 ul {
   counter-reset: trackCounter;
 }

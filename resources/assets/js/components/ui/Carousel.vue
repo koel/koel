@@ -103,8 +103,8 @@ const slide = (direction: 1 | -1) => {
 }
 </script>
 
-<style lang="postcss" scoped>
-@reference '@css/app.pcss';
+<style scoped>
+@reference '@css/app.css';
 .scroll-button {
   @apply absolute top-1/2 -translate-y-1/2 z-10 w-14 h-14 text-xl rounded-full flex items-center justify-center
     bg-k-fg-10 border border-k-fg-10 text-k-fg-80 backdrop-blur-xl backdrop-saturate-150 shadow-lg opacity-0 transition hover:text-k-fg hover:bg-k-fg-20 active:scale-90
@@ -116,7 +116,7 @@ const slide = (direction: 1 | -1) => {
 }
 </style>
 
-<style lang="postcss">
+<style>
 .home-carousel {
   scrollbar-width: none;
 }

@@ -134,8 +134,8 @@ const play = () => emit('play', playable.value)
 const toggleFavorite = () => playableStore.toggleFavorite(playable.value)
 </script>
 
-<style lang="postcss" scoped>
-@reference '@css/app.pcss';
+<style scoped>
+@reference '@css/app.css';
 article {
   &.droppable {
     @apply relative transition-none after:absolute after:inset-x-0 after:h-[3px] after:rounded-sm after:bg-k-success after:top-0;

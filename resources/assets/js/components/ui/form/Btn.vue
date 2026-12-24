@@ -37,8 +37,8 @@ defineExpose({
 })
 </script>
 
-<style lang="postcss" scoped>
-@reference '@css/app.pcss';
+<style scoped>
+@reference '@css/app.css';
 
 /**
  * Except for the `highlight` variant, button text colors are independent from the theme.

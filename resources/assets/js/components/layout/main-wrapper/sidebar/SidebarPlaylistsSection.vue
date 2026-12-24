@@ -125,8 +125,8 @@ const onDrop = async (event: DragEvent) => {
 }
 </script>
 
-<style lang="postcss" scoped>
-@reference '@css/app.pcss';
+<style scoped>
+@reference '@css/app.css';
 
 ul.dragging {
   cursor: copy;

@@ -198,8 +198,8 @@ onMounted(() => {
 onBeforeUnmount(() => miniPlayerWindow?.clearInterval(progressInterval))
 </script>
 
-<style lang="postcss" scoped>
-@reference '@css/app.pcss';
+<style scoped>
+@reference '@css/app.css';
 .fade {
   background-image: v-bind(fadeBackground);
 }

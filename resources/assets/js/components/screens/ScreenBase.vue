@@ -61,8 +61,8 @@ provide(ScrollAwayHeaderKey, props.scrollsItself ? null : api)
 onMounted(() => !props.scrollsItself && main.value && api.attachScroller(main.value))
 </script>
 
-<style lang="postcss" scoped>
-@reference '@css/app.pcss';
+<style scoped>
+@reference '@css/app.css';
 main {
   -ms-overflow-style: -ms-autohiding-scrollbar;
 

@@ -258,7 +258,7 @@ watch(
 defineExpose({ scrollToTop })
 </script>
 
-<style lang="postcss" scoped>
+<style scoped>
 .virtual-grid-scroller {
   @supports (scrollbar-gutter: stable) {
     overflow: auto;

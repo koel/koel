@@ -103,8 +103,8 @@ const onContextMenu = (event: MouseEvent) => {
 }
 </script>
 
-<style lang="postcss" scoped>
-@reference '@css/app.pcss';
+<style scoped>
+@reference '@css/app.css';
 li.playing .title {
   @apply text-k-highlight;
 }

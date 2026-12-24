@@ -263,8 +263,8 @@ const displayedAlbumName = computed(() =>
 )
 </script>
 
-<style lang="postcss" scoped>
-@reference '@css/app.pcss';
+<style scoped>
+@reference '@css/app.css';
 .mixed {
   @apply text-k-fg-50;
 }
