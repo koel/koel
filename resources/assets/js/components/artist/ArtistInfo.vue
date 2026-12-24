@@ -3,7 +3,7 @@
     <template #header>{{ artist.name }}</template>
 
     <template #art>
-      <ArtistThumbnail :entity="artist" class="group" />
+      <ArtistThumbnail :entity="artist" class="group" @contextmenu.prevent="requestContextMenu" />
     </template>
 
     <ParagraphSkeleton v-if="loading" role="status" aria-busy="true" aria-label="Loading" />
@@ -20,7 +20,8 @@
 import { ref, toRefs, watch } from 'vue'
 import { encyclopediaService } from '@/services/encyclopediaService'
 import { useThirdPartyServices } from '@/composables/useThirdPartyServices'
-import { hasVisibleText } from '@/utils/helpers'
+import { useContextMenu } from '@/composables/useContextMenu'
+import { defineAsyncComponent, hasVisibleText } from '@/utils/helpers'
 
 import ArtistThumbnail from '@/components/ui/album-artist/AlbumOrArtistThumbnail.vue'
 import AlbumArtistInfo from '@/components/ui/album-artist/AlbumOrArtistInfo.vue'
@@ -29,9 +30,12 @@ import ParagraphSkeleton from '@/components/ui/ParagraphSkeleton.vue'
 const props = withDefaults(defineProps<{ artist: Artist; mode?: EncyclopediaDisplayMode }>(), { mode: 'aside' })
 const { artist, mode } = toRefs(props)
 
+const ContextMenu = defineAsyncComponent(() => import('@/components/artist/ArtistContextMenu.vue'))
+
 const emit = defineEmits<{ (e: 'empty'): void }>()
 
 const { useMusicBrainz, useLastfm, useSpotify } = useThirdPartyServices()
+const { openContextMenu } = useContextMenu()
 
 const loading = ref(false)
 const info = ref<ArtistInfo | null>(null)
@@ -53,6 +57,11 @@ watch(
   },
   { immediate: true },
 )
+
+const requestContextMenu = (event: MouseEvent) =>
+  openContextMenu<'ARTIST'>(ContextMenu, event, {
+    artist: artist.value,
+  })
 </script>
 
 <style lang="postcss" scoped>
