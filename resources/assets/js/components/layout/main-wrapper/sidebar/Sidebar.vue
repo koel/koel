@@ -152,8 +152,8 @@ const collapseSidebar = () => (mobileShowing.value = false)
 eventBus.on('TOGGLE_SIDEBAR', () => (mobileShowing.value = !mobileShowing.value))
 </script>
 
-<style lang="postcss" scoped>
-@reference '@css/app.pcss';
+<style scoped>
+@reference '@css/app.css';
 
 nav {
   -ms-overflow-style: -ms-autohiding-scrollbar;

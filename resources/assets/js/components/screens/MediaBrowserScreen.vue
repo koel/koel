@@ -194,4 +194,4 @@ onScreenActivated('MediaBrowser', async () => {
 })
 </script>
 
-<style lang="postcss" scoped></style>
+<style scoped></style>

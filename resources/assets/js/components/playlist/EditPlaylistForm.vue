@@ -60,7 +60,7 @@ const { data, loading, handleSubmit, maybeClose } = useForm<UpdatePlaylistData>(
 })
 </script>
 
-<style lang="postcss" scoped>
+<style scoped>
 form {
   min-width: 100%;
 }

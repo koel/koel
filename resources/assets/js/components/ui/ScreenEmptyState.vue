@@ -14,8 +14,8 @@
   </article>
 </template>
 
-<style lang="postcss">
-@reference '@css/app.pcss';
+<style>
+@reference '@css/app.css';
 .text {
   a {
     @apply text-k-highlight;

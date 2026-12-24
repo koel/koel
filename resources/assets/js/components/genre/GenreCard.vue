@@ -57,8 +57,8 @@ const onContextMenu = (event: MouseEvent) =>
 const onDragStart = (event: DragEvent) => startDragging(event, props.genre)
 </script>
 
-<style lang="postcss" scoped>
-@reference '@css/app.pcss';
+<style scoped>
+@reference '@css/app.css';
 
 .genre-card {
   a {

@@ -31,7 +31,7 @@ const props = defineProps<{ url: string }>()
 const { url } = toRefs(props)
 </script>
 
-<style lang="postcss" scoped>
+<style scoped>
 .itunes-gradient {
   background: linear-gradient(27deg, #fe5c52 0%, #c74bd5 50%, #2daaff 100%);
 }

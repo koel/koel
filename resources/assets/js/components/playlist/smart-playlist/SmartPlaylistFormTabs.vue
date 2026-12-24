@@ -83,7 +83,7 @@ const { Btn, RuleGroup, activateTab, isTabActive, showTabOfInvalidField, addGrou
   useSmartPlaylistForm(ruleGroups)
 </script>
 
-<style lang="postcss" scoped>
+<style scoped>
 .group-container {
   scrollbar-gutter: stable;
 }

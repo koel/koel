@@ -62,7 +62,7 @@ const onClick = (event: MouseEvent) =>
     : openContextMenu<'LISTEN_TOGETHER_START'>(StartContextMenu, event, {})
 </script>
 
-<style lang="postcss" scoped>
+<style scoped>
 .members {
   :deep(ul),
   :deep(li) {

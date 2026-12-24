@@ -47,7 +47,7 @@ const writeBrotliCopies = (): Plugin => ({
 
 export default defineConfig({
   staged: {
-    'resources/assets/**/*.{js,ts,css,pcss,vue}': ['vp check --fix'],
+    'resources/assets/**/*.{js,ts,css,vue}': ['vp check --fix'],
   },
   fmt: {
     semi: false,
@@ -116,6 +116,9 @@ export default defineConfig({
           }),
         ]),
   ],
+  css: {
+    transformer: 'lightningcss',
+  },
   build: {
     cssMinify: 'esbuild',
     assetsInlineLimit: 0,
@@ -124,6 +127,7 @@ export default defineConfig({
   resolve: {
     alias: {
       '@': resolve(projectRoot, './resources/assets/js'),
+      '@css': resolve(projectRoot, './resources/assets/css'),
       '@modules': resolve(projectRoot, './node_modules'),
       lodash: 'lodash-es',
     },

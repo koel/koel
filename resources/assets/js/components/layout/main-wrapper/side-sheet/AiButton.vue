@@ -41,7 +41,7 @@ import { useRouter } from '@/composables/useRouter'
 const { go, url } = useRouter()
 </script>
 
-<style lang="postcss" scoped>
+<style scoped>
 @property --angle {
   syntax: '<angle>';
   initial-value: 0deg;

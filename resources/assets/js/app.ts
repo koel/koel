@@ -11,7 +11,7 @@ import { RouterKey } from '@/config/symbols'
 import { registerServiceWorker } from '@/utils/serviceWorker'
 import Router from '@/router'
 import 'nouislider/distribute/nouislider.min.css'
-import '@/../css/app.pcss'
+import '@/../css/app.css'
 import App from './App.vue'
 
 registerHooks()

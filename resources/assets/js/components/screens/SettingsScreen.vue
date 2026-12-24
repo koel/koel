@@ -193,8 +193,8 @@ onScreenActivated('Settings', () => {
 })
 </script>
 
-<style lang="postcss" scoped>
-@reference '@css/app.pcss';
+<style scoped>
+@reference '@css/app.css';
 .separator {
   @apply inline-block w-px h-[0.7em] mx-[0.3em] bg-k-fg-30 rotate-[18deg];
 }

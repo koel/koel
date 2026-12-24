@@ -92,8 +92,8 @@ const onDblClick = () => {
 onBeforeUnmount(() => clearTimeout(clickTimer))
 </script>
 
-<style lang="postcss" scoped>
-@reference '@css/app.pcss';
+<style scoped>
+@reference '@css/app.css';
 li.active {
   a {
     @apply text-k-fg;

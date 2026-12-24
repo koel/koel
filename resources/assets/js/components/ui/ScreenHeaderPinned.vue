@@ -15,8 +15,8 @@ import { ScrollAwayHeaderKey } from '@/config/symbols'
 const screenHeader = inject(ScrollAwayHeaderKey, null)
 </script>
 
-<style lang="postcss" scoped>
-@reference '@css/app.pcss';
+<style scoped>
+@reference '@css/app.css';
 
 .screen-header-pinned {
   @apply backdrop-blur-2xl backdrop-saturate-150;

@@ -55,8 +55,8 @@ const album = computed(() => getPlayableProp(playable.value, 'album_name', 'podc
 const play = () => emit('play', playable.value)
 </script>
 
-<style lang="postcss" scoped>
-@reference '@css/app.pcss';
+<style scoped>
+@reference '@css/app.css';
 article {
   &.playing {
     .title,

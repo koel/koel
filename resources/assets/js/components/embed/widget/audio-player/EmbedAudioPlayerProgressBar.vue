@@ -51,7 +51,7 @@ const onClick = (e: MouseEvent) => {
 }
 </script>
 
-<style scoped lang="postcss">
+<style scoped>
 .progress-bar {
   &:hover {
     .seeker::after {

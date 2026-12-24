@@ -288,8 +288,8 @@ onBeforeUnmount(() =>
 )
 </script>
 
-<style lang="postcss" scoped>
-@reference '@css/app.pcss';
+<style scoped>
+@reference '@css/app.css';
 .screen-header :deep(.play-icon) {
   @apply scale-[2];
 }

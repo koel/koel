@@ -31,8 +31,8 @@ const cover = computed(() => (station.value ? station.value.logo : defaultCover)
 const coverBackgroundImage = computed(() => `url(${cover.value ?? defaultCover})`)
 </script>
 
-<style lang="postcss" scoped>
-@reference '@css/app.pcss';
+<style scoped>
+@reference '@css/app.css';
 .station-info {
   :fullscreen & {
     @apply pl-0;

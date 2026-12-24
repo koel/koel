@@ -25,8 +25,8 @@ const position = computed(() => ({
 }))
 </script>
 
-<style lang="postcss" scoped>
-@reference '@css/app.pcss';
+<style scoped>
+@reference '@css/app.css';
 
 .time-tip {
   @apply fixed -mt-3 -translate-y-full border border-white/15 drop-shadow-lg;

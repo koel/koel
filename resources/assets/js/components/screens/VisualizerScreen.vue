@@ -157,8 +157,8 @@ onBeforeUnmount(() => {
 })
 </script>
 
-<style lang="postcss" scoped>
-@reference '@css/app.pcss';
+<style scoped>
+@reference '@css/app.css';
 :deep(canvas) {
   @apply transition-opacity duration-300 h-full w-full;
 }

@@ -208,8 +208,8 @@ onScreenActivated('Songs', async () => {
 })
 </script>
 
-<style lang="postcss" scoped>
-@reference '@css/app.pcss';
+<style scoped>
+@reference '@css/app.css';
 .collapsed .controls {
   @apply w-auto;
 }

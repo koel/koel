@@ -34,7 +34,7 @@ const progressPercentage = computed(() => `${progress.value}%`)
 const playing = computed(() => playable.value?.playback_state === 'Playing')
 </script>
 
-<style lang="postcss" scoped>
+<style scoped>
 .preview-wrapper {
   --bg-color: color-mix(in srgb, var(--color-highlight), transparent 60%);
 

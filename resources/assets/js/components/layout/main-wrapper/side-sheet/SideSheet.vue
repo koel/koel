@@ -202,8 +202,8 @@ onMounted(() => {
 })
 </script>
 
-<style lang="postcss" scoped>
-@reference '@css/app.pcss';
+<style scoped>
+@reference '@css/app.css';
 
 .btn-group {
   @apply flex md:flex-col justify-between items-center gap-2;

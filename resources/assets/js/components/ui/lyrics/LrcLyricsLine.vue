@@ -14,8 +14,8 @@ defineProps<{
 }>()
 </script>
 
-<style lang="postcss" scoped>
-@reference '@css/app.pcss';
+<style scoped>
+@reference '@css/app.css';
 p {
   &.active {
     @apply text-[1.05em] font-semibold;

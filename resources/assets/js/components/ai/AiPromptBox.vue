@@ -92,8 +92,8 @@ const fill = (value: string) => {
 defineExpose({ fill, focus })
 </script>
 
-<style lang="postcss" scoped>
-@reference '@css/app.pcss';
+<style scoped>
+@reference '@css/app.css';
 .initial textarea {
   @apply h-40 p-6 pr-14 pb-12 text-xl rounded-3xl;
 }

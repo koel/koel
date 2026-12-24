@@ -159,8 +159,8 @@ const playOrPause = async () => {
 const toggleFavorite = () => episodeStore.toggleFavorite(episode.value)
 </script>
 
-<style scoped lang="postcss">
-@reference '@css/app.pcss';
+<style scoped>
+@reference '@css/app.css';
 .description {
   :deep(p) {
     @apply mb-3;

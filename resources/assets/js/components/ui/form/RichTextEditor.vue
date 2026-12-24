@@ -244,8 +244,8 @@ onBeforeUnmount(() => {
 })
 </script>
 
-<style lang="postcss" scoped>
-@reference '@css/app.pcss';
+<style scoped>
+@reference '@css/app.css';
 .content :deep(.ProseMirror) {
   @apply min-h-full outline-hidden;
 }

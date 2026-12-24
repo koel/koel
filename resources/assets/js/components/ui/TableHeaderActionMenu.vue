@@ -75,8 +75,8 @@ const toggle = (column: Column) => {
 }
 </script>
 
-<style lang="postcss" scoped>
-@reference '@css/app.pcss';
+<style scoped>
+@reference '@css/app.css';
 .active {
   @apply bg-k-highlight text-k-highlight-fg;
 
