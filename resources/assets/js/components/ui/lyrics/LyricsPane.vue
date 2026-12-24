@@ -79,8 +79,8 @@ const showEditSongForm = () => openModal<'EDIT_SONG_FORM'>(EditSongForm, { songs
 watch(zoomLevel, level => (preferences.lyrics_zoom_level = level), { immediate: true })
 </script>
 
-<style lang="postcss" scoped>
-@reference '@css/app.pcss';
+<style scoped>
+@reference '@css/app.css';
 
 .reveal-on-hover {
   @apply opacity-0 group-hover:opacity-50 group-focus-within:opacity-100! hover:opacity-100! transition-opacity no-hover:opacity-100!;

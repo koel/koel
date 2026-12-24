@@ -90,7 +90,7 @@ const disconnect = async () => {
 }
 </script>
 
-<style lang="postcss" scoped>
+<style scoped>
 section {
   --lastfm-color: #d31f27;
 }

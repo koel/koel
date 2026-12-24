@@ -6,8 +6,8 @@
   </div>
 </template>
 
-<style lang="postcss" scoped>
-@reference '@css/app.pcss';
+<style scoped>
+@reference '@css/app.css';
 :deep(.tabs) {
   @apply flex flex-col overflow-hidden flex-1;
 }

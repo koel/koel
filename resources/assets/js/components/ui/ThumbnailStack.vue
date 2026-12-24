@@ -42,8 +42,8 @@ watch(
 const layout = computed(() => (displayedThumbnails.value.length < 4 ? 'single' : 'tiles'))
 </script>
 
-<style lang="postcss" scoped>
-@reference '@css/app.pcss';
+<style scoped>
+@reference '@css/app.css';
 article {
   background-image: v-bind(defaultBackgroundImage);
 

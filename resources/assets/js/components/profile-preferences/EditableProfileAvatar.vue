@@ -85,8 +85,8 @@ const onCrop = (image: string) => {
 const onCancel = () => (cropperSource.value = null)
 </script>
 
-<style lang="postcss" scoped>
-@reference '@css/app.pcss';
+<style scoped>
+@reference '@css/app.css';
 
 .control {
   @apply bg-black/5 w-[28px] aspect-square rounded-full px-2 py-1 hover:bg-black/70;

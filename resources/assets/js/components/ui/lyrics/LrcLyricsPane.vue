@@ -128,7 +128,7 @@ onBeforeUnmount(() => {
 })
 </script>
 
-<style lang="postcss" scoped>
+<style scoped>
 article {
   font-size: v-bind(fontSize);
 

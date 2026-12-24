@@ -121,8 +121,8 @@ const onSort = (clicked: RadioStationListSortField) => {
 }
 </script>
 
-<style lang="postcss" scoped>
-@reference '@css/app.pcss';
+<style scoped>
+@reference '@css/app.css';
 .radio-station-table-wrap {
   .radio-station-table-header > span {
     @apply text-left p-2 align-middle truncate;

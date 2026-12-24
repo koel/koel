@@ -26,7 +26,7 @@ onMounted(async () => {
 })
 </script>
 
-<style lang="postcss" scoped>
+<style scoped>
 li&:last-child {
   &::before {
     content: ', and ';

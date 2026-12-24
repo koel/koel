@@ -177,8 +177,8 @@ watch(isFullscreen, fullscreen => {
 eventBus.on('FULLSCREEN_TOGGLE', () => toggleFullscreen()).on('UP_NEXT', next => (nextPlayable.value = next))
 </script>
 
-<style lang="postcss" scoped>
-@reference '@css/app.pcss';
+<style scoped>
+@reference '@css/app.css';
 .v-enter-active,
 .v-leave-active {
   transition: opacity 2s ease;

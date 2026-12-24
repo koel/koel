@@ -161,8 +161,8 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', warnBeforeLeavi
 defineExpose({ info, success, warning, error, loading, promise, update, dismiss })
 </script>
 
-<style lang="postcss" scoped>
-@reference '@css/app.pcss';
+<style scoped>
+@reference '@css/app.css';
 .popover,
 .popover:popover-open {
   inset: unset;

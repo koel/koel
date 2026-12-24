@@ -49,8 +49,8 @@ const onCancel = () => state.dismissible && hide()
 defineExpose({ show, hide })
 </script>
 
-<style lang="postcss" scoped>
-@reference '@css/app.pcss';
+<style scoped>
+@reference '@css/app.css';
 dialog {
   /* since the texts are placed directly on a dark backdrop, the colors should be a bit washed out */
 

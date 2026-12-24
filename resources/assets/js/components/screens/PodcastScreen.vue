@@ -267,8 +267,8 @@ eventBus.on('PODCAST_UNSUBSCRIBED', leaveIfPodcastUnsubscribed)
 onBeforeUnmount(() => eventBus.off('PODCAST_UNSUBSCRIBED', leaveIfPodcastUnsubscribed))
 </script>
 
-<style scoped lang="postcss">
-@reference '@css/app.pcss';
+<style scoped>
+@reference '@css/app.css';
 :deep(.items-wrapper) {
   @apply divide-y divide-k-fg-10;
 }

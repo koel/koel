@@ -47,8 +47,8 @@ const album = computed(() =>
 )
 </script>
 
-<style lang="postcss" scoped>
-@reference '@css/app.pcss';
+<style scoped>
+@reference '@css/app.css';
 p {
   @apply max-w-[90%] mx-auto truncate leading-[1.3];
 }

@@ -79,8 +79,8 @@ const links = computed(() => {
 })
 </script>
 
-<style lang="postcss" scoped>
-@reference '@css/app.pcss';
+<style scoped>
+@reference '@css/app.css';
 
 .lyrics-link:hover {
   @apply bg-k-fg-20;

@@ -128,7 +128,7 @@ const scrollToIndexIfHidden = (index: number) => {
 defineExpose({ scrollToIndex, scrollToIndexIfHidden, getScrollerElement: () => scroller.value })
 </script>
 
-<style lang="postcss" scoped>
+<style scoped>
 .virtual-scroller {
   @supports (scrollbar-gutter: stable) {
     overflow: auto;

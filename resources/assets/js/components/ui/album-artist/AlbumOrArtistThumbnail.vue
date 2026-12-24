@@ -67,8 +67,8 @@ const playOrQueue = async (event: MouseEvent) => {
 }
 </script>
 
-<style lang="postcss" scoped>
-@reference '@css/app.pcss';
+<style scoped>
+@reference '@css/app.css';
 
 .thumbnail.sm {
   @apply rounded-md;

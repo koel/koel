@@ -66,91 +66,89 @@ defineExpose({
 })
 </script>
 
-<style lang="postcss">
+<style>
 /* overriding the global noUi import, don't scope */
 /* also, don't use Tailwind here as it will mess things up */
 /* and wrap the styles in a class to ensure cascading for built assets */
 article {
-  .noUi {
-    &-connect {
-      background: none;
-      box-shadow: none;
+  .noUi-connect {
+    background: none;
+    box-shadow: none;
+
+    &::after {
+      content: ' ';
+      position: absolute;
+      width: 1px;
+      height: 100%;
+      top: 0;
+      left: 50%;
+      transform: translateX(-50%);
+    }
+  }
+
+  .noUi-touch-area {
+    cursor: ns-resize;
+  }
+
+  .noUi-target {
+    background: transparent;
+    border-radius: 0;
+    border: 0;
+    box-shadow: none;
+    width: 16px;
+
+    &::after {
+      content: ' ';
+      position: absolute;
+      width: 1px;
+      height: 100%;
+      background: linear-gradient(
+        to bottom,
+        transparent,
+        color-mix(in srgb, var(--color-fg) 15%, transparent) 15%,
+        color-mix(in srgb, var(--color-fg) 15%, transparent) 85%,
+        transparent
+      );
+      top: 0;
+      left: 50%;
+      transform: translateX(-50%);
+    }
+  }
+
+  .noUi-handle {
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    cursor: pointer;
+
+    &::before,
+    &::after {
+      display: none;
+    }
+  }
+
+  .noUi-vertical {
+    .noUi-handle {
+      --eq-handle-size: 13px;
+      --eq-hit-size: 28px;
+      width: var(--eq-handle-size);
+      height: var(--eq-handle-size);
+      border-radius: 9999px;
+      position: relative;
+      /* noUi-origin sits at right:0 (x=16), not center — offset to track center */
+      left: -8px;
+      top: 0;
+      transform: translate(-50%, -50%);
 
       &::after {
-        content: ' ';
+        content: '';
         position: absolute;
-        width: 1px;
-        height: 100%;
-        top: 0;
         left: 50%;
-        transform: translateX(-50%);
-      }
-    }
-
-    &-touch-area {
-      cursor: ns-resize;
-    }
-
-    &-target {
-      background: transparent;
-      border-radius: 0;
-      border: 0;
-      box-shadow: none;
-      width: 16px;
-
-      &::after {
-        content: ' ';
-        position: absolute;
-        width: 1px;
-        height: 100%;
-        background: linear-gradient(
-          to bottom,
-          transparent,
-          color-mix(in srgb, var(--color-fg) 15%, transparent) 15%,
-          color-mix(in srgb, var(--color-fg) 15%, transparent) 85%,
-          transparent
-        );
-        top: 0;
-        left: 50%;
-        transform: translateX(-50%);
-      }
-    }
-
-    &-handle {
-      border: 0;
-      border-radius: 0;
-      box-shadow: none;
-      cursor: pointer;
-
-      &::before,
-      &::after {
-        display: none;
-      }
-    }
-
-    &-vertical {
-      .noUi-handle {
-        --eq-handle-size: 13px;
-        --eq-hit-size: 28px;
-        width: var(--eq-handle-size);
-        height: var(--eq-handle-size);
-        border-radius: 9999px;
-        position: relative;
-        /* noUi-origin sits at right:0 (x=16), not center — offset to track center */
-        left: -8px;
-        top: 0;
+        top: 50%;
+        width: var(--eq-hit-size);
+        height: var(--eq-hit-size);
         transform: translate(-50%, -50%);
-
-        &::after {
-          content: '';
-          position: absolute;
-          left: 50%;
-          top: 50%;
-          width: var(--eq-hit-size);
-          height: var(--eq-hit-size);
-          transform: translate(-50%, -50%);
-          pointer-events: auto;
-        }
+        pointer-events: auto;
       }
     }
   }

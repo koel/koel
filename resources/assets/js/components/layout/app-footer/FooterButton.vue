@@ -4,8 +4,8 @@
   </button>
 </template>
 
-<style lang="postcss" scoped>
-@reference '@css/app.pcss';
+<style scoped>
+@reference '@css/app.css';
 button::after {
   content: '';
   @apply absolute -inset-3;

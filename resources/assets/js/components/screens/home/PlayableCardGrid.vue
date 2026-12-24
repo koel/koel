@@ -13,8 +13,8 @@ const props = defineProps<{ playables: Playable[] }>()
 const { playables } = toRefs(props)
 </script>
 
-<style lang="postcss" scoped>
-@reference '@css/app.pcss';
+<style scoped>
+@reference '@css/app.css';
 /* 1-col: divider above every item except the first */
 ol > :deep(:nth-child(n + 2)) {
   @apply border-t border-k-fg-5;

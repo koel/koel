@@ -194,8 +194,8 @@ const onContextMenu = (event: MouseEvent) =>
   })
 </script>
 
-<style lang="postcss" scoped>
-@reference '@css/app.pcss';
+<style scoped>
+@reference '@css/app.css';
 .droppable {
   @apply cursor-copy;
 }

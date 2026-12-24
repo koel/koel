@@ -17,8 +17,8 @@ const title = computed(() => (props.favorite ? 'Undo Favorite' : 'Favorite'))
 const iconSize = computed(() => (props.size === 'md' ? undefined : props.size))
 </script>
 
-<style lang="postcss" scoped>
-@reference '@css/app.pcss';
+<style scoped>
+@reference '@css/app.css';
 button::after {
   content: '';
   @apply absolute -inset-3;

@@ -102,8 +102,8 @@ const onDragStart = (e: DragEvent) => emit('dragstart', e)
 const onContextMenu = (e: MouseEvent) => emit('contextmenu', e)
 </script>
 
-<style lang="postcss" scoped>
-@reference '@css/app.pcss';
+<style scoped>
+@reference '@css/app.css';
 article {
   @apply bg-k-fg-5;
 

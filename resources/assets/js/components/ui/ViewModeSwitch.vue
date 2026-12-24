@@ -29,8 +29,8 @@ withDefaults(defineProps<{ secondary?: 'list' | 'table' }>(), { secondary: 'list
 const value = defineModel<ViewMode>({ default: 'grid' })
 </script>
 
-<style lang="postcss" scoped>
-@reference '@css/app.pcss';
+<style scoped>
+@reference '@css/app.css';
 label {
   @apply relative flex-1 min-w-0 flex items-center justify-center py-[4.5px] mb-0 rounded-sm cursor-pointer text-k-fg-70 hover:text-k-fg;
 

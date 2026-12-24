@@ -46,8 +46,8 @@ const scrollAwayHeader = inject(ScrollAwayHeaderKey, null)
 const effectiveLayout = computed(() => (scrollAwayHeader?.revealed.value ? 'collapsed' : props.layout))
 </script>
 
-<style lang="postcss" scoped>
-@reference '@css/app.pcss';
+<style scoped>
+@reference '@css/app.css';
 header.screen-header {
   --transition-duration: 300ms;
 

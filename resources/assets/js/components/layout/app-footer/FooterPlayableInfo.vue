@@ -77,8 +77,8 @@ const scrollToCurrentInQueue = () => {
 }
 </script>
 
-<style lang="postcss" scoped>
-@reference '@css/app.pcss';
+<style scoped>
+@reference '@css/app.css';
 .song-info {
   :fullscreen & {
     @apply pl-0;

@@ -9,7 +9,7 @@
   </div>
 </template>
 
-<style lang="postcss">
+<style>
 @keyframes marquee {
   from {
     left: -50%;

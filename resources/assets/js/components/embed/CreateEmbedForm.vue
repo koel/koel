@@ -162,7 +162,7 @@ const resolveEmbed = async () => {
 onMounted(async () => await resolveEmbed())
 </script>
 
-<style scoped lang="postcss">
+<style scoped>
 article {
   min-width: 550px;
 }

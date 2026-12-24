@@ -103,7 +103,7 @@ const handleSubmit = async (text: string) => {
 }
 </script>
 
-<style lang="postcss" scoped>
+<style scoped>
 .ai-screen::after {
   content: '';
   position: fixed;

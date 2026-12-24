@@ -178,8 +178,8 @@ const { isSwiping, distanceX } = usePointerSwipe(root, {
 onBeforeUnmount(cancelAutoDismiss)
 </script>
 
-<style lang="postcss" scoped>
-@reference '@css/app.pcss';
+<style scoped>
+@reference '@css/app.css';
 
 .icon-slot {
   @apply shrink-0 flex items-center text-[18px];

@@ -278,8 +278,8 @@ watch(
 )
 </script>
 
-<style lang="postcss" scoped>
-@reference '@css/app.pcss';
+<style scoped>
+@reference '@css/app.css';
 .song-waveform {
   @apply absolute inset-x-0 bottom-0 pointer-events-none;
   height: calc(80% + v-bind(glowRoom));

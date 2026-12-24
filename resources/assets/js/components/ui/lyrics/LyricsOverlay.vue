@@ -54,7 +54,7 @@ watch(isLyricsOverlayOpen, async open => {
 })
 </script>
 
-<style lang="postcss" scoped>
+<style scoped>
 .lyrics-overlay {
   --overlay-footer-space: calc(var(--footer-height, 84px) + 2rem);
 

@@ -35,4 +35,4 @@ switch (embeddable.type) {
 src = src || defaultCover
 </script>
 
-<style scoped lang="postcss"></style>
+<style scoped></style>

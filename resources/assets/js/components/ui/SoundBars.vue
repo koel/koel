@@ -4,8 +4,8 @@
   </i>
 </template>
 
-<style lang="postcss" scoped>
-@reference '@css/app.pcss';
+<style scoped>
+@reference '@css/app.css';
 span {
   @apply w-[3px] h-full bg-current rounded-full origin-bottom;
   animation: sound-bars-bounce 2.2s ease-out infinite alternate;

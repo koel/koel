@@ -21,8 +21,8 @@ defineEmits<{ (e: 'submit'): void }>()
 const { logo } = useBranding()
 </script>
 
-<style lang="postcss" scoped>
-@reference '@css/app.pcss';
+<style scoped>
+@reference '@css/app.css';
 
 @keyframes shake {
   8%,

@@ -83,8 +83,8 @@ const columns = columnLayout.map(groupNames =>
 const close = () => emit('close')
 </script>
 
-<style lang="postcss" scoped>
-@reference '@css/app.pcss';
+<style scoped>
+@reference '@css/app.css';
 
 kbd {
   @apply inline-grid place-items-center min-w-[22px] h-[22px] px-1 font-mono text-xs text-k-fg bg-k-fg-10 border border-b-2 border-k-fg-10 rounded-md;

@@ -4,8 +4,8 @@
   </span>
 </template>
 
-<style lang="postcss" scoped>
-@reference '@css/app.pcss';
+<style scoped>
+@reference '@css/app.css';
 
 :slotted(button) {
   @apply text-k-fg bg-k-bg border border-r-0 border-solid border-white/20 opacity-80

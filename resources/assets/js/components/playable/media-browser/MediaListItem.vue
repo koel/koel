@@ -58,8 +58,8 @@ const label = computed(() => (isSong(item.value) ? item.value.basename : item.va
 const pausePlayback = () => playback().pause()
 </script>
 
-<style scoped lang="postcss">
-@reference '@css/app.pcss';
+<style scoped>
+@reference '@css/app.css';
 .playing,
 .playing * {
   @apply text-k-highlight;
