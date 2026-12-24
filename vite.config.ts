@@ -1,6 +1,7 @@
 /// <reference types="vite-plus/test" />
 import { defineConfig } from 'vite-plus'
 import type { Plugin } from 'vite-plus'
+import { configDefaults } from 'vite-plus/test/config'
 import vue from '@vitejs/plugin-vue'
 import tailwindcss from '@tailwindcss/vite'
 import laravel from 'laravel-vite-plugin'
@@ -110,6 +111,7 @@ export default defineConfig({
     pool: 'vmThreads',
     vmMemoryLimit: '300MB',
     setupFiles: resolve(projectRoot, './resources/assets/js/__tests__/setup.ts'),
+    forceRerunTriggers: [...configDefaults.forceRerunTriggers, '**/pnpm-lock.yaml', '**/pnpm-workspace.yaml'],
     server: {
       deps: {
         cacheDir: resolve(projectRoot, 'node_modules/.vitest'),
