@@ -1,4 +1,4 @@
-import Fuse from 'fuse.js'
+import type Fuse from 'fuse.js'
 import type { Ref } from 'vue'
 import { isRef, shallowRef, triggerRef, watch } from 'vue'
 
@@ -8,8 +8,19 @@ type Path<T> = T extends object
     }[keyof T]
   : never
 
+const FuseClass = shallowRef<typeof Fuse | null>(null)
+let fuseLoading: Promise<void> | null = null
+
+export const loadFuse = () => {
+  fuseLoading ??= import('fuse.js').then(({ default: loaded }) => {
+    FuseClass.value = loaded
+  })
+
+  return fuseLoading
+}
+
 export const useFuzzySearch = <T>(items: T[] | Ref<T[]>, keys: Path<T>[] | string[]) => {
-  const fuse = new Fuse<T>([], { keys })
+  let fuse: Fuse<T> | null = null
   const documents = shallowRef<T[]>([])
   let isIndexStale = true
 
@@ -19,11 +30,16 @@ export const useFuzzySearch = <T>(items: T[] | Ref<T[]>, keys: Path<T>[] | strin
     triggerRef(documents)
   }
 
-  const ensureIndexIsFresh = (currentDocuments: T[]) => {
-    if (isIndexStale) {
+  const ensureIndexIsFresh = (LoadedFuse: typeof Fuse, currentDocuments: T[]) => {
+    if (!fuse) {
+      fuse = new LoadedFuse<T>(currentDocuments, { keys })
+    } else if (isIndexStale) {
       fuse.setCollection(currentDocuments)
-      isIndexStale = false
     }
+
+    isIndexStale = false
+
+    return fuse
   }
 
   if (isRef<T[]>(items)) {
@@ -41,9 +57,16 @@ export const useFuzzySearch = <T>(items: T[] | Ref<T[]>, keys: Path<T>[] | strin
       return currentDocuments
     }
 
-    ensureIndexIsFresh(currentDocuments)
+    const LoadedFuse = FuseClass.value
 
-    return fuse.search(query).map(result => result.item)
+    if (!LoadedFuse) {
+      void loadFuse()
+      return currentDocuments
+    }
+
+    return ensureIndexIsFresh(LoadedFuse, currentDocuments)
+      .search(query)
+      .map(result => result.item)
   }
 
   return {
