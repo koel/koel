@@ -130,6 +130,8 @@ describe('editSmartPlaylistForm', () => {
     await waitFor(() => screen.getByText(/Include songs that match/))
 
     await h.user.click(screen.getByRole('button', { name: 'Group' }))
+    await waitFor(() => expect(screen.getAllByRole('textbox', { name: 'value[]' })).toHaveLength(2))
+    await h.type(screen.getAllByRole('textbox', { name: 'value[]' })[1], 'jazz')
 
     // Switch back to Details to access the name field
     await h.user.click(screen.getByText('Details'))
