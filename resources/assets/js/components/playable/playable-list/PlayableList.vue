@@ -399,8 +399,8 @@ defineExpose({
 onMounted(() => render())
 </script>
 
-<style lang="postcss">
-@reference '@css/app.pcss';
+<style>
+@reference '@css/app.css';
 .playable-list-wrap {
   .virtual-scroller {
     @apply flex-1;

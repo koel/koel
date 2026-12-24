@@ -19,7 +19,7 @@ const { cover: defaultCover } = useBranding()
 const backgroundImage = computed(() => `url(${playlist.value.cover || defaultCover})`)
 </script>
 
-<style lang="postcss" scoped>
+<style scoped>
 article {
   background-image: v-bind(backgroundImage);
 }

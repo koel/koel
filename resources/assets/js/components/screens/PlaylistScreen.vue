@@ -329,7 +329,7 @@ eventBus
   .on('PLAYLIST_DELETED', async ({ id }) => id === playlistId.value && go(url('home')))
 </script>
 
-<style lang="postcss" scoped>
+<style scoped>
 :deep(.meta) > *:not(:first-child)::before {
   content: '•';
   margin: 0 0.25em 0 0;

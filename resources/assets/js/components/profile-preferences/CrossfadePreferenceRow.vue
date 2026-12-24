@@ -41,8 +41,8 @@ const toggleCrossfade = (enabled: boolean | undefined) => {
 }
 </script>
 
-<style lang="postcss" scoped>
-@reference '@css/app.pcss';
+<style scoped>
+@reference '@css/app.css';
 .crossfade-slider {
   appearance: none;
   height: 4px;

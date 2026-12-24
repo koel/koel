@@ -33,8 +33,8 @@ const props = withDefaults(defineProps<{ podcasts?: Podcast[]; searching?: boole
 const { podcasts, searching } = toRefs(props)
 </script>
 
-<style lang="postcss" scoped>
-@reference '@css/app.pcss';
+<style scoped>
+@reference '@css/app.css';
 .results {
   @apply grid grid-cols-1 md:grid-cols-2 gap-x-4 gap-y-3;
 }

@@ -90,8 +90,8 @@ const confirm = async (message: string, title: string = '') => show('confirm', m
 defineExpose({ success, info, warning, error, confirm })
 </script>
 
-<style lang="postcss" scoped>
-@reference '@css/app.pcss';
+<style scoped>
+@reference '@css/app.css';
 dialog {
   &.info aside i {
     @apply bg-blue-100 text-blue-600;

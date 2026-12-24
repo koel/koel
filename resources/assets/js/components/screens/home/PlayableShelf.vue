@@ -44,8 +44,8 @@ const playables = computed(() => overviewStore.state[props.stateKey])
 const refreshing = ref(false)
 </script>
 
-<style lang="postcss" scoped>
-@reference '@css/app.pcss';
+<style scoped>
+@reference '@css/app.css';
 :deep([aria-busy='true']) {
   @apply opacity-70 transition-opacity;
 }

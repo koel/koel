@@ -55,8 +55,8 @@ const goToArtist = () => go(url('artists.show', { id: props.artist.id }))
 const onDragStart = (event: DragEvent) => startDragging(event, props.artist)
 </script>
 
-<style lang="postcss" scoped>
-@reference '@css/app.pcss';
+<style scoped>
+@reference '@css/app.css';
 .artist-row > span {
   @apply text-left p-2 align-middle truncate;
 

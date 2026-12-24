@@ -63,8 +63,8 @@ watchThrottled(
 onMounted(() => volumeManager.init(inputEl.value!, preferenceStore.volume))
 </script>
 
-<style lang="postcss" scoped>
-@reference '@css/app.pcss';
+<style scoped>
+@reference '@css/app.css';
 .volume-slider[type='range'] {
   -webkit-appearance: none;
   -moz-appearance: none;

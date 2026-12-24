@@ -1,16 +1,16 @@
 @layer theme, base, components, utilities;
 
 @import 'tailwindcss';
-@import './partials/vars.pcss';
-@import './partials/hack.pcss' layer(base);
-@import './vendor/nprogress.pcss' layer(base);
-@import './partials/skeleton.pcss' layer(base);
-@import './partials/tooltip.pcss' layer(base);
-@import './partials/context-menu.pcss' layer(base);
-@import './partials/shared.pcss' layer(base);
-@import './partials/rich-text.pcss' layer(components);
-@import './partials/scroll-mask.pcss';
-@import './partials/play-icon.pcss';
+@import './partials/vars.css';
+@import './partials/hack.css' layer(base);
+@import './vendor/nprogress.css' layer(base);
+@import './partials/skeleton.css' layer(base);
+@import './partials/tooltip.css' layer(base);
+@import './partials/context-menu.css' layer(base);
+@import './partials/shared.css' layer(base);
+@import './partials/rich-text.css' layer(components);
+@import './partials/scroll-mask.css';
+@import './partials/play-icon.css';
 
 @config "../../../tailwind.config.js";
 

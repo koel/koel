@@ -177,8 +177,8 @@ const toggle = (item: MenuItem) => {
 const currentlySortedBy = (field: MaybeArray<PlayableListSortField>) => isEqual(arrayify(field), arrayify(props.field))
 </script>
 
-<style lang="postcss" scoped>
-@reference '@css/app.pcss';
+<style scoped>
+@reference '@css/app.css';
 .active {
   @apply bg-k-highlight text-k-highlight-fg;
 

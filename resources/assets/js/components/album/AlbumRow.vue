@@ -81,8 +81,8 @@ const goToAlbum = () => go(url('albums.show', { id: props.album.id }))
 const onDragStart = (event: DragEvent) => startDragging(event, props.album)
 </script>
 
-<style lang="postcss" scoped>
-@reference '@css/app.pcss';
+<style scoped>
+@reference '@css/app.css';
 .album-row > span {
   @apply text-left p-2 align-middle truncate;
 

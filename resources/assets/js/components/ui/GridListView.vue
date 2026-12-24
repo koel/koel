@@ -29,8 +29,8 @@ defineExpose({
 })
 </script>
 
-<style lang="postcss" scoped>
-@reference '@css/app.pcss';
+<style scoped>
+@reference '@css/app.css';
 div {
   grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
   content-visibility: auto;

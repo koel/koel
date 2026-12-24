@@ -125,8 +125,8 @@ const services = computed(() =>
 )
 </script>
 
-<style lang="postcss" scoped>
-@reference '@css/app.pcss';
+<style scoped>
+@reference '@css/app.css';
 .badge {
   @apply rounded-full px-2 py-1 text-[.8rem] font-normal leading-none;
 }

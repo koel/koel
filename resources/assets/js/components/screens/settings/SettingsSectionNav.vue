@@ -96,8 +96,8 @@ const moveSelectionWithKeys = (event: KeyboardEvent) => {
 }
 </script>
 
-<style lang="postcss" scoped>
-@reference '@css/app.pcss';
+<style scoped>
+@reference '@css/app.css';
 
 /* Each cell draws its part of the rail's right border, so the selected tab can leave it out and join the panel. */
 .rail-cell {

@@ -46,8 +46,8 @@ const crumbs = computed<Crumb[]>(() => {
 })
 </script>
 
-<style scoped lang="postcss">
-@reference '@css/app.pcss';
+<style scoped>
+@reference '@css/app.css';
 .disabled {
   @apply opacity-50 cursor-not-allowed pointer-events-none;
 }

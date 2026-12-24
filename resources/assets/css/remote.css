@@ -1,9 +1,9 @@
 @layer theme, base, components, utilities;
 
 @import 'tailwindcss';
-@import './partials/vars.pcss';
-@import './partials/shared.pcss' layer(base);
-@import './partials/play-icon.pcss';
+@import './partials/vars.css';
+@import './partials/shared.css' layer(base);
+@import './partials/play-icon.css';
 
 @config "../../../tailwind.config.js";
 

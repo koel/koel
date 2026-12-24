@@ -7,8 +7,8 @@
   </button>
 </template>
 
-<style lang="postcss" scoped>
-@reference '@css/app.pcss';
+<style scoped>
+@reference '@css/app.css';
 
 button.active {
   @apply opacity-100 text-k-fg;

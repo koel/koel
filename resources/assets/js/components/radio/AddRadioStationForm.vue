@@ -82,8 +82,8 @@ const { data, loading, handleSubmit, maybeClose } = useForm<RadioStationData>({
 })
 </script>
 
-<style lang="postcss" scoped>
-@reference '@css/app.pcss';
+<style scoped>
+@reference '@css/app.css';
 .description :deep(label) {
   @apply flex-1 flex flex-col;
 }

@@ -214,8 +214,8 @@ onBeforeUnmount(() => {
 })
 </script>
 
-<style lang="postcss" scoped>
-@reference '@css/app.pcss';
+<style scoped>
+@reference '@css/app.css';
 .hit-area {
   @apply absolute left-0 right-0 top-0 cursor-pointer;
   z-index: 30;

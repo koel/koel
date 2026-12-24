@@ -48,7 +48,7 @@ const canManageCollaborators = computed(() => currentUser.value?.id === playlist
 const close = () => emit('close')
 </script>
 
-<style lang="postcss" scoped>
+<style scoped>
 .collaborators-wrapper {
   max-height: calc(100vh - 8rem);
 }

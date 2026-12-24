@@ -67,8 +67,8 @@ const playNext = () => socketService.broadcast('SOCKET_PLAY_NEXT')
 const playPrev = () => socketService.broadcast('SOCKET_PLAY_PREV')
 </script>
 
-<style lang="postcss" scoped>
-@reference '@css/app.pcss';
+<style scoped>
+@reference '@css/app.css';
 a {
   @apply text-k-fg active:text-k-fg-80;
 }

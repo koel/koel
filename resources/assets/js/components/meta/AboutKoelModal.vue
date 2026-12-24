@@ -88,8 +88,8 @@ const showPlusModal = () => openModal<'KOEL_PLUS'>(KoelPlusModal)
 const isDemo = window.KOEL.is_demo
 </script>
 
-<style lang="postcss" scoped>
-@reference '@css/app.pcss';
+<style scoped>
+@reference '@css/app.css';
 p {
   @apply mx-0 my-3;
 }

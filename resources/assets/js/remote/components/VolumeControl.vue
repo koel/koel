@@ -54,7 +54,7 @@ onMounted(() => {
 })
 </script>
 
-<style lang="postcss">
+<style>
 .volume {
   position: relative;
 

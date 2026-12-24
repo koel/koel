@@ -63,7 +63,7 @@ const onContextMenu = (e: MouseEvent) =>
   })
 </script>
 
-<style lang="postcss" scoped>
+<style scoped>
 .thumbnail {
   background-color: v-bind(thumbnailColor);
   background-image: v-bind(thumbnailImage);
