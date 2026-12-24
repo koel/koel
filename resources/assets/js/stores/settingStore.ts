@@ -1,6 +1,6 @@
 import isMobile from 'ismobilejs'
 import { reactive } from 'vue'
-import { merge } from 'lodash-es'
+import { merge } from '@/utils/helpers'
 import { http } from '@/services/http'
 import { commonStore } from '@/stores/commonStore'
 

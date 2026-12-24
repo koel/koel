@@ -28,6 +28,52 @@ export const arrayify = <T>(maybeArray: MaybeArray<T>) => (Array.isArray(maybeAr
 // @ts-ignore
 export const noop = () => {}
 
+export const uniqBy = <T>(items: readonly T[], key: keyof T) => {
+  const seen = new Set<unknown>()
+
+  return items.filter(item => {
+    if (seen.has(item[key])) {
+      return false
+    }
+
+    seen.add(item[key])
+    return true
+  })
+}
+
+export const unionBy = <T>(items: readonly T[], others: readonly T[], key: keyof T) =>
+  uniqBy([...items, ...others], key)
+
+export const differenceBy = <T>(items: readonly T[], excluded: readonly (T | undefined)[], key: keyof T) => {
+  const excludedKeys = new Set<unknown>(excluded.map(item => item?.[key]))
+
+  return items.filter(item => !excludedKeys.has(item[key]))
+}
+
+export const pick = <T extends object, K extends keyof T>(object: T, ...keys: K[]) =>
+  Object.fromEntries(keys.filter(key => key in object).map(key => [key, object[key]])) as Pick<T, K>
+
+const isPlainObject = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && [Object.prototype, null].includes(Object.getPrototypeOf(value))
+
+export const merge = <T extends object>(target: T, source: object): T => {
+  const object = target as Record<string, unknown>
+
+  for (const [key, value] of Object.entries(source)) {
+    const current = object[key]
+
+    if (Array.isArray(value)) {
+      object[key] = merge(Array.isArray(current) ? current : [], value)
+    } else if (isPlainObject(value)) {
+      object[key] = merge(typeof current === 'object' && current !== null ? current : {}, value)
+    } else if (value !== undefined || !(key in object)) {
+      object[key] = value
+    }
+  }
+
+  return target
+}
+
 export const limitBy = <T>(arr: T[], count: number, offset: number = 0): T[] => arr.slice(offset, offset + count)
 
 export const provideReadonly = <T>(key: ReadonlyInjectionKey<T>, value: T, deep = true, mutator?: Closure) => {

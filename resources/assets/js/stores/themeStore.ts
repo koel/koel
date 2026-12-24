@@ -1,4 +1,4 @@
-import { uniqBy } from 'lodash-es'
+import { uniqBy } from '@/utils/helpers'
 import StyleObserver from 'style-observer'
 import { reactive } from 'vue'
 import { preferenceStore as preferences } from '@/stores/preferenceStore'
