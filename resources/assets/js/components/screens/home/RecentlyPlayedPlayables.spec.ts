@@ -37,6 +37,7 @@ describe('recentlyPlayedPlayables.vue', () => {
   })
 
   it('goes to dedicated screen', async () => {
+    recentlyPlayedStore.excerptState.playables = h.factory('song').make({ play_count: 1 }, 6)
     const mock = h.mock(Router, 'go')
     h.render(Component)
 

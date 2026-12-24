@@ -109,6 +109,8 @@ describe('albumOrArtistThumbnail.vue', () => {
   })
 
   it('plays artist', async () => {
+    h.createAudioPlayer()
+
     const songs = h.factory('song').make(10)
     const fetchMock = h.mock(playableStore, 'fetchSongsForArtist').mockResolvedValue(songs)
     const playMock = h.mock(playbackService, 'queueAndPlay')

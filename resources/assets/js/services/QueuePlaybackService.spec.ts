@@ -41,8 +41,11 @@ describe('playbackService', () => {
     beforeEach: () => {
       playableStore.vault.clear()
       h.createAudioPlayer()
-      playbackService.activate(document.querySelector<HTMLMediaElement>('#audio-player')!)
+      const media = document.querySelector<HTMLMediaElement>('#audio-player')!
+      playbackService.activate(media)
+      playbackService.swapMediaElement(media)
     },
+    afterEach: () => vi.restoreAllMocks(),
   })
 
   const setCurrentSong = (song?: Playable) => {
@@ -417,7 +420,7 @@ describe('playbackService', () => {
     (preloaded, currentTime, duration, numberOfCalls) => {
       setCurrentSong()
       h.mock(playbackService, 'registerPlay')
-      h.setReadOnlyProperty(queueStore, 'next', h.factory('song').make({ preloaded }))
+      vi.spyOn(queueStore, 'next', 'get').mockReturnValue(h.factory('song').make({ preloaded }))
 
       const mediaElement = playbackService.media
 
@@ -436,7 +439,7 @@ describe('playbackService', () => {
   it('fetches the next source URL instead of crossfading without one', () => {
     setCurrentSong()
     h.mock(playbackService, 'registerPlay')
-    h.setReadOnlyProperty(queueStore, 'next', h.factory('song').make({ preloaded: true }))
+    vi.spyOn(queueStore, 'next', 'get').mockReturnValue(h.factory('song').make({ preloaded: true }))
     preferences.temporary.crossfade_duration = 5
 
     const mediaElement = playbackService.media
@@ -462,7 +465,7 @@ describe('playbackService', () => {
   ])('does not crossfade when %s', (_, currentDuration, speed, nextLength) => {
     setCurrentSong()
     h.mock(playbackService, 'registerPlay')
-    h.setReadOnlyProperty(queueStore, 'next', h.factory('song').make({ preloaded: true, length: nextLength }))
+    vi.spyOn(queueStore, 'next', 'get').mockReturnValue(h.factory('song').make({ preloaded: true, length: nextLength }))
     preferences.temporary.crossfade_duration = 5
     preferences.temporary.music_playback_speed = speed
 
@@ -487,7 +490,7 @@ describe('playbackService', () => {
   it('does not crossfade while playing over AirPlay', () => {
     setCurrentSong()
     h.mock(playbackService, 'registerPlay')
-    h.setReadOnlyProperty(queueStore, 'next', h.factory('song').make({ preloaded: true }))
+    vi.spyOn(queueStore, 'next', 'get').mockReturnValue(h.factory('song').make({ preloaded: true }))
     preferences.temporary.crossfade_duration = 5
 
     const mediaElement = playbackService.media
@@ -510,7 +513,7 @@ describe('playbackService', () => {
   it('does not crossfade in a Listen Together session', () => {
     setCurrentSong()
     h.mock(playbackService, 'registerPlay')
-    h.setReadOnlyProperty(queueStore, 'next', h.factory('song').make({ preloaded: true }))
+    vi.spyOn(queueStore, 'next', 'get').mockReturnValue(h.factory('song').make({ preloaded: true }))
     preferences.temporary.crossfade_duration = 5
     queueStore.state.isShared = true
 
@@ -549,7 +552,7 @@ describe('playbackService', () => {
     const [current, next] = playableStore.syncWithVault(h.factory('song').make(2))
     current.playback_state = 'Playing'
     queueStore.state.playables = reactive([current, next])
-    h.setReadOnlyProperty(queueStore, 'next', next)
+    vi.spyOn(queueStore, 'next', 'get').mockReturnValue(next)
 
     h.mock(playbackService, 'registerPlay')
     h.mock(playbackService, 'showNotification')
@@ -582,7 +585,7 @@ describe('playbackService', () => {
     const [current, next] = playableStore.syncWithVault(h.factory('song').make(2))
     current.playback_state = 'Playing'
     queueStore.state.playables = reactive([current, next])
-    h.setReadOnlyProperty(queueStore, 'next', next)
+    vi.spyOn(queueStore, 'next', 'get').mockReturnValue(next)
 
     h.mock(playbackService, 'registerPlay')
     h.mock(playbackService, 'showNotification')
@@ -660,7 +663,7 @@ describe('playbackService', () => {
 
   it('keeps fading during a crossfade into the last song in the queue', () => {
     const { outgoingMedia, incomingMedia } = startCrossfadeAtFiveSeconds()
-    h.setReadOnlyProperty(queueStore, 'next', undefined)
+    vi.spyOn(queueStore, 'next', 'get').mockReturnValue(undefined)
 
     h.setReadOnlyProperty(outgoingMedia, 'currentTime', 299.5)
     outgoingMedia.dispatchEvent(new Event('timeupdate'))
@@ -820,7 +823,7 @@ describe('playbackService', () => {
   it('stops if playPrev is triggered when there is no prev playable and repeat mode is NO_REPEAT', async () => {
     const stopMock = h.mock(playbackService, 'stop')
     h.setReadOnlyProperty(playbackService.media, 'currentTime', 4)
-    h.setReadOnlyProperty(playbackService, 'previous', undefined)
+    vi.spyOn(playbackService, 'previous', 'get').mockReturnValue(undefined)
     preferences.temporary.repeat_mode = 'NO_REPEAT'
 
     await playbackService.playPrev()
@@ -831,7 +834,7 @@ describe('playbackService', () => {
   it('plays the previous playable', async () => {
     const previousSong = h.factory('song').make()
     h.setReadOnlyProperty(playbackService.media, 'currentTime', 4)
-    h.setReadOnlyProperty(playbackService, 'previous', previousSong)
+    vi.spyOn(playbackService, 'previous', 'get').mockReturnValue(previousSong)
     const playMock = h.mock(playbackService, 'play')
 
     await playbackService.playPrev()
@@ -840,7 +843,7 @@ describe('playbackService', () => {
   })
 
   it('stops if playNext is triggered when there is no next playable and repeat mode is NO_REPEAT', async () => {
-    h.setReadOnlyProperty(playbackService, 'next', undefined)
+    vi.spyOn(playbackService, 'next', 'get').mockReturnValue(undefined)
     preferences.temporary.repeat_mode = 'NO_REPEAT'
     const stopMock = h.mock(playbackService, 'stop')
 
@@ -851,7 +854,7 @@ describe('playbackService', () => {
 
   it('announces the end of the queue with the last playable when repeat is off', async () => {
     const lastSong = setCurrentSong()
-    h.setReadOnlyProperty(playbackService, 'next', undefined)
+    vi.spyOn(playbackService, 'next', 'get').mockReturnValue(undefined)
     preferences.temporary.repeat_mode = 'NO_REPEAT'
     h.mock(playbackService, 'stop')
     const listener = vi.fn()
@@ -865,7 +868,7 @@ describe('playbackService', () => {
 
   it('does not announce the end of the queue when nothing was playing', async () => {
     queueStore.state.playables = reactive([])
-    h.setReadOnlyProperty(playbackService, 'next', undefined)
+    vi.spyOn(playbackService, 'next', 'get').mockReturnValue(undefined)
     preferences.temporary.repeat_mode = 'NO_REPEAT'
     h.mock(playbackService, 'stop')
     const listener = vi.fn()
@@ -878,7 +881,7 @@ describe('playbackService', () => {
   })
 
   it('does not announce the end of the queue when there is a next playable', async () => {
-    h.setReadOnlyProperty(playbackService, 'next', h.factory('song').make())
+    vi.spyOn(playbackService, 'next', 'get').mockReturnValue(h.factory('song').make())
     h.mock(playbackService, 'play')
     const listener = vi.fn()
     const handle = addAction(Action.QUEUE_ENDED, listener)
@@ -891,7 +894,7 @@ describe('playbackService', () => {
 
   it('plays the next playable', async () => {
     const nextSong = h.factory('song').make()
-    h.setReadOnlyProperty(playbackService, 'next', nextSong)
+    vi.spyOn(playbackService, 'next', 'get').mockReturnValue(nextSong)
     const playMock = h.mock(playbackService, 'play')
 
     await playbackService.playNext()
@@ -1091,7 +1094,7 @@ describe('playbackService', () => {
 
   it('fetches the next playable source URL as soon as a playable starts', async () => {
     const [song, nextSong] = h.factory('song').make(2)
-    h.setReadOnlyProperty(playbackService, 'next', nextSong)
+    vi.spyOn(playbackService, 'next', 'get').mockReturnValue(nextSong)
 
     const resolveMock = h.mock(playableStore, 'resolveSourceUrl').mockResolvedValue('http://test/play/signed')
     h.mock(window.HTMLMediaElement.prototype, 'play')
@@ -1147,6 +1150,7 @@ describe('playbackService', () => {
       .mockReturnValueOnce(allowed)
       .mockImplementation(async () => allowPlayback())
     h.mock(audioService, 'routeElement')
+    const originalContext = audioService.context
     audioService.context = { resume: resumeMock } as unknown as AudioContext
     supports.audioContext = true
 
@@ -1158,6 +1162,7 @@ describe('playbackService', () => {
 
     expect(playMock).toHaveBeenCalled()
     expect(song.playback_state).toBe('Playing')
+    audioService.context = originalContext
   })
 
   it('queues and plays songs without shuffling', async () => {
@@ -1165,7 +1170,7 @@ describe('playbackService', () => {
     const replaceQueueMock = h.mock(queueStore, 'replaceQueueWith')
     const playMock = h.mock(playbackService, 'play')
     const firstSongInQueue = songs[0]
-    h.setReadOnlyProperty(queueStore, 'first', firstSongInQueue)
+    vi.spyOn(queueStore, 'first', 'get').mockReturnValue(firstSongInQueue)
 
     playbackService.queueAndPlay(songs)
     await nextTick()
@@ -1181,7 +1186,7 @@ describe('playbackService', () => {
     const replaceQueueMock = h.mock(queueStore, 'replaceQueueWith')
     const playMock = h.mock(playbackService, 'play')
     const firstSongInQueue = songs[0]
-    h.setReadOnlyProperty(queueStore, 'first', firstSongInQueue)
+    vi.spyOn(queueStore, 'first', 'get').mockReturnValue(firstSongInQueue)
     vi.mocked(lodash.shuffle).mockReturnValue(shuffledSongs)
 
     playbackService.queueAndPlay(songs, true)
@@ -1218,7 +1223,7 @@ describe('playbackService', () => {
   it('plays first playable in queue', async () => {
     const songs = h.factory('song').make(5)
     queueStore.state.playables = songs
-    h.setReadOnlyProperty(queueStore, 'first', songs[0])
+    vi.spyOn(queueStore, 'first', 'get').mockReturnValue(songs[0])
     const playMock = h.mock(playbackService, 'play')
 
     await playbackService.playFirstInQueue()
