@@ -147,6 +147,7 @@ describe('themeStore', () => {
   })
 
   it('fetches custom themes', async () => {
+    themeStore.state.themes = [...builtInThemes]
     const customThemes = h.factory('theme').make(5)
     const getMock = h.mock(http, 'get').mockResolvedValueOnce(customThemes)
 

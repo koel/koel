@@ -88,6 +88,7 @@ describe('socketService', () => {
   it('broadcasts events', () => {
     const user = h.factory('user').make() as CurrentUser
     userStore.state.current = user
+    socketService.channel = mockChannel
 
     socketService.broadcast('TEST_EVENT', { foo: 'bar' })
     expect(mockChannel.trigger).toHaveBeenCalledWith('client-TEST_EVENT', { foo: 'bar' })
@@ -96,6 +97,7 @@ describe('socketService', () => {
   it('listens to events', () => {
     const user = h.factory('user').make() as CurrentUser
     userStore.state.current = user
+    socketService.channel = mockChannel
 
     const cb = vi.fn()
     socketService.listen('TEST_EVENT', cb)

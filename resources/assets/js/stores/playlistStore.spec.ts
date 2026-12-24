@@ -74,7 +74,7 @@ describe('playlistStore', () => {
   it('sets up a smart playlist with properly unserialized rules', () => {
     const playlist = h.factory('playlist').make({
       is_smart: true,
-      rules: serializedRuleGroups as unknown as SmartPlaylistRuleGroup[],
+      rules: structuredClone(serializedRuleGroups) as unknown as SmartPlaylistRuleGroup[],
     })
 
     playlistStore.setupSmartPlaylist(playlist)
@@ -88,6 +88,7 @@ describe('playlistStore', () => {
     const folder = h.factory('playlist-folder').make()
     const postMock = h.mock(http, 'post').mockResolvedValue(playlist)
     h.mock(playlistStore, 'serializeSmartPlaylistRulesForStorage', null)
+    playlistStore.state.playlists = []
 
     await playlistStore.store(
       {
