@@ -1,6 +1,6 @@
 @layer theme, base, components, utilities;
 
-@import 'tailwindcss';
+@import 'tailwindcss' source('../../');
 @import './partials/vars.css';
 @import './partials/hack.css' layer(base);
 @import './vendor/nprogress.css' layer(base);
