@@ -1,7 +1,7 @@
 import type { UnwrapNestedRefs } from 'vue'
 import { reactive } from 'vue'
 import { http } from '@/services/http'
-import { differenceBy, orderBy } from 'lodash-es'
+import { differenceBy } from '@/utils/helpers'
 import { playlistStore } from '@/stores/playlistStore'
 
 type PlaylistFolderUpdateData = Partial<Pick<PlaylistFolder, 'name' | 'parent_id'>>
@@ -79,7 +79,7 @@ export const playlistFolderStore = {
     const folder = reactive(await http.post<PlaylistFolder>('playlist-folders', data))
 
     this.state.folders.push(folder)
-    this.state.folders = orderBy(this.state.folders, 'name')
+    this.state.folders = this.sort(this.state.folders)
 
     return folder
   },
@@ -148,5 +148,6 @@ export const playlistFolderStore = {
     }
   },
 
-  sort: (folders: PlaylistFolder[] | UnwrapNestedRefs<PlaylistFolder>[]) => orderBy(folders, 'name'),
+  sort: (folders: PlaylistFolder[] | UnwrapNestedRefs<PlaylistFolder>[]) =>
+    [...folders].sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0)),
 }
