@@ -1,9 +1,15 @@
-import { describe, expect, it } from 'vite-plus/test'
+import type { Mock } from 'vite-plus/test'
+import { describe, expect, it, vi } from 'vite-plus/test'
 import { screen } from '@testing-library/vue'
 import { createHarness } from '@/__tests__/TestHarness'
 import { commonStore } from '@/stores/commonStore'
 import { encyclopediaService } from '@/services/encyclopediaService'
+import { useContextMenu } from '@/composables/useContextMenu'
+import { assertOpenContextMenu } from '@/__tests__/assertions'
+import ArtistContextMenu from './ArtistContextMenu.vue'
 import Component from './ArtistInfo.vue'
+
+vi.mock('@/composables/useContextMenu')
 
 describe('artistInfo.vue', () => {
   const h = createHarness()
@@ -58,5 +64,13 @@ describe('artistInfo.vue', () => {
     const { emitted } = await renderComponent('full')
 
     expect(emitted().empty).toBeUndefined()
+  })
+
+  it('requests the artist context menu from the thumbnail', async () => {
+    const { openContextMenu } = useContextMenu()
+    const { artist } = await renderComponent()
+    await h.trigger(screen.getByTestId('thumbnail'), 'contextMenu')
+
+    await assertOpenContextMenu(openContextMenu as Mock, ArtistContextMenu, { artist })
   })
 })

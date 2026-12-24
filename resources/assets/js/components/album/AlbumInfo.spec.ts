@@ -1,9 +1,15 @@
 import { screen } from '@testing-library/vue'
-import { describe, expect, it } from 'vite-plus/test'
+import type { Mock } from 'vite-plus/test'
+import { describe, expect, it, vi } from 'vite-plus/test'
 import { createHarness } from '@/__tests__/TestHarness'
 import { commonStore } from '@/stores/commonStore'
 import { encyclopediaService } from '@/services/encyclopediaService'
+import { useContextMenu } from '@/composables/useContextMenu'
+import { assertOpenContextMenu } from '@/__tests__/assertions'
+import AlbumContextMenu from './AlbumContextMenu.vue'
 import Component from './AlbumInfo.vue'
+
+vi.mock('@/composables/useContextMenu')
 
 describe('albumInfo.vue', () => {
   const h = createHarness()
@@ -78,5 +84,13 @@ describe('albumInfo.vue', () => {
     const { emitted } = await renderComponent('full')
 
     expect(emitted().empty).toBeUndefined()
+  })
+
+  it('requests the album context menu from the thumbnail', async () => {
+    const { openContextMenu } = useContextMenu()
+    const { album } = await renderComponent()
+    await h.trigger(screen.getByTestId('thumbnail'), 'contextMenu')
+
+    await assertOpenContextMenu(openContextMenu as Mock, AlbumContextMenu, { album })
   })
 })
