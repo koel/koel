@@ -26,7 +26,7 @@ class TagFixer
 {
     private const string LATIN_WORD_OR_FRENCH_QUOTE = <<<'REGEX'
         /
-            (?<!\p{L}) (?=\p{L}*[A-Za-z])
+            (?<!\p{L}) (?![À-ÿ]{4}) (?=\p{L}*[A-Za-z])
             (?: \p{Lu}?\p{Ll}+ | (?!\p{L}*[À-Þ]{3})\p{Lu}+ )
             (?!\p{L})
             | «\x{A0} | \x{A0}»
@@ -114,7 +114,7 @@ class TagFixer
      * Heuristic: true when every non-ASCII character belongs to a word that mixes accented
      * and plain letters in ordinary casing (Väärään, Coração, CORAÇÃO), or to a French
      * quotation mark with its space. CJK bytes read as Latin-1 leave symbols, words without
-     * plain letters, irregular casing or long runs of accented capitals behind.
+     * plain letters, irregular casing or long runs of accented letters behind.
      */
     private static function readsAsLatinText(string $bytes): bool
     {

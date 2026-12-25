@@ -91,6 +91,7 @@ class TagFixerTest extends TestCase
             'only accented lowercase letters' => ['忐忑'],
             'accented capitals after a word in capitals' => ['HAYA乐团'],
             'irregular casing before a capitalized word' => ['音乐殿堂MusicPalace'],
+            'accented lowercase letters before a lowercase word' => ['忐忑remix'],
         ];
     }
 
@@ -98,9 +99,10 @@ class TagFixerTest extends TestCase
     #[DataProvider('provideChineseTextResemblingLatinWords')]
     public function recoversGb18030ResemblingLatinWords(string $text): void
     {
-        $doubleMojibake = mb_convert_encoding(mb_convert_encoding($text, 'GB18030', 'UTF-8'), 'UTF-8', 'ISO-8859-1');
+        $bytes = mb_convert_encoding($text, 'GB18030', 'UTF-8');
 
-        self::assertSame($text, TagFixer::fix($doubleMojibake));
+        self::assertSame($text, TagFixer::fix($bytes));
+        self::assertSame($text, TagFixer::fix(mb_convert_encoding($bytes, 'UTF-8', 'ISO-8859-1')));
     }
 
     #[Test]
