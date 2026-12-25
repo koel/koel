@@ -64,7 +64,7 @@ export const merge = <T extends object>(target: T, source: object): T => {
       continue
     }
 
-    const current = object[key]
+    const current = Object.hasOwn(object, key) ? object[key] : undefined
 
     if (Array.isArray(value)) {
       object[key] = merge(Array.isArray(current) ? current : [], value)
