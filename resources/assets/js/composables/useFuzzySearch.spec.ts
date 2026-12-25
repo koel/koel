@@ -1,8 +1,8 @@
 import Fuse from 'fuse.js'
-import { describe, expect, it, vi } from 'vite-plus/test'
-import { ref } from 'vue'
+import { beforeAll, describe, expect, it, vi } from 'vite-plus/test'
+import { computed, ref } from 'vue'
 import { createHarness } from '@/__tests__/TestHarness'
-import { useFuzzySearch } from './useFuzzySearch'
+import { loadFuse, useFuzzySearch } from './useFuzzySearch'
 
 describe('useFuzzySearch', () => {
   const h = createHarness()
@@ -12,6 +12,8 @@ describe('useFuzzySearch', () => {
     { name: 'Bob', role: 'user' },
     { name: 'Charlie', role: 'admin' },
   ]
+
+  beforeAll(() => loadFuse())
 
   it('returns all items when query is empty', () => {
     const { search } = useFuzzySearch(items, ['name'])
@@ -91,5 +93,35 @@ describe('useFuzzySearch', () => {
     expect(setCollectionSpy).toHaveBeenCalledOnce()
 
     setCollectionSpy.mockRestore()
+  })
+
+  it('returns all items until fuse.js loads, then filters them', async () => {
+    vi.resetModules()
+    const { useFuzzySearch: freshUseFuzzySearch, loadFuse: freshLoadFuse } = await import('./useFuzzySearch')
+    const { search } = freshUseFuzzySearch(items, ['name'])
+    const results = computed(() => search('Bob'))
+
+    expect(results.value).toEqual(items)
+
+    await freshLoadFuse()
+
+    expect(results.value.map(item => item.name)).toEqual(['Bob'])
+  })
+
+  it('loads fuse.js again after a failed load', async () => {
+    vi.resetModules()
+    vi.doMock('fuse.js', () => {
+      throw new Error('Failed to fetch')
+    })
+    const { useFuzzySearch: freshUseFuzzySearch, loadFuse: freshLoadFuse } = await import('./useFuzzySearch')
+    const { search } = freshUseFuzzySearch(items, ['name'])
+
+    await freshLoadFuse()
+    expect(search('Bob')).toEqual(items)
+
+    vi.doUnmock('fuse.js')
+    await freshLoadFuse()
+
+    expect(search('Bob').map(item => item.name)).toEqual(['Bob'])
   })
 })

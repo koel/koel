@@ -9,6 +9,7 @@ import { hideBrokenIcon } from '@/directives/hideBrokenIcon'
 import { newTab } from '@/directives/newTab'
 import { RouterKey } from '@/config/symbols'
 import { registerServiceWorker } from '@/utils/serviceWorker'
+import { loadFuse } from '@/composables/useFuzzySearch'
 import Router from '@/router'
 import 'nouislider/distribute/nouislider.min.css'
 import '@/../css/app.css'
@@ -35,4 +36,8 @@ doAction(Action.APPLICATION_CREATED, app)
  */
 app.mount('#app')
 
-window.addEventListener('load', () => void registerServiceWorker())
+window.addEventListener('load', () => {
+  void registerServiceWorker()
+  const whenIdle = window.requestIdleCallback ?? setTimeout
+  whenIdle(() => void loadFuse())
+})
