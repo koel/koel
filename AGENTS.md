@@ -374,5 +374,5 @@ This project uses **Vite+**, a unified toolchain wrapping Vite, Vitest, Oxlint, 
 ### Common Pitfalls
 - Do not use `vp vitest` or `vp oxlint` — use `vp test` and `vp lint` instead
 - `vp test` runs the built-in test command; `vp run test` runs the `test` script from package.json
-- Use `vp check` for validation loops (combines fmt + lint + typecheck)
+- Use `vp check` for validation loops (fmt + lint). It doesn't type-check: run `pnpm run typecheck` too
 - Prefer `vp check resources/assets` to scope checks to frontend code
