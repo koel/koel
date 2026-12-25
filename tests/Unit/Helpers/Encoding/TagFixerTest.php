@@ -3,6 +3,7 @@
 namespace Tests\Unit\Helpers\Encoding;
 
 use App\Helpers\Encoding\TagFixer;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -53,6 +54,53 @@ class TagFixerTest extends TestCase
         // protects against this.
         self::assertSame('Cafés', TagFixer::fix('Cafés'));
         self::assertSame('Renée Smith', TagFixer::fix('Renée Smith'));
+    }
+
+    /** @return array<string, array{string}> */
+    public static function provideLatinTextWithPairedAccents(): array
+    {
+        return [
+            'Finnish' => ['Väärään aikaan'],
+            'Estonian' => ['Jäääär'],
+            'Portuguese' => ['De Coração pra Coração'],
+            'German' => ['Süße Grüße'],
+            'capitals' => ['DE CORAÇÃO PRA CORAÇÃO'],
+            'French quotation marks' => ["Motet «\u{A0}Jesu, meine Freude\u{A0}»"],
+        ];
+    }
+
+    #[Test]
+    #[DataProvider('provideLatinTextWithPairedAccents')]
+    public function leavesLatinTextWithPairedAccentsAlone(string $text): void
+    {
+        self::assertSame($text, TagFixer::fix($text));
+    }
+
+    #[Test]
+    public function recoversLatin1WithPairedAccentsFromRawBytes(): void
+    {
+        $bytes = mb_convert_encoding('Väärään aikaan', 'Windows-1252', 'UTF-8');
+
+        self::assertSame('Väärään aikaan', TagFixer::fix($bytes));
+    }
+
+    /** @return array<string, array{string}> */
+    public static function provideChineseTextResemblingLatinWords(): array
+    {
+        return [
+            'only accented lowercase letters' => ['忐忑'],
+            'accented capitals after a word in capitals' => ['HAYA乐团'],
+            'irregular casing before a capitalized word' => ['音乐殿堂MusicPalace'],
+        ];
+    }
+
+    #[Test]
+    #[DataProvider('provideChineseTextResemblingLatinWords')]
+    public function recoversGb18030ResemblingLatinWords(string $text): void
+    {
+        $doubleMojibake = mb_convert_encoding(mb_convert_encoding($text, 'GB18030', 'UTF-8'), 'UTF-8', 'ISO-8859-1');
+
+        self::assertSame($text, TagFixer::fix($doubleMojibake));
     }
 
     #[Test]

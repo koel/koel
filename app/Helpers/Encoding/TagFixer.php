@@ -24,6 +24,15 @@ namespace App\Helpers\Encoding;
  */
 class TagFixer
 {
+    private const string LATIN_WORD_OR_FRENCH_QUOTE = <<<'REGEX'
+        /
+            (?<!\p{L}) (?=\p{L}*[A-Za-z])
+            (?: \p{Lu}?\p{Ll}+ | (?!\p{L}*[À-Þ]{3})\p{Lu}+ )
+            (?!\p{L})
+            | «\x{A0} | \x{A0}»
+        /ux
+        REGEX;
+
     public static function fix(mixed $value): mixed
     {
         if (!is_string($value) || $value === '') {
@@ -78,6 +87,7 @@ class TagFixer
      * streams in GB18030 always satisfy this; Latin-1 strings with isolated accented
      * characters (Café, Renée) don't. Protects against the false-positive case where
      * a Latin-1 string's bytes happen to be a structurally-valid GB18030 sequence.
+     * Latin-1 text with only paired accents (Väärään) is told apart by its words.
      */
     private static function looksLikeCjkBytes(string $bytes): bool
     {
@@ -97,6 +107,20 @@ class TagFixer
             $i++;
         }
 
-        return $highCount >= 4;
+        return $highCount >= 4 && !self::readsAsLatinText($bytes);
+    }
+
+    /**
+     * Heuristic: true when every non-ASCII character belongs to a word that mixes accented
+     * and plain letters in ordinary casing (Väärään, Coração, CORAÇÃO), or to a French
+     * quotation mark with its space. CJK bytes read as Latin-1 leave symbols, words without
+     * plain letters, irregular casing or long runs of accented capitals behind.
+     */
+    private static function readsAsLatinText(string $bytes): bool
+    {
+        $text = mb_convert_encoding($bytes, 'UTF-8', 'ISO-8859-1');
+        $remainder = (string) preg_replace(self::LATIN_WORD_OR_FRENCH_QUOTE, '', $text);
+
+        return mb_check_encoding($remainder, 'ASCII');
     }
 }
