@@ -102,7 +102,7 @@ class ScanInformation implements Arrayable
             track: $trackLabel ? (int) preg_replace('/\D/', '', $trackLabel) : (int) $trackTag,
             trackLabel: $trackLabel,
             disc: (int) self::getTag($tags, ['discnumber', 'disc_number', 'part_of_a_set'], 1),
-            year: (int) self::getTag($tags, ['year', 'date']) ?: null,
+            year: (int) self::getTag($tags, ['year', 'date', 'creation_date']) ?: null,
             genre: TagFixer::fix(self::getTag($tags, 'genre')),
             lyrics: $lyrics,
             length: (float) Arr::get($info, 'playtime_seconds'),
