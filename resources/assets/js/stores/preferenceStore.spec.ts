@@ -47,4 +47,11 @@ describe('preferenceStore', () => {
     expect(preferenceStore.get('volume')).toBe(4.2)
     expect(preferenceStore.volume).toBe(4.2)
   })
+  it('starts from the defaults on init', () => {
+    preferenceStore.temporary.volume = 3
+
+    preferenceStore.init()
+
+    expect(preferenceStore.volume).toBe(7)
+  })
 })
