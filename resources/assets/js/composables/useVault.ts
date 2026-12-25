@@ -1,7 +1,6 @@
-import { merge } from 'lodash-es'
 import type { Reactive } from 'vue'
 import { reactive } from 'vue'
-import { arrayify } from '@/utils/helpers'
+import { arrayify, merge } from '@/utils/helpers'
 
 interface UseVaultOptions<T> {
   /** Invoked once for every item newly added to the vault, after it's wrapped reactive. */

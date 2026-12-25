@@ -8,6 +8,7 @@ import {
   gravatar,
   hasVisibleText,
   limitBy,
+  merge,
   moveItemsInList,
   use,
 } from './helpers'
@@ -101,6 +102,16 @@ describe('helpers utils', () => {
 
     it('throws if the target is not in the list', () => {
       expect(() => moveItemsInList(list, 'a', 'z', 'before')).toThrow('Target not found in list')
+    })
+  })
+
+  describe('merge', () => {
+    it('does not write into the object prototype', () => {
+      const target: Record<string, unknown> = {}
+
+      merge(target, JSON.parse('{"__proto__": {"polluted": true}}'))
+
+      expect(({} as Record<string, unknown>).polluted).toBeUndefined()
     })
   })
 

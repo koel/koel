@@ -1,6 +1,5 @@
-import { differenceBy, orderBy, pick } from 'lodash-es'
 import { reactive } from 'vue'
-import { arrayify, moveItemsInList } from '@/utils/helpers'
+import { arrayify, differenceBy, moveItemsInList, pick } from '@/utils/helpers'
 import { logger } from '@/utils/logger'
 import { uuid } from '@/utils/crypto'
 import { http } from '@/services/http'
@@ -201,7 +200,11 @@ export const playlistStore = {
   },
 
   sort: (playlists: Playlist[]) => {
-    return orderBy(playlists, ['is_smart', 'name'], ['desc', 'asc'])
+    return [...playlists].sort(
+      (playlist, other) =>
+        Number(other.is_smart) - Number(playlist.is_smart) ||
+        (playlist.name < other.name ? -1 : playlist.name > other.name ? 1 : 0),
+    )
   },
 
   moveItemsInPlaylist: async (
