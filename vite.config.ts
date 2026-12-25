@@ -99,6 +99,11 @@ export default defineConfig({
       experimental: {
         lazyBarrel: true,
       },
+      output: {
+        codeSplitting: {
+          groups: [{ name: 'vendor', test: /[\\/]node_modules[\\/]/, tags: ['$initial'] }],
+        },
+      },
     },
   },
   resolve: {
