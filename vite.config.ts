@@ -112,9 +112,7 @@ export default defineConfig({
           }),
           writeBuildId(),
           writeBrotliCopies(),
-          visualizer({
-            filename: 'stats.html',
-          }),
+          ...(process.env.ANALYZE_BUNDLE === '1' ? [visualizer({ filename: 'stats.html' })] : []),
         ]),
   ],
   css: {
@@ -123,6 +121,11 @@ export default defineConfig({
   build: {
     cssMinify: 'esbuild',
     assetsInlineLimit: 0,
+    rolldownOptions: {
+      experimental: {
+        lazyBarrel: true,
+      },
+    },
     license: { fileName: 'licenses.md' },
   },
   resolve: {
