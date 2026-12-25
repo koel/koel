@@ -107,6 +107,7 @@ export default defineConfig({
     },
   },
   test: {
+    dir: 'resources/assets/js',
     environment: 'jsdom',
     pool: 'vmThreads',
     vmMemoryLimit: '300MB',
