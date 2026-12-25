@@ -149,5 +149,5 @@ export const playlistFolderStore = {
   },
 
   sort: (folders: PlaylistFolder[] | UnwrapNestedRefs<PlaylistFolder>[]) =>
-    [...folders].sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0)),
+    [...folders].sort((folder, other) => (folder.name < other.name ? -1 : folder.name > other.name ? 1 : 0)),
 }
