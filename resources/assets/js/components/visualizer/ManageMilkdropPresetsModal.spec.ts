@@ -1,6 +1,7 @@
-import { describe, expect, it } from 'vite-plus/test'
+import { beforeAll, describe, expect, it } from 'vite-plus/test'
 import { screen, waitFor } from '@testing-library/vue'
 import { createHarness } from '@/__tests__/TestHarness'
+import { loadFuse } from '@/composables/useFuzzySearch'
 import { milkdropPresetLibrary } from '@/services/milkdropPresetLibrary'
 import { milkdropPresetStore } from '@/stores/milkdropPresetStore'
 import Component from './ManageMilkdropPresetsModal.vue'
@@ -9,6 +10,8 @@ describe('manageMilkdropPresetsModal.vue', () => {
   const h = createHarness({
     beforeEach: () => (milkdropPresetStore.state.names = ['Aurora', 'Nova Burst', 'Orbit']),
   })
+
+  beforeAll(() => loadFuse())
 
   it('filters presets by name', async () => {
     h.render(Component)
