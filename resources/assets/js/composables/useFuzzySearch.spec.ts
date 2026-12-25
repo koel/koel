@@ -107,4 +107,21 @@ describe('useFuzzySearch', () => {
 
     expect(results.value.map(item => item.name)).toEqual(['Bob'])
   })
+
+  it('loads fuse.js again after a failed load', async () => {
+    vi.resetModules()
+    vi.doMock('fuse.js', () => {
+      throw new Error('Failed to fetch')
+    })
+    const { useFuzzySearch: freshUseFuzzySearch, loadFuse: freshLoadFuse } = await import('./useFuzzySearch')
+    const { search } = freshUseFuzzySearch(items, ['name'])
+
+    await freshLoadFuse()
+    expect(search('Bob')).toEqual(items)
+
+    vi.doUnmock('fuse.js')
+    await freshLoadFuse()
+
+    expect(search('Bob').map(item => item.name)).toEqual(['Bob'])
+  })
 })
