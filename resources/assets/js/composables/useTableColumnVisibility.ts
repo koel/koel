@@ -1,6 +1,7 @@
 import type { Ref } from 'vue'
 import { ref } from 'vue'
 import { breakpointsTailwind, useBreakpoints } from '@vueuse/core'
+import { useAuthorization } from '@/composables/useAuthorization'
 import { useLocalStorage } from '@/composables/useLocalStorage'
 import { logger } from '@/utils/logger'
 
@@ -26,11 +27,13 @@ export const useTableColumnVisibility = <T extends string>({
   alwaysVisible,
   responsive = false,
 }: TableColumnConfig<T>) => {
-  if (!stores[storageKey]) {
-    stores[storageKey] = ref([])
+  const storeKey = `${useAuthorization().currentUser.value.id}::${storageKey}`
+
+  if (!stores[storeKey]) {
+    stores[storeKey] = ref([])
   }
 
-  const visibleColumns = stores[storageKey] as Ref<T[]>
+  const visibleColumns = stores[storeKey] as Ref<T[]>
 
   const collectVisibleColumns = (): T[] => {
     try {

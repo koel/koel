@@ -121,7 +121,7 @@ describe('playableListHeaderActionMenu.vue', () => {
     // ensure the localstorage is properly namespaced
     h.actingAsUser()
 
-    useLocalStorage().set('playable-list-columns', ['track'])
+    useLocalStorage().set('playable-list-columns', ['track', 'duration'])
     h.render(Component)
 
     ;[
