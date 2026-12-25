@@ -3,8 +3,7 @@ import { reactive, ref } from 'vue'
 import { http } from '@/services/http'
 import { signedUrlService } from '@/services/signedUrlService'
 import { logger } from '@/utils/logger'
-import { merge } from 'lodash-es'
-import { arrayify } from '@/utils/helpers'
+import { arrayify, merge } from '@/utils/helpers'
 
 export interface RadioStationData {
   name: RadioStation['name']

@@ -1,7 +1,16 @@
 import isMobile from 'ismobilejs'
-import { chunk, differenceBy, orderBy, unionBy, uniqBy } from 'lodash-es'
+import { chunk } from 'lodash-es'
 import { nextTick, Reactive, reactive } from 'vue'
-import { appendNewById, arrayify, flattenParams, moveItemsInList, use } from '@/utils/helpers'
+import {
+  appendNewById,
+  arrayify,
+  differenceBy,
+  flattenParams,
+  moveItemsInList,
+  unionBy,
+  uniqBy,
+  use,
+} from '@/utils/helpers'
 import { isSong } from '@/utils/typeGuards'
 import { logger } from '@/utils/logger'
 import { sha256 } from '@/utils/crypto'
@@ -376,13 +385,10 @@ export const playableStore = {
   },
 
   getMostPlayedSongs(count: number) {
-    return orderBy(
-      Array.from(this.vault.values()).filter(
-        playable => isSong(playable) && !playable.deleted && playable.play_count > 0,
-      ),
-      'play_count',
-      'desc',
-    ).slice(0, count) as Song[]
+    return Array.from(this.vault.values())
+      .filter(playable => isSong(playable) && !playable.deleted && playable.play_count > 0)
+      .sort((playable, other) => other.play_count - playable.play_count)
+      .slice(0, count) as Song[]
   },
 
   async deleteSongsFromFilesystem(songs: Song[]) {

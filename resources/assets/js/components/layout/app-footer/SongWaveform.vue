@@ -6,7 +6,6 @@
 
 <script lang="ts" setup>
 import { usePreferredReducedMotion, useRafFn, useResizeObserver } from '@vueuse/core'
-import { isEqual } from 'lodash-es'
 import { ref, watch } from 'vue'
 import { preferenceStore } from '@/stores/preferenceStore'
 import { waveformService } from '@/services/waveformService'
@@ -120,7 +119,7 @@ const refreshColors = (element: HTMLCanvasElement, now: number) => {
 
   const readColors = { accent: cssColorToRgb(accent) ?? BLACK, line: cssColorToRgb(line) ?? BLACK }
 
-  if (!colors || !isEqual(colors, readColors)) {
+  if (!colors || String([colors.accent, colors.line]) !== String([readColors.accent, readColors.line])) {
     colors = readColors
   }
 
