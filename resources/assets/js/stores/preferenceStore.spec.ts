@@ -54,4 +54,12 @@ describe('preferenceStore', () => {
 
     expect(preferenceStore.volume).toBe(7)
   })
+
+  it('drops preferences that only the previous user had on init', () => {
+    preferenceStore.init({ ...defaultPreferences, extension_feature_enabled: true })
+
+    preferenceStore.init()
+
+    expect(preferenceStore.get('extension_feature_enabled')).toBeUndefined()
+  })
 })

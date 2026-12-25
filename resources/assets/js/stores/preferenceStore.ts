@@ -65,6 +65,12 @@ const preferenceStore = {
   state: reactive<UserPreferences>(structuredClone(defaultPreferences)),
 
   init(preferences: Partial<UserPreferences> = {}) {
+    for (const key of Object.keys(this.state)) {
+      if (!(key in defaultPreferences)) {
+        delete (this.state as Record<string, unknown>)[key]
+      }
+    }
+
     Object.assign(this.state, structuredClone(defaultPreferences), preferences)
 
     for (const key of ['albums_view_mode', 'artists_view_mode', 'radio_stations_view_mode'] as const) {
