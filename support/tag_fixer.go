@@ -1,6 +1,13 @@
 package support
 
-import "golang.org/x/text/encoding/simplifiedchinese"
+import (
+	"strings"
+	"unicode"
+
+	"golang.org/x/text/encoding/simplifiedchinese"
+)
+
+var frenchQuotes = strings.NewReplacer("«\u00a0", "", "\u00a0»", "")
 
 // FixTag gives Chinese tags that a player saved as Latin-1 their text back.
 func FixTag(value string) string {
@@ -22,7 +29,7 @@ func recoverFromDoubleMojibake(value string) (string, bool) {
 		bytes[i] = byte(character)
 	}
 
-	if !looksLikeCJKBytes(bytes) {
+	if !looksLikeCJKBytes(bytes) || readsAsLatinText(value) {
 		return "", false
 	}
 
@@ -53,4 +60,100 @@ func looksLikeCJKBytes(bytes []byte) bool {
 	}
 
 	return highCount >= 4
+}
+
+func readsAsLatinText(value string) bool {
+	var word []rune
+
+	for _, character := range frenchQuotes.Replace(value) + " " {
+		if unicode.IsLetter(character) {
+			word = append(word, character)
+
+			continue
+		}
+
+		if character > unicode.MaxASCII || !isLatinWord(word) {
+			return false
+		}
+
+		word = word[:0]
+	}
+
+	return true
+}
+
+func isLatinWord(word []rune) bool {
+	if isASCII(word) {
+		return true
+	}
+
+	if len(word) >= 4 && inRange(word[:4], 0xC0, 0xFF) || !hasASCIILetter(word) {
+		return false
+	}
+
+	return isCapitalizedOrLower(word) || isUpper(word) && !hasAccentedCapitalRun(word)
+}
+
+func isCapitalizedOrLower(word []rune) bool {
+	if len(word) < 2 && !unicode.IsLower(word[0]) {
+		return false
+	}
+
+	for i, letter := range word {
+		if !unicode.IsLower(letter) && (i > 0 || !unicode.IsUpper(letter)) {
+			return false
+		}
+	}
+
+	return true
+}
+
+func isUpper(word []rune) bool {
+	for _, letter := range word {
+		if !unicode.IsUpper(letter) {
+			return false
+		}
+	}
+
+	return true
+}
+
+func hasAccentedCapitalRun(word []rune) bool {
+	for i := 0; i+3 <= len(word); i++ {
+		if inRange(word[i:i+3], 0xC0, 0xDE) {
+			return true
+		}
+	}
+
+	return false
+}
+
+func hasASCIILetter(word []rune) bool {
+	for _, letter := range word {
+		if letter <= unicode.MaxASCII {
+			return true
+		}
+	}
+
+	return false
+}
+
+func isASCII(word []rune) bool {
+	for _, letter := range word {
+		if letter > unicode.MaxASCII {
+			return false
+		}
+	}
+
+	return true
+}
+
+func inRange(letters []rune, low, high rune) bool {
+	for _, letter := range letters {
+		if letter < low || letter > high {
+			return false
+		}
+	}
+
+	return true
 }
