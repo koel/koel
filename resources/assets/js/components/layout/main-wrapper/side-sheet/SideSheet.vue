@@ -80,12 +80,14 @@
 <script lang="ts" setup>
 import isMobile from 'ismobilejs'
 import { faBars } from '@fortawesome/free-solid-svg-icons'
+import { useMediaQuery } from '@vueuse/core'
 import { computed, onMounted, ref, toRef, watch } from 'vue'
 import { albumStore } from '@/stores/albumStore'
 import { artistStore } from '@/stores/artistStore'
 import { preferenceStore } from '@/stores/preferenceStore'
 import { commonStore } from '@/stores/commonStore'
 import { useThirdPartyServices } from '@/composables/useThirdPartyServices'
+import { useRouter } from '@/composables/useRouter'
 import { eventBus } from '@/utils/eventBus'
 import { isSong } from '@/utils/typeGuards'
 import { defineAsyncComponent, requireInjection } from '@/utils/helpers'
@@ -182,6 +184,15 @@ watch(activeTab, tab => {
 })
 
 const expandSidebar = () => eventBus.emit('TOGGLE_SIDEBAR')
+
+const coversScreen = useMediaQuery('(max-width: 768px)')
+const { onRouteChanged } = useRouter()
+
+onRouteChanged(() => {
+  if (coversScreen.value) {
+    activeTab.value = null
+  }
+})
 
 onMounted(() => {
   if (isMobile.any) {

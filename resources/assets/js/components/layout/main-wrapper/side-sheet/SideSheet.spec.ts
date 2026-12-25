@@ -72,6 +72,18 @@ describe('sideSheet.vue', () => {
     })
   })
 
+  it('closes the active tab on navigation when covering the screen', async () => {
+    preferenceStore.active_extra_panel_tab = 'Lyrics'
+    renderComponent(ref(h.factory('song').make()))
+    await h.tick()
+
+    h.visit('/home')
+
+    await waitFor(() => {
+      expect(screen.getByTestId<HTMLElement>('side-sheet-lyrics').style.display).toBe('none')
+    })
+  })
+
   it('activates and sets active tab to the preference', async () => {
     preferenceStore.active_extra_panel_tab = 'Lyrics'
     renderComponent(ref(h.factory('song').make()))
