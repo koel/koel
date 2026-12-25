@@ -92,7 +92,8 @@ export const queueStore = {
     const current = this.current
 
     if (!current || !this.all.length) {
-      return this.queue(playables)
+      this.queue(playables)
+      return
     }
 
     const playablesToMove = playables.filter(({ id }) => id !== current.id)
