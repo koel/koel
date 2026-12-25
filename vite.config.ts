@@ -86,7 +86,7 @@ export default defineConfig({
             refresh: true,
           }),
           writeBuildId(),
-          ...(process.env.ANALYZE_BUNDLE ? [visualizer({ filename: 'stats.html' })] : []),
+          ...(process.env.ANALYZE_BUNDLE === '1' ? [visualizer({ filename: 'stats.html' })] : []),
         ]),
   ],
   css: {
