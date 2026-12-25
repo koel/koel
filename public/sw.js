@@ -1,6 +1,6 @@
 //#region resources/assets/js/service-worker.ts
 var AUDIO_CACHE_NAME = "koel-audio-v1";
-var STATIC_CACHE_NAME = "koel-static-v3";
+var STATIC_CACHE_NAME = "koel-static-v4";
 var IMAGE_CACHE_NAME = "koel-images-v2";
 var MAX_CACHED_IMAGES = 500;
 /**
