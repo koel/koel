@@ -12,9 +12,13 @@ const FuseClass = shallowRef<typeof Fuse | null>(null)
 let fuseLoading: Promise<void> | null = null
 
 export const loadFuse = () => {
-  fuseLoading ??= import('fuse.js').then(({ default: loaded }) => {
-    FuseClass.value = loaded
-  })
+  fuseLoading ??= import('fuse.js')
+    .then(({ default: loaded }) => {
+      FuseClass.value = loaded
+    })
+    .catch(() => {
+      fuseLoading = null
+    })
 
   return fuseLoading
 }
