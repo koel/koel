@@ -44,6 +44,7 @@ describe('socketService', () => {
     window.KOEL.base_url = 'http://localhost/'
     const user = h.factory('user').make() as CurrentUser
     userStore.state.current = user
+    socketService.channel = null
 
     const result = await socketService.init()
     expect(result).toBe(true)
