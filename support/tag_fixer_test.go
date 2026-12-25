@@ -6,8 +6,10 @@ import (
 	"golang.org/x/text/encoding/simplifiedchinese"
 )
 
-func TestChineseSavedAsLatin1IsRecovered(t *testing.T) {
-	encoded, err := simplifiedchinese.GB18030.NewEncoder().String("周杰伦")
+func savedAsLatin1(t *testing.T, text string) string {
+	t.Helper()
+
+	encoded, err := simplifiedchinese.GB18030.NewEncoder().String(text)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -17,13 +19,28 @@ func TestChineseSavedAsLatin1IsRecovered(t *testing.T) {
 		mojibake[i] = rune(encoded[i])
 	}
 
-	if fixed := FixTag(string(mojibake)); fixed != "周杰伦" {
-		t.Errorf("the tag became %q", fixed)
+	return string(mojibake)
+}
+
+func TestChineseSavedAsLatin1IsRecovered(t *testing.T) {
+	for _, text := range []string{"周杰伦", "忐忑", "HAYA乐团", "音乐殿堂MusicPalace", "忐忑remix"} {
+		if fixed := FixTag(savedAsLatin1(t, text)); fixed != text {
+			t.Errorf("%q became %q", text, fixed)
+		}
 	}
 }
 
 func TestOrdinaryTextIsLeftAlone(t *testing.T) {
-	for _, tag := range []string{"Café del Mar", "周杰伦"} {
+	for _, tag := range []string{
+		"Café del Mar",
+		"周杰伦",
+		"Väärään aikaan",
+		"Jäääär",
+		"De Coração pra Coração",
+		"Süße Grüße",
+		"DE CORAÇÃO PRA CORAÇÃO",
+		"Motet «\u00a0Jesu, meine Freude\u00a0»",
+	} {
 		if fixed := FixTag(tag); fixed != tag {
 			t.Errorf("%q became %q", tag, fixed)
 		}
