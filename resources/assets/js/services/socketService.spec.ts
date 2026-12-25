@@ -48,6 +48,7 @@ describe('socketService', () => {
     const result = await socketService.init()
     expect(result).toBe(true)
     expect(mockPusherInstance.subscribe).toHaveBeenCalledWith(`private-koel.${user.id}`)
+    expect(socketService.channel).toBe(mockChannel)
 
     expect(PusherLib).toHaveBeenCalledWith('test-key', {
       cluster: 'mt1',
