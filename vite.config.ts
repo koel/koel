@@ -109,12 +109,19 @@ export default defineConfig({
   test: {
     dir: 'resources/assets/js',
     environment: 'jsdom',
+    alias: [{ find: /^@faker-js\/faker$/, replacement: '@faker-js/faker/locale/en' }],
     pool: 'vmThreads',
     vmMemoryLimit: '300MB',
     setupFiles: resolve(projectRoot, './resources/assets/js/__tests__/setup.ts'),
+    deps: {
+      optimizer: {
+        client: { enabled: true, include: ['lodash-es'] },
+      },
+    },
     forceRerunTriggers: [...configDefaults.forceRerunTriggers, '**/pnpm-lock.yaml', '**/pnpm-workspace.yaml'],
     server: {
       deps: {
+        inline: ['factoria'],
         cacheDir: resolve(projectRoot, 'node_modules/.vitest'),
       },
     },
