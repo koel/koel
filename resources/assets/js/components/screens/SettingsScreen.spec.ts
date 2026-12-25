@@ -124,6 +124,7 @@ describe('settingsScreen.vue', () => {
   it('goes to the URL of the picked section', async () => {
     const goMock = h.mock(Router, 'go')
     h.actingAsAdmin()
+    h.visit('/settings')
     renderComponent()
 
     await h.user.click(screen.getByTestId('settings-section-media-path'))
@@ -171,6 +172,7 @@ describe('settingsScreen.vue', () => {
       groups.filter(group => group.id !== 'account'),
     )
     h.actingAsAdmin()
+    h.visit('/settings')
     renderComponent()
 
     expect(sectionIds()).toEqual(['users', 'media-path', 'services'])

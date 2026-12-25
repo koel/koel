@@ -93,6 +93,8 @@ describe('playableContextMenu.vue', () => {
   })
 
   it('plays multiple', async () => {
+    h.createAudioPlayer()
+
     const queueAndPlayMock = h.mock(playbackService, 'queueAndPlay')
     const { playables } = await renderComponent()
 
@@ -102,6 +104,8 @@ describe('playableContextMenu.vue', () => {
   })
 
   it('shuffles multiple', async () => {
+    h.createAudioPlayer()
+
     const queueAndPlayMock = h.mock(playbackService, 'queueAndPlay')
     const { playables } = await renderComponent()
 
@@ -242,6 +246,7 @@ describe('playableContextMenu.vue', () => {
   })
 
   it('favorites', async () => {
+    h.visit('/songs')
     const favoriteMock = h.mock(playableStore, 'favorite')
     const playables = h.factory('song').make({ favorite: false }, 3)
     playables[0].favorite = true
@@ -253,6 +258,7 @@ describe('playableContextMenu.vue', () => {
   })
 
   it('undoes favorite when all are favorites', async () => {
+    h.visit('/songs')
     const undoFavoriteMock = h.mock(playableStore, 'undoFavorite')
     const playables = h.factory('song').make({ favorite: true }, 3)
     await renderComponent(playables)

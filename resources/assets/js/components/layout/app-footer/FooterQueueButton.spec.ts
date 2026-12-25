@@ -8,6 +8,11 @@ describe('footerQueueButton.vue', () => {
   const h = createHarness()
 
   it('goes to queue screen', async () => {
+    h.router.$currentRoute.value = {
+      screen: 'Home',
+      path: '/home',
+    }
+
     const goMock = h.mock(Router, 'go')
     h.render(Component)
 
