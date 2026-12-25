@@ -103,6 +103,27 @@ class ScanInformationTest extends TestCase
         self::assertSame(2, $info->disc);
     }
 
+    /** @return array<string, array{string}> */
+    public static function provideM4aReleaseDates(): array
+    {
+        return [
+            'year' => ['2014'],
+            'date' => ['2014-05-21'],
+            'date and time' => ['2014-05-21T07:00:00Z'],
+        ];
+    }
+
+    #[Test]
+    #[DataProvider('provideM4aReleaseDates')]
+    public function readTheYearOfAnM4aFile(string $releaseDate): void
+    {
+        $info = ScanInformation::fromGetId3Info([
+            'comments' => ['title' => ['Track'], 'creation_date' => [$releaseDate]],
+        ], test_path('songs/full.mp3'));
+
+        self::assertSame(2014, $info->year);
+    }
+
     /** @return array<string, array{string, int, ?string}> */
     public static function provideTrackTags(): array
     {
