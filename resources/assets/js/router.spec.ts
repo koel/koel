@@ -9,6 +9,8 @@ describe('Router', () => {
     router = new Router()
   })
 
+  afterEach(() => vi.restoreAllMocks())
+
   describe('compileRoute', () => {
     it('compiles a static route', () => {
       const compiled = router.compileRoute({ path: '/home', screen: 'Home' })
@@ -192,7 +194,6 @@ describe('Router', () => {
     }
 
     beforeEach(() => {
-      vi.restoreAllMocks()
       window.KOEL.clean_urls = true
       history.replaceState(null, '', '/')
     })
