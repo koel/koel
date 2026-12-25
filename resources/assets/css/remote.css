@@ -1,4 +1,4 @@
-@layer theme, base, components, utilities;
+@layer properties, theme, base, components, utilities;
 
 @import 'tailwindcss';
 @import './partials/vars.css';
