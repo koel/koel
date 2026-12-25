@@ -60,6 +60,10 @@ export const merge = <T extends object>(target: T, source: object): T => {
   const object = target as Record<string, unknown>
 
   for (const [key, value] of Object.entries(source)) {
+    if (key === '__proto__') {
+      continue
+    }
+
     const current = object[key]
 
     if (Array.isArray(value)) {
