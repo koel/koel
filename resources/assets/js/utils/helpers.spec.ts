@@ -9,6 +9,7 @@ import {
   gravatar,
   hasVisibleText,
   limitBy,
+  merge,
   moveItemsInList,
   use,
 } from './helpers'
@@ -111,6 +112,16 @@ describe('helpers utils', () => {
     appendNewById(list, [{ id: 'b' }, { id: 'c' }, { id: 'c' }, { id: 'd' }])
 
     expect(list.map(({ id }) => id)).toEqual(['a', 'b', 'c', 'd'])
+  })
+
+  describe('merge', () => {
+    it('does not write into the object prototype', () => {
+      const target: Record<string, unknown> = {}
+
+      merge(target, JSON.parse('{"__proto__": {"polluted": true}}'))
+
+      expect(({} as Record<string, unknown>).polluted).toBeUndefined()
+    })
   })
 
   describe('flattenParams', () => {
