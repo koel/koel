@@ -1,11 +1,25 @@
 import { screen } from '@testing-library/vue'
-import { describe, expect, it } from 'vite-plus/test'
+import { describe, expect, it, vi } from 'vite-plus/test'
 import { createHarness } from '@/__tests__/TestHarness'
 import { useLocalStorage } from '@/composables/useLocalStorage'
+import { userStore } from '@/stores/userStore'
 import Component from './PlayableListHeaderActionMenu.vue'
 
 describe('playableListHeaderActionMenu.vue', () => {
   const h = createHarness()
+
+  const renderWithFreshColumnVisibility = async () => {
+    vi.resetModules()
+
+    const [{ userStore: freshUserStore }, { default: FreshComponent }] = await Promise.all([
+      import('@/stores/userStore'),
+      import('./PlayableListHeaderActionMenu.vue'),
+    ])
+
+    freshUserStore.state.current = userStore.state.current
+
+    return h.render(FreshComponent)
+  }
 
   it('contains proper items for song-only lists', () => {
     h.render(Component)
@@ -98,7 +112,7 @@ describe('playableListHeaderActionMenu.vue', () => {
   })
 
   it('has a checkbox to toggle the column visibility', async () => {
-    h.actingAsUser().render(Component)
+    await renderWithFreshColumnVisibility()
 
     ;['Album', 'Track & Disc', 'Time'].forEach(text =>
       screen.getByRole('checkbox', { name: `Show the ${text} column` }),
@@ -121,8 +135,8 @@ describe('playableListHeaderActionMenu.vue', () => {
     // ensure the localstorage is properly namespaced
     h.actingAsUser()
 
-    useLocalStorage().set('playable-list-columns', ['track'])
-    h.render(Component)
+    useLocalStorage().set('playable-list-columns', ['track', 'duration'])
+    await renderWithFreshColumnVisibility()
 
     ;[
       {

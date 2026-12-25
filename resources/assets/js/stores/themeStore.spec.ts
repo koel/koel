@@ -7,6 +7,8 @@ import { http } from '@/services/http'
 import { cache } from '@/services/cache'
 import builtInThemes from '@/config/themes'
 
+const pristineBuiltInThemes = [...builtInThemes]
+
 describe('themeStore', () => {
   const h = createHarness({
     beforeEach: () => {
@@ -147,6 +149,7 @@ describe('themeStore', () => {
   })
 
   it('fetches custom themes', async () => {
+    themeStore.state.themes = [...pristineBuiltInThemes]
     const customThemes = h.factory('theme').make(5)
     const getMock = h.mock(http, 'get').mockResolvedValueOnce(customThemes)
 
@@ -154,7 +157,7 @@ describe('themeStore', () => {
 
     expect(getMock).toHaveBeenCalled()
     expect(cache.get('custom-themes')).toBe(customThemes)
-    expect(themeStore.all).toHaveLength(builtInThemes.length + 5)
+    expect(themeStore.all).toHaveLength(pristineBuiltInThemes.length + 5)
     customThemes.forEach(({ id }) => expect(themeStore.getThemeById(id)).toBeTruthy())
   })
 

@@ -278,12 +278,19 @@ export function createHarness(overrides?: {
   authenticated?: boolean
 }) {
   const h = new TestHarness()
+  const authenticated = overrides?.authenticated ?? true
 
-  if (overrides?.authenticated ?? true) {
+  if (authenticated) {
     h.actingAsUser()
   }
 
-  h.beforeEach(overrides?.beforeEach)
+  h.beforeEach(() => {
+    if (authenticated) {
+      h.actingAsUser()
+    }
+
+    overrides?.beforeEach?.()
+  })
   h.afterEach(overrides?.afterEach)
 
   return h

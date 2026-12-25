@@ -46,10 +46,12 @@ describe('socketService', () => {
     window.KOEL.base_url = 'http://localhost/'
     const user = h.factory('user').make() as CurrentUser
     userStore.state.current = user
+    socketService.channel = null
 
     const result = await socketService.init()
     expect(result).toBe(true)
     expect(mockPusherInstance.subscribe).toHaveBeenCalledWith(`private-koel.${user.id}`)
+    expect(socketService.channel).toBe(mockChannel)
 
     expect(PusherLib).toHaveBeenCalledWith('test-key', {
       cluster: 'mt1',
@@ -90,6 +92,7 @@ describe('socketService', () => {
   it('broadcasts events', () => {
     const user = h.factory('user').make() as CurrentUser
     userStore.state.current = user
+    socketService.channel = mockChannel
 
     socketService.broadcast('TEST_EVENT', { foo: 'bar' })
     expect(mockChannel.trigger).toHaveBeenCalledWith('client-TEST_EVENT', { foo: 'bar' })
@@ -98,6 +101,7 @@ describe('socketService', () => {
   it('listens to events', () => {
     const user = h.factory('user').make() as CurrentUser
     userStore.state.current = user
+    socketService.channel = mockChannel
 
     const cb = vi.fn()
     socketService.listen('TEST_EVENT', cb)
