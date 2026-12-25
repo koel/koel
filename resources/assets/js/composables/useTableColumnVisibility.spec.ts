@@ -1,17 +1,5 @@
-import { describe, expect, it, vi } from 'vite-plus/test'
+import { describe, expect, it } from 'vite-plus/test'
 import { createHarness } from '@/__tests__/TestHarness'
-
-vi.mock('@/composables/useLocalStorage', () => {
-  const store = new Map<string, unknown>()
-  return {
-    useLocalStorage: () => ({
-      get: <T>(key: string, fallback: T) => (store.has(key) ? (store.get(key) as T) : fallback),
-      set: (key: string, value: unknown) => store.set(key, value),
-      remove: (key: string) => store.delete(key),
-    }),
-  }
-})
-
 import { useTableColumnVisibility } from './useTableColumnVisibility'
 
 type Col = 'name' | 'artist' | 'time' | 'year' | 'rating' | 'favorite'
@@ -30,7 +18,7 @@ const buildConfig = (storageKey: string) =>
   }
 
 describe('useTableColumnVisibility', () => {
-  createHarness()
+  const h = createHarness()
 
   it('shows the default columns when nothing is stored', () => {
     const { shouldShowColumn } = useTableColumnVisibility(buildConfig('test-defaults'))
@@ -71,5 +59,12 @@ describe('useTableColumnVisibility', () => {
     expect(isToggleable('artist')).toBe(true)
     expect(isToggleable('rating')).toBe(true)
     expect(isToggleable('favorite')).toBe(true)
+  })
+  it('reads the columns of the signed-in user', () => {
+    useTableColumnVisibility(buildConfig('test-per-user')).toggleColumn('time')
+
+    h.actingAsUser()
+
+    expect(useTableColumnVisibility(buildConfig('test-per-user')).shouldShowColumn('time')).toBe(false)
   })
 })
