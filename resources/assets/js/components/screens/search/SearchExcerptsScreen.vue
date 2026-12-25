@@ -2,9 +2,7 @@
   <ScreenBase>
     <template #header>
       <ScreenHeader layout="collapsed">
-        <span v-if="q"
-          >Searching for <span class="font-thin">{{ q }}</span></span
-        >
+        <span v-if="q">Searching for <span class="font-thin">{{ q }}</span></span>
         <span v-else>Search</span>
       </ScreenHeader>
     </template>
