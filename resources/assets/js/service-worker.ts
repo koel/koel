@@ -3,7 +3,7 @@
 declare const self: ServiceWorkerGlobalScope
 
 const AUDIO_CACHE_NAME = 'koel-audio-v1'
-const STATIC_CACHE_NAME = 'koel-static-v2'
+const STATIC_CACHE_NAME = 'koel-static-v3'
 const IMAGE_CACHE_NAME = 'koel-images-v1'
 const MAX_CACHED_IMAGES = 500
 
