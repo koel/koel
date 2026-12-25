@@ -201,7 +201,9 @@ export const playlistStore = {
 
   sort: (playlists: Playlist[]) => {
     return [...playlists].sort(
-      (a, b) => Number(b.is_smart) - Number(a.is_smart) || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0),
+      (playlist, other) =>
+        Number(other.is_smart) - Number(playlist.is_smart) ||
+        (playlist.name < other.name ? -1 : playlist.name > other.name ? 1 : 0),
     )
   },
 

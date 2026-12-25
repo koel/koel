@@ -378,7 +378,7 @@ export const playableStore = {
   getMostPlayedSongs(count: number) {
     return Array.from(this.vault.values())
       .filter(playable => isSong(playable) && !playable.deleted && playable.play_count > 0)
-      .sort((a, b) => b.play_count - a.play_count)
+      .sort((playable, other) => other.play_count - playable.play_count)
       .slice(0, count) as Song[]
   },
 
