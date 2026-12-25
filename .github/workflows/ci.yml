@@ -185,15 +185,12 @@ jobs:
               with:
                   fetch-depth: 0
 
-            - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-
-            - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+            - uses: voidzero-dev/setup-vp@f73b5bad028718b08aaee25279c97aecd73644b3 # v1.23.2
               with:
                   node-version: 24
-                  cache: pnpm
-
-            - name: Install dependencies
-              run: pnpm install --frozen-lockfile
+                  cache: true
+                  run-install: |
+                      args: ['--frozen-lockfile']
 
             - name: Typecheck
               run: pnpm run typecheck
