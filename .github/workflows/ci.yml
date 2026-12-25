@@ -177,13 +177,11 @@ jobs:
                   TEST_DB_CONNECTION: pgsql
                   TEST_DATABASE_URL: postgres://postgres:password@127.0.0.1:5432/koel_test
 
-    frontend:
-        name: Frontend
+    frontend-checks:
+        name: Frontend checks
         runs-on: ubuntu-latest
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-              with:
-                  fetch-depth: 0
 
             - uses: voidzero-dev/setup-vp@f73b5bad028718b08aaee25279c97aecd73644b3 # v1.23.2
               with:
@@ -198,15 +196,50 @@ jobs:
             - name: Lint and format
               run: pnpm run check
 
+    frontend-tests:
+        name: Frontend tests (${{ matrix.shard }})
+        runs-on: ubuntu-latest
+        strategy:
+            fail-fast: false
+            matrix:
+                shard: [1/3, 2/3, 3/3]
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  fetch-depth: 0
+
+            - uses: voidzero-dev/setup-vp@f73b5bad028718b08aaee25279c97aecd73644b3 # v1.23.2
+              with:
+                  node-version: 24
+                  cache: true
+                  run-install: |
+                      args: ['--frozen-lockfile']
+
             - name: Test
               if: github.event_name != 'pull_request'
-              run: pnpm exec vp test run
+              env:
+                  SHARD: ${{ matrix.shard }}
+              run: pnpm exec vp test run --shard="$SHARD"
 
             - name: Test what the pull request affects
               if: github.event_name == 'pull_request'
               env:
                   BASE_REF: ${{ github.base_ref }}
-              run: pnpm exec vp test run --changed "origin/$BASE_REF" --passWithNoTests
+                  SHARD: ${{ matrix.shard }}
+              run: pnpm exec vp test run --shard="$SHARD" --changed "origin/$BASE_REF" --passWithNoTests
+
+    frontend-build:
+        name: Frontend build
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+            - uses: voidzero-dev/setup-vp@f73b5bad028718b08aaee25279c97aecd73644b3 # v1.23.2
+              with:
+                  node-version: 24
+                  cache: true
+                  run-install: |
+                      args: ['--frozen-lockfile']
 
             - name: Build assets
               run: pnpm run build
