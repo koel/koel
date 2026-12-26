@@ -82,7 +82,13 @@ class TicketmasterService
                     static fn (TicketmasterEvent $event): ArtistEvent => ArtistEvent::make($artist, $event),
                 );
             })
-            ->filter(static fn (ArtistEvent $artistEvent): bool => (bool) $artistEvent->event->startsAt())
+            ->filter(
+                static fn (ArtistEvent $artistEvent): bool => (bool) $artistEvent
+                    ->event
+                    ->startsAt()
+                    ?->endOfDay()
+                    ->isFuture(),
+            )
             ->unique(static fn (ArtistEvent $artistEvent): string => $artistEvent->event->id)
             ->sortBy(static fn (ArtistEvent $artistEvent): int => $artistEvent->event->startsAt()->getTimestamp())
             ->take(self::NEARBY_EVENTS_LIMIT)

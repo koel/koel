@@ -29,6 +29,7 @@ class EventSearchRequest extends Request
             'attractionId' => $this->attractionId,
             'countryCode' => $this->countryCode,
             'classificationName' => ['Music'],
+            'sort' => 'date,asc',
         ]);
     }
 

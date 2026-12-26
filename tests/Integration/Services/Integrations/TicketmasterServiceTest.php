@@ -66,6 +66,7 @@ class TicketmasterServiceTest extends TestCase
                         'attractionId' => 'slayer-id-1234567890',
                         'countryCode' => 'DE',
                         'classificationName' => ['Music'],
+                        'sort' => 'date,asc',
                         'apikey' => 'tm-key',
                     ],
                     $request->query()->all(),
@@ -209,7 +210,7 @@ class TicketmasterServiceTest extends TestCase
     }
 
     #[Test]
-    public function getNearbyEventsForUserSoonestFirstWithoutDuplicates(): void
+    public function getUpcomingNearbyEventsForUserSoonestFirstWithoutDuplicates(): void
     {
         Saloon::fake([]);
         Cache::put(cache_key('IP to country code', '84.124.22.13'), 'DE', now()->addDay());
@@ -221,6 +222,7 @@ class TicketmasterServiceTest extends TestCase
 
         self::cacheEvents('Slayer', 'DE', [
             $sharedEvent,
+            self::makeEvent('slayer-past', daysFromNow: -1),
             self::makeEvent('slayer-1', daysFromNow: 9),
             self::makeEvent('slayer-2', daysFromNow: 1),
             self::makeEvent('slayer-3', daysFromNow: 7),
