@@ -61,6 +61,7 @@ jobs:
         with:
           php-version: ${{ matrix.php-version }}
           tools: composer:v2
+          coverage: none
           extensions: pdo_mysql, zip, gd
       - name: Install PHP dependencies
         uses: ramsey/composer-install@1919f6c305aea6ab10e6181a8ddf72317ad77e0e # 2.3.1
