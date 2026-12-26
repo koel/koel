@@ -1,13 +1,16 @@
 import { render, screen } from '@testing-library/vue'
-import { describe, expect, it } from 'vite-plus/test'
+import { describe, it, vi } from 'vite-plus/test'
 import { authService } from '@/services/authService'
 import { createHarness } from '@/__tests__/TestHarness'
 import Component from './App.vue'
 
 describe('remote/App.vue', () => {
-  const h = createHarness()
+  const h = createHarness({
+    beforeEach: () => vi.stubGlobal('PublicKeyCredential', { parseRequestOptionsFromJSON: vi.fn() }),
+    afterEach: () => vi.unstubAllGlobals(),
+  })
 
-  it('renders the login form for a guest', async () => {
+  it('renders the passkey login button for a guest', async () => {
     h.mock(authService, 'hasApiToken', false)
 
     render(Component, {
@@ -18,6 +21,6 @@ describe('remote/App.vue', () => {
       },
     })
 
-    expect(await screen.findByTestId('login-form')).toBeTruthy()
+    await screen.findByRole('button', { name: 'Log in with a passkey' })
   })
 })
