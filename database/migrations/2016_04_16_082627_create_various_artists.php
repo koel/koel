@@ -15,7 +15,7 @@ class CreateVariousArtists extends Migration
     {
         // Make sure modified artists cascade the album's artist_id field.
         Schema::table('albums', static function (Blueprint $table): void {
-            if (DB::getDriverName() !== 'sqlite') { // @phpstan-ignore-line
+            if (DB::getDriverName() !== 'sqlite') {
                 $table->dropForeign('albums_artist_id_foreign');
             }
 

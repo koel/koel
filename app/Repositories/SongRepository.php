@@ -347,7 +347,7 @@ class SongRepository extends Repository implements ScoutableRepository
         return Song::query(type: PlayableType::SONG, user: $scopedUser ?? $this->auth->user())
             ->withUserContext()
             ->storedLocally()
-            ->when($folder, static fn (SongBuilder $query) => $query->where('folder_id', $folder->id)) // @phpstan-ignore-line
+            ->when($folder, static fn (SongBuilder $query) => $query->where('folder_id', $folder->id))
             ->when(!$folder, static fn (SongBuilder $query) => $query->whereNull('folder_id'))
             ->orderBy('songs.path')
             ->orderBy('songs.id')
@@ -613,7 +613,7 @@ class SongRepository extends Repository implements ScoutableRepository
             ->withUserContext()
             ->getWhereInChunks('songs.id', $ids);
 
-        return $preserveOrder ? $songs->orderByArray($ids) : $songs; // @phpstan-ignore-line
+        return $preserveOrder ? $songs->orderByArray($ids) : $songs;
     }
 
     /** @param array<string> $ids */
@@ -900,7 +900,7 @@ class SongRepository extends Repository implements ScoutableRepository
         return Song::query(type: PlayableType::SONG, user: $scopedUser ?? $this->auth->user())
             ->withUserContext()
             ->limit($limit)
-            ->when($folder, static fn (SongBuilder $query) => $query->where('songs.folder_id', $folder->id)) // @phpstan-ignore-line
+            ->when($folder, static fn (SongBuilder $query) => $query->where('songs.folder_id', $folder->id))
             ->when(!$folder, static fn (SongBuilder $query) => $query->whereNull('songs.folder_id'))
             ->orderBy('songs.path')
             ->get();

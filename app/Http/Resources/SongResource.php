@@ -174,7 +174,7 @@ class SongResource extends JsonResource
         return [
             'embed_stream_url' => URL::temporarySignedRoute('embeds.stream', now()->addDay(), [
                 'song' => $this->song->id,
-                'embed' => $request->route('embed')->id, // @phpstan-ignore-line
+                'embed' => $request->route('embed')->id,
                 'options' => $request->route('options'),
             ]),
         ];

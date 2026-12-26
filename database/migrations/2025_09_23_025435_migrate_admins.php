@@ -9,7 +9,6 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration {
     public function up(): void
     {
-        // @phpstan-ignore-next-line
         User::query()->where('is_admin', true)->each(static function (User $user): void {
             $user->syncRoles(Role::ADMIN);
         });
