@@ -1,8 +1,11 @@
 <template>
   <ShelfSection>
     <template #header>Nearby Upcoming Events</template>
+    <ul v-if="events.length" class="grid grid-cols-1 md:grid-cols-2 gap-1">
+      <NearbyEventItem v-for="event in events" :key="event.id" :event />
+    </ul>
     <ul
-      v-if="loading"
+      v-else-if="checking"
       class="skeleton grid grid-cols-1 md:grid-cols-2 gap-1"
       role="status"
       aria-busy="true"
@@ -17,33 +20,45 @@
         </span>
       </li>
     </ul>
-    <template v-else>
-      <ul v-if="events.length" class="grid grid-cols-1 md:grid-cols-2 gap-1">
-        <NearbyEventItem v-for="event in events" :key="event.id" :event />
-      </ul>
-      <p v-else>No upcoming events nearby.</p>
-    </template>
+    <p v-else>No upcoming events nearby.</p>
   </ShelfSection>
 </template>
 
 <script lang="ts" setup>
-import { onMounted, ref } from 'vue'
+import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { overviewStore } from '@/stores/overviewStore'
 import { useErrorHandler } from '@/composables/useErrorHandler'
 
 import ShelfSection from '@/components/ui/ShelfSection.vue'
 import NearbyEventItem from '@/components/screens/home/NearbyEventItem.vue'
 
-const loading = ref(true)
+const POLL_INTERVAL_MS = 3_000
+
+const checking = ref(true)
 const events = ref<ArtistLiveEvent[]>([])
 
-onMounted(async () => {
+let unmounted = false
+let pollTimer: ReturnType<typeof setTimeout> | undefined
+
+const fetchEvents = async () => {
   try {
-    events.value = await overviewStore.fetchNearbyEvents()
+    const result = await overviewStore.fetchNearbyEvents()
+    events.value = result.events
+    checking.value = result.checking
   } catch (error: unknown) {
+    checking.value = false
     useErrorHandler('toast').handleHttpError(error)
-  } finally {
-    loading.value = false
   }
+
+  if (checking.value && !unmounted) {
+    pollTimer = setTimeout(fetchEvents, POLL_INTERVAL_MS)
+  }
+}
+
+onMounted(fetchEvents)
+
+onBeforeUnmount(() => {
+  unmounted = true
+  clearTimeout(pollTimer)
 })
 </script>

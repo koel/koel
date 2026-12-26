@@ -74,13 +74,21 @@ type ArtistLiveEventResource struct {
 	} `json:"artist"`
 }
 
-func NearbyEvents(events []ticketmaster.ArtistEvent) []ArtistLiveEventResource {
-	return mapTo(events, func(event ticketmaster.ArtistEvent) ArtistLiveEventResource {
-		resource := ArtistLiveEventResource{LiveEventResource: LiveEventResource{Type: "live-events", LiveEvent: event.Event}}
-		resource.Artist.ID, resource.Artist.Name = event.Artist.ID, event.Artist.Name()
+type NearbyEventsResource struct {
+	Events     []ArtistLiveEventResource `json:"events"`
+	IsChecking bool                      `json:"checking"`
+}
 
-		return resource
-	})
+func NearbyEvents(nearby ticketmaster.NearbyEvents) NearbyEventsResource {
+	return NearbyEventsResource{
+		Events: mapTo(nearby.Events, func(event ticketmaster.ArtistEvent) ArtistLiveEventResource {
+			resource := ArtistLiveEventResource{LiveEventResource: LiveEventResource{Type: "live-events", LiveEvent: event.Event}}
+			resource.Artist.ID, resource.Artist.Name = event.Artist.ID, event.Artist.Name()
+
+			return resource
+		}),
+		IsChecking: nearby.IsChecking,
+	}
 }
 
 // YouTubeVideos is YouTube's own answer.
