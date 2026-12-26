@@ -7,11 +7,12 @@ use App\Facades\License;
 use App\Services\Auth\AuthenticationService;
 use App\Services\Auth\ProxyAuthService;
 use Illuminate\Http\Request;
+use Illuminate\View\View;
 
 #[DisabledInDemo]
 class IndexController extends Controller
 {
-    public function __invoke(Request $request, ProxyAuthService $proxyAuthService, AuthenticationService $auth)
+    public function __invoke(Request $request, ProxyAuthService $proxyAuthService, AuthenticationService $auth): View
     {
         $data = ['token' => null];
 

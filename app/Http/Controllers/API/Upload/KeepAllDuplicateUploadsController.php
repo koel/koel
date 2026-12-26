@@ -12,6 +12,7 @@ use App\Repositories\SongRepository;
 use App\Responses\SongUploadResponse;
 use App\Services\Upload\DuplicateUploadService;
 use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Support\Collection;
 
 #[DisabledInDemo]
 class KeepAllDuplicateUploadsController extends Controller
@@ -23,7 +24,7 @@ class KeepAllDuplicateUploadsController extends Controller
         SongRepository $songRepository,
         AlbumRepository $albumRepository,
         Authenticatable $user,
-    ) {
+    ): Collection {
         return $service->keep($repository->getAllForUser($user))->map(static function (Song $song) use (
             $songRepository,
             $albumRepository,

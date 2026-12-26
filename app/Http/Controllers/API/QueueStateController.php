@@ -17,7 +17,7 @@ class QueueStateController extends Controller
         private readonly Authenticatable $user,
     ) {}
 
-    public function show()
+    public function show(): QueueStateResource
     {
         return QueueStateResource::make($this->queueService->getQueueState($this->user));
     }

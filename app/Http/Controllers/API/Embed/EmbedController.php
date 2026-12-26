@@ -29,7 +29,7 @@ class EmbedController extends Controller
         private readonly Gate $gate,
     ) {}
 
-    public function resolveForEmbeddable(ResolveEmbedRequest $request)
+    public function resolveForEmbeddable(ResolveEmbedRequest $request): EmbedResource
     {
         $type = $request->enum('embeddable_type', EmbeddableType::class);
         $embeddable = $this->service->findEmbeddable($type, $request->embeddable_id, $this->user);

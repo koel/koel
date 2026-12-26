@@ -19,7 +19,7 @@ class RateAlbumController extends Controller
     ) {}
 
     /** @param User $user */
-    public function __invoke(RateRequest $request, Album $album, Authenticatable $user)
+    public function __invoke(RateRequest $request, Album $album, Authenticatable $user): AlbumResource
     {
         $this->authorize('access', $album);
 

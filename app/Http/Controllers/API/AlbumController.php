@@ -13,6 +13,7 @@ use App\Repositories\AlbumRepository;
 use App\Repositories\Pagination\PaginationStrategyResolver;
 use App\Services\AlbumService;
 use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Response;
 use Illuminate\Validation\ValidationException;
 
@@ -35,13 +36,13 @@ class AlbumController extends Controller
         ));
     }
 
-    public function show(Album $album)
+    public function show(Album $album): AlbumResource
     {
         // enrich the album with its user context
         return AlbumResource::make($this->repository->getOne($album->id));
     }
 
-    public function update(Album $album, AlbumUpdateRequest $request)
+    public function update(Album $album, AlbumUpdateRequest $request): AlbumResource|JsonResponse
     {
         $this->authorize('update', $album);
 

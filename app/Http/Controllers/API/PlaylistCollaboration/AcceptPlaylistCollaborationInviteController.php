@@ -13,7 +13,7 @@ use Illuminate\Contracts\Auth\Authenticatable;
 class AcceptPlaylistCollaborationInviteController extends Controller
 {
     /** @param User $user */
-    public function __invoke(PlaylistCollaborationService $service, Authenticatable $user)
+    public function __invoke(PlaylistCollaborationService $service, Authenticatable $user): PlaylistResource
     {
         $playlist = $service->acceptUsingToken(request('token'), $user);
 

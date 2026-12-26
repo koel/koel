@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\API\LastfmCallbackRequest;
 use App\Services\Integrations\LastfmService;
 use Illuminate\Http\Response;
+use Illuminate\View\View;
 
 class LastfmController extends Controller
 {
@@ -12,7 +13,7 @@ class LastfmController extends Controller
         private readonly LastfmService $lastfm,
     ) {}
 
-    public function callback(LastfmCallbackRequest $request)
+    public function callback(LastfmCallbackRequest $request): View
     {
         $user = $this->lastfm->pullUserFromConnectState($request->state);
         abort_unless((bool) $user, Response::HTTP_FORBIDDEN, 'Invalid or expired state.');

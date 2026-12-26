@@ -16,7 +16,7 @@ class CreatePlaylistCollaborationTokenController extends Controller
         Playlist $playlist,
         PlaylistCollaborationService $collaborationService,
         Authenticatable $user,
-    ) {
+    ): PlaylistCollaborationTokenResource {
         $this->authorize('invite-collaborators', $playlist);
 
         return PlaylistCollaborationTokenResource::make($collaborationService->createToken($playlist));

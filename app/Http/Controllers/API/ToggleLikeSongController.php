@@ -9,6 +9,7 @@ use App\Models\Song;
 use App\Models\User;
 use App\Services\FavoriteService;
 use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Http\Response;
 
 /**
  * @deprecated @see FavoriteController instead.
@@ -16,8 +17,11 @@ use Illuminate\Contracts\Auth\Authenticatable;
 class ToggleLikeSongController extends Controller
 {
     /** @param User $user */
-    public function __invoke(ToggleLikeSongRequest $request, FavoriteService $service, Authenticatable $user)
-    {
+    public function __invoke(
+        ToggleLikeSongRequest $request,
+        FavoriteService $service,
+        Authenticatable $user,
+    ): FavoriteResource|Response {
         /** @var Song $song */
         $song = Song::query()->findOrFail($request->song);
         $this->authorize('access', $song);

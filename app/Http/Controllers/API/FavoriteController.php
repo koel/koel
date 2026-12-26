@@ -14,6 +14,7 @@ use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
+use Illuminate\Http\Response;
 
 class FavoriteController extends Controller
 {
@@ -23,7 +24,7 @@ class FavoriteController extends Controller
         private readonly Authenticatable $user,
     ) {}
 
-    public function toggle(ToggleFavoriteRequest $request)
+    public function toggle(ToggleFavoriteRequest $request): FavoriteResource|Response
     {
         $modelType = Relation::getMorphedModel($request->type);
 

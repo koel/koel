@@ -26,7 +26,7 @@ class PlaylistSongController extends Controller
         private readonly Authenticatable $user,
     ) {}
 
-    public function index(Playlist $playlist)
+    public function index(Playlist $playlist): ResourceCollection
     {
         if ($playlist->is_smart) {
             $this->authorize('own', $playlist);
@@ -39,7 +39,7 @@ class PlaylistSongController extends Controller
         return self::createResourceCollection($this->songRepository->getByPlaylist($playlist, $this->user));
     }
 
-    public function store(Playlist $playlist, AddSongsToPlaylistRequest $request)
+    public function store(Playlist $playlist, AddSongsToPlaylistRequest $request): ResourceCollection
     {
         abort_if($playlist->is_smart, Response::HTTP_FORBIDDEN, 'Smart playlist content is automatically generated');
 

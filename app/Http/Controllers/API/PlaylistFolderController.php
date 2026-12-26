@@ -24,7 +24,7 @@ class PlaylistFolderController extends Controller
         return PlaylistFolderResource::collection($this->user->playlistFolders);
     }
 
-    public function store(PlaylistFolderStoreRequest $request)
+    public function store(PlaylistFolderStoreRequest $request): PlaylistFolderResource
     {
         return PlaylistFolderResource::make($this->service->createFolder(
             $this->user,
@@ -33,7 +33,7 @@ class PlaylistFolderController extends Controller
         ));
     }
 
-    public function update(PlaylistFolder $playlistFolder, PlaylistFolderUpdateRequest $request)
+    public function update(PlaylistFolder $playlistFolder, PlaylistFolderUpdateRequest $request): PlaylistFolderResource
     {
         $this->authorize('own', $playlistFolder);
 

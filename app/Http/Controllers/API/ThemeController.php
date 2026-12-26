@@ -27,7 +27,7 @@ class ThemeController extends Controller
         return ThemeResource::collection($this->themeRepository->getAllByUser($this->user));
     }
 
-    public function store(ThemeStoreRequest $request)
+    public function store(ThemeStoreRequest $request): ThemeResource
     {
         return ThemeResource::make($this->themeService->createTheme($this->user, $request->toDto()));
     }

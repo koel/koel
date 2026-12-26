@@ -15,7 +15,7 @@ class RegenerateSubsonicApiKeyController extends Controller
     ) {}
 
     /** @param User $user */
-    public function __invoke(Authenticatable $user)
+    public function __invoke(Authenticatable $user): UserResource
     {
         $this->subsonicAuth->assignApiKey($user);
 

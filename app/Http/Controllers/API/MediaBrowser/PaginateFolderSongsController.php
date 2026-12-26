@@ -6,6 +6,7 @@ use App\Attributes\RequiresPlus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\API\MediaBrowser\PaginateFolderSongsRequest;
 use App\Http\Resources\SongFileResource;
+use App\Http\Resources\SongFileResourceCollection;
 use App\Repositories\FolderRepository;
 use App\Repositories\SongRepository;
 
@@ -16,7 +17,7 @@ class PaginateFolderSongsController extends Controller
         PaginateFolderSongsRequest $request,
         FolderRepository $folderRepository,
         SongRepository $songRepository,
-    ) {
+    ): SongFileResourceCollection {
         $folder = $folderRepository->findOneByPublicId($request->folder);
 
         if ($folder) {

@@ -7,11 +7,13 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\FolderResource;
 use App\Repositories\FolderRepository;
 use App\Services\MediaBrowser;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 #[RequiresPlus]
 class FetchSubfoldersController extends Controller
 {
-    public function __invoke(MediaBrowser $browser, FolderRepository $folderRepository)
+    /** @return array<string, FolderResource|AnonymousResourceCollection|null> */
+    public function __invoke(MediaBrowser $browser, FolderRepository $folderRepository): array
     {
         $folder = $folderRepository->findOneByPublicId(request('folder'));
 

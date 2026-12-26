@@ -8,6 +8,7 @@ use App\Exceptions\UserAlreadySubscribedToPodcastException;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\API\Podcast\PodcastStoreRequest;
 use App\Http\Resources\PodcastResource;
+use App\Http\Resources\PodcastResourceCollection;
 use App\Models\Podcast;
 use App\Models\User;
 use App\Repositories\PodcastRepository;
@@ -26,7 +27,7 @@ class PodcastController extends Controller
         private readonly Authenticatable $user,
     ) {}
 
-    public function index(Request $request)
+    public function index(Request $request): PodcastResourceCollection
     {
         return PodcastResource::collection($this->podcastRepository->getAllSubscribedByUser(
             $request->boolean('favorites_only'),
@@ -35,7 +36,7 @@ class PodcastController extends Controller
     }
 
     #[DisabledInDemo]
-    public function store(PodcastStoreRequest $request)
+    public function store(PodcastStoreRequest $request): PodcastResource
     {
         $this->authorize('create', Podcast::class);
 
@@ -48,7 +49,7 @@ class PodcastController extends Controller
         }
     }
 
-    public function show(Podcast $podcast)
+    public function show(Podcast $podcast): PodcastResource
     {
         $this->authorize('view', $podcast);
 

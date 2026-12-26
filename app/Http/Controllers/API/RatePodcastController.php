@@ -19,7 +19,7 @@ class RatePodcastController extends Controller
     ) {}
 
     /** @param User $user */
-    public function __invoke(RateRequest $request, Podcast $podcast, Authenticatable $user)
+    public function __invoke(RateRequest $request, Podcast $podcast, Authenticatable $user): PodcastResource
     {
         $this->authorize('access', $podcast);
 

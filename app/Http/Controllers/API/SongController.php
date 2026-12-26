@@ -9,6 +9,7 @@ use App\Http\Requests\API\SongUpdateRequest;
 use App\Http\Resources\AlbumResource;
 use App\Http\Resources\ArtistResource;
 use App\Http\Resources\SongResource;
+use App\Http\Resources\SongResourceCollection;
 use App\Models\Song;
 use App\Models\User;
 use App\Repositories\AlbumRepository;
@@ -29,7 +30,7 @@ class SongController extends Controller
         private readonly Authenticatable $user,
     ) {}
 
-    public function index(CursorPaginatedListRequest $request)
+    public function index(CursorPaginatedListRequest $request): SongResourceCollection
     {
         return SongResource::collection($this->songRepository->paginate(
             sortColumns: $request->sort ? explode(',', $request->sort) : ['songs.title_sort'],
@@ -39,7 +40,7 @@ class SongController extends Controller
         ));
     }
 
-    public function show(Song $song)
+    public function show(Song $song): SongResource
     {
         $this->authorize('access', $song);
 

@@ -9,7 +9,7 @@ use App\Services\SearchService;
 
 class ExcerptSearchController extends Controller
 {
-    public function __invoke(SearchRequest $request, SearchService $searchService)
+    public function __invoke(SearchRequest $request, SearchService $searchService): ExcerptSearchResource
     {
         return ExcerptSearchResource::make($searchService->excerptSearch($request->q));
     }

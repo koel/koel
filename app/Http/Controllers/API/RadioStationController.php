@@ -39,7 +39,7 @@ class RadioStationController extends Controller
     }
 
     #[DisabledInDemo]
-    public function update(RadioStation $station, RadioStationUpdateRequest $request)
+    public function update(RadioStation $station, RadioStationUpdateRequest $request): RadioStationResource
     {
         $this->authorize('update', $station);
 

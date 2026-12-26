@@ -10,7 +10,9 @@ use App\Http\Requests\API\PlaylistCollaboration\PlaylistCollaboratorDestroyReque
 use App\Models\Playlist;
 use App\Repositories\UserRepository;
 use App\Services\Playlist\PlaylistCollaborationService;
+use App\Values\Playlist\PlaylistCollaborator;
 use Illuminate\Http\Response;
+use Illuminate\Support\Collection;
 
 #[RequiresPlus]
 class PlaylistCollaboratorController extends Controller
@@ -20,7 +22,8 @@ class PlaylistCollaboratorController extends Controller
         private readonly UserRepository $userRepository,
     ) {}
 
-    public function index(Playlist $playlist)
+    /** @return Collection<array-key, PlaylistCollaborator> */
+    public function index(Playlist $playlist): Collection
     {
         $this->authorize('collaborate', $playlist);
 

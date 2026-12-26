@@ -33,7 +33,7 @@ class UserInvitationController extends Controller
         return UserProspectResource::collection($invitees);
     }
 
-    public function get(GetUserInvitationRequest $request)
+    public function get(GetUserInvitationRequest $request): UserProspectResource
     {
         try {
             return UserProspectResource::make($this->invitationService->getUserProspectByToken($request->token));

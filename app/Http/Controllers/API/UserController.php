@@ -28,14 +28,14 @@ class UserController extends Controller
         return UserResource::collection($this->userRepository->getAllInOrganization($user->organization));
     }
 
-    public function store(UserStoreRequest $request)
+    public function store(UserStoreRequest $request): UserResource
     {
         $this->authorize('manage', User::class);
 
         return UserResource::make($this->userService->createUser($request->toDto()));
     }
 
-    public function update(UserUpdateRequest $request, User $user)
+    public function update(UserUpdateRequest $request, User $user): UserResource
     {
         $this->authorize('update', $user);
 

@@ -16,7 +16,7 @@ class FetchListeningStatisticsController extends Controller
     ) {}
 
     /** @param User $user */
-    public function __invoke(ListeningStatisticsRequest $request, Authenticatable $user)
+    public function __invoke(ListeningStatisticsRequest $request, Authenticatable $user): ListeningStatisticsResource
     {
         return ListeningStatisticsResource::make($this->listeningStatisticsService->getStatistics(
             $user,

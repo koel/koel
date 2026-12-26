@@ -30,7 +30,7 @@ class PlaylistController extends Controller
         return PlaylistResource::collection($this->playlistRepository->getAllAccessibleByUser($this->user));
     }
 
-    public function store(PlaylistStoreRequest $request)
+    public function store(PlaylistStoreRequest $request): PlaylistResource
     {
         if ($request->folder_id) {
             $this->authorize('own', $this->folderRepository->getOne($request->folder_id));
@@ -45,7 +45,7 @@ class PlaylistController extends Controller
         }
     }
 
-    public function update(PlaylistUpdateRequest $request, Playlist $playlist)
+    public function update(PlaylistUpdateRequest $request, Playlist $playlist): PlaylistResource
     {
         $this->authorize('own', $playlist);
 

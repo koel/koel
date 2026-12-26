@@ -19,13 +19,13 @@ class ProfileController extends Controller
         private readonly Authenticatable $user,
     ) {}
 
-    public function show()
+    public function show(): UserResource
     {
         return UserResource::make($this->user);
     }
 
     #[DisabledInDemo(code: Response::HTTP_NO_CONTENT)]
-    public function update(ProfileUpdateRequest $request)
+    public function update(ProfileUpdateRequest $request): UserResource
     {
         return UserResource::make($this->userService->updateOwnProfile($this->user, $request->toDto()));
     }

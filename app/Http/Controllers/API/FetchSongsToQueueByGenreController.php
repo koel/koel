@@ -5,6 +5,7 @@ namespace App\Http\Controllers\API;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\API\Genre\FetchSongsToQueueByGenreRequest;
 use App\Http\Resources\SongResource;
+use App\Http\Resources\SongResourceCollection;
 use App\Models\Genre;
 use App\Models\User;
 use App\Repositories\SongRepository;
@@ -17,7 +18,7 @@ class FetchSongsToQueueByGenreController extends Controller
         FetchSongsToQueueByGenreRequest $request,
         SongRepository $repository,
         Authenticatable $user,
-    ) {
+    ): SongResourceCollection {
         /** @var ?Genre $genre */
         $genre = request()->route('genre');
 

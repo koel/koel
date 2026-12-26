@@ -18,7 +18,7 @@ class RegisterPlayController extends Controller
         IncreasePlayCountRequest $request,
         InteractionService $interactionService,
         Authenticatable $user,
-    ) {
+    ): InteractionResource {
         /** @var Song $song */
         $song = Song::query()->findOrFail($request->song);
         $this->authorize('access', $song);

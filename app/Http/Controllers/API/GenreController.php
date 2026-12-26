@@ -24,7 +24,7 @@ class GenreController extends Controller
         return GenreResource::collection($this->librarySummaryService->getGenreSummaries($this->user));
     }
 
-    public function show()
+    public function show(): GenreResource
     {
         /** @var ?Genre $genre */
         $genre = request()->route('genre');

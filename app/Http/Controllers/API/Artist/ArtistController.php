@@ -13,6 +13,7 @@ use App\Repositories\ArtistRepository;
 use App\Repositories\Pagination\PaginationStrategyResolver;
 use App\Services\ArtistService;
 use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Response;
 use Illuminate\Validation\ValidationException;
 
@@ -35,13 +36,13 @@ class ArtistController extends Controller
         ));
     }
 
-    public function show(Artist $artist)
+    public function show(Artist $artist): ArtistResource
     {
         // enrich the artist with its user context
         return ArtistResource::make($this->repository->getOne($artist->id));
     }
 
-    public function update(Artist $artist, ArtistUpdateRequest $request)
+    public function update(Artist $artist, ArtistUpdateRequest $request): ArtistResource|JsonResponse
     {
         $this->authorize('update', $artist);
 
