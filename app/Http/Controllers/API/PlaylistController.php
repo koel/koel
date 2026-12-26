@@ -13,6 +13,7 @@ use App\Repositories\PlaylistFolderRepository;
 use App\Repositories\PlaylistRepository;
 use App\Services\Playlist\PlaylistService;
 use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Validation\ValidationException;
 
 class PlaylistController extends Controller
@@ -25,7 +26,7 @@ class PlaylistController extends Controller
         private readonly Authenticatable $user,
     ) {}
 
-    public function index()
+    public function index(): AnonymousResourceCollection
     {
         return PlaylistResource::collection($this->playlistRepository->getAllAccessibleByUser($this->user));
     }

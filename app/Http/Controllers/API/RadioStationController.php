@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Repositories\RadioStationRepository;
 use App\Services\RadioService;
 use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
 
 class RadioStationController extends Controller
@@ -23,7 +24,7 @@ class RadioStationController extends Controller
         private readonly Authenticatable $user,
     ) {}
 
-    public function index()
+    public function index(): AnonymousResourceCollection
     {
         return RadioStationResource::collection($this->repository->getAllForUser($this->user));
     }

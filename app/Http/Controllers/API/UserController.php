@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Repositories\UserRepository;
 use App\Services\UserService;
 use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
 
 class UserController extends Controller
@@ -21,7 +22,7 @@ class UserController extends Controller
     ) {}
 
     /** @param User $user */
-    public function index(Authenticatable $user)
+    public function index(Authenticatable $user): AnonymousResourceCollection
     {
         $this->authorize('manage', User::class);
 

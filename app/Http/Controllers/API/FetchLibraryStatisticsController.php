@@ -7,6 +7,7 @@ use App\Http\Resources\LibraryStatisticResource;
 use App\Models\User;
 use App\Services\LibraryStatisticsService;
 use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 class FetchLibraryStatisticsController extends Controller
 {
@@ -15,7 +16,7 @@ class FetchLibraryStatisticsController extends Controller
     ) {}
 
     /** @param User $user */
-    public function __invoke(Authenticatable $user)
+    public function __invoke(Authenticatable $user): AnonymousResourceCollection
     {
         return LibraryStatisticResource::collection($this->libraryStatisticsService->getStatistics($user));
     }

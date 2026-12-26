@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Services\Integrations\TicketmasterService;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
 
 #[RequiresPlus]
@@ -19,7 +20,7 @@ class FetchNearbyEventsController extends Controller
         private readonly Authenticatable $user,
     ) {}
 
-    public function __invoke(TicketmasterService $ticketmasterService, Request $request)
+    public function __invoke(TicketmasterService $ticketmasterService, Request $request): AnonymousResourceCollection
     {
         abort_unless(TicketmasterService::used(), Response::HTTP_NOT_FOUND);
 

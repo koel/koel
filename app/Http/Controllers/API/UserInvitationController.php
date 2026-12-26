@@ -14,6 +14,7 @@ use App\Models\User;
 use App\Services\Auth\AuthenticationService;
 use App\Services\UserInvitationService;
 use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
 
 class UserInvitationController extends Controller
@@ -24,7 +25,7 @@ class UserInvitationController extends Controller
     ) {}
 
     /** @param User $invitor */
-    public function invite(InviteUserRequest $request, Authenticatable $invitor)
+    public function invite(InviteUserRequest $request, Authenticatable $invitor): AnonymousResourceCollection
     {
         $this->authorize('manage', $invitor);
 

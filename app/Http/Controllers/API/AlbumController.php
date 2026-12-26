@@ -13,6 +13,7 @@ use App\Repositories\AlbumRepository;
 use App\Repositories\Pagination\PaginationStrategyResolver;
 use App\Services\AlbumService;
 use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
 use Illuminate\Validation\ValidationException;
 
@@ -25,7 +26,7 @@ class AlbumController extends Controller
         private readonly Authenticatable $user,
     ) {}
 
-    public function index(CursorPaginatedListRequest $request)
+    public function index(CursorPaginatedListRequest $request): AnonymousResourceCollection
     {
         return AlbumResource::collection($this->repository->paginate(
             sortColumn: $request->sort ?? 'name',

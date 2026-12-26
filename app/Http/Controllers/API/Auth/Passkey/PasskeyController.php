@@ -10,6 +10,7 @@ use App\Models\Passkey;
 use App\Models\User;
 use App\Services\Auth\PasskeyService;
 use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
 
 class PasskeyController extends Controller
@@ -19,7 +20,7 @@ class PasskeyController extends Controller
     ) {}
 
     /** @param User $user */
-    public function index(Authenticatable $user)
+    public function index(Authenticatable $user): AnonymousResourceCollection
     {
         return PasskeyResource::collection($user->passkeys);
     }

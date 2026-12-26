@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\AlbumResource;
 use App\Models\Artist;
 use App\Repositories\AlbumRepository;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 class ArtistAlbumController extends Controller
 {
@@ -13,7 +14,7 @@ class ArtistAlbumController extends Controller
         private readonly AlbumRepository $albumRepository,
     ) {}
 
-    public function index(Artist $artist)
+    public function index(Artist $artist): AnonymousResourceCollection
     {
         return AlbumResource::collection($this->albumRepository->getByArtist($artist));
     }

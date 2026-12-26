@@ -10,6 +10,7 @@ use App\Models\PlaylistFolder;
 use App\Models\User;
 use App\Services\Playlist\PlaylistFolderService;
 use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 class PlaylistFolderController extends Controller
 {
@@ -19,7 +20,7 @@ class PlaylistFolderController extends Controller
         private readonly Authenticatable $user,
     ) {}
 
-    public function index()
+    public function index(): AnonymousResourceCollection
     {
         return PlaylistFolderResource::collection($this->user->playlistFolders);
     }

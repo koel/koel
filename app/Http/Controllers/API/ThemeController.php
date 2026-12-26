@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Repositories\ThemeRepository;
 use App\Services\ThemeService;
 use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 #[RequiresPlus]
 class ThemeController extends Controller
@@ -22,7 +23,7 @@ class ThemeController extends Controller
         private readonly Authenticatable $user,
     ) {}
 
-    public function index()
+    public function index(): AnonymousResourceCollection
     {
         return ThemeResource::collection($this->themeRepository->getAllByUser($this->user));
     }

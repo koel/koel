@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Repositories\GenreRepository;
 use App\Services\LibrarySummaryService;
 use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 class GenreController extends Controller
 {
@@ -19,7 +20,7 @@ class GenreController extends Controller
         private readonly Authenticatable $user,
     ) {}
 
-    public function index()
+    public function index(): AnonymousResourceCollection
     {
         return GenreResource::collection($this->librarySummaryService->getGenreSummaries($this->user));
     }
