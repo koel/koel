@@ -75,7 +75,7 @@ class RadioStreamProxy
     {
         $lengthByte = fread($stream, 1);
 
-        if ($lengthByte === false || strlen($lengthByte) === 0) {
+        if ($lengthByte === false || $lengthByte === '') {
             return;
         }
 
