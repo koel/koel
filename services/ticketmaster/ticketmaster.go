@@ -4,15 +4,22 @@ package ticketmaster
 import (
 	"cmp"
 	"context"
+	"errors"
+	"net/http"
 	"net/url"
+	"slices"
+	"strconv"
 	"strings"
 	"time"
 
 	laravel "go.laravel.com"
 	"go.laravel.com/cache"
+	clock "go.laravel.com/date"
 	"go.laravel.com/httpclient"
+	"go.laravel.com/rate"
 
 	"app/models"
+	"app/repositories"
 	"app/services"
 	"app/services/geolocation"
 	"app/services/lookups"
@@ -24,7 +31,24 @@ const (
 	endpoint           = "https://app.ticketmaster.com/discovery/v2"
 	defaultCountryCode = "US"
 	eventsLifetime     = 24 * time.Hour
+	pausedKey          = "Ticketmaster calls paused"
+
+	nearbyArtistCount         = 25
+	nearbyUncachedArtistLimit = 5
+	nearbyEventLimit          = 6
+
+	dateLayout     = "Mon, 2 Jan 2006"
+	dateTimeLayout = "Mon, 2 Jan 2006, 15:04"
 )
+
+// errBusy stops a call that would go over Ticketmaster's quota of 5 calls per second and 5,000 per day.
+var errBusy = errors.New("ticketmaster: no call is allowed right now")
+
+// ArtistEvent is an upcoming event of one of the artists.
+type ArtistEvent struct {
+	Artist models.Artist
+	Event  values.LiveEvent
+}
 
 type place struct {
 	Name string `json:"name"`
@@ -70,6 +94,55 @@ func FindEvents(ctx context.Context, artist models.Artist, ip string) (events []
 	return findEventsIn(ctx, artist.Name(), ""), false
 }
 
+// FindNearbyEvents finds the upcoming events in the visitor's country of the artists they play the most, soonest
+// first. Only a few artists whose events aren't cached yet are looked up, so the list fills over a few visits.
+func FindNearbyEvents(ctx context.Context, viewer repositories.Viewer, ip string) ([]ArtistEvent, error) {
+	artists, err := repositories.GetMostPlayedArtists(ctx, viewer, nearbyArtistCount)
+	if err != nil {
+		return nil, err
+	}
+
+	countryCode := countryCodeOfVisitor(ctx, ip)
+	uncachedLeft := nearbyUncachedArtistLimit
+	seen := map[string]bool{}
+	var found []ArtistEvent
+
+	for _, artist := range artists {
+		if !areEventsCached(ctx, artist.Name(), countryCode) {
+			if uncachedLeft == 0 {
+				continue
+			}
+			uncachedLeft--
+		}
+
+		for _, event := range findEventsIn(ctx, artist.Name(), countryCode) {
+			if seen[event.ID] || startOf(event).IsZero() {
+				continue
+			}
+			seen[event.ID] = true
+			found = append(found, ArtistEvent{Artist: artist.Artist, Event: event})
+		}
+	}
+
+	slices.SortStableFunc(found, func(a, b ArtistEvent) int { return startOf(a.Event).Compare(startOf(b.Event)) })
+
+	return found[:min(len(found), nearbyEventLimit)], nil
+}
+
+func startOf(event values.LiveEvent) time.Time {
+	if event.Dates.Start == nil {
+		return time.Time{}
+	}
+
+	for _, layout := range []string{dateTimeLayout, dateLayout} {
+		if start, err := time.Parse(layout, *event.Dates.Start); err == nil {
+			return start
+		}
+	}
+
+	return time.Time{}
+}
+
 func countryCodeOfVisitor(ctx context.Context, ip string) string {
 	countryCode, err := geolocation.CountryCodeOf(ctx, ip)
 	if err != nil {
@@ -79,11 +152,23 @@ func countryCodeOfVisitor(ctx context.Context, ip string) string {
 	return cmp.Or(countryCode, services.From(ctx).Koel.TicketmasterDefaultCountryCode, defaultCountryCode)
 }
 
-// findEventsIn finds events anywhere without a country. A failure is reported and finds none.
-func findEventsIn(ctx context.Context, artistName, countryCode string) []values.LiveEvent {
-	key := support.CacheKey("Ticketmaster events", artistName, cmp.Or(countryCode, "any country"))
+func eventsKey(artistName, countryCode string) string {
+	return support.CacheKey("Ticketmaster events", artistName, cmp.Or(countryCode, "any country"))
+}
 
-	events, err := cache.Remember(ctx, key, eventsLifetime, func(ctx context.Context) ([]values.LiveEvent, error) {
+func areEventsCached(ctx context.Context, artistName, countryCode string) bool {
+	isCached, err := cache.Has(ctx, eventsKey(artistName, countryCode))
+	if err != nil {
+		laravel.Report(ctx, err)
+	}
+
+	return isCached
+}
+
+// findEventsIn finds events anywhere without a country. A failure is reported and finds none, and so does a call
+// over the quota, which is tried again on the next visit.
+func findEventsIn(ctx context.Context, artistName, countryCode string) []values.LiveEvent {
+	events, err := cache.Remember(ctx, eventsKey(artistName, countryCode), eventsLifetime, func(ctx context.Context) ([]values.LiveEvent, error) {
 		attractionID, err := attractionIDOf(ctx, artistName)
 		if attractionID == "" || err != nil {
 			return nil, err
@@ -107,14 +192,15 @@ func findEventsIn(ctx context.Context, artistName, countryCode string) []values.
 
 		return events, err
 	})
-	if err != nil {
+	if err != nil && !errors.Is(err, errBusy) {
 		laravel.Report(ctx, err)
 	}
 
 	return events
 }
 
-// attractionIDOf finds the attraction named exactly as the artist, ignoring case. Only a found one is remembered.
+// attractionIDOf finds the attraction named exactly as the artist, ignoring case. An artist Ticketmaster doesn't
+// know is remembered too, as an empty ID.
 func attractionIDOf(ctx context.Context, artistName string) (string, error) {
 	key := support.CacheKey("Ticketmaster attraction id", artistName)
 
@@ -136,19 +222,55 @@ func attractionIDOf(ctx context.Context, artistName string) (string, error) {
 		return "", err
 	}
 
+	id := ""
 	for _, attraction := range found.Embedded.Attractions {
 		if strings.EqualFold(attraction.Name, artistName) {
-			return attraction.ID, cache.Put(ctx, key, attraction.ID, lookups.Month)
+			id = attraction.ID
+			break
 		}
 	}
 
-	return "", nil
+	return id, cache.Put(ctx, key, id, lookups.Month)
 }
 
+// get calls Ticketmaster within the quota. After Ticketmaster refuses a call, no call is made until the time it says.
 func get[T any](ctx context.Context, path string, query url.Values) (T, error) {
+	var nothing T
+
+	if paused, err := cache.Has(ctx, pausedKey); paused || err != nil {
+		return nothing, cmp.Or(err, errBusy)
+	}
+
+	if _, err := rate.Attempt(ctx, "ticketmaster", rate.PerSecond(4), rate.PerDay(4000)); err != nil {
+		if _, isOver := errors.AsType[*rate.TooManyAttemptsError](err); isOver {
+			return nothing, errBusy
+		}
+
+		return nothing, err
+	}
+
 	query.Set("apikey", services.From(ctx).Koel.TicketmasterAPIKey)
 
-	return httpclient.Query(query).RedactURL().Timeout(lookups.Timeout).GetJSON[T](ctx, endpoint+path)
+	found, err := httpclient.Query(query).RedactURL().Timeout(lookups.Timeout).GetJSON[T](ctx, endpoint+path)
+	if refused, ok := errors.AsType[*httpclient.StatusError](err); ok && refused.Response.Status == http.StatusTooManyRequests {
+		pauseUntil(ctx, refused.Response.Header.Get("Rate-Limit-Reset"))
+	}
+
+	return found, err
+}
+
+// pauseUntil takes the time in milliseconds since the Unix epoch, as Ticketmaster's Rate-Limit-Reset header has it.
+func pauseUntil(ctx context.Context, reset string) {
+	milliseconds, err := strconv.ParseInt(reset, 10, 64)
+	if err != nil {
+		return
+	}
+
+	if wait := time.UnixMilli(milliseconds).Sub(clock.Now(ctx)); wait > 0 {
+		if err := cache.Put(ctx, pausedKey, true, wait); err != nil {
+			laravel.Report(ctx, err)
+		}
+	}
 }
 
 func (event event) live() values.LiveEvent {
@@ -176,10 +298,10 @@ func (event event) live() values.LiveEvent {
 // format leaves out a time that Ticketmaster doesn't know.
 func (date date) format() *string {
 	if date.LocalTime != "" {
-		return reformat(time.DateTime, date.LocalDate+" "+date.LocalTime, "Mon, 2 Jan 2006, 15:04")
+		return reformat(time.DateTime, date.LocalDate+" "+date.LocalTime, dateTimeLayout)
 	}
 
-	return reformat(time.DateOnly, date.LocalDate, "Mon, 2 Jan 2006")
+	return reformat(time.DateOnly, date.LocalDate, dateLayout)
 }
 
 func reformat(layout, text, wanted string) *string {

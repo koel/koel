@@ -6,6 +6,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/models"
+	"app/services/ticketmaster"
 	"app/values"
 )
 
@@ -63,6 +64,23 @@ func ArtistEvents(events []values.LiveEvent, areNearby bool) ArtistEventsResourc
 		}),
 		Nearby: areNearby,
 	}
+}
+
+type ArtistLiveEventResource struct {
+	LiveEventResource
+	Artist struct {
+		ID   string `json:"id"`
+		Name string `json:"name"`
+	} `json:"artist"`
+}
+
+func NearbyEvents(events []ticketmaster.ArtistEvent) []ArtistLiveEventResource {
+	return mapTo(events, func(event ticketmaster.ArtistEvent) ArtistLiveEventResource {
+		resource := ArtistLiveEventResource{LiveEventResource: LiveEventResource{Type: "live-events", LiveEvent: event.Event}}
+		resource.Artist.ID, resource.Artist.Name = event.Artist.ID, event.Artist.Name()
+
+		return resource
+	})
 }
 
 // YouTubeVideos is YouTube's own answer.
