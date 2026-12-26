@@ -80,3 +80,23 @@ func ExtractFolders(ctx context.Context) error {
 
 	return nil
 }
+
+// DeleteEmptyFolders deletes the folders with no song and no subfolder, then the parents that end up empty.
+func DeleteEmptyFolders(ctx context.Context) error {
+	for {
+		empty, err := repositories.GetEmptyFolders(ctx)
+		if err != nil || len(empty) == 0 {
+			return err
+		}
+
+		ids := make([]string, len(empty))
+		for i, folder := range empty {
+			ids[i] = folder.ID
+		}
+
+		deleted, err := deleteUnusedRows(ctx, ids, repositories.LockEmptyFolders)
+		if err != nil || len(deleted) == 0 {
+			return err
+		}
+	}
+}
