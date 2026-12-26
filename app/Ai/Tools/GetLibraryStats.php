@@ -23,7 +23,7 @@ class GetLibraryStats implements Tool
     public function description(): Stringable|string
     {
         return (
-            'Get the size of the user\'s music library: how many songs, their total length, and the biggest genres. '
+            "Get the size of the user's music library: how many songs, their total length, and the biggest genres. "
             . 'Use this when the user asks how much music they have, how long it would take to listen to everything, '
             . 'or which genres make up their library.'
         );

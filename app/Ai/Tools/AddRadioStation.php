@@ -45,7 +45,7 @@ class AddRadioStation implements Tool
     public function handle(Request $request): Stringable|string
     {
         if ($this->gate->denies('create', RadioStation::class)) {
-            return 'You don\'t have permission to add radio stations.';
+            return "You don't have permission to add radio stations.";
         }
 
         $userId = $this->context->user->id;

@@ -26,7 +26,7 @@ class GetListeningStats implements Tool
     public function description(): Stringable|string
     {
         return (
-            'Get the user\'s listening statistics for a period: how much they listened, '
+            "Get the user's listening statistics for a period: how much they listened, "
             . 'and their top songs, artists, albums and genres. '
             . 'Use this when the user asks what they listened to most, how much they listened, '
             . 'or who their top artists are. This only answers; it does not play anything.'

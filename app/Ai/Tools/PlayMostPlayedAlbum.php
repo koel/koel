@@ -21,7 +21,7 @@ class PlayMostPlayedAlbum implements Tool
     public function description(): Stringable|string
     {
         return (
-            'Play the user\'s most played (top) album. '
+            "Play the user's most played (top) album. "
             . 'Use this when the user wants to listen to their favorite or most listened-to album.'
         );
     }

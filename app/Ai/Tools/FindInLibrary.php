@@ -28,7 +28,7 @@ class FindInLibrary implements Tool
     public function description(): Stringable|string
     {
         return (
-            'List songs, albums or artists in the user\'s library without playing anything. '
+            "List songs, albums or artists in the user's library without playing anything. "
             . 'Use this when the user asks whether they have something (e.g. "do I have anything by Björk?") '
             . 'or wants to see what matches (e.g. "which albums are from 1997?"). '
             . 'To find albums by release year, set from_year and to_year; add a query to narrow them down further.'

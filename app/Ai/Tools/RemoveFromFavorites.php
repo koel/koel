@@ -24,7 +24,7 @@ class RemoveFromFavorites implements Tool
     public function description(): Stringable|string
     {
         return (
-            'Remove items from the user\'s favorites. '
+            "Remove items from the user's favorites. "
             . 'Use this when the user wants to unlike, unlove, or unfavorite a song, album, artist, radio station, or podcast. '
             . 'Can unfavorite the currently playing song or search by name.'
         );

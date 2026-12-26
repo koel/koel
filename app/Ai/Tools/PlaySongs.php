@@ -21,9 +21,9 @@ class PlaySongs implements Tool
     public function description(): Stringable|string
     {
         return (
-            'Search for songs in the user\'s music library and queue them for playback. '
+            "Search for songs in the user's music library and queue them for playback. "
             . 'Use this when the user wants to play, listen to, or queue songs. '
-            . 'Construct a search query from the user\'s intent (e.g. artist name, song title, album name).'
+            . "Construct a search query from the user's intent (e.g. artist name, song title, album name)."
         );
     }
 

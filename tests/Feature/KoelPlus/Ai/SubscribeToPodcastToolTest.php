@@ -96,7 +96,7 @@ class SubscribeToPodcastToolTest extends PlusTestCase
             ->make(SubscribeToPodcast::class)
             ->handle(new Request(['url' => 'https://podcasts.apple.com/podcast/id1']));
 
-        self::assertSame('Could not find this podcast\'s feed on Apple Podcasts.', $response);
+        self::assertSame("Could not find this podcast's feed on Apple Podcasts.", $response);
         self::assertNull($this->result->action);
     }
 

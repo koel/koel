@@ -27,7 +27,7 @@ class UpdateArtistDetails implements Tool
 
     public function description(): Stringable|string
     {
-        return 'Rename an artist. Use this when the user wants to change an artist\'s name.';
+        return "Rename an artist. Use this when the user wants to change an artist's name.";
     }
 
     public function schema(JsonSchema $schema): array

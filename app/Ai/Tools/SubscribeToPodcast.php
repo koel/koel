@@ -40,14 +40,14 @@ class SubscribeToPodcast implements Tool
     public function schema(JsonSchema $schema): array
     {
         return [
-            'url' => $schema->string()->required()->description('The podcast\'s RSS feed URL or Apple Podcasts link'),
+            'url' => $schema->string()->required()->description("The podcast's RSS feed URL or Apple Podcasts link"),
         ];
     }
 
     public function handle(Request $request): Stringable|string
     {
         if ($this->gate->denies('create', Podcast::class)) {
-            return 'You don\'t have permission to subscribe to podcasts.';
+            return "You don't have permission to subscribe to podcasts.";
         }
 
         $validator = Validator::make(['url' => $request['url']], ['url' => ['required', 'url', new SafeUrl()]]);
@@ -61,7 +61,7 @@ class SubscribeToPodcast implements Tool
         } catch (UserAlreadySubscribedToPodcastException) {
             return 'The user is already subscribed to this podcast.';
         } catch (ApplePodcastsFeedNotFoundException) {
-            return 'Could not find this podcast\'s feed on Apple Podcasts.';
+            return "Could not find this podcast's feed on Apple Podcasts.";
         } catch (FailedToParsePodcastFeedException) {
             return 'Could not read a podcast feed at this URL.';
         }

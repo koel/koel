@@ -21,7 +21,7 @@ class PlayMostPlayedArtist implements Tool
     public function description(): Stringable|string
     {
         return (
-            'Play all songs by the user\'s most played (top) artist. '
+            "Play all songs by the user's most played (top) artist. "
             . 'Use this when the user wants to listen to their favorite or most listened-to artist.'
         );
     }

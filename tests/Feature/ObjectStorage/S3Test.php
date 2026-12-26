@@ -45,7 +45,7 @@ class S3Test extends TestCase
         self::assertSame('A Koel Song', $song->title);
         self::assertSame('Koel Testing Vol. 1', $song->album->name);
         self::assertSame('Koel', $song->artist->name);
-        self::assertSame('When you wake up, turn your radio on, and you\'ll hear this simple song', $song->lyrics);
+        self::assertSame("When you wake up, turn your radio on, and you'll hear this simple song", $song->lyrics);
         self::assertSame(10, (int) $song->length);
         self::assertSame(5, $song->track);
     }

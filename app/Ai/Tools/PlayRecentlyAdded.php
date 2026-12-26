@@ -21,7 +21,7 @@ class PlayRecentlyAdded implements Tool
     public function description(): Stringable|string
     {
         return (
-            'Play songs recently added to the user\'s library. '
+            "Play songs recently added to the user's library. "
             . 'Use this when the user wants to listen to new additions, recently added, or newly imported songs.'
         );
     }

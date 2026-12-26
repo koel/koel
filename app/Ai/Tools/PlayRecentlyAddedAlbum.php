@@ -21,7 +21,7 @@ class PlayRecentlyAddedAlbum implements Tool
     public function description(): Stringable|string
     {
         return (
-            'Play the most recently added album in the user\'s library. '
+            "Play the most recently added album in the user's library. "
             . 'Use this when the user wants to listen to the latest or newest album added.'
         );
     }

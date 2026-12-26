@@ -22,7 +22,7 @@ class PlayFavorites implements Tool
     public function description(): Stringable|string
     {
         return (
-            'Play the user\'s favorite (liked) songs. '
+            "Play the user's favorite (liked) songs. "
             . 'Use this when the user wants to listen to their favorites, liked songs, or loved songs.'
         );
     }

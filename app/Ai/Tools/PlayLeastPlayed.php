@@ -23,7 +23,7 @@ class PlayLeastPlayed implements Tool
     {
         return (
             'Play songs the user has rarely or never listened to. '
-            . 'Use this when the user wants to rediscover songs, listen to something they haven\'t heard, '
+            . "Use this when the user wants to rediscover songs, listen to something they haven't heard, "
             . 'or play their least played tracks.'
         );
     }

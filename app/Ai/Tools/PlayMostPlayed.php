@@ -22,7 +22,7 @@ class PlayMostPlayed implements Tool
     public function description(): Stringable|string
     {
         return (
-            'Play the user\'s most played songs. '
+            "Play the user's most played songs. "
             . 'Use this when the user wants to listen to their top tracks, most listened, or most played songs.'
         );
     }

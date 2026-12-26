@@ -21,7 +21,7 @@ class PlayRecentlyAddedArtist implements Tool
     public function description(): Stringable|string
     {
         return (
-            'Play all songs by the most recently added artist in the user\'s library. '
+            "Play all songs by the most recently added artist in the user's library. "
             . 'Use this when the user wants to listen to the latest or newest artist added.'
         );
     }

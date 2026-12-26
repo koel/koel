@@ -25,7 +25,7 @@ class RenamePlaylist implements Tool
 
     public function description(): Stringable|string
     {
-        return 'Rename an existing playlist. Use this when the user wants to change a playlist\'s name.';
+        return "Rename an existing playlist. Use this when the user wants to change a playlist's name.";
     }
 
     public function schema(JsonSchema $schema): array

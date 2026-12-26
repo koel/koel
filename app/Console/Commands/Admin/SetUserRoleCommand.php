@@ -11,7 +11,7 @@ use function Laravel\Prompts\select;
 class SetUserRoleCommand extends Command
 {
     protected $signature = "koel:admin:set-user-role {email : The user's email}";
-    protected $description = 'Set a user\'s role';
+    protected $description = "Set a user's role";
 
     public function __construct(
         private readonly UserRepository $userRepository,

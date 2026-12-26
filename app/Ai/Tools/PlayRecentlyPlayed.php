@@ -22,7 +22,7 @@ class PlayRecentlyPlayed implements Tool
     public function description(): Stringable|string
     {
         return (
-            'Play the user\'s recently played songs. '
+            "Play the user's recently played songs. "
             . 'Use this when the user wants to listen to what they played recently or heard last.'
         );
     }

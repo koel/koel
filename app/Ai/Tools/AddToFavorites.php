@@ -24,7 +24,7 @@ class AddToFavorites implements Tool
     public function description(): Stringable|string
     {
         return (
-            'Add items to the user\'s favorites. '
+            "Add items to the user's favorites. "
             . 'Use this when the user wants to like, love, or favorite a song, album, artist, radio station, or podcast. '
             . 'Can favorite the currently playing song or search by name.'
         );
