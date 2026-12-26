@@ -247,6 +247,15 @@ class TicketmasterServiceTest extends TestCase
     }
 
     #[Test]
+    public function skipLocatingAUserWhoHasPlayedNothing(): void
+    {
+        Saloon::fake([]);
+
+        self::assertEmpty($this->service->getNearbyEventsForUser(create_user(), '84.124.22.13'));
+        Saloon::assertNothingSent();
+    }
+
+    #[Test]
     public function searchAtMostFiveUncachedArtistsForNearbyEvents(): void
     {
         Saloon::fake([

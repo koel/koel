@@ -64,11 +64,16 @@ class TicketmasterService
     /** @return Collection<int, ArtistEvent> */
     public function getNearbyEventsForUser(User $user, string $ip): Collection
     {
+        $artists = $this->artistRepository->getMostPlayed(self::NEARBY_EVENTS_ARTIST_COUNT, $user);
+
+        if ($artists->isEmpty()) {
+            return collect();
+        }
+
         $countryCode = $this->resolveCountryCode($ip);
         $uncachedArtistsLeft = self::NEARBY_EVENTS_UNCACHED_ARTIST_LIMIT;
 
-        return $this->artistRepository
-            ->getMostPlayed(self::NEARBY_EVENTS_ARTIST_COUNT, $user)
+        return $artists
             ->flatMap(function (Artist $artist) use ($countryCode, &$uncachedArtistsLeft): Collection {
                 if (!Cache::has(self::eventsCacheKey($artist->name, $countryCode))) {
                     if ($uncachedArtistsLeft === 0) {
