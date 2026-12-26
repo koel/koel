@@ -11,8 +11,7 @@ tickets and learn more about the event.
 
 ![Live Events](../assets/img/plus/live-events.avif)
 
-The _Home_ screen also has a _Nearby Upcoming Events_ section, with the upcoming events in your area of the artists you
-play the most. It fills up over your next few visits.
+_Home_ also shows upcoming events near you from the artists you play most.
 
 ## Setup
 
