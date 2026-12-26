@@ -444,7 +444,8 @@ export class QueuePlaybackService extends BasePlaybackService {
 
     return (
       (commonStore.state.uses_last_fm && Boolean(preferences.lastfm_session_key)) ||
-      Boolean(preferences.listenbrainz_token)
+      Boolean(preferences.listenbrainz_token) ||
+      Boolean(preferences.sonosphere_token)
     )
   }
 

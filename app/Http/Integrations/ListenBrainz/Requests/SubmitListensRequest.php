@@ -5,11 +5,11 @@ namespace App\Http\Integrations\ListenBrainz\Requests;
 use App\Enums\ListenBrainzListenType;
 use App\Models\Album;
 use App\Models\Song;
-use App\Models\User;
 use Saloon\Contracts\Body\HasBody;
 use Saloon\Enums\Method;
 use Saloon\Http\Request;
 use Saloon\Traits\Body\HasJsonBody;
+use SensitiveParameter;
 
 final class SubmitListensRequest extends Request implements HasBody
 {
@@ -19,7 +19,8 @@ final class SubmitListensRequest extends Request implements HasBody
 
     public function __construct(
         private readonly Song $song,
-        private readonly User $user,
+        #[SensitiveParameter]
+        private readonly ?string $token,
         private readonly ListenBrainzListenType $listenType,
         private readonly ?int $timestamp = null,
     ) {}
@@ -32,7 +33,7 @@ final class SubmitListensRequest extends Request implements HasBody
     /** @inheritdoc */
     protected function defaultHeaders(): array
     {
-        return ['Authorization' => "Token {$this->user->preferences->listenBrainzToken}"];
+        return ['Authorization' => "Token {$this->token}"];
     }
 
     /** @inheritdoc */

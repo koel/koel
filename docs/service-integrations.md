@@ -1,11 +1,11 @@
 ---
-description: Setting up MusicBrainz, Last.fm, ListenBrainz, Spotify, and YouTube integrations for metadata, artwork, and scrobbling.
+description: Setting up MusicBrainz, Last.fm, ListenBrainz, Sonosphere, Spotify, and YouTube integrations for metadata, artwork, and scrobbling.
 ---
 
 # Service Integrations
 
 To further enhance your music experience, Koel supports several 3rd-party service integrations: MusicBrainz, Last.fm,
-ListenBrainz, Spotify, and YouTube.
+ListenBrainz, Sonosphere, Spotify, and YouTube.
 
 :::tip Note
 With Last.fm set up, Koel gets artist and album information from Last.fm; otherwise, from MusicBrainz/Wikipedia. It
@@ -64,6 +64,17 @@ No server-side setup is needed — each user connects their own account:
 2. Paste the user token from your [ListenBrainz settings](https://listenbrainz.org/settings/) and click **Connect**.
 
 If you run your own ListenBrainz server, point Koel at it with the `LISTENBRAINZ_API_ENDPOINT` variable in `.env`.
+
+## Sonosphere
+
+[Sonosphere](https://sonosphere.fm) is a scrobbling service and music community. Koel can submit your listens there,
+on its own or alongside Last.fm and ListenBrainz.
+
+No server-side setup is needed — each user connects their own account:
+
+1. Go to `https://<your-koel-host>/#/profile` and find **Sonosphere Integration**.
+2. Create a ListenBrainz token under [Settings > Applications](https://sonosphere.fm/settings/applications), paste it
+   into Koel, and click **Connect**.
 
 ## Spotify
 

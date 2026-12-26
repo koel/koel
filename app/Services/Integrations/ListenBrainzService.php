@@ -25,17 +25,20 @@ class ListenBrainzService implements Scrobbler
     public function scrobble(Song $song, User $user, int $timestamp): void
     {
         rescue(fn () => $this->connector->send(
-            new SubmitListensRequest($song, $user, ListenBrainzListenType::SINGLE, $timestamp),
+            new SubmitListensRequest(
+                $song,
+                $user->preferences->listenBrainzToken,
+                ListenBrainzListenType::SINGLE,
+                $timestamp,
+            ),
         ));
     }
 
     public function updateNowPlaying(Song $song, User $user): void
     {
-        rescue(fn () => $this->connector->send(new SubmitListensRequest(
-            $song,
-            $user,
-            ListenBrainzListenType::PLAYING_NOW,
-        )));
+        rescue(fn () => $this->connector->send(
+            new SubmitListensRequest($song, $user->preferences->listenBrainzToken, ListenBrainzListenType::PLAYING_NOW),
+        ));
     }
 
     /**
