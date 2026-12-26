@@ -18,7 +18,7 @@ class GetAlbumInfo2Controller extends Controller
         private readonly EncyclopediaService $encyclopedia,
     ) {}
 
-    public function __invoke(IdRequest $request)
+    public function __invoke(IdRequest $request): SubsonicResponse
     {
         $album = $this->albumRepository->getOne($request->id);
         $info = $this->encyclopedia->getAlbumInformation($album);

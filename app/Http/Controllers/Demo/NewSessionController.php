@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Repositories\UserRepository;
 use App\Services\UserService;
 use App\Values\User\UserCreateData;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Jaybizzle\CrawlerDetect\CrawlerDetect;
@@ -21,7 +22,7 @@ class NewSessionController extends Controller
         CrawlerDetect $crawlerDetect,
         UserService $service,
         UserRepository $repository,
-    ) {
+    ): RedirectResponse {
         $email = $crawlerDetect->isCrawler()
             ? 'demo@koel.dev'
             : Str::take(sha1(config('app.key') . $request->ip()), 8) . '@' . User::DEMO_USER_DOMAIN;

@@ -24,7 +24,7 @@ class ChangePasswordController extends Controller
     ) {}
 
     #[DisabledInDemo(code: Response::HTTP_NO_CONTENT)]
-    public function __invoke(ChangePasswordRequest $request)
+    public function __invoke(ChangePasswordRequest $request): Response
     {
         abort_if(
             $this->user->sso_provider === 'Reverse Proxy',

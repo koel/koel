@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Repositories\RadioStationRepository;
 use App\Services\RadioService;
 use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Response;
 
 class RadioStationController extends Controller
@@ -29,7 +30,7 @@ class RadioStationController extends Controller
     }
 
     #[DisabledInDemo]
-    public function store(RadioStationStoreRequest $request)
+    public function store(RadioStationStoreRequest $request): JsonResponse
     {
         $this->authorize('create', RadioStation::class);
 
@@ -47,7 +48,7 @@ class RadioStationController extends Controller
     }
 
     #[DisabledInDemo]
-    public function destroy(RadioStation $station)
+    public function destroy(RadioStation $station): Response
     {
         $this->authorize('delete', $station);
 

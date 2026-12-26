@@ -20,7 +20,7 @@ class GetArtistInfo2Controller extends Controller
         private readonly EncyclopediaService $encyclopedia,
     ) {}
 
-    public function __invoke(IdRequest $request)
+    public function __invoke(IdRequest $request): SubsonicResponse
     {
         $artist = $this->artistRepository->getOne($request->id);
         $info = $this->encyclopedia->getArtistInformation($artist);

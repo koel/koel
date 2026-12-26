@@ -16,7 +16,7 @@ class GetOpenSubsonicExtensionsController extends Controller
         ['name' => 'songLyrics', 'versions' => [1]],
     ];
 
-    public function __invoke()
+    public function __invoke(): SubsonicResponse
     {
         return SubsonicResponse::ok(['openSubsonicExtensions' => self::EXTENSIONS]);
     }

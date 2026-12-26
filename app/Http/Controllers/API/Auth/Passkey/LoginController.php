@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\API\Auth\Passkey\PasskeyLoginRequest;
 use App\Services\Auth\AuthenticationService;
 use App\Services\Auth\PasskeyService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Response;
 
 class LoginController extends Controller
@@ -16,7 +17,7 @@ class LoginController extends Controller
         private readonly AuthenticationService $auth,
     ) {}
 
-    public function __invoke(PasskeyLoginRequest $request)
+    public function __invoke(PasskeyLoginRequest $request): JsonResponse
     {
         try {
             $user = $this->passkeyService->verifyLogin($request->login_token, $request->credential());

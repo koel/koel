@@ -17,6 +17,8 @@ use App\Repositories\Pagination\PaginationStrategyResolver;
 use App\Repositories\SongRepository;
 use App\Services\SongService;
 use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Response;
 
 class SongController extends Controller
 {
@@ -46,7 +48,7 @@ class SongController extends Controller
         return SongResource::make($this->songRepository->getOne($song->id, $this->user));
     }
 
-    public function update(SongUpdateRequest $request)
+    public function update(SongUpdateRequest $request): JsonResponse
     {
         // Don't use SongRepository::findMany() because it'd be already catered to the current user.
         Song::query()
@@ -73,7 +75,7 @@ class SongController extends Controller
         ]);
     }
 
-    public function destroy(DeleteSongsRequest $request)
+    public function destroy(DeleteSongsRequest $request): Response
     {
         // Don't use SongRepository::findMany() because it'd be already catered to the current user.
         Song::query()

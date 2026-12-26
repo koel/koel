@@ -21,7 +21,7 @@ class GetSongsByGenreController extends Controller
     ) {}
 
     /** @param User $user */
-    public function __invoke(GetSongsByGenreRequest $request, Authenticatable $user)
+    public function __invoke(GetSongsByGenreRequest $request, Authenticatable $user): SubsonicResponse
     {
         $genre = $this->genreRepository->searchByName($request->genre) ?? throw new ModelNotFoundException();
 

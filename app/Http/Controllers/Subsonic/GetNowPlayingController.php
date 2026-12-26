@@ -8,7 +8,7 @@ use stdClass;
 
 class GetNowPlayingController extends Controller
 {
-    public function __invoke()
+    public function __invoke(): SubsonicResponse
     {
         return SubsonicResponse::ok(['nowPlaying' => new stdClass()]);
     }

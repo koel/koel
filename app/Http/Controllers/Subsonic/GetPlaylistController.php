@@ -21,7 +21,7 @@ class GetPlaylistController extends Controller
     ) {}
 
     /** @param User $user */
-    public function __invoke(IdRequest $request, Authenticatable $user)
+    public function __invoke(IdRequest $request, Authenticatable $user): SubsonicResponse
     {
         $playlist = $this->playlistRepository->getOne($request->id);
         $this->authorize('access', $playlist);

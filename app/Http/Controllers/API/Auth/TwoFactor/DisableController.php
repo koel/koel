@@ -7,6 +7,7 @@ use App\Http\Requests\API\Auth\TwoFactor\CodeBearingRequest;
 use App\Models\User;
 use App\Services\Auth\TwoFactorAuthenticator;
 use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Response;
 
 class DisableController extends Controller
@@ -16,7 +17,7 @@ class DisableController extends Controller
     ) {}
 
     /** @param User $user */
-    public function __invoke(CodeBearingRequest $request, Authenticatable $user)
+    public function __invoke(CodeBearingRequest $request, Authenticatable $user): JsonResponse|Response
     {
         if (!$this->twoFactorAuth->verify($user, $request->code)) {
             return response()->json(['message' => 'Invalid code.'], Response::HTTP_UNPROCESSABLE_ENTITY);

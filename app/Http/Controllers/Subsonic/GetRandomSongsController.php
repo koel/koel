@@ -20,7 +20,7 @@ class GetRandomSongsController extends Controller
     ) {}
 
     /** @param User $user */
-    public function __invoke(GetRandomSongsRequest $request, Authenticatable $user)
+    public function __invoke(GetRandomSongsRequest $request, Authenticatable $user): SubsonicResponse
     {
         $size = $request->integer('size', 10);
         $fromYear = $request->filled('fromYear') ? $request->integer('fromYear') : null;

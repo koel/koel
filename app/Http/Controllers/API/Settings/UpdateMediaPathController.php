@@ -21,7 +21,7 @@ class UpdateMediaPathController extends Controller
         private readonly Authenticatable $user,
     ) {}
 
-    public function __invoke(UpdateMediaPathRequest $request)
+    public function __invoke(UpdateMediaPathRequest $request): Response
     {
         abort_unless($this->user->hasPermissionTo(Permission::MANAGE_SETTINGS), Response::HTTP_FORBIDDEN);
 

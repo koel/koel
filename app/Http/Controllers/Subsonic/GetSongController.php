@@ -17,7 +17,7 @@ class GetSongController extends Controller
     ) {}
 
     /** @param User $user */
-    public function __invoke(IdRequest $request, Authenticatable $user)
+    public function __invoke(IdRequest $request, Authenticatable $user): SubsonicResponse
     {
         $song = $this->songRepository->getOne($request->id);
 

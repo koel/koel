@@ -11,8 +11,11 @@ use Illuminate\Http\Response;
 
 class ConfirmEmailChangeController extends Controller
 {
-    public function __invoke(User $user, ConfirmEmailChangeRequest $request, EmailChangeService $emailChangeService)
-    {
+    public function __invoke(
+        User $user,
+        ConfirmEmailChangeRequest $request,
+        EmailChangeService $emailChangeService,
+    ): Response {
         $result = $emailChangeService->confirmChange(
             $user,
             $request->validated('email'),

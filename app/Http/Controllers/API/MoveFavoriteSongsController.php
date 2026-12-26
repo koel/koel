@@ -8,12 +8,16 @@ use App\Http\Requests\API\MoveFavoriteSongsRequest;
 use App\Models\User;
 use App\Services\FavoriteService;
 use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Http\Response;
 
 class MoveFavoriteSongsController extends Controller
 {
     /** @param User $user */
-    public function __invoke(MoveFavoriteSongsRequest $request, FavoriteService $service, Authenticatable $user)
-    {
+    public function __invoke(
+        MoveFavoriteSongsRequest $request,
+        FavoriteService $service,
+        Authenticatable $user,
+    ): Response {
         $service->moveFavorites($user, $request->songs, $request->target, Placement::from($request->placement));
 
         return response()->noContent();

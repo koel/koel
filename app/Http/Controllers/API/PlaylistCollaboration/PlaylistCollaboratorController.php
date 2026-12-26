@@ -27,7 +27,7 @@ class PlaylistCollaboratorController extends Controller
         return $this->service->getCollaborators(playlist: $playlist, includingOwner: true);
     }
 
-    public function destroy(Playlist $playlist, PlaylistCollaboratorDestroyRequest $request)
+    public function destroy(Playlist $playlist, PlaylistCollaboratorDestroyRequest $request): Response
     {
         $this->authorize('own', $playlist);
 

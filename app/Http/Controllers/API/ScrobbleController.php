@@ -10,6 +10,7 @@ use App\Models\Song;
 use App\Models\User;
 use App\Services\ScrobbleService;
 use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Http\Response;
 
 class ScrobbleController extends Controller
 {
@@ -19,7 +20,7 @@ class ScrobbleController extends Controller
         ScrobbleService $scrobbleService,
         Song $song,
         Authenticatable $user,
-    ) {
+    ): Response {
         $this->authorize('access', $song);
 
         if ($song->isScrobbleable() && $scrobbleService->hasConnectedScrobbler($user)) {

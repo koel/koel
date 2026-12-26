@@ -24,7 +24,7 @@ class ScrobbleController extends Controller
     ) {}
 
     /** @param User $user */
-    public function __invoke(ScrobbleRequest $request, Authenticatable $user)
+    public function __invoke(ScrobbleRequest $request, Authenticatable $user): SubsonicResponse
     {
         $songs = $this->songRepository->getMany($request->id, scopedUser: $user);
 

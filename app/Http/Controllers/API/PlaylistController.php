@@ -13,6 +13,7 @@ use App\Repositories\PlaylistFolderRepository;
 use App\Repositories\PlaylistRepository;
 use App\Services\Playlist\PlaylistService;
 use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Http\Response;
 use Illuminate\Validation\ValidationException;
 
 class PlaylistController extends Controller
@@ -56,7 +57,7 @@ class PlaylistController extends Controller
         return PlaylistResource::make($this->playlistService->updatePlaylist($playlist, $request->toDto()));
     }
 
-    public function destroy(Playlist $playlist)
+    public function destroy(Playlist $playlist): Response
     {
         $this->authorize('own', $playlist);
 

@@ -8,6 +8,7 @@ use App\Http\Requests\API\Settings\UpdateYouTubeSettingsRequest;
 use App\Models\User;
 use App\Services\Integrations\YouTubeService;
 use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Response;
 
 class UpdateYouTubeSettingsController extends Controller
@@ -18,7 +19,7 @@ class UpdateYouTubeSettingsController extends Controller
         private readonly Authenticatable $user,
     ) {}
 
-    public function __invoke(UpdateYouTubeSettingsRequest $request)
+    public function __invoke(UpdateYouTubeSettingsRequest $request): JsonResponse
     {
         abort_unless($this->user->hasPermissionTo(Permission::MANAGE_SETTINGS), Response::HTTP_FORBIDDEN);
 

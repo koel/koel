@@ -21,7 +21,7 @@ class GetAlbumController extends Controller
     ) {}
 
     /** @param User $user */
-    public function __invoke(IdRequest $request, Authenticatable $user)
+    public function __invoke(IdRequest $request, Authenticatable $user): SubsonicResponse
     {
         $album = $this->albumRepository->getOne($request->id);
         $album->loadCount('songs')->loadSum('songs', 'length');

@@ -19,7 +19,7 @@ class RefreshPodcastsController extends Controller
     ) {}
 
     /** @param User $user */
-    public function __invoke(Authenticatable $user)
+    public function __invoke(Authenticatable $user): SubsonicResponse
     {
         $podcasts = $this->podcastRepository->getAllSubscribedByUser(favoritesOnly: false, user: $user);
 

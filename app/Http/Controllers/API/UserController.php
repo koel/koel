@@ -46,7 +46,7 @@ class UserController extends Controller
         }
     }
 
-    public function destroy(User $user)
+    public function destroy(User $user): Response
     {
         $this->authorize('destroy', $user);
         $this->userService->scheduleUserDeletion($user);

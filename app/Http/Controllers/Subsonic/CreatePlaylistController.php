@@ -26,7 +26,7 @@ class CreatePlaylistController extends Controller
     ) {}
 
     /** @param User $user */
-    public function __invoke(CreatePlaylistRequest $request, Authenticatable $user)
+    public function __invoke(CreatePlaylistRequest $request, Authenticatable $user): SubsonicResponse
     {
         $playlist = $request->playlistId
             ? $this->replaceSongsInPlaylist($request->playlistId, $request->songId, $user)

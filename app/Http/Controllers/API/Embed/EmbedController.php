@@ -16,6 +16,7 @@ use App\Services\Embed\EmbedService;
 use App\Values\EmbedOptions;
 use Illuminate\Contracts\Auth\Access\Gate;
 use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
@@ -39,7 +40,7 @@ class EmbedController extends Controller
         return EmbedResource::make($this->service->resolveEmbed($type, $embeddable, $this->user), $embeddable);
     }
 
-    public function getPayload(Request $request, Embed $embed)
+    public function getPayload(Request $request, Embed $embed): JsonResponse
     {
         $embeddable = $this->service->findEmbeddable($embed->embeddable_type, $embed->embeddable_id, $embed->user);
 

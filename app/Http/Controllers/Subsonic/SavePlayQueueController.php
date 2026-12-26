@@ -18,7 +18,7 @@ class SavePlayQueueController extends Controller
     ) {}
 
     /** @param User $user */
-    public function __invoke(SavePlayQueueRequest $request, Authenticatable $user)
+    public function __invoke(SavePlayQueueRequest $request, Authenticatable $user): SubsonicResponse
     {
         $current = $request->current ? $this->songRepository->findOne($request->current, $user) : null;
 

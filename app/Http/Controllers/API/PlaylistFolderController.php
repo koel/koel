@@ -10,6 +10,7 @@ use App\Models\PlaylistFolder;
 use App\Models\User;
 use App\Services\Playlist\PlaylistFolderService;
 use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Http\Response;
 
 class PlaylistFolderController extends Controller
 {
@@ -40,7 +41,7 @@ class PlaylistFolderController extends Controller
         return PlaylistFolderResource::make($this->service->updateFolder($playlistFolder, $request->validated()));
     }
 
-    public function destroy(PlaylistFolder $playlistFolder)
+    public function destroy(PlaylistFolder $playlistFolder): Response
     {
         $this->authorize('own', $playlistFolder);
 

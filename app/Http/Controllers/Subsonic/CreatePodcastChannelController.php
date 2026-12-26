@@ -16,7 +16,7 @@ class CreatePodcastChannelController extends Controller
     ) {}
 
     /** @param User $user */
-    public function __invoke(CreatePodcastChannelRequest $request, Authenticatable $user)
+    public function __invoke(CreatePodcastChannelRequest $request, Authenticatable $user): SubsonicResponse
     {
         $this->podcastService->addPodcast($request->url, $user);
 

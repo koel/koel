@@ -21,7 +21,7 @@ class UpdatePlaylistController extends Controller
     ) {}
 
     /** @param User $user */
-    public function __invoke(UpdatePlaylistRequest $request, Authenticatable $user)
+    public function __invoke(UpdatePlaylistRequest $request, Authenticatable $user): SubsonicResponse
     {
         $playlist = $this->playlistRepository->getOne($request->playlistId);
         $this->authorize('collaborate', $playlist);

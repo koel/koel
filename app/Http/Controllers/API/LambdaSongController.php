@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\API\ObjectStorage\S3\PutSongRequest;
 use App\Http\Requests\API\ObjectStorage\S3\RemoveSongRequest;
 use App\Services\SongStorages\S3LambdaStorage;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Response;
 use Illuminate\Support\Arr;
 
@@ -16,7 +17,7 @@ class LambdaSongController extends Controller
         private readonly S3LambdaStorage $storage,
     ) {}
 
-    public function put(PutSongRequest $request)
+    public function put(PutSongRequest $request): JsonResponse
     {
         $artist = Arr::get($request->tags, 'artist', '');
 
@@ -36,7 +37,7 @@ class LambdaSongController extends Controller
         return response()->json($song);
     }
 
-    public function remove(RemoveSongRequest $request)
+    public function remove(RemoveSongRequest $request): Response
     {
         try {
             $this->storage->deleteSongEntry($request->bucket, $request->key);

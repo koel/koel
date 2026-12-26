@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Repositories\ThemeRepository;
 use App\Services\ThemeService;
 use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Http\Response;
 
 #[RequiresPlus]
 class ThemeController extends Controller
@@ -32,7 +33,7 @@ class ThemeController extends Controller
         return ThemeResource::make($this->themeService->createTheme($this->user, $request->toDto()));
     }
 
-    public function destroy(Theme $theme)
+    public function destroy(Theme $theme): Response
     {
         $this->authorize('own', $theme);
         $this->themeService->deleteTheme($theme);

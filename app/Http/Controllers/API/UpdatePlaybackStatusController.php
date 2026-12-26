@@ -9,6 +9,7 @@ use App\Repositories\SongRepository;
 use App\Services\Podcast\PodcastService;
 use App\Services\QueueService;
 use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Http\Response;
 
 class UpdatePlaybackStatusController extends Controller
 {
@@ -19,7 +20,7 @@ class UpdatePlaybackStatusController extends Controller
         QueueService $queueService,
         PodcastService $podcastService,
         Authenticatable $user,
-    ) {
+    ): Response {
         $song = $songRepository->getOneAccessibleWithoutRelations($request->song, $user);
 
         $queueService->updatePlaybackStatus($user, $song, $request->position);

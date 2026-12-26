@@ -20,7 +20,7 @@ class UpdateBrandingController extends Controller
         private readonly Authenticatable $user,
     ) {}
 
-    public function __invoke(UpdateBrandingRequest $request)
+    public function __invoke(UpdateBrandingRequest $request): Response
     {
         abort_unless($this->user->hasPermissionTo(Permission::MANAGE_SETTINGS), Response::HTTP_FORBIDDEN);
 

@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Services\Auth\AuthenticationService;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 
 class LogOutOtherSessionsController extends Controller
 {
@@ -18,7 +19,7 @@ class LogOutOtherSessionsController extends Controller
     ) {}
 
     #[DisabledInDemo]
-    public function __invoke(Request $request)
+    public function __invoke(Request $request): Response
     {
         $this->auth->logOutOtherSessions($this->user, $request->bearerToken());
 

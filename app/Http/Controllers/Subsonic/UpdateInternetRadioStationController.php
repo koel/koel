@@ -19,7 +19,7 @@ class UpdateInternetRadioStationController extends Controller
     ) {}
 
     /** @param User $user */
-    public function __invoke(UpdateInternetRadioStationRequest $request, Authenticatable $user)
+    public function __invoke(UpdateInternetRadioStationRequest $request, Authenticatable $user): SubsonicResponse
     {
         $station = $this->radioStationRepository->findOneWithUserContext($request->id, $user);
 

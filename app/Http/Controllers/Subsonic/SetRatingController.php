@@ -23,7 +23,7 @@ class SetRatingController extends Controller
     ) {}
 
     /** @param User $user */
-    public function __invoke(SetRatingRequest $request, Authenticatable $user)
+    public function __invoke(SetRatingRequest $request, Authenticatable $user): SubsonicResponse
     {
         $entity =
             $this->songRepository->findOne($request->id, $user) ?? $this->albumRepository->findOne(

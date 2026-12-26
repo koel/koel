@@ -3,10 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Services\PwaManifestService;
+use Illuminate\Http\JsonResponse;
 
 class AppManifestController extends Controller
 {
-    public function __invoke(PwaManifestService $manifestService)
+    public function __invoke(PwaManifestService $manifestService): JsonResponse
     {
         return response()
             ->json($manifestService->getAppManifest())

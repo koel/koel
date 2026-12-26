@@ -14,6 +14,7 @@ use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
+use Illuminate\Http\Response;
 
 class FavoriteController extends Controller
 {
@@ -37,7 +38,7 @@ class FavoriteController extends Controller
         return $favorite ? FavoriteResource::make($favorite) : response()->noContent();
     }
 
-    public function store(StoreFavoritesRequest $request)
+    public function store(StoreFavoritesRequest $request): Response
     {
         $modelType = Relation::getMorphedModel($request->type);
 
@@ -51,7 +52,7 @@ class FavoriteController extends Controller
         return response()->noContent();
     }
 
-    public function destroy(DestroyFavoritesRequest $request)
+    public function destroy(DestroyFavoritesRequest $request): Response
     {
         $modelType = Relation::getMorphedModel($request->type);
 

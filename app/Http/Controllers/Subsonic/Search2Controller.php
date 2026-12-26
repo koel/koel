@@ -17,7 +17,7 @@ class Search2Controller extends Controller
     ) {}
 
     /** @param User $user */
-    public function __invoke(Search2Request $request, Authenticatable $user)
+    public function __invoke(Search2Request $request, Authenticatable $user): SubsonicResponse
     {
         $query = (string) $request->input('query');
 

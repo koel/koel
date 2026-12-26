@@ -15,7 +15,7 @@ class GetLyricsBySongIdController extends Controller
         private readonly SongRepository $songRepository,
     ) {}
 
-    public function __invoke(IdRequest $request)
+    public function __invoke(IdRequest $request): SubsonicResponse
     {
         $song = $this->songRepository->getOne($request->id);
         $lyrics = ParsedLyrics::fromRawLyrics((string) $song->lyrics);

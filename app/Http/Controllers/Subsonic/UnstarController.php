@@ -18,7 +18,7 @@ class UnstarController extends Controller
     ) {}
 
     /** @param User $user */
-    public function __invoke(FavoriteRequest $request, Authenticatable $user)
+    public function __invoke(FavoriteRequest $request, Authenticatable $user): SubsonicResponse
     {
         $targets = $this->resolver->resolveForUnfavorite($request, $user);
 

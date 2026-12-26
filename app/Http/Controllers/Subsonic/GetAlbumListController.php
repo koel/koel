@@ -20,7 +20,7 @@ class GetAlbumListController extends Controller
     ) {}
 
     /** @param User $user */
-    public function __invoke(GetAlbumListRequest $request, Authenticatable $user)
+    public function __invoke(GetAlbumListRequest $request, Authenticatable $user): SubsonicResponse
     {
         $size = $request->integer('size', 10);
         $offset = $request->integer('offset', 0);

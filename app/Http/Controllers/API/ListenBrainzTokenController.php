@@ -7,6 +7,7 @@ use App\Http\Requests\API\SetListenBrainzTokenRequest;
 use App\Models\User;
 use App\Services\Integrations\ListenBrainzService;
 use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Http\Response;
 
 class ListenBrainzTokenController extends Controller
 {
@@ -15,7 +16,7 @@ class ListenBrainzTokenController extends Controller
     ) {}
 
     /** @param User $user */
-    public function store(SetListenBrainzTokenRequest $request, Authenticatable $user)
+    public function store(SetListenBrainzTokenRequest $request, Authenticatable $user): Response
     {
         $this->listenBrainz->setUserToken($user, $request->token);
 
@@ -23,7 +24,7 @@ class ListenBrainzTokenController extends Controller
     }
 
     /** @param User $user */
-    public function destroy(Authenticatable $user)
+    public function destroy(Authenticatable $user): Response
     {
         $this->listenBrainz->setUserToken($user, null);
 

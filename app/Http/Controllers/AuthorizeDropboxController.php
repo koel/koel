@@ -3,12 +3,13 @@
 namespace App\Http\Controllers;
 
 use App\Attributes\RequiresPlus;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 #[RequiresPlus]
 class AuthorizeDropboxController extends Controller
 {
-    public function __invoke(Request $request)
+    public function __invoke(Request $request): RedirectResponse
     {
         $appKey = $request->route('key');
 

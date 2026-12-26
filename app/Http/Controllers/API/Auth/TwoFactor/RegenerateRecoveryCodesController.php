@@ -8,6 +8,7 @@ use App\Http\Requests\API\Auth\TwoFactor\CodeBearingRequest;
 use App\Models\User;
 use App\Services\Auth\TwoFactorAuthenticator;
 use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Response;
 
 class RegenerateRecoveryCodesController extends Controller
@@ -18,7 +19,7 @@ class RegenerateRecoveryCodesController extends Controller
 
     /** @param User $user */
     #[DisabledInDemo]
-    public function __invoke(CodeBearingRequest $request, Authenticatable $user)
+    public function __invoke(CodeBearingRequest $request, Authenticatable $user): JsonResponse
     {
         if (!$this->twoFactorAuth->verify($user, $request->code)) {
             return response()->json(['message' => 'Invalid code.'], Response::HTTP_UNPROCESSABLE_ENTITY);

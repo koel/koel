@@ -19,7 +19,7 @@ class DeletePodcastChannelController extends Controller
     ) {}
 
     /** @param User $user */
-    public function __invoke(IdRequest $request, Authenticatable $user)
+    public function __invoke(IdRequest $request, Authenticatable $user): SubsonicResponse
     {
         $podcast = $this->podcastRepository->getMany([$request->id], user: $user)->first();
         throw_unless($podcast, DataNotFoundException::class, 'Podcast not found.');

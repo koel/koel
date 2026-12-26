@@ -10,6 +10,7 @@ use App\Models\Passkey;
 use App\Models\User;
 use App\Services\Auth\PasskeyService;
 use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Response;
 
 class PasskeyController extends Controller
@@ -26,7 +27,7 @@ class PasskeyController extends Controller
 
     /** @param User $user */
     #[DisabledInDemo]
-    public function store(StorePasskeyRequest $request, Authenticatable $user)
+    public function store(StorePasskeyRequest $request, Authenticatable $user): JsonResponse
     {
         $passkey = $this->passkeyService->registerPasskey($user, $request->name, $request->credential());
 
@@ -34,7 +35,7 @@ class PasskeyController extends Controller
     }
 
     /** @param User $user */
-    public function destroy(Passkey $passkey, Authenticatable $user)
+    public function destroy(Passkey $passkey, Authenticatable $user): Response
     {
         $this->authorize('delete', $passkey);
 

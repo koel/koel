@@ -21,7 +21,7 @@ class GetAlbumList2Controller extends Controller
     ) {}
 
     /** @param User $user */
-    public function __invoke(GetAlbumList2Request $request, Authenticatable $user)
+    public function __invoke(GetAlbumList2Request $request, Authenticatable $user): SubsonicResponse
     {
         $size = $request->integer('size', 10);
         $offset = $request->integer('offset', 0);

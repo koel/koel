@@ -18,7 +18,7 @@ class GetPodcastsController extends Controller
     ) {}
 
     /** @param User $user */
-    public function __invoke(GetPodcastsRequest $request, Authenticatable $user)
+    public function __invoke(GetPodcastsRequest $request, Authenticatable $user): SubsonicResponse
     {
         $podcasts = $request->id
             ? $this->podcastRepository->getMany([$request->id], user: $user)

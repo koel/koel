@@ -59,7 +59,7 @@ class PlaylistSongController extends Controller
         return License::isPlus() ? CollaborativeSongResource::collection($songs) : SongResource::collection($songs);
     }
 
-    public function destroy(Playlist $playlist, RemoveSongsFromPlaylistRequest $request)
+    public function destroy(Playlist $playlist, RemoveSongsFromPlaylistRequest $request): Response
     {
         abort_if($playlist->is_smart, Response::HTTP_FORBIDDEN, 'Smart playlist content is automatically generated');
 

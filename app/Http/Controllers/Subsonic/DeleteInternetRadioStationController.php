@@ -18,7 +18,7 @@ class DeleteInternetRadioStationController extends Controller
     ) {}
 
     /** @param User $user */
-    public function __invoke(IdRequest $request, Authenticatable $user)
+    public function __invoke(IdRequest $request, Authenticatable $user): SubsonicResponse
     {
         $station = $this->radioStationRepository->findOneWithUserContext($request->id, $user);
 

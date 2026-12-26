@@ -10,6 +10,7 @@ use App\Repositories\UserRepository;
 use App\Services\Image\ImageStorage;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class GetAvatarController extends Controller
 {
@@ -19,7 +20,7 @@ class GetAvatarController extends Controller
     ) {}
 
     /** @param User $user */
-    public function __invoke(GetUserRequest $request, Authenticatable $user)
+    public function __invoke(GetUserRequest $request, Authenticatable $user): StreamedResponse
     {
         $target = $this->userRepository->findOneByEmailInOrganization(
             $request->username,

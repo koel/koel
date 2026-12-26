@@ -7,6 +7,7 @@ use App\Exceptions\InvalidLoginTokenException;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\API\Auth\TwoFactorChallengeRequest;
 use App\Services\Auth\AuthenticationService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Response;
 
 class TwoFactorChallengeController extends Controller
@@ -15,7 +16,7 @@ class TwoFactorChallengeController extends Controller
         private readonly AuthenticationService $auth,
     ) {}
 
-    public function __invoke(TwoFactorChallengeRequest $request)
+    public function __invoke(TwoFactorChallengeRequest $request): JsonResponse
     {
         try {
             $compositeToken = $this->auth->loginViaTwoFactorChallenge($request->login_token, $request->code);

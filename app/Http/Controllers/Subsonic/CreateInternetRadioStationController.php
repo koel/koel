@@ -17,7 +17,7 @@ class CreateInternetRadioStationController extends Controller
     ) {}
 
     /** @param User $user */
-    public function __invoke(CreateInternetRadioStationRequest $request, Authenticatable $user)
+    public function __invoke(CreateInternetRadioStationRequest $request, Authenticatable $user): SubsonicResponse
     {
         $this->radioService->createRadioStation(
             RadioStationCreateData::make(

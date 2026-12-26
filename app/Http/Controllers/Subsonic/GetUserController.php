@@ -18,7 +18,7 @@ class GetUserController extends Controller
     ) {}
 
     /** @param User $user */
-    public function __invoke(GetUserRequest $request, Authenticatable $user)
+    public function __invoke(GetUserRequest $request, Authenticatable $user): SubsonicResponse
     {
         $isSelf = $user->email === $request->username;
 

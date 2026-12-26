@@ -18,7 +18,7 @@ class GetLyricsController extends Controller
     ) {}
 
     /** @param User $user */
-    public function __invoke(GetLyricsRequest $request, Authenticatable $user)
+    public function __invoke(GetLyricsRequest $request, Authenticatable $user): SubsonicResponse
     {
         $song = $this->songRepository->findOneByArtistAndTitle($request->artist, $request->title, $user);
         $lyrics = $song ? trim((string) $song->lyrics) : '';

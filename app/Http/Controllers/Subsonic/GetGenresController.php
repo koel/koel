@@ -19,7 +19,7 @@ class GetGenresController extends Controller
     ) {}
 
     /** @param User $user */
-    public function __invoke(Authenticatable $user)
+    public function __invoke(Authenticatable $user): SubsonicResponse
     {
         $albumCounts = $this->genreRepository->getAlbumCountsByGenre($user);
 

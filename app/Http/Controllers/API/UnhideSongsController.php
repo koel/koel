@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Repositories\SongRepository;
 use App\Services\HiddenSongService;
 use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Http\Response;
 
 #[RequiresPlus]
 class UnhideSongsController extends Controller
@@ -21,7 +22,7 @@ class UnhideSongsController extends Controller
         private readonly Authenticatable $user,
     ) {}
 
-    public function __invoke(ChangeSongsHiddenStatusRequest $request)
+    public function __invoke(ChangeSongsHiddenStatusRequest $request): Response
     {
         $songs = $this->songRepository->getManyRegardlessOfAccess($request->songs);
         $songs->each(fn (Song $song) => $this->authorize('access', $song));

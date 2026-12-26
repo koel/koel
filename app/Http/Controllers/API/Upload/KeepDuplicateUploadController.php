@@ -9,6 +9,7 @@ use App\Repositories\AlbumRepository;
 use App\Repositories\SongRepository;
 use App\Responses\SongUploadResponse;
 use App\Services\Upload\DuplicateUploadService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Response;
 
 #[DisabledInDemo]
@@ -19,7 +20,7 @@ class KeepDuplicateUploadController extends Controller
         DuplicateUploadService $service,
         SongRepository $songRepository,
         AlbumRepository $albumRepository,
-    ) {
+    ): JsonResponse {
         $this->authorize('own', $duplicateUpload);
 
         $songs = $service->keep(collect([$duplicateUpload]));

@@ -9,6 +9,7 @@ use App\Http\Requests\API\Settings\UpdateAiSettingsRequest;
 use App\Models\User;
 use App\Services\SettingService;
 use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Response;
 use Laravel\Ai\Enums\Lab;
 
@@ -21,7 +22,7 @@ class UpdateAiSettingsController extends Controller
         private readonly Authenticatable $user,
     ) {}
 
-    public function __invoke(UpdateAiSettingsRequest $request)
+    public function __invoke(UpdateAiSettingsRequest $request): JsonResponse
     {
         abort_unless($this->user->hasPermissionTo(Permission::MANAGE_SETTINGS), Response::HTTP_FORBIDDEN);
 

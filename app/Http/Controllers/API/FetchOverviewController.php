@@ -16,6 +16,7 @@ use App\Repositories\PodcastRepository;
 use App\Repositories\RadioStationRepository;
 use App\Repositories\SongRepository;
 use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Collection;
 
 class FetchOverviewController extends Controller
@@ -28,7 +29,7 @@ class FetchOverviewController extends Controller
         PodcastRepository $podcastRepository,
         RadioStationRepository $radioStationRepository,
         Authenticatable $user,
-    ) {
+    ): JsonResponse {
         $recentlyPlayed = $songRepository->getRecentlyPlayed(6, type: PlayableType::SONG);
         $usesPodcasts = (bool) config('koel.podcasts.enabled');
         $usesRadio = (bool) config('koel.radio.enabled');

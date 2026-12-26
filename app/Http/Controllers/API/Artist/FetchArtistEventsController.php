@@ -7,12 +7,13 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\LiveEventResource;
 use App\Models\Artist;
 use App\Services\Integrations\TicketmasterService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 #[RequiresPlus]
 class FetchArtistEventsController extends Controller
 {
-    public function __invoke(Artist $artist, TicketmasterService $ticketmasterService, Request $request)
+    public function __invoke(Artist $artist, TicketmasterService $ticketmasterService, Request $request): JsonResponse
     {
         $this->authorize('access', $artist);
 

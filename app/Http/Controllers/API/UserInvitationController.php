@@ -14,6 +14,7 @@ use App\Models\User;
 use App\Services\Auth\AuthenticationService;
 use App\Services\UserInvitationService;
 use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Response;
 
 class UserInvitationController extends Controller
@@ -42,7 +43,7 @@ class UserInvitationController extends Controller
         }
     }
 
-    public function accept(AcceptUserInvitationRequest $request)
+    public function accept(AcceptUserInvitationRequest $request): JsonResponse
     {
         try {
             $user = $this->invitationService->accept($request->token, $request->name, $request->password);
@@ -53,7 +54,7 @@ class UserInvitationController extends Controller
         }
     }
 
-    public function revoke(RevokeUserInvitationRequest $request)
+    public function revoke(RevokeUserInvitationRequest $request): Response
     {
         $this->authorize('manage', User::class);
 

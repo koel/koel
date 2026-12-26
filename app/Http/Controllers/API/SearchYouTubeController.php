@@ -8,6 +8,7 @@ use App\Models\Song;
 use App\Models\User;
 use App\Services\Integrations\YouTubeService;
 use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Http\JsonResponse;
 
 class SearchYouTubeController extends Controller
 {
@@ -16,7 +17,7 @@ class SearchYouTubeController extends Controller
         private readonly Authenticatable $user,
     ) {}
 
-    public function __invoke(YouTubeSearchRequest $request, Song $song, YouTubeService $youTubeService)
+    public function __invoke(YouTubeSearchRequest $request, Song $song, YouTubeService $youTubeService): JsonResponse
     {
         return response()->json($youTubeService->searchVideosRelatedToSong(
             $song,

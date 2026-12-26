@@ -9,13 +9,14 @@ use App\Models\User;
 use App\Services\SongStorages\Contracts\IssuesPresignedUploadUrls;
 use App\Services\SongStorages\SongStorage;
 use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Response;
 
 #[DisabledInDemo]
 class PresignUploadController extends Controller
 {
     /** @param User $user */
-    public function __invoke(SongStorage $storage, PresignUploadRequest $request, Authenticatable $user)
+    public function __invoke(SongStorage $storage, PresignUploadRequest $request, Authenticatable $user): JsonResponse
     {
         $this->authorize('upload', User::class);
         $storage->assertSupported();

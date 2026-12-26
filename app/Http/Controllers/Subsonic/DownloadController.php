@@ -8,6 +8,7 @@ use App\Repositories\SongRepository;
 use App\Services\DownloadService;
 use Illuminate\Container\Attributes\Config;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 
 class DownloadController extends Controller
@@ -19,7 +20,7 @@ class DownloadController extends Controller
         private readonly bool $downloadAllowed,
     ) {}
 
-    public function __invoke(IdRequest $request)
+    public function __invoke(IdRequest $request): Response
     {
         throw_unless($this->downloadAllowed, AccessDeniedHttpException::class);
 

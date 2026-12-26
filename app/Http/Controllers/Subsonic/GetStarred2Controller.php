@@ -23,7 +23,7 @@ class GetStarred2Controller extends Controller
     ) {}
 
     /** @param User $user */
-    public function __invoke(Authenticatable $user)
+    public function __invoke(Authenticatable $user): SubsonicResponse
     {
         $artists = $this->artistRepository->getFavorites(user: $user)->loadCount('albums');
         $albums = $this->albumRepository->getFavorites(user: $user)->loadCount('songs')->loadSum('songs', 'length');

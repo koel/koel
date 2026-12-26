@@ -31,6 +31,7 @@ use App\Services\QueueService;
 use App\Services\SettingService;
 use App\Services\SongStorages\Contracts\IssuesPresignedUploadUrls;
 use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Http\JsonResponse;
 
 class FetchInitialDataController extends Controller
 {
@@ -47,7 +48,7 @@ class FetchInitialDataController extends Controller
         SettingService $settingService,
         YouTubeService $youTubeService,
         Authenticatable $user,
-    ) {
+    ): JsonResponse {
         $licenseStatus = $licenseService->getStatus();
         $aiSettings = $settingService->getAiSettings($user->organization);
         $managesSettings = $user->hasPermissionTo(Permission::MANAGE_SETTINGS);

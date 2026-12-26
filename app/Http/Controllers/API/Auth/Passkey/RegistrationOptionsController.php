@@ -8,6 +8,7 @@ use App\Http\Requests\API\Auth\Passkey\PasskeyRegistrationOptionsRequest;
 use App\Models\User;
 use App\Services\Auth\PasskeyService;
 use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Http\JsonResponse;
 
 class RegistrationOptionsController extends Controller
 {
@@ -17,7 +18,7 @@ class RegistrationOptionsController extends Controller
 
     /** @param User $user */
     #[DisabledInDemo]
-    public function __invoke(PasskeyRegistrationOptionsRequest $request, Authenticatable $user)
+    public function __invoke(PasskeyRegistrationOptionsRequest $request, Authenticatable $user): JsonResponse
     {
         if ($request->has('credential')) {
             $this->passkeyService->confirmIdentityWithPasskey($user, $request->credential());

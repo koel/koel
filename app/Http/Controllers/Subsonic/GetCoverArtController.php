@@ -10,6 +10,9 @@ use App\Repositories\ArtistRepository;
 use App\Repositories\PlaylistRepository;
 use App\Repositories\PodcastRepository;
 use App\Services\Image\ImageStorage;
+use Illuminate\Http\RedirectResponse;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class GetCoverArtController extends Controller
 {
@@ -21,7 +24,7 @@ class GetCoverArtController extends Controller
         private readonly ImageStorage $imageStorage,
     ) {}
 
-    public function __invoke(IdRequest $request)
+    public function __invoke(IdRequest $request): RedirectResponse|StreamedResponse|BinaryFileResponse
     {
         $album = $this->albumRepository->findOne($request->id);
         $artist = $album ? null : $this->artistRepository->findOne($request->id);

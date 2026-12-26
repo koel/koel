@@ -15,7 +15,7 @@ class DeletePlaylistController extends Controller
         private readonly PlaylistService $playlistService,
     ) {}
 
-    public function __invoke(IdRequest $request)
+    public function __invoke(IdRequest $request): SubsonicResponse
     {
         $playlist = $this->playlistRepository->getOne($request->id);
         $this->authorize('delete', $playlist);

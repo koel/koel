@@ -16,6 +16,7 @@ use App\Services\SongStorages\Contracts\IssuesPresignedUploadUrls;
 use App\Services\SongStorages\SongStorage;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Foundation\Bus\PendingDispatch;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Response;
 
 #[DisabledInDemo]
@@ -28,7 +29,7 @@ class CompletePresignedUploadController extends Controller
         SongRepository $songRepository,
         CompletePresignedUploadRequest $request,
         Authenticatable $user,
-    ) {
+    ): Response|JsonResponse {
         $this->authorize('upload', User::class);
         $storage->assertSupported();
 

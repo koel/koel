@@ -9,6 +9,7 @@ use App\Models\Song;
 use App\Models\User;
 use App\Services\Streamer\AudioUrlSigner;
 use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Http\JsonResponse;
 
 class FetchSongPlayUrlController extends Controller
 {
@@ -20,7 +21,7 @@ class FetchSongPlayUrlController extends Controller
         Song $song,
         AudioUrlSigner $signer,
         Authenticatable $user,
-    ) {
+    ): JsonResponse {
         $this->authorize('access', $song);
 
         return response()->json([

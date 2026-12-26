@@ -22,7 +22,7 @@ class GetMusicDirectoryController extends Controller
     ) {}
 
     /** @param User $user */
-    public function __invoke(IdRequest $request, Authenticatable $user)
+    public function __invoke(IdRequest $request, Authenticatable $user): SubsonicResponse
     {
         $album = $this->albumRepository->findOne($request->id);
 

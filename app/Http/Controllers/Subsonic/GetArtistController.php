@@ -21,7 +21,7 @@ class GetArtistController extends Controller
     ) {}
 
     /** @param User $user */
-    public function __invoke(IdRequest $request, Authenticatable $user)
+    public function __invoke(IdRequest $request, Authenticatable $user): SubsonicResponse
     {
         $artist = $this->artistRepository->getOne($request->id);
 

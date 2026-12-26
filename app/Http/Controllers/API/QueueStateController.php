@@ -8,6 +8,7 @@ use App\Http\Resources\QueueStateResource;
 use App\Models\User;
 use App\Services\QueueService;
 use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Http\Response;
 
 class QueueStateController extends Controller
 {
@@ -22,7 +23,7 @@ class QueueStateController extends Controller
         return QueueStateResource::make($this->queueService->getQueueState($this->user));
     }
 
-    public function update(UpdateQueueStateRequest $request)
+    public function update(UpdateQueueStateRequest $request): Response
     {
         $this->queueService->updateQueueState($this->user, $request->songs);
 

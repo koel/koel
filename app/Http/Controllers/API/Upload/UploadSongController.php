@@ -18,6 +18,7 @@ use App\Responses\SongUploadResponse;
 use App\Services\SongStorages\SongStorage;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Foundation\Bus\PendingDispatch;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Response;
 
 #[DisabledInDemo]
@@ -30,7 +31,7 @@ class UploadSongController extends Controller
         SongRepository $songRepository,
         UploadSongRequest $request,
         Authenticatable $user,
-    ) {
+    ): Response|JsonResponse {
         $this->authorize('upload', User::class);
         $storage->assertSupported();
 

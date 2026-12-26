@@ -17,7 +17,7 @@ class GetNewestPodcastsController extends Controller
     ) {}
 
     /** @param User $user */
-    public function __invoke(GetNewestPodcastsRequest $request, Authenticatable $user)
+    public function __invoke(GetNewestPodcastsRequest $request, Authenticatable $user): SubsonicResponse
     {
         $episodes = $this->songRepository->getNewestEpisodesForUser($request->count, $user);
 
