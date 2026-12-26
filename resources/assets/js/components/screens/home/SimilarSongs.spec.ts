@@ -13,9 +13,10 @@ describe('similarSongs.vue', () => {
     await waitFor(() => expect(screen.getAllByTestId('song-card')).toHaveLength(6))
   })
 
-  it('hides when no similar songs', () => {
+  it('keeps the section without similar songs', () => {
     overviewStore.state.similarSongs = []
     h.render(Component)
-    expect(screen.queryByRole('heading')).toBeNull()
+    screen.getByRole('heading')
+    expect(screen.queryByTestId('song-card')).toBeNull()
   })
 })

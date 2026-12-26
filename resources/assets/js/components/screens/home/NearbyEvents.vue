@@ -1,5 +1,5 @@
 <template>
-  <ShelfSection v-if="loading || events.length">
+  <ShelfSection>
     <template #header>Nearby Upcoming Events</template>
     <ul
       v-if="loading"
@@ -17,9 +17,12 @@
         </span>
       </li>
     </ul>
-    <ul v-else class="grid grid-cols-1 md:grid-cols-2 gap-1">
-      <NearbyEventItem v-for="event in events" :key="event.id" :event />
-    </ul>
+    <template v-else>
+      <ul v-if="events.length" class="grid grid-cols-1 md:grid-cols-2 gap-1">
+        <NearbyEventItem v-for="event in events" :key="event.id" :event />
+      </ul>
+      <p v-else>No upcoming events nearby.</p>
+    </template>
   </ShelfSection>
 </template>
 
