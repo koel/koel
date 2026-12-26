@@ -1,6 +1,6 @@
 <template>
   <FooterButton
-    :class="[droppable && 'droppable', inListeningSession && 'text-k-highlight']"
+    :class="[droppable && 'droppable', queueStore.state.isShared && 'text-k-highlight']"
     class="queue-btn"
     @click.prevent="showQueue"
     @dragleave.prevent="onDragLeave"
@@ -15,12 +15,11 @@
 
 <script setup lang="ts">
 import { faListOl } from '@fortawesome/free-solid-svg-icons'
-import { computed, ref } from 'vue'
+import { ref } from 'vue'
 import { useDroppable } from '@/composables/useDragAndDrop'
 import { useRouter } from '@/composables/useRouter'
 import { useMessageToaster } from '@/composables/useMessageToaster'
 import { queueStore } from '@/stores/queueStore'
-import { listenTogetherService } from '@/services/listenTogetherService'
 import { pluralize } from '@/utils/formatters'
 
 import FooterButton from '@/components/layout/app-footer/FooterButton.vue'
@@ -38,7 +37,6 @@ const { acceptsDrop, resolveDroppedItems } = useDroppable([
 ])
 
 const droppable = ref(false)
-const inListeningSession = computed(() => Boolean(listenTogetherService.state.session))
 
 const onDragEnter = (event: DragEvent) => (droppable.value = acceptsDrop(event))
 const onDragLeave = (e: DragEvent) => {
