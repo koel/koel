@@ -51,13 +51,15 @@ func inVietnam(online *httpclienttest.Fake) *httpclienttest.Fake {
 	return online.Respond("api.ipinfo.io/*", httpclienttest.JSON(object{"country_code": "VN"}))
 }
 
-func TestNearbyEventsAreTheSoonestOfTheMostPlayedArtists(t *testing.T) {
-	client := ticketmasterClient(t)
+func TestNearbyEventsAreTheUpcomingOnesOfTheMostPlayedArtistsSoonestFirst(t *testing.T) {
+	client := ticketmasterClient(t).TravelTo(time.Date(2027, 1, 5, 23, 0, 0, 0, time.UTC))
 	inVietnam(httpclienttest.New(client).PreventStrayRequests()).
 		Respond("*/attractions.json*keyword=Radiohead*", attractionNamed("radiohead", "Radiohead")).
 		Respond("*/attractions.json*keyword=Muse*", attractionNamed("muse", "Muse")).
 		Respond("*/events.json*attractionId=radiohead*countryCode=VN*",
-			ticketmasterEvents(eventOn("festival", "2027-01-07"), eventOn("radiohead-tour", "2027-01-05"))).
+			ticketmasterEvents(
+				eventOn("festival", "2027-01-07"), eventOn("radiohead-tour", "2027-01-05"), eventOn("past-tour", "2027-01-04"),
+			)).
 		Respond("*/events.json*attractionId=muse*countryCode=VN*",
 			ticketmasterEvents(eventOn("festival", "2027-01-07"), eventOn("muse-tour", "2027-01-06")))
 	user := client.Create(factories.User)

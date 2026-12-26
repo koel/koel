@@ -31,8 +31,8 @@ func TestAnArtistsEventsAreLookedForInTheVisitorsCountryFirst(t *testing.T) {
 	online := httpclienttest.New(client).PreventStrayRequests().
 		Respond("api.ipinfo.io/*", httpclienttest.JSON(object{"country_code": "VN"})).
 		Respond("*/attractions.json*", foundAttractions).
-		Respond("*/events.json*attractionId=band*countryCode=VN*", httpclienttest.JSON(object{"page": object{"totalElements": 0}})).
-		Respond("*/events.json*attractionId=band*", httpclienttest.JSON(object{"_embedded": object{"events": []object{{
+		Respond("*/events.json*attractionId=band*countryCode=VN*sort=date%2Casc*", httpclienttest.JSON(object{"page": object{"totalElements": 0}})).
+		Respond("*/events.json*attractionId=band*sort=date%2Casc*", httpclienttest.JSON(object{"_embedded": object{"events": []object{{
 			"id": "event", "name": "Tour", "url": "https://tickets.example.com",
 			"images": []object{{"url": "https://tickets.example.com/image.png"}},
 			"dates": object{

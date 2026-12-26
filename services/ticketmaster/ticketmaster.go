@@ -103,6 +103,7 @@ func FindNearbyEvents(ctx context.Context, viewer repositories.Viewer, ip string
 	}
 
 	countryCode := countryCodeOfVisitor(ctx, ip)
+	now := clock.Now(ctx)
 	uncachedLeft := nearbyUncachedArtistLimit
 	seen := map[string]bool{}
 	var found []ArtistEvent
@@ -116,7 +117,7 @@ func FindNearbyEvents(ctx context.Context, viewer repositories.Viewer, ip string
 		}
 
 		for _, event := range findEventsIn(ctx, artist.Name(), countryCode) {
-			if seen[event.ID] || startOf(event).IsZero() {
+			if seen[event.ID] || !isUpcoming(event, now) {
 				continue
 			}
 			seen[event.ID] = true
@@ -127,6 +128,18 @@ func FindNearbyEvents(ctx context.Context, viewer repositories.Viewer, ip string
 	slices.SortStableFunc(found, func(a, b ArtistEvent) int { return startOf(a.Event).Compare(startOf(b.Event)) })
 
 	return found[:min(len(found), nearbyEventLimit)], nil
+}
+
+// isUpcoming keeps an event until its start day is over, as the start is the venue's local time.
+func isUpcoming(event values.LiveEvent, now time.Time) bool {
+	start := startOf(event)
+	if start.IsZero() {
+		return false
+	}
+
+	year, month, day := start.Date()
+
+	return time.Date(year, month, day+1, 0, 0, 0, 0, start.Location()).After(now)
 }
 
 func startOf(event values.LiveEvent) time.Time {
@@ -174,7 +187,7 @@ func findEventsIn(ctx context.Context, artistName, countryCode string) []values.
 			return nil, err
 		}
 
-		query := url.Values{"attractionId": {attractionID}, "classificationName[0]": {"Music"}}
+		query := url.Values{"attractionId": {attractionID}, "classificationName[0]": {"Music"}, "sort": {"date,asc"}}
 		if countryCode != "" {
 			query.Set("countryCode", countryCode)
 		}
