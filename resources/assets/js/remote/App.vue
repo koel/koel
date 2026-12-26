@@ -20,6 +20,7 @@
       <Auth @logged-in="onUserLoggedIn" />
     </div>
 
+    <DialogBox ref="dialog" />
     <MessageToaster ref="toaster" />
     <UpdateNotification />
   </div>
@@ -34,8 +35,9 @@ import { userStore } from '@/stores/userStore'
 import { isSong } from '@/utils/typeGuards'
 import { logger } from '@/utils/logger'
 import type { RemoteState } from '@/remote/types'
-import { MessageToasterKey } from '@/config/symbols'
+import { DialogBoxKey, MessageToasterKey } from '@/config/symbols'
 
+import DialogBox from '@/components/ui/DialogBox.vue'
 import UpdateNotification from '@/components/ui/system-notices/UpdateNotification.vue'
 import MessageToaster from '@/components/ui/message-toaster/MessageToaster.vue'
 
@@ -54,6 +56,9 @@ const state = reactive<RemoteState>({
 })
 
 provide('state', state)
+
+const dialog = ref<InstanceType<typeof DialogBox>>()
+provide(DialogBoxKey, dialog)
 
 const toaster = ref<InstanceType<typeof MessageToaster>>()
 provide(MessageToasterKey, toaster)
