@@ -12,30 +12,17 @@ parameters:
     level: 5
 
     ignoreErrors:
-        - '#\(App\\Models\\User(\|null)?\) does not accept Illuminate\\Contracts\\Auth\\Authenticatable#'
-        - '#PHPDoc tag @return with type array\|Illuminate\\Support\\Collection is not subtype of native type Illuminate\\Support\\Collection#'
         - '#Unsafe usage of new static#'
         - '#is not subtype of native type (Illuminate\\Support|Illuminate\\Database\\Eloquent)\\Collection#'
-        - '#expects Countable\|iterable, Illuminate\\Contracts\\Pagination\\LengthAwarePaginator given#'
-        - '#expects App\\Models\\User\|null, Illuminate\\Contracts\\Auth\\Authenticatable\|null given#'
-        - '#Call to an undefined method Illuminate\\Filesystem\\FilesystemAdapter::getAdapter\(\)#'
         - '#Call to an undefined method Mockery\\ExpectationInterface|Mockery\\HigherOrderMessage::with\(\)#'
-        - '#Call to private method .*\(\) of parent class Illuminate\\Database\\Eloquent\\Builder<Illuminate\\Database\\Eloquent\\Model>#'
         - '#should return App\\Models\\.*(\|null)? but returns .*Illuminate\\Database\\Eloquent\\Model(\|null)?#'
-        # Laravel factories allow declaration of dynamic methods as "states"
-        - '#Call to an undefined method Illuminate\\Database\\Eloquent\\Factories\\Factory::#'
         # Subsonic test macros registered in Tests\Feature\Subsonic\SubsonicTestCase
         - '#Call to an undefined method Illuminate\\Testing\\TestResponse::assertSubsonic(Ok|ErrorCode)\(\)#'
-        - '#expects App\\Models\\User\|null, Illuminate\\Database\\Eloquent\\Collection\|Illuminate\\Database\\Eloquent\\Model given#'
-        - '#expects App\\Models\\[a-zA-Z]*, Illuminate\\Database\\Eloquent\\Model\|null given#'
-        - '#Method App\\Models\\.*::query\(\) should return App\\Builders\\.*Builder but returns Illuminate\\Database\\Eloquent\\Builder<Illuminate\\Database\\Eloquent\\Model>#'
         - '#Parameter \#1 \$callback of method Illuminate\\Support\\Collection<int,Illuminate\\Database\\Eloquent\\Model>::each\(\) expects callable\(Illuminate\\Database\\Eloquent\\Model, int\)#'
         - '#Access to an undefined property Illuminate\\Database\\Eloquent\\Model::#'
         - '#Unknown parameter \$(type|user) in call to static method App\\Models\\Song::query\(\)#'
         - "#Called 'modelKeys' on Laravel collection, but could have been retrieved as a query#"
         - '#expects App\\Models\\.*, Illuminate\\Database\\Eloquent\\Model given#'
-        - '#Static method App\\Models\\Song::query\(\) invoked with 1 parameter, 0 required#'
-        - '#expects callable\(Illuminate\\Database\\Eloquent\\Model, int\): mixed, Closure\(App\\Models\\.*\): void given#'
         - "#Called 'env' outside of the config directory which returns null#"
         -
           message: '#expects .*, Mockery\\MockInterface given#'
@@ -46,5 +33,3 @@ parameters:
 
     excludePaths:
         - ./routes/console.php
-
-    reportUnmatchedIgnoredErrors: false
