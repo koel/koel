@@ -57,6 +57,7 @@ import (
 	"app/http/handlers/listeningsessionsongs"
 	"app/http/handlers/listeningstatistics"
 	"app/http/handlers/mediapathsettings"
+	"app/http/handlers/nearbyevents"
 	"app/http/handlers/onetimetokens"
 	"app/http/handlers/othersessions"
 	"app/http/handlers/overview"
@@ -257,6 +258,8 @@ func albumAndArtistRoutes(route *routing.Router) {
 	route.Delete("/artists/{artist}/radio", playlistradios.Destroy(playlistradios.Artist))
 	route.Get("/artists/{artist}/information", artistinformation.Show)
 	route.Get("/artists/{artist}/events", artistevents.Index).
+		Middleware(middleware.TicketmasterEnabled, middleware.RequiresPlus(http.StatusNotFound))
+	route.Get("/nearby-events", nearbyevents.Index).
 		Middleware(middleware.TicketmasterEnabled, middleware.RequiresPlus(http.StatusNotFound))
 }
 

@@ -57,11 +57,13 @@ import { userStore } from '@/stores/userStore'
 import { useRouter } from '@/composables/useRouter'
 import { useModal } from '@/composables/useModal'
 import { useErrorHandler } from '@/composables/useErrorHandler'
+import { useThirdPartyServices } from '@/composables/useThirdPartyServices'
 
 import RecentlyPlayedPlayables from '@/components/screens/home/RecentlyPlayedPlayables.vue'
 import AlbumArtistShelf from '@/components/screens/home/AlbumArtistShelf.vue'
 import PlayableShelf from '@/components/screens/home/PlayableShelf.vue'
 import SimilarSongs from '@/components/screens/home/SimilarSongs.vue'
+import NearbyEvents from '@/components/screens/home/NearbyEvents.vue'
 import ScreenHeader from '@/components/ui/ScreenHeader.vue'
 import ScreenEmptyState from '@/components/ui/ScreenEmptyState.vue'
 import BtnScrollToTop from '@/components/ui/BtnScrollToTop.vue'
@@ -76,6 +78,8 @@ export interface HomeBlock {
   component: Component
   props?: Record<string, unknown>
 }
+
+const { useTicketmaster } = useThirdPartyServices()
 
 const blocks = computed(() =>
   applyFilters<HomeBlock[]>(Filter.HOME_BLOCKS, [
@@ -105,6 +109,9 @@ const blocks = computed(() =>
       component: AlbumArtistShelf,
       props: { header: 'Top Artists', stateKey: 'mostPlayedArtists', emptyText: 'No artists found.' },
     },
+    ...(useTicketmaster.value
+      ? [{ id: 'nearby-events', label: 'Nearby Upcoming Events', component: NearbyEvents }]
+      : []),
     {
       id: 'recently-added-songs',
       label: 'New Songs',

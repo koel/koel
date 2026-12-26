@@ -9,6 +9,7 @@ declare module 'factoria' {
       'album-track': AlbumTrack
       artist: Artist
       'artist-info': ArtistInfo
+      'artist-live-event': ArtistLiveEvent
       embed: Embed
       episode: Episode
       favorite: Favorite
