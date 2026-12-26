@@ -117,4 +117,64 @@ class MediaBrowserTest extends TestCase
         self::assertSame(0, Folder::query()->where('path', 'etc')->count());
         self::assertSame(0, Folder::query()->where('path', 'etc/passwd-themed')->count());
     }
+
+    #[Test]
+    public function deleteEmptyFoldersDeletesAFolderAndTheParentsLeftEmpty(): void
+    {
+        $music = Folder::factory()->createOne(['path' => 'Music']);
+        $rock = Folder::factory()->for($music, 'parent')->createOne(['path' => 'Music/Rock']);
+        $empty = Folder::factory()->for($rock, 'parent')->createOne(['path' => 'Music/Rock/Empty']);
+
+        $this->browser->deleteEmptyFolders();
+
+        self::assertModelMissing($empty);
+        self::assertModelMissing($rock);
+        self::assertModelMissing($music);
+    }
+
+    #[Test]
+    public function deleteEmptyFoldersKeepsAFolderWithSongs(): void
+    {
+        $folder = Folder::factory()->createOne();
+        Song::factory()->for($folder)->createOne();
+
+        $this->browser->deleteEmptyFolders();
+
+        self::assertModelExists($folder);
+    }
+
+    #[Test]
+    public function deleteEmptyFoldersKeepsAFolderWhoseSubfolderHasSongs(): void
+    {
+        $music = Folder::factory()->createOne(['path' => 'Music']);
+        $rock = Folder::factory()->for($music, 'parent')->createOne(['path' => 'Music/Rock']);
+        Song::factory()->for($rock)->createOne();
+
+        $this->browser->deleteEmptyFolders();
+
+        self::assertModelExists($music);
+        self::assertModelExists($rock);
+    }
+
+    #[Test]
+    public function deleteEmptyFoldersForgetsTheDeletedFolders(): void
+    {
+        Setting::set('media_path', $this->mediaPath);
+        $song = Song::factory()->createOne([
+            'path' => "$this->mediaPath/foo/bar.mp3",
+            'storage' => SongStorageType::LOCAL,
+        ]);
+        $this->browser->maybeCreateFolderStructureForSong($song);
+        $song->delete();
+
+        $this->browser->deleteEmptyFolders();
+
+        $newSong = Song::factory()->createOne([
+            'path' => "$this->mediaPath/foo/baz.mp3",
+            'storage' => SongStorageType::LOCAL,
+        ]);
+        $this->browser->maybeCreateFolderStructureForSong($newSong);
+
+        self::assertModelExists($newSong->folder);
+    }
 }

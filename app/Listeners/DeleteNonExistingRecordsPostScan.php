@@ -6,6 +6,7 @@ use App\Events\MediaScanCompleted;
 use App\Repositories\SongRepository;
 use App\Services\LibraryManager;
 use App\Services\LibrarySummaryService;
+use App\Services\MediaBrowser;
 use Illuminate\Support\Facades\Log;
 
 readonly class DeleteNonExistingRecordsPostScan
@@ -14,6 +15,7 @@ readonly class DeleteNonExistingRecordsPostScan
         private SongRepository $songRepository,
         private LibraryManager $libraryManager,
         private LibrarySummaryService $librarySummaryService,
+        private MediaBrowser $mediaBrowser,
     ) {}
 
     public function handle(MediaScanCompleted $event): void
@@ -41,6 +43,7 @@ readonly class DeleteNonExistingRecordsPostScan
         }
 
         $this->libraryManager->prune();
+        $this->mediaBrowser->deleteEmptyFolders();
     }
 
     /**

@@ -6,6 +6,7 @@ use App\Enums\SongStorageType;
 use App\Events\MediaScanCompleted;
 use App\Listeners\DeleteNonExistingRecordsPostScan;
 use App\Models\Album;
+use App\Models\Folder;
 use App\Models\Song;
 use App\Services\LibrarySummaryService;
 use App\Services\Scanners\ScannedFileService;
@@ -130,6 +131,18 @@ class DeleteNonExistingRecordsPostSyncTest extends TestCase
 
         self::assertModelMissing($album);
         self::assertModelMissing($artist);
+    }
+
+    #[Test]
+    public function deletesFoldersLeftEmptyByTheScan(): void
+    {
+        $folder = Folder::factory()->createOne();
+        Song::factory()->for($folder)->createOne();
+        $keptSong = Song::factory()->createOne();
+
+        $this->listener->handle($this->recordScan(ScanResult::success($keptSong->path)));
+
+        self::assertModelMissing($folder);
     }
 
     #[Test]

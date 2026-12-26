@@ -98,6 +98,12 @@ class FolderRepository extends Repository
         return $allIds;
     }
 
+    /** @return array<string> */
+    public function getIdsOfEmptyLeaves(): array
+    {
+        return Folder::query()->doesntHave('songs')->doesntHave('subfolders')->pluck('id')->all();
+    }
+
     public function getByPaths(array $paths, ?User $scopedUser = null): Collection
     {
         $hashes = array_map(self::pathToHash(...), $paths);
