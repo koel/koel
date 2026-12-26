@@ -98,7 +98,7 @@ func FindEvents(ctx context.Context, artist models.Artist, ip string) (events []
 // first. Only a few artists whose events aren't cached yet are looked up, so the list fills over a few visits.
 func FindNearbyEvents(ctx context.Context, viewer repositories.Viewer, ip string) ([]ArtistEvent, error) {
 	artists, err := repositories.GetMostPlayedArtists(ctx, viewer, nearbyArtistCount)
-	if err != nil {
+	if err != nil || len(artists) == 0 {
 		return nil, err
 	}
 

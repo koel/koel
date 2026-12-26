@@ -146,6 +146,13 @@ func TestAnArtistTicketmasterDoesNotKnowIsLookedUpOnce(t *testing.T) {
 	}
 }
 
+func TestNearbyEventsDoNotLocateAVisitorWhoHasPlayedNothing(t *testing.T) {
+	client := ticketmasterClient(t)
+	httpclienttest.New(client).PreventStrayRequests()
+
+	tests.LogIn(client).Get("/api/nearby-events").AssertOK().AssertNothingReported().AssertJSON([]object{})
+}
+
 func TestNearbyEventsAreMissingWithoutATicketmasterKey(t *testing.T) {
 	client := tests.Plus(tests.New(t))
 
