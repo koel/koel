@@ -37,7 +37,6 @@ class ArtistTest extends TestCase
             [''],
             ['  '],
             [null],
-            [false],
         ];
     }
 

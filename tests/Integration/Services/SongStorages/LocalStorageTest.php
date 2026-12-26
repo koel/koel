@@ -10,9 +10,7 @@ use App\Models\Setting;
 use App\Models\Song;
 use App\Services\SongStorages\LocalStorage;
 use App\Services\Upload\UploadPathClaims;
-use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\File;
-use Mockery;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -37,7 +35,7 @@ class LocalStorageTest extends TestCase
         Setting::set('media_path', '');
 
         $this->expectException(MediaPathNotSetException::class);
-        $this->service->storeUploadedFile(Mockery::mock(UploadedFile::class), create_user());
+        $this->service->storeUploadedFile(artifact_path('tmp/random/full.mp3'), create_user());
     }
 
     #[Test]

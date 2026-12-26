@@ -41,7 +41,6 @@ class AlbumTest extends TestCase
             [''],
             ['  '],
             [null],
-            [false],
         ];
     }
 

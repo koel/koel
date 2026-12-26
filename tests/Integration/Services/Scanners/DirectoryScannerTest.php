@@ -40,7 +40,7 @@ class DirectoryScannerTest extends TestCase
 
     private function path(string $subPath): string
     {
-        return realpath($this->mediaPath . $subPath);
+        return realpath($this->mediaPath) . $subPath;
     }
 
     #[Test]
