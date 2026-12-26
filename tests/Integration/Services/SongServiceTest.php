@@ -205,7 +205,7 @@ class SongServiceTest extends TestCase
 
         $result = $this->service->updateSongs([$song1->id, $song2->id], $data);
 
-        self::assertEquals(2, $result->updatedSongs->count());
+        self::assertCount(2, $result->updatedSongs);
 
         /** @var Song $updatedSong */
         foreach ($result->updatedSongs as $updatedSong) {

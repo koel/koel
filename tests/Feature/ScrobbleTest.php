@@ -22,7 +22,7 @@ class ScrobbleTest extends TestCase
         Dispatcher::expects('dispatch')->andReturnUsing(function (ScrobbleJob $job) use ($song, $user): void {
             $this->assertTrue($song->is($job->song));
             $this->assertTrue($user->is($job->user));
-            self::assertEquals(100, $job->timestamp);
+            self::assertSame(100, $job->timestamp);
         });
 
         $this->postAs("/api/songs/{$song->id}/scrobble", ['timestamp' => 100], $user)->assertNoContent();
@@ -37,7 +37,7 @@ class ScrobbleTest extends TestCase
         Dispatcher::expects('dispatch')->andReturnUsing(function (ScrobbleJob $job) use ($song, $user): void {
             $this->assertTrue($song->is($job->song));
             $this->assertTrue($user->is($job->user));
-            self::assertEquals(100, $job->timestamp);
+            self::assertSame(100, $job->timestamp);
         });
 
         $this->postAs("/api/songs/{$song->id}/scrobble", ['timestamp' => 100], $user)->assertNoContent();

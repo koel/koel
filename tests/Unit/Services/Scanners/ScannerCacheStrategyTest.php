@@ -57,7 +57,7 @@ class ScannerCacheStrategyTest extends TestCase
         for ($i = 1; $i <= 3; $i++) {
             $key = 'k' . $i;
             $val = $i;
-            $this->cache->remember($key, static fn () => $val);
+            $this->cache->remember($key, static fn (): int => $val);
         }
 
         // Last entry before eviction

@@ -4,6 +4,7 @@ namespace Tests\Integration\Http\Resources;
 
 use App\Http\Resources\FolderResource;
 use App\Models\Folder;
+use App\Models\User;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -60,7 +61,7 @@ class FolderResourceTest extends TestCase
         $folder = Folder::factory()->createOne(['path' => '__KOEL_UPLOADS_$' . $alice->id . '__']);
 
         $request = Request::create('/');
-        $request->setUserResolver(static fn () => $alice);
+        $request->setUserResolver(static fn (): User => $alice);
 
         $rendered = (new FolderResource($folder))->toArray($request);
 

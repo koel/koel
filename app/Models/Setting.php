@@ -55,6 +55,6 @@ class Setting extends Model implements AuditableContract
             return;
         }
 
-        self::query()->updateOrCreate(['key' => $key, 'organization_id' => $organization?->id], compact('value'));
+        self::query()->updateOrCreate(['key' => $key, 'organization_id' => $organization?->id], ['value' => $value]);
     }
 }

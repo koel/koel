@@ -128,8 +128,8 @@ class AppServiceProvider extends ServiceProvider
         Passkeys::useUserModel(User::class);
         Passkeys::usePasskeyModel(Passkey::class);
 
-        if (class_exists('Laravel\Tinker\TinkerServiceProvider')) {
-            $this->app->register('Laravel\Tinker\TinkerServiceProvider');
+        if (class_exists(\Laravel\Tinker\TinkerServiceProvider::class)) {
+            $this->app->register(\Laravel\Tinker\TinkerServiceProvider::class);
         }
     }
 

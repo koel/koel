@@ -24,7 +24,7 @@ class ProfileController extends Controller
         return UserResource::make($this->user);
     }
 
-    #[DisabledInDemo(Response::HTTP_NO_CONTENT)]
+    #[DisabledInDemo(code: Response::HTTP_NO_CONTENT)]
     public function update(ProfileUpdateRequest $request)
     {
         return UserResource::make($this->userService->updateOwnProfile($this->user, $request->toDto()));

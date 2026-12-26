@@ -119,7 +119,10 @@ final class SmartPlaylistQueryModifier
         return $likeIsAlreadyCaseInsensitive ? $column : "$column COLLATE NOCASE";
     }
 
-    /** @inheritdoc */
+    /**
+     * @inheritdoc
+     * @param array<int, mixed> $value
+     */
     private static function generateRawParameters(string $column, Operator $operator, array $value): array|Closure
     {
         // For raw parameters like those for play count, we need to use raw SQL clauses (whereRaw).
@@ -140,6 +143,9 @@ final class SmartPlaylistQueryModifier
         };
     }
 
+    /**
+     * @param array<int, mixed> $value
+     */
     private static function generateEloquentParameters(string $column, Operator $operator, array $value): array|Closure
     {
         return match ($operator) {

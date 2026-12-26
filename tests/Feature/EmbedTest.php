@@ -51,21 +51,30 @@ class EmbedTest extends TestCase
                 static function (): array {
                     $song = Song::factory()->createOne();
 
-                    return [Embed::factory()->for($song->owner)->embedding($song)->createOne(), $song];
+                    return [
+                        Embed::factory()->for($song->owner)->embedding($song)->createOne(),
+                        $song,
+                    ];
                 },
             ],
             'album' => [
                 static function (): array {
                     $song = Song::factory()->createOne();
 
-                    return [Embed::factory()->for($song->owner)->embedding($song->album)->createOne(), $song];
+                    return [
+                        Embed::factory()->for($song->owner)->embedding($song->album)->createOne(),
+                        $song,
+                    ];
                 },
             ],
             'artist' => [
                 static function (): array {
                     $song = Song::factory()->createOne();
 
-                    return [Embed::factory()->for($song->owner)->embedding($song->artist)->createOne(), $song];
+                    return [
+                        Embed::factory()->for($song->owner)->embedding($song->artist)->createOne(),
+                        $song,
+                    ];
                 },
             ],
             'playlist' => [
@@ -74,7 +83,10 @@ class EmbedTest extends TestCase
                     $song = Song::factory()->for($playlist->owner, 'owner')->createOne();
                     $playlist->addPlayables($song);
 
-                    return [Embed::factory()->for($playlist->owner)->embedding($playlist)->createOne(), $song];
+                    return [
+                        Embed::factory()->for($playlist->owner)->embedding($playlist)->createOne(),
+                        $song,
+                    ];
                 },
             ],
         ];

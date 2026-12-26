@@ -21,7 +21,6 @@ class MacroProvider extends ServiceProvider
     public function boot(): void
     {
         Collection::macro('orderByArray', function (array $orderBy, string $key = 'id') {
-            /** @var Collection $this */
             $positions = array_flip(array_values(array_unique($orderBy)));
 
             return $this->sortBy(static fn ($item): ?int => $positions[$item->{$key}] ?? null)->values();
@@ -32,7 +31,6 @@ class MacroProvider extends ServiceProvider
             array $values,
             int $chunkSize = MacroProvider::WHERE_IN_CHUNK_SIZE,
         ): EloquentCollection {
-            /** @var Builder $this */
             $models = collect(array_unique($values))
                 ->chunk($chunkSize)
                 ->flatMap(fn (Collection $chunk): EloquentCollection => (clone $this)->whereIn($column, $chunk)->get());
@@ -45,14 +43,12 @@ class MacroProvider extends ServiceProvider
             array $values,
             int $chunkSize = MacroProvider::WHERE_IN_CHUNK_SIZE,
         ): int {
-            /** @var Builder $this */
             return collect(array_unique($values))
                 ->chunk($chunkSize)
                 ->sum(fn (Collection $chunk): int => (clone $this)->whereIn($column, $chunk)->count());
         });
 
         Builder::macro('logSql', function (): Builder {
-            /** @var Builder $this */
             Log::info($this->toSql());
 
             return $this;
@@ -109,7 +105,6 @@ class MacroProvider extends ServiceProvider
             );
 
             TestResponse::macro('log', function (string $file = 'test-response.json'): TestResponse {
-                /** @var TestResponse $this */
                 File::put(storage_path('logs/' . $file), $this->getContent());
 
                 return $this;

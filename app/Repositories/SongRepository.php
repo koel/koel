@@ -385,9 +385,9 @@ class SongRepository extends Repository implements ScoutableRepository
 
         if ($playlist->is_smart) {
             return $this->getBySmartPlaylist($playlist, $scopedUser);
-        } else {
-            return $this->getByStandardPlaylist($playlist, $scopedUser);
         }
+
+        return $this->getByStandardPlaylist($playlist, $scopedUser);
     }
 
     private function getByStandardPlaylist(Playlist $playlist, ?User $scopedUser = null): Collection

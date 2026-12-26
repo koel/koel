@@ -23,7 +23,7 @@ class ChangePasswordController extends Controller
         private readonly Authenticatable $user,
     ) {}
 
-    #[DisabledInDemo(Response::HTTP_NO_CONTENT)]
+    #[DisabledInDemo(code: Response::HTTP_NO_CONTENT)]
     public function __invoke(ChangePasswordRequest $request)
     {
         abort_if(

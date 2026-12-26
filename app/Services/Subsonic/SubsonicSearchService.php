@@ -61,6 +61,6 @@ class SubsonicSearchService
     {
         $query = trim($query);
 
-        return $query === '' || $query === '""' || $query === "''";
+        return in_array($query, ['', '""', "''"], true);
     }
 }

@@ -34,7 +34,7 @@ class Organization extends Model
 
     public const string DEFAULT_SLUG = 'koel';
 
-    public static function default(): Organization
+    public static function default(): self
     {
         return once(static fn () => self::query()->firstOrCreate(['slug' => self::DEFAULT_SLUG], ['name' => 'Koel']));
     }

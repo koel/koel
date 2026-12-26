@@ -8,7 +8,6 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Expression;
 use Illuminate\Database\Query\Grammars\PostgresGrammar;
 use Illuminate\Pagination\Cursor;
-use Illuminate\Pagination\CursorPaginator;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
@@ -20,7 +19,7 @@ final readonly class CursorStrategy implements PaginationStrategy
         private ?string $cursor,
     ) {}
 
-    public function apply(Builder $builder, string $idColumn, int $perPage): CursorPaginator
+    public function apply(Builder $builder, string $idColumn, int $perPage): StoredValueCursorPaginator
     {
         $cursor = $this->cursor ? Cursor::fromEncoded($this->cursor) : null;
 

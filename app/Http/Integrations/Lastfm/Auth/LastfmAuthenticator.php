@@ -34,7 +34,7 @@ final readonly class LastfmAuthenticator implements Authenticator
         }
     }
 
-    protected function sign(PendingRequest $request): void
+    private function sign(PendingRequest $request): void
     {
         if ($request->body() instanceof FormBodyRepository) {
             $request->body()->add('api_sig', $this->createSignature($request->body()->all()));

@@ -14,12 +14,10 @@ abstract class SubsonicTestCase extends TestCase
         parent::setUp();
 
         TestResponse::macro('assertSubsonicOk', function (): TestResponse {
-            /** @var TestResponse $this */
             return $this->assertOk()->assertJsonPath('subsonic-response.status', 'ok');
         });
 
         TestResponse::macro('assertSubsonicErrorCode', function (int $code): TestResponse {
-            /** @var TestResponse $this */
             return $this
                 ->assertOk()
                 ->assertJsonPath('subsonic-response.status', 'failed')
