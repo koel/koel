@@ -54,6 +54,25 @@ func GetFolderAncestors(ctx context.Context, folder models.Folder) ([]models.Fol
 	return ancestors, err
 }
 
+// GetEmptyFolders is the folders with no song and no subfolder.
+func GetEmptyFolders(ctx context.Context) ([]models.Folder, error) {
+	return model.Query[models.Folder]().DoesntHave("songs").DoesntHave("subfolders").Get(ctx)
+}
+
+// LockEmptyFolders is LockEmptyAlbums for folders without any song or subfolder.
+func LockEmptyFolders(ctx context.Context, ids []string) ([]models.Folder, error) {
+	return lockUnused[models.Folder](ctx, ids, func(ctx context.Context, ids []string) ([]string, error) {
+		withSongs, err := model.Query[models.Song]().WhereIn("folder_id", ids).SharedLock().Pluck[string](ctx, "folder_id")
+		if err != nil {
+			return nil, err
+		}
+
+		withSubfolders, err := model.Query[models.Folder]().WhereIn("parent_id", ids).SharedLock().Pluck[string](ctx, "parent_id")
+
+		return append(withSongs, withSubfolders...), err
+	})
+}
+
 func GetBrowsableFolders(ctx context.Context, user models.User, ids []string) ([]models.Folder, error) {
 	folders, err := getByIDs(ctx, model.Query[models.Folder](), "id", ids)
 

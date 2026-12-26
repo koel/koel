@@ -21,6 +21,9 @@ type Folder struct {
 	ParentID *string `json:"parent_id"`
 	Path     string  `json:"path"`
 	Hash     *string `json:"hash"`
+
+	Songs      []Song   `json:"songs,omitzero" model:"has_many"`
+	Subfolders []Folder `json:"subfolders,omitzero" model:"has_many,foreign_key=parent_id"`
 }
 
 // Name is the last segment of the path.

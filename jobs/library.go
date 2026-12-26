@@ -23,9 +23,11 @@ func (PruneLibrary) JobOptions() queue.Options {
 }
 
 func (PruneLibrary) Handle(ctx context.Context) error {
-	_, err := library.Prune(ctx, false)
+	if _, err := library.Prune(ctx, false); err != nil {
+		return err
+	}
 
-	return err
+	return library.DeleteEmptyFolders(ctx)
 }
 
 type GenerateAlbumThumbnail struct {

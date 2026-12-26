@@ -20,7 +20,9 @@ import (
 	"go.laravel.com/storage"
 
 	"app/database/factories"
+	"app/events"
 	"app/jobs"
+	"app/listeners"
 	"app/models"
 	"app/repositories"
 	"app/services/images"
@@ -444,4 +446,81 @@ func TestWhatGainedASongSinceItWasFoundEmptyIsNotPruned(t *testing.T) {
 	if err != nil || len(genres) != 0 {
 		t.Errorf("the empty genres are %v, %v", genres, err)
 	}
+
+	emptyFolder := client.Create(factories.Folder)
+	parent := client.Create(factories.Folder)
+	folderWithSong := folderUnder(client, &parent.ID)
+	songInFolder(client, folderWithSong)
+
+	folders, err := repositories.LockEmptyFolders(ctx, []string{emptyFolder.ID, parent.ID, folderWithSong.ID})
+	if err != nil || len(folders) != 1 || folders[0].ID != emptyFolder.ID {
+		t.Errorf("the empty folders are %v, %v", folders, err)
+	}
+}
+
+func folderUnder(client *laraveltest.Client, parentID *string) models.Folder {
+	return client.Create(factories.Folder, func(folder *models.Folder) { folder.ParentID = parentID })
+}
+
+func songInFolder(client *laraveltest.Client, folder models.Folder) {
+	client.Create(factories.Song, func(song *models.Song) { song.FolderID = &folder.ID })
+}
+
+func TestAnEmptyFolderAndTheParentsLeftEmptyAreDeleted(t *testing.T) {
+	client := tests.New(t)
+	music := client.Create(factories.Folder)
+	rock := folderUnder(client, &music.ID)
+	folderUnder(client, &rock.ID)
+
+	if err := library.DeleteEmptyFolders(client.Context()); err != nil {
+		t.Fatal(err)
+	}
+
+	client.AssertDatabaseCount("folders", 0)
+}
+
+func TestAFolderWithSongsIsKept(t *testing.T) {
+	client := tests.New(t)
+	folder := client.Create(factories.Folder)
+	songInFolder(client, folder)
+
+	if err := library.DeleteEmptyFolders(client.Context()); err != nil {
+		t.Fatal(err)
+	}
+
+	client.AssertDatabaseHas("folders", db.Values{"id": folder.ID})
+}
+
+func TestAFolderWhoseSubfolderHasSongsIsKept(t *testing.T) {
+	client := tests.New(t)
+	music := client.Create(factories.Folder)
+	songInFolder(client, folderUnder(client, &music.ID))
+
+	if err := library.DeleteEmptyFolders(client.Context()); err != nil {
+		t.Fatal(err)
+	}
+
+	client.AssertDatabaseCount("folders", 2)
+}
+
+func TestPruningTheLibraryDeletesEmptyFolders(t *testing.T) {
+	client := tests.New(t)
+	client.Create(factories.Folder)
+
+	if err := (jobs.PruneLibrary{}).Handle(client.Context()); err != nil {
+		t.Fatal(err)
+	}
+
+	client.AssertDatabaseCount("folders", 0)
+}
+
+func TestAScanDeletesTheFoldersItLeftEmpty(t *testing.T) {
+	client := tests.New(t)
+	client.Create(factories.Folder)
+
+	if err := listeners.DeleteNonExistingRecordsPostScan(client.Context(), events.MediaScanCompleted{SuccessCount: 1}); err != nil {
+		t.Fatal(err)
+	}
+
+	client.AssertDatabaseCount("folders", 0)
 }

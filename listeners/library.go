@@ -49,6 +49,10 @@ func DeleteNonExistingRecordsPostScan(ctx context.Context, event events.MediaSca
 		return err
 	}
 
+	if err := library.DeleteEmptyFolders(ctx); err != nil {
+		return err
+	}
+
 	if err := library.MarkChanged(ctx); err != nil {
 		return err
 	}
