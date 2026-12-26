@@ -1,8 +1,11 @@
 <template>
-  <ShelfSection v-if="loading || playables.length">
+  <ShelfSection>
     <template #header>You Might Also Like</template>
     <PlayableCardGridSkeleton v-if="loading" class="-mx-6" role="status" aria-busy="true" aria-label="Loading" />
-    <PlayableCardGrid v-else class="-mx-6" :playables />
+    <template v-else>
+      <PlayableCardGrid v-if="playables.length" class="-mx-6" :playables />
+      <p v-else>No similar songs found.</p>
+    </template>
   </ShelfSection>
 </template>
 

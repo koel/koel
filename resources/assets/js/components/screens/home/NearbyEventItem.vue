@@ -1,8 +1,8 @@
 <template>
   <li class="min-w-0">
     <a :href="event.url" class="flex items-center gap-3 p-2 rounded-md hover:bg-k-fg-5 transition" target="_blank">
-      <span class="w-11 shrink-0 flex flex-col items-center">
-        <span class="text-[0.625rem] uppercase tracking-widest text-k-highlight">{{ month }}</span>
+      <span class="w-11 shrink-0 flex flex-col items-center gap-1">
+        <span class="text-[0.625rem] leading-none uppercase tracking-widest text-k-highlight">{{ month }}</span>
         <span class="text-[22px] leading-none font-thin text-k-fg">{{ day }}</span>
       </span>
       <img v-if="event.image" :src="event.image" alt="" class="size-11 rounded-md object-cover shrink-0" />

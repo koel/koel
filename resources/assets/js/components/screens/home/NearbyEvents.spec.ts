@@ -23,13 +23,13 @@ describe('nearbyEvents.vue', () => {
     await waitFor(() => expect(screen.getAllByRole('link')).toHaveLength(3))
   })
 
-  it('renders nothing without events', async () => {
-    const fetchMock = h.mock(overviewStore, 'fetchNearbyEvents').mockResolvedValue([])
+  it('keeps the section without events', async () => {
+    h.mock(overviewStore, 'fetchNearbyEvents').mockResolvedValue([])
 
-    const { container } = h.render(Component)
-    await h.tick()
+    h.render(Component)
 
-    expect(fetchMock).toHaveBeenCalled()
-    expect(container.querySelector('*')).toBeNull()
+    await waitFor(() => expect(screen.queryByRole('status')).toBeNull())
+    screen.getByRole('heading')
+    expect(screen.queryByRole('link')).toBeNull()
   })
 })
