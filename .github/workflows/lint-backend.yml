@@ -24,10 +24,19 @@ permissions:
 
 jobs:
   lint:
+    name: ${{ matrix.check.name }}
     runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       matrix:
         php-version: [ 8.3 ]
+        check:
+          - name: Code style
+            run: composer cs
+          - name: Lint
+            run: composer lint
+          - name: PHPStan
+            run: composer analyze -- --no-progress
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
@@ -41,9 +50,5 @@ jobs:
         uses: ramsey/composer-install@1919f6c305aea6ab10e6181a8ddf72317ad77e0e # 2.3.1
         with:
           composer-options: --prefer-dist
-      - name: Run code style checker
-        run: composer cs
-      - name: Run linter
-        run: composer lint
-      - name: Run static analysis
-        run: composer analyze -- --no-progress
+      - name: Run ${{ matrix.check.name }}
+        run: ${{ matrix.check.run }}
