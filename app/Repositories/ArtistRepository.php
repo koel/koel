@@ -68,6 +68,7 @@ class ArtistRepository extends Repository implements ScoutableRepository
         return $this->getMany($ids->all(), preserveOrder: true, user: $user);
     }
 
+    /** @return Collection<int, Artist> */
     public function getMostPlayed(int $count = 6, ?User $user = null): Collection
     {
         $user ??= $this->auth->user();

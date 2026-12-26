@@ -1,5 +1,5 @@
 ---
-description: Integrating Ticketmaster for live event listings on artist pages, including API key setup and country detection.
+description: Integrating Ticketmaster for live event listings on artist pages and the Home screen, including API key setup and country detection.
 ---
 
 # Ticketmaster
@@ -10,6 +10,9 @@ tab found on the _Artist_ screen. Clicking on an event will take you to the corr
 tickets and learn more about the event.
 
 ![Live Events](../assets/img/plus/live-events.avif)
+
+The _Home_ screen also has a _Nearby Upcoming Events_ section, with the upcoming events in your area of the artists you
+play the most. It fills up over your next few visits.
 
 ## Setup
 

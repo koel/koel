@@ -222,4 +222,28 @@ describe('homeScreen.vue', () => {
 
     expect(blockIdsInDom(container)).toEqual(['custom-block', ...[...builtInBlockIds].reverse()])
   })
+
+  it('shows nearby events after Top Artists when Ticketmaster is in use', async () => {
+    commonStore.state.song_length = 100
+    commonStore.state.uses_ticketmaster = true
+    h.mock(overviewStore, 'fetch')
+    h.mock(overviewStore, 'fetchNearbyEvents').mockResolvedValue(h.factory('artist-live-event').make(2))
+
+    const { container } = h.render(Component)
+    await h.tick(2)
+
+    const ids = blockIdsInDom(container)
+    expect(ids[ids.indexOf('most-played-artists') + 1]).toBe('nearby-events')
+  })
+
+  it('leaves out nearby events when Ticketmaster is not in use', () => {
+    commonStore.state.song_length = 100
+    commonStore.state.uses_ticketmaster = false
+    h.mock(overviewStore, 'fetch')
+    const fetchNearbyEventsMock = h.mock(overviewStore, 'fetchNearbyEvents')
+
+    h.render(Component)
+
+    expect(fetchNearbyEventsMock).not.toHaveBeenCalled()
+  })
 })
