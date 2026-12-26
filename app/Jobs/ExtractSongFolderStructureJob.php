@@ -13,6 +13,10 @@ class ExtractSongFolderStructureJob extends QueuedJob
 
     public function handle(MediaBrowser $browser): void
     {
+        if ($this->wasQueued()) {
+            MediaBrowser::clearCache();
+        }
+
         $browser->maybeCreateFolderStructureForSong($this->song);
     }
 }

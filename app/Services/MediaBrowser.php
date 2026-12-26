@@ -127,6 +127,22 @@ class MediaBrowser
         }
     }
 
+    /**
+     * Delete folders left with no songs, along with parents that end up empty.
+     */
+    public function deleteEmptyFolders(): void
+    {
+        do {
+            $ids = $this->folderRepository->getIdsOfEmptyLeaves();
+
+            foreach (array_chunk($ids, 1_000) as $chunk) {
+                Folder::query()->whereKey($chunk)->delete();
+            }
+        } while ($ids);
+
+        self::clearCache();
+    }
+
     public static function clearCache(): void
     {
         self::$folderCache = [];
