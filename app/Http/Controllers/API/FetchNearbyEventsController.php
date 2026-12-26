@@ -6,6 +6,7 @@ use App\Attributes\RequiresPlus;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\ArtistLiveEventResource;
 use App\Models\User;
+use App\Services\Integrations\NearbyEventService;
 use App\Services\Integrations\TicketmasterService;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Http\Request;
@@ -19,13 +20,15 @@ class FetchNearbyEventsController extends Controller
         private readonly Authenticatable $user,
     ) {}
 
-    public function __invoke(TicketmasterService $ticketmasterService, Request $request)
+    public function __invoke(NearbyEventService $nearbyEventService, Request $request)
     {
         abort_unless(TicketmasterService::used(), Response::HTTP_NOT_FOUND);
 
-        return ArtistLiveEventResource::collection($ticketmasterService->getNearbyEventsForUser(
-            $this->user,
-            $request->getClientIp(),
-        ));
+        $result = $nearbyEventService->getNearbyEventsForUser($this->user, $request->getClientIp());
+
+        return response()->json([
+            'events' => ArtistLiveEventResource::collection($result->events),
+            'checking' => $result->checking,
+        ]);
     }
 }

@@ -227,7 +227,10 @@ describe('homeScreen.vue', () => {
     commonStore.state.song_length = 100
     commonStore.state.uses_ticketmaster = true
     h.mock(overviewStore, 'fetch')
-    h.mock(overviewStore, 'fetchNearbyEvents').mockResolvedValue(h.factory('artist-live-event').make(2))
+    h.mock(overviewStore, 'fetchNearbyEvents').mockResolvedValue({
+      events: h.factory('artist-live-event').make(2),
+      checking: false,
+    })
 
     const { container } = h.render(Component)
     await h.tick(2)

@@ -4,6 +4,7 @@ namespace Tests\Unit\Services\Integrations;
 
 use App\Exceptions\TicketmasterBusyException;
 use App\Services\Integrations\TicketmasterRateLimiter;
+use Illuminate\Support\Sleep;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -16,6 +17,7 @@ class TicketmasterRateLimiterTest extends TestCase
         parent::setUp();
 
         $this->freezeTime();
+        Sleep::fake(syncWithCarbon: true);
         $this->limiter = app(TicketmasterRateLimiter::class);
     }
 
@@ -38,6 +40,26 @@ class TicketmasterRateLimiterTest extends TestCase
         $this->limiter->takeCallSlot();
 
         $this->expectNotToPerformAssertions();
+    }
+
+    #[Test]
+    public function waitForTheNextSecondWhenAllowedToWait(): void
+    {
+        $this->takeCallSlots(4);
+
+        $this->limiter->waitForCallSlots($this->limiter->takeCallSlot(...));
+
+        Sleep::assertSleptTimes(4);
+    }
+
+    #[Test]
+    public function refuseCallsWhilePausedEvenWhenAllowedToWait(): void
+    {
+        $this->limiter->pauseUntil(now()->addMinute());
+
+        $this->expectException(TicketmasterBusyException::class);
+
+        $this->limiter->waitForCallSlots($this->limiter->takeCallSlot(...));
     }
 
     #[Test]

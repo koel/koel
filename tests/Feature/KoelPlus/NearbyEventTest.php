@@ -7,6 +7,7 @@ use App\Models\Album;
 use App\Models\Artist;
 use App\Models\Interaction;
 use App\Models\Song;
+use App\Values\Ticketmaster\CachedArtistEvents;
 use App\Values\Ticketmaster\TicketmasterEvent;
 use App\Values\Ticketmaster\TicketmasterVenue;
 use Illuminate\Support\Facades\Cache;
@@ -44,14 +45,19 @@ class NearbyEventTest extends PlusTestCase
             ),
         );
 
-        Cache::put(cache_key('Ticketmaster events', 'Slayer', 'DE'), collect([$event]), now()->addDay());
+        Cache::put(
+            cache_key('Ticketmaster artist events', 'Slayer', 'DE'),
+            CachedArtistEvents::make(collect([$event])),
+            now()->addWeek(),
+        );
         Cache::forever(cache_key('IP to country code', '127.0.0.1'), 'DE');
 
         $this
             ->getAs('api/nearby-events', $user)
             ->assertOk()
-            ->assertJsonStructure(['*' => ArtistLiveEventResource::JSON_STRUCTURE])
-            ->assertJsonPath('0.artist.id', $artist->id);
+            ->assertJsonStructure(['events' => ['*' => ArtistLiveEventResource::JSON_STRUCTURE], 'checking'])
+            ->assertJsonPath('events.0.artist.id', $artist->id)
+            ->assertJsonPath('checking', false);
     }
 
     #[Test]

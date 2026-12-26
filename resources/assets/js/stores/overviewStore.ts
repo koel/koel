@@ -79,7 +79,7 @@ export const overviewStore = {
   },
 
   async fetchNearbyEvents() {
-    return await http.get<ArtistLiveEvent[]>('nearby-events')
+    return await http.get<{ events: ArtistLiveEvent[]; checking: boolean }>('nearby-events')
   },
 
   refreshPlayStats() {

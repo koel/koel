@@ -7,6 +7,7 @@ use App\Http\Integrations\Ticketmaster\Requests\AttractionSearchRequest;
 use App\Http\Integrations\Ticketmaster\Requests\EventSearchRequest;
 use App\Http\Resources\LiveEventResource;
 use App\Models\Artist;
+use App\Values\Ticketmaster\CachedArtistEvents;
 use App\Values\Ticketmaster\TicketmasterEvent;
 use App\Values\Ticketmaster\TicketmasterVenue;
 use Illuminate\Support\Facades\Cache;
@@ -70,7 +71,11 @@ class ArtistEventTest extends PlusTestCase
             ),
         );
 
-        Cache::put(cache_key('Ticketmaster events', 'Slayer', 'DE'), collect([$event]), now()->addDay());
+        Cache::put(
+            cache_key('Ticketmaster artist events', 'Slayer', 'DE'),
+            CachedArtistEvents::make(collect([$event])),
+            now()->addWeek(),
+        );
         Cache::forever(cache_key('IP to country code', '127.0.0.1'), 'DE');
         $artist = Artist::factory()->createOne([
             'name' => 'Slayer',
