@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Tests\Unit\KoelPlus\Services\AudioAnalysis;
 
 use App\Facades\Dispatcher;

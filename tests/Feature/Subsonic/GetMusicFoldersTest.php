@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Tests\Feature\Subsonic;
 
 use PHPUnit\Framework\Attributes\Test;

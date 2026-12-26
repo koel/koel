@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Tests\Integration\Casts;
 
 use App\Values\User\UserPreferences;

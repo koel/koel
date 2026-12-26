@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Tests\Unit\Services\ErrorReporting;
 
 use App\Services\ErrorReporting\ErrorReportScrubber;

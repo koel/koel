@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Tests\Integration\Services\Integrations;
 
 use App\Http\Integrations\ListenBrainz\Requests\SubmitListensRequest;

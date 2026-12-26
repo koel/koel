@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Tests\Integration\Services\Auth;
 
 use App\Services\Auth\TokenManager;

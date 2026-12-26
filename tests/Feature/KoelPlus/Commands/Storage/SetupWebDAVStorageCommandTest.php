@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Tests\Feature\KoelPlus\Commands\Storage;
 
 use App\Services\DotenvEditor;

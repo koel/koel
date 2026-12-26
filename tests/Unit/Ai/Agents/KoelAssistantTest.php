@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Tests\Unit\Ai\Agents;
 
 use App\Ai\Agents\KoelAssistant;

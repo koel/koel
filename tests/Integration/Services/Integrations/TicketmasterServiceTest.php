@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Tests\Integration\Services\Integrations;
 
 use App\Http\Integrations\IPinfo\Requests\GetLiteDataRequest;
@@ -130,8 +132,8 @@ class TicketmasterServiceTest extends TestCase
             name: 'Slayer',
             url: 'https://www.ticketmaster.com/event/1234567890',
             image: 'https://www.ticketmaster.com/image/1234567890',
-            start: now()->addWeek(),
-            end: now()->addWeek()->addDay(),
+            start: now()->addWeek()->format('D, j M Y, H:i'),
+            end: now()->addWeek()->addDay()->format('D, j M Y, H:i'),
             venue: TicketmasterVenue::make(
                 name: 'Sample Venue',
                 url: 'https://www.ticketmaster.com/venue/1234567890',

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Tests\Unit\Socialite\OpenIDConnect;
 
 use Illuminate\Http\Request;

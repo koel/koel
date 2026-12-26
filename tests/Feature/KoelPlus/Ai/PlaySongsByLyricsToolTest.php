@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Tests\Feature\KoelPlus\Ai;
 
 use App\Ai\AiAssistantResult;

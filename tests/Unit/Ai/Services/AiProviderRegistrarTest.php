@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Tests\Unit\Ai\Services;
 
 use App\Ai\Services\AiProviderRegistrar;

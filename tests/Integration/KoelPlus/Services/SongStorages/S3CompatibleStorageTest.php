@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Tests\Integration\KoelPlus\Services\SongStorages;
 
 use App\Exceptions\SongUploadFailedException;

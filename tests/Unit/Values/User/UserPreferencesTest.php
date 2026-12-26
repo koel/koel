@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Tests\Unit\Values\User;
 
 use App\Values\User\Preferences\BooleanPreference;

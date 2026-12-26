@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Tests\Integration\KoelPlus\Services\Playlist;
 
 use App\Helpers\Uuid;

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Tests\Feature\KoelPlus;
 
 use App\Http\Resources\ThemeResource;

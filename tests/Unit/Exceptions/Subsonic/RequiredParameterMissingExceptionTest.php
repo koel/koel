@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Tests\Unit\Exceptions\Subsonic;
 
 use App\Exceptions\Subsonic\RequiredParameterMissingException;

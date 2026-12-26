@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Tests\Unit\Http\Integrations\Spotify;
 
 use App\Exceptions\SpotifyIntegrationDisabledException;
