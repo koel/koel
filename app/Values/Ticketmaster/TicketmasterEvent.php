@@ -8,6 +8,9 @@ use Illuminate\Support\Arr;
 
 readonly class TicketmasterEvent implements Arrayable
 {
+    private const string DATE_FORMAT = 'D, j M Y';
+    private const string DATE_TIME_FORMAT = 'D, j M Y, H:i';
+
     private function __construct(
         public string $id,
         public string $name,
@@ -43,6 +46,17 @@ readonly class TicketmasterEvent implements Arrayable
         return new static(id: $id, name: $name, url: $url, image: $image, start: $start, end: $end, venue: $venue);
     }
 
+    public function startsAt(): ?Carbon
+    {
+        if (!$this->start) {
+            return null;
+        }
+
+        return str_contains($this->start, ':')
+            ? Carbon::createFromFormat(self::DATE_TIME_FORMAT, $this->start)
+            : Carbon::createFromFormat('!' . self::DATE_FORMAT, $this->start);
+    }
+
     private static function tryParseDate(array $dateData): ?string
     {
         if (!$dateData) {
@@ -53,10 +67,10 @@ readonly class TicketmasterEvent implements Arrayable
             return Carbon::createFromFormat(
                 'Y-m-d H:i:s',
                 Arr::get($dateData, 'localDate') . ' ' . Arr::get($dateData, 'localTime'),
-            )->format('D, j M Y, H:i');
+            )->format(self::DATE_TIME_FORMAT);
         }
 
-        return Carbon::createFromFormat('Y-m-d', Arr::get($dateData, 'localDate'))->format('D, j M Y');
+        return Carbon::createFromFormat('Y-m-d', Arr::get($dateData, 'localDate'))->format(self::DATE_FORMAT);
     }
 
     /** @inheritdoc */

@@ -968,6 +968,10 @@ interface LiveEvent {
   }
 }
 
+interface ArtistLiveEvent extends LiveEvent {
+  artist: Pick<Artist, 'id' | 'name'>
+}
+
 interface EmbedLayout {
   id: string
   name: string

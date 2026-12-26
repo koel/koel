@@ -78,6 +78,10 @@ export const overviewStore = {
     return artists
   },
 
+  async fetchNearbyEvents() {
+    return await http.get<ArtistLiveEvent[]>('nearby-events')
+  },
+
   refreshPlayStats() {
     this.state.mostPlayedSongs = playableStore.getMostPlayedSongs(6)
   },

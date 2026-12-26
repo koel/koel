@@ -42,6 +42,7 @@ use App\Http\Controllers\API\FetchHiddenSongsController;
 use App\Http\Controllers\API\FetchInitialDataController;
 use App\Http\Controllers\API\FetchLibraryStatisticsController;
 use App\Http\Controllers\API\FetchListeningStatisticsController;
+use App\Http\Controllers\API\FetchNearbyEventsController;
 use App\Http\Controllers\API\FetchOverviewController;
 use App\Http\Controllers\API\FetchRadioStationStreamUrlController;
 use App\Http\Controllers\API\FetchRandomAlbumsController;
@@ -314,6 +315,7 @@ Route::prefix('api')
 
             // Events (shows) routes
             Route::get('artists/{artist}/events', FetchArtistEventsController::class);
+            Route::get('nearby-events', FetchNearbyEventsController::class);
 
             // Cover/image routes
             Route::get('albums/{album}/thumbnail', FetchAlbumThumbnailController::class);
