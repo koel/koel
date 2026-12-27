@@ -73,7 +73,7 @@ func TestNearbyEventsAreTheUpcomingOnesOfTheMostPlayedArtistsSoonestFirst(t *tes
 		Respond("*/attractions.json*keyword=Muse*", attractionNamed("muse", "Muse")).
 		Respond("*/events.json*attractionId=radiohead*countryCode=VN*",
 			ticketmasterEvents(
-				eventOn("festival", "2027-01-07"), eventOn("radiohead-tour", "2027-01-05"), eventOn("past-tour", "2027-01-04"),
+				eventOn("festival", "2027-01-07"), eventOn("past-tour", "2027-01-04"),
 			)).
 		Respond("*/events.json*attractionId=muse*countryCode=VN*",
 			ticketmasterEvents(eventOn("festival", "2027-01-07"), eventOn("muse-tour", "2027-01-06")))
@@ -87,10 +87,26 @@ func TestNearbyEventsAreTheUpcomingOnesOfTheMostPlayedArtistsSoonestFirst(t *tes
 
 	response := visitor.Get("/api/nearby-events").AssertOK().AssertNothingReported().
 		AssertJSONPath("checking", false).
-		AssertJSONPath("events.2.artist", object{"id": radiohead.ID, "name": "Radiohead"})
+		AssertJSONPath("events.1.artist", object{"id": radiohead.ID, "name": "Radiohead"})
 
-	assertIDs(t, idsOf(response.JSON[nearbyEvents]().Events), "radiohead-tour", "muse-tour", "festival")
+	assertIDs(t, idsOf(response.JSON[nearbyEvents]().Events), "muse-tour", "festival")
 	pushed.AssertNothingPushed()
+}
+
+func TestNearbyEventsShowOnlyTheSoonestOfAnArtist(t *testing.T) {
+	client := ticketmasterClient(t).TravelTo(time.Date(2027, 1, 5, 12, 0, 0, 0, time.UTC))
+	inVietnam(httpclienttest.New(client).PreventStrayRequests()).
+		Respond("*/attractions.json*keyword=Radiohead*", attractionNamed("radiohead", "Radiohead")).
+		Respond("*/events.json*attractionId=radiohead*countryCode=VN*",
+			ticketmasterEvents(eventOn("hanoi", "2027-01-09"), eventOn("saigon", "2027-01-06"), eventOn("hue", "2027-01-08")))
+	user := client.Create(factories.User)
+	playedArtist(client, user, "Radiohead", 1)
+	visitor := client.ActingAs(&user)
+	visitor.Get("/api/nearby-events").AssertOK()
+
+	response := visitor.Get("/api/nearby-events").AssertOK().AssertNothingReported()
+
+	assertIDs(t, idsOf(response.JSON[nearbyEvents]().Events), "saigon")
 }
 
 func TestNearbyEventsAreLookedUpInTheBackground(t *testing.T) {

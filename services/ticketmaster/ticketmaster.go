@@ -116,7 +116,7 @@ type NearbyEvents struct {
 	IsChecking bool
 }
 
-// FindNearbyEvents reads only the cache, soonest events first.
+// FindNearbyEvents reads only the cache, soonest events first, one per artist.
 func FindNearbyEvents(ctx context.Context, viewer repositories.Viewer, ip string) (NearbyEvents, error) {
 	artists, err := repositories.GetMostPlayedArtists(ctx, viewer, nearbyArtistCount)
 	if err != nil || len(artists) == 0 {
@@ -149,6 +149,7 @@ func FindNearbyEvents(ctx context.Context, viewer repositories.Viewer, ip string
 	}
 
 	slices.SortStableFunc(nearby.Events, func(a, b ArtistEvent) int { return startOf(a.Event).Compare(startOf(b.Event)) })
+	nearby.Events = firstPerArtist(nearby.Events)
 	nearby.Events = nearby.Events[:min(len(nearby.Events), nearbyEventLimit)]
 	if isResting(ctx) {
 		return nearby, nil
@@ -158,6 +159,19 @@ func FindNearbyEvents(ctx context.Context, viewer repositories.Viewer, ip string
 	nearby.IsChecking = len(missing) > 0
 
 	return nearby, nil
+}
+
+func firstPerArtist(events []ArtistEvent) []ArtistEvent {
+	shown := map[string]bool{}
+
+	return slices.DeleteFunc(events, func(event ArtistEvent) bool {
+		if shown[event.Artist.ID] {
+			return true
+		}
+		shown[event.Artist.ID] = true
+
+		return false
+	})
 }
 
 // isResting reports whether Ticketmaster is paused or the day's calls are used up, without making a call.
