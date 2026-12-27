@@ -19,22 +19,27 @@
     </span>
     <a :href="event.url" class="text-k-fg-40 shrink-0 after:absolute after:inset-0" target="_blank">
       <ExternalLinkIcon :size="14" />
-      <span class="sr-only">Open event</span>
+      <span class="sr-only">Open {{ event.name }}</span>
     </a>
   </li>
 </template>
 
 <script lang="ts" setup>
 import { ExternalLinkIcon } from 'lucide-vue-next'
+import { computed } from 'vue'
 import { useRouter } from '@/composables/useRouter'
 
 const props = defineProps<{ event: ArtistLiveEvent }>()
 
 const { url } = useRouter()
 
-const [, date] = props.event.dates.start.split(', ')
-const [day, month] = date.split(' ')
+const dayAndMonth = computed(() => (props.event.dates.start?.split(', ')[1] ?? '').split(' '))
+const day = computed(() => dayAndMonth.value[0])
+const month = computed(() => dayAndMonth.value[1])
 
-const place = [props.event.venue.name, props.event.venue.city].filter(Boolean).join(', ')
-const details = `${place} · ${props.event.dates.start}`
+const details = computed(() => {
+  const place = [props.event.venue.name, props.event.venue.city].filter(Boolean).join(', ')
+
+  return [place, props.event.dates.start].filter(Boolean).join(' · ')
+})
 </script>

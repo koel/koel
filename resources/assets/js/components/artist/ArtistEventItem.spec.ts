@@ -44,4 +44,10 @@ describe('artistEvent.vue', () => {
     screen.getByText('Metalfest')
     expect(screen.getByRole('link').getAttribute('href')).toBe('https://www.metalfest.com/tix')
   })
+
+  it('renders an event without a start date', () => {
+    const { event } = renderComponent(h.factory('live-event').make({ dates: { start: null, end: null } }))
+
+    expect(screen.getByRole('link').getAttribute('href')).toBe(event.url)
+  })
 })
