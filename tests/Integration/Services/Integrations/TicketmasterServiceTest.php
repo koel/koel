@@ -227,12 +227,15 @@ class TicketmasterServiceTest extends TestCase
     }
 
     #[Test]
-    public function keepStaleEventsForAnArtistWhileTicketmasterIsBusy(): void
+    public function keepUpcomingStaleEventsForAnArtistWhileTicketmasterIsBusy(): void
     {
         Saloon::fake([]);
         Cache::put(cache_key('IP to country code', '84.124.22.13'), 'DE', now()->addWeek());
         app(TicketmasterRateLimiter::class)->pauseUntil(now()->addHour());
-        $this->cacheStaleEvents('Slayer', 'DE', [self::makeEvent('old', daysFromNow: 3)]);
+        $this->cacheStaleEvents('Slayer', 'DE', [
+            self::makeEvent('old', daysFromNow: 3),
+            self::makeEvent('over', daysFromNow: -1),
+        ]);
         $artist = Artist::factory()->createOne(['name' => 'Slayer']);
 
         self::assertSame(

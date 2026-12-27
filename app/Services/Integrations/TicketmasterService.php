@@ -82,6 +82,11 @@ class TicketmasterService
         return $events;
     }
 
+    public static function cacheFailedLookup(string $artistName, ?string $countryCode): void
+    {
+        Cache::add(self::eventsCacheKey($artistName, $countryCode), CachedArtistEvents::makeFailed(), now()->addWeek());
+    }
+
     private static function eventsCacheKey(string $artistName, ?string $countryCode): string
     {
         return cache_key('Ticketmaster artist events', $artistName, $countryCode ?: 'any country');
@@ -98,7 +103,9 @@ class TicketmasterService
 
         return rescue(
             fn (): Collection => $this->fetchAndCacheEvents($artistName, $countryCode),
-            $cached->events ?? collect(),
+            ($cached->events ?? collect())->reject(
+                static fn (TicketmasterEvent $event): bool => (bool) $event->startsAt()?->endOfDay()->isPast(),
+            ),
             report: static fn (Throwable $e): bool => !$e instanceof TicketmasterBusyException,
         );
     }

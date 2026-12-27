@@ -206,9 +206,11 @@ class NearbyEventServiceTest extends TestCase
     }
 
     #[Test]
-    public function reportAFailedLookupAndFetchTheNextArtist(): void
+    public function reportAFailedLookupAndStopCheckingTheArtist(): void
     {
+        Bus::fake();
         Exceptions::fake();
+        Cache::put(cache_key('IP to country code', '84.124.22.13'), 'DE', now()->addDay());
         Saloon::fake([
             AttractionSearchRequest::class => MockResponse::make(status: Response::HTTP_INTERNAL_SERVER_ERROR),
         ]);
@@ -221,6 +223,7 @@ class NearbyEventServiceTest extends TestCase
 
         Saloon::assertSentCount(2);
         Exceptions::assertReportedCount(2);
+        self::assertFalse($this->service->getNearbyEventsForUser($user, '84.124.22.13')->checking);
     }
 
     private static function createPlayedArtist(User $user, string $name, int $playCount): Artist

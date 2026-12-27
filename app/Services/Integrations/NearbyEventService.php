@@ -88,6 +88,7 @@ class NearbyEventService
                     return;
                 } catch (Throwable $e) {
                     report($e);
+                    TicketmasterService::cacheFailedLookup($artist->name, $countryCode);
                 }
             }
         });
