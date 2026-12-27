@@ -29,8 +29,8 @@ describe('artistEvent.vue', () => {
         url: 'https://www.metalfest.com/tix',
         image: 'https://www.metalfest.com/tix/logo.png',
         dates: {
-          start: 'Jan 1, 2022 12:00',
-          end: 'Jan 1, 2022 13:00',
+          start: 'Sat, 1 Jan 2022, 12:00',
+          end: 'Sat, 1 Jan 2022, 13:00',
         },
         venue: {
           name: 'Backstage',
