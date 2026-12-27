@@ -955,7 +955,7 @@ interface LiveEvent {
   id: string
   name: string
   dates: {
-    start: string
+    start: string | null
     end: string | null
   }
   url: string

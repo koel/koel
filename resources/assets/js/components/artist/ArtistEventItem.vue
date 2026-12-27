@@ -1,39 +1,36 @@
 <template>
-  <li class="block w-full">
-    <a
-      class="relative flex items-stretch transition bg-k-fg-5 rounded-md border border-transparent hover:border-k-fg-10 overflow-hidden group"
-      :href="event.url"
-      target="_blank"
-    >
-      <aside class="w-44 min-w-44 p-4 flex items-center justify-center">
-        <img :src="event.image" alt="" class="w-full aspect-3/2 object-cover rounded-md" />
-      </aside>
-      <dl class="flex-1 flex flex-col justify-center border-l border-white/20 border-dashed p-4 overflow-hidden">
-        <dt class="sr-only">Name</dt>
-        <dd :title="event.name" class="text-xl text-k-fg mb-2 truncate">
-          {{ event.name }}
-        </dd>
-        <dt class="sr-only">Date and Time</dt>
-        <dd>
-          {{ event.dates.start }}
-          <template v-if="event.dates.end"> - {{ event.dates.end }} </template>
-        </dd>
-        <dt class="sr-only">Venue</dt>
-        <dd>
-          {{ [event.venue.name, event.venue.city, event.venue.country].filter(Boolean).join(', ') }}
-        </dd>
-      </dl>
-
-      <Icon
-        :icon="faTicket"
-        class="size-32 transition-[bottom_color] duration-300 text-k-fg-5 -rotate-45 absolute right-6 -bottom-3/4 group-hover:text-white/20 group-hover:-bottom-1/2"
-      />
+  <li class="relative min-w-0 flex items-center gap-4 px-6 py-4 hover:bg-k-fg-5 transition">
+    <span class="w-11 shrink-0 flex flex-col items-center gap-1">
+      <span class="text-xs leading-none uppercase tracking-widest text-k-highlight">{{ month }}</span>
+      <span class="text-2xl leading-none font-thin text-k-fg">{{ day }}</span>
+    </span>
+    <img v-if="event.image" :src="event.image" alt="" class="size-12 rounded-sm object-cover shrink-0" />
+    <span v-else class="size-12 rounded-sm bg-k-fg-10 shrink-0" />
+    <span class="flex-1 min-w-0 flex flex-col gap-1">
+      <span :title="event.name" class="block text-k-fg truncate">{{ event.name }}</span>
+      <span class="block text-sm text-k-fg-50 truncate">{{ details }}</span>
+    </span>
+    <a :href="event.url" class="text-k-fg-40 shrink-0 after:absolute after:inset-0" target="_blank">
+      <ExternalLinkIcon :size="14" />
+      <span class="sr-only">Open {{ event.name }}</span>
     </a>
   </li>
 </template>
 
 <script setup lang="ts">
-import { faTicket } from '@fortawesome/free-solid-svg-icons'
+import { ExternalLinkIcon } from 'lucide-vue-next'
+import { computed } from 'vue'
 
-defineProps<{ event: LiveEvent }>()
+const props = defineProps<{ event: LiveEvent }>()
+
+const dayAndMonth = computed(() => (props.event.dates.start?.split(', ')[1] ?? '').split(' '))
+const day = computed(() => dayAndMonth.value[0])
+const month = computed(() => dayAndMonth.value[1])
+
+const details = computed(() => {
+  const { venue, dates } = props.event
+  const place = [venue.name, venue.city, venue.country].filter(Boolean).join(', ')
+
+  return [place, [dates.start, dates.end].filter(Boolean).join(' – ')].filter(Boolean).join(' · ')
+})
 </script>

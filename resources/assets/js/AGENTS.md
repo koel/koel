@@ -29,6 +29,7 @@
 ## UI Copy
 
 - Don't add helper lines that restate what the screen shows, or links and buttons that lead nowhere. Keep the UI as simple and short as possible.
+- Font sizes come only from Tailwind's scale (`text-xs`, `text-sm`, `text-base`, …). Never make one up, such as `text-[.8rem]` or `text-[22px]`.
 
 ## Vue Component Styling
 

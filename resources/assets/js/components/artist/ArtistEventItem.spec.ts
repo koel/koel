@@ -29,8 +29,8 @@ describe('artistEvent.vue', () => {
         url: 'https://www.metalfest.com/tix',
         image: 'https://www.metalfest.com/tix/logo.png',
         dates: {
-          start: 'Jan 1, 2022 12:00',
-          end: 'Jan 1, 2022 13:00',
+          start: 'Sat, 1 Jan 2022, 12:00',
+          end: 'Sat, 1 Jan 2022, 13:00',
         },
         venue: {
           name: 'Backstage',
@@ -43,5 +43,11 @@ describe('artistEvent.vue', () => {
 
     screen.getByText('Metalfest')
     expect(screen.getByRole('link').getAttribute('href')).toBe('https://www.metalfest.com/tix')
+  })
+
+  it('renders an event without a start date', () => {
+    const { event } = renderComponent(h.factory('live-event').make({ dates: { start: null, end: null } }))
+
+    expect(screen.getByRole('link').getAttribute('href')).toBe(event.url)
   })
 })
