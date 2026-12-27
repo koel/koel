@@ -97,17 +97,14 @@ func Location(ctx context.Context, fileName string) (*storage.Disk, string) {
 }
 
 func Delete(ctx context.Context, fileNames ...string) error {
+	keys := make([]string, 0, len(fileNames))
 	for _, fileName := range fileNames {
-		if fileName == "" {
-			continue
-		}
-
-		if err := storage.Use(disk).Delete(ctx, key(ctx, fileName)); err != nil {
-			return err
+		if fileName != "" {
+			keys = append(keys, key(ctx, fileName))
 		}
 	}
 
-	return nil
+	return storage.Use(disk).DeleteMany(ctx, keys)
 }
 
 // DeleteReplaced removes an image that is no longer used, with its thumbnail when it has one.
