@@ -17,7 +17,7 @@ class AlbumFactory extends Factory
         return [
             'user_id' => User::factory(),
             'artist_id' => Artist::factory(),
-            'artist_name' => static fn (array $attributes) => Artist::query()->find($attributes['artist_id'])->name, // @phpstan-ignore-line
+            'artist_name' => static fn (array $attributes) => Artist::query()->find($attributes['artist_id'])->name,
             'name' => fake()->colorName,
             'cover' => Ulid::generate() . '.jpg',
             'year' => fake()->year,

@@ -16,9 +16,9 @@ class SongFactory extends Factory
     {
         return [
             'album_id' => Album::factory(),
-            'album_name' => static fn (array $attributes) => Album::query()->find($attributes['album_id'])?->name, // @phpstan-ignore-line
-            'artist_id' => static fn (array $attributes) => Album::query()->find($attributes['album_id'])?->artist_id, // @phpstan-ignore-line
-            'artist_name' => static fn (array $attributes) => Album::query()->find( // @phpstan-ignore-line
+            'album_name' => static fn (array $attributes) => Album::query()->find($attributes['album_id'])?->name,
+            'artist_id' => static fn (array $attributes) => Album::query()->find($attributes['album_id'])?->artist_id,
+            'artist_name' => static fn (array $attributes) => Album::query()->find(
                 $attributes['album_id'],
             )?->artist_name,
             'title' => fake()->sentence,
@@ -30,7 +30,7 @@ class SongFactory extends Factory
             'year' => fake()->year(),
             'is_public' => true,
             // @mago-ignore lint:prefer-static-closure
-            'owner_id' => fn (array $attributes) => Album::query()->find($attributes['album_id'])->user_id, // @phpstan-ignore-line
+            'owner_id' => fn (array $attributes) => Album::query()->find($attributes['album_id'])->user_id,
             'hash' => fake()->md5(),
             'mtime' => time(),
             'mime_type' => 'audio/mpeg',

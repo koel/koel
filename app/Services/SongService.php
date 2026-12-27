@@ -95,7 +95,7 @@ class SongService
                         $affectedArtists->push($song->album_artist);
                     }
 
-                    $result->addSong($this->updateSong($song, clone $data, $multiSong)); // @phpstan-ignore-line
+                    $result->addSong($this->updateSong($song, clone $data, $multiSong));
 
                     if ($noTrackUpdate) {
                         $data->track = null;

@@ -385,7 +385,7 @@ class SongServiceTest extends TestCase
     public function deleteSongsWithTranscodes(): void
     {
         $transcodes = Transcode::factory()->createMany(2);
-        $songs = $transcodes->map(static fn (Transcode $transcode) => $transcode->song); // @phpstan-ignore-line
+        $songs = $transcodes->map(static fn (Transcode $transcode) => $transcode->song);
 
         Dispatcher::expects('dispatch')
             ->with(DeleteSongFilesJob::class)

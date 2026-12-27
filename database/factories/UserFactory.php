@@ -28,17 +28,17 @@ class UserFactory extends Factory
 
     public function admin(): self
     {
-        return $this->afterCreating(static fn (User $user) => $user->syncRoles(Role::ADMIN)); // @phpstan-ignore-line
+        return $this->afterCreating(static fn (User $user) => $user->syncRoles(Role::ADMIN));
     }
 
     public function manager(): self
     {
-        return $this->afterCreating(static fn (User $user) => $user->syncRoles(Role::MANAGER)); // @phpstan-ignore-line
+        return $this->afterCreating(static fn (User $user) => $user->syncRoles(Role::MANAGER));
     }
 
     public function guest(): self
     {
-        return $this->afterCreating(static fn (User $user) => $user->syncRoles(Role::GUEST)); // @phpstan-ignore-line
+        return $this->afterCreating(static fn (User $user) => $user->syncRoles(Role::GUEST));
     }
 
     public function prospect(): self

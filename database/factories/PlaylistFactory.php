@@ -47,7 +47,6 @@ class PlaylistFactory extends Factory
 
     public function configure(): static
     {
-        // @phpstan-ignore-next-line
         return $this->afterCreating(static function (Playlist $playlist): void {
             $playlist->users()->attach(User::factory()->create(), ['role' => 'owner']);
         });

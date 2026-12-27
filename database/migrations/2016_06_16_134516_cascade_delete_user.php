@@ -10,7 +10,7 @@ class CascadeDeleteUser extends Migration
     public function up(): void
     {
         Schema::table('playlists', static function (Blueprint $table): void {
-            if (DB::getDriverName() !== 'sqlite') { // @phpstan-ignore-line
+            if (DB::getDriverName() !== 'sqlite') {
                 $table->dropForeign('playlists_user_id_foreign');
             }
 
@@ -21,7 +21,7 @@ class CascadeDeleteUser extends Migration
     public function down(): void
     {
         Schema::table('playlists', static function (Blueprint $table): void {
-            if (DB::getDriverName() !== 'sqlite') { // @phpstan-ignore-line
+            if (DB::getDriverName() !== 'sqlite') {
                 $table->dropForeign('playlists_user_id_foreign');
             }
 

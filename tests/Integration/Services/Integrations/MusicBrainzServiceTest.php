@@ -133,7 +133,7 @@ class MusicBrainzServiceTest extends TestCase
         $album = Artist::factory()
             ->for($user)
             ->createOne(['name' => 'Skid Row'])
-            ->albums() // @phpstan-ignore-line
+            ->albums()
             ->create([
                 'name' => 'Slave to the Grind',
                 'user_id' => $user->id,
@@ -196,7 +196,7 @@ class MusicBrainzServiceTest extends TestCase
         $album = Artist::factory()
             ->for($user)
             ->createOne(['name' => 'Skid Row'])
-            ->albums() // @phpstan-ignore-line
+            ->albums()
             ->create([
                 'name' => 'Slave to the Grind',
                 'user_id' => $user->id,

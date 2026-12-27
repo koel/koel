@@ -51,7 +51,7 @@ abstract class TranscodingStrategy
             update: ['location', 'hash', 'file_size'],
         );
 
-        return $this->findTranscode($song, $bitRate, $previewSection); // @phpstan-ignore-line
+        return $this->findTranscode($song, $bitRate, $previewSection);
     }
 
     protected function transcodeAndUpsert(
