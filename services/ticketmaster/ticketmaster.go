@@ -125,7 +125,6 @@ func FindNearbyEvents(ctx context.Context, viewer repositories.Viewer, ip string
 
 	nearby := NearbyEvents{CountryCode: countryCodeOfVisitor(ctx, ip)}
 	now := clock.Now(ctx)
-	seen := map[string]bool{}
 	var missing, stale []string
 
 	for _, artist := range artists {
@@ -140,11 +139,9 @@ func FindNearbyEvents(ctx context.Context, viewer repositories.Viewer, ip string
 		}
 
 		for _, event := range found.Events {
-			if seen[event.ID] || !isUpcoming(event, now) {
-				continue
+			if isUpcoming(event, now) {
+				nearby.Events = append(nearby.Events, ArtistEvent{Artist: artist.Artist, Event: event})
 			}
-			seen[event.ID] = true
-			nearby.Events = append(nearby.Events, ArtistEvent{Artist: artist.Artist, Event: event})
 		}
 	}
 
@@ -161,14 +158,15 @@ func FindNearbyEvents(ctx context.Context, viewer repositories.Viewer, ip string
 	return nearby, nil
 }
 
+// firstPerArtist keeps the first event of each artist, and an event shared by artists only once.
 func firstPerArtist(events []ArtistEvent) []ArtistEvent {
-	shown := map[string]bool{}
+	artistsShown, eventsShown := map[string]bool{}, map[string]bool{}
 
 	return slices.DeleteFunc(events, func(event ArtistEvent) bool {
-		if shown[event.Artist.ID] {
+		if artistsShown[event.Artist.ID] || eventsShown[event.Event.ID] {
 			return true
 		}
-		shown[event.Artist.ID] = true
+		artistsShown[event.Artist.ID], eventsShown[event.Event.ID] = true, true
 
 		return false
 	})
@@ -186,7 +184,8 @@ func isResting(ctx context.Context) bool {
 }
 
 // LookUpEvents fetches the events in the country of the artists whose events are missing or stale, in order. Each
-// call waits for its turn within the second, and the day's quota or Ticketmaster refusing a call ends the lookups.
+// call waits for its turn within the second, and the day's quota or Ticketmaster refusing a call ends the lookups. A
+// failed lookup is reported and cached as stale with no events, so that the artist is no longer being checked.
 func LookUpEvents(ctx context.Context, countryCode string, artistNames []string) error {
 	ctx = context.WithValue(ctx, waitsForTurnsKey{}, true)
 
@@ -200,7 +199,10 @@ func LookUpEvents(ctx context.Context, countryCode string, artistNames []string)
 				return nil
 			}
 
-			return err
+			laravel.Report(ctx, err)
+			if _, err := cache.Add(ctx, eventsKey(artistName, countryCode), foundEvents{}, eventsLifetime); err != nil {
+				laravel.Report(ctx, err)
+			}
 		}
 	}
 
@@ -259,7 +261,8 @@ func cachedEvents(ctx context.Context, artistName, countryCode string) (foundEve
 	return found, isCached
 }
 
-// eventsIn finds events anywhere without a country. Stale events are fetched again, and kept when that fails.
+// eventsIn finds events anywhere without a country. Stale events are fetched again, and the upcoming ones kept when
+// that fails.
 func eventsIn(ctx context.Context, artistName, countryCode string) []values.LiveEvent {
 	found, isCached := cachedEvents(ctx, artistName, countryCode)
 	if isCached && found.isFresh(clock.Now(ctx)) {
@@ -275,7 +278,9 @@ func eventsIn(ctx context.Context, artistName, countryCode string) []values.Live
 		laravel.Report(ctx, err)
 	}
 
-	return found.Events
+	now := clock.Now(ctx)
+
+	return slices.DeleteFunc(found.Events, func(event values.LiveEvent) bool { return !isUpcoming(event, now) })
 }
 
 func fetchEvents(ctx context.Context, artistName, countryCode string) ([]values.LiveEvent, error) {
