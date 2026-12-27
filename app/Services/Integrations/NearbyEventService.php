@@ -19,6 +19,7 @@ class NearbyEventService
 {
     private const int ARTIST_COUNT = 25;
     private const int EVENT_LIMIT = 6;
+    private const int LOOKUP_LIMIT_WITHOUT_QUEUE = 5;
 
     public function __construct(
         private readonly TicketmasterService $ticketmasterService,
@@ -80,8 +81,14 @@ class NearbyEventService
             static fn (Artist $artist): bool => (bool) $cachedEvents[$artist->id]?->isStale(),
         );
 
-        $this->rateLimiter->waitForCallSlots(function () use ($missingArtists, $staleArtists, $countryCode): void {
-            foreach ($missingArtists->concat($staleArtists) as $artist) {
+        $artistsToLookUp = $missingArtists->concat($staleArtists);
+
+        if ($this->queueConnection === 'sync') {
+            $artistsToLookUp = $artistsToLookUp->take(self::LOOKUP_LIMIT_WITHOUT_QUEUE);
+        }
+
+        $this->rateLimiter->waitForCallSlots(function () use ($artistsToLookUp, $countryCode): void {
+            foreach ($artistsToLookUp as $artist) {
                 try {
                     $this->ticketmasterService->fetchAndCacheEvents($artist->name, $countryCode);
                 } catch (TicketmasterBusyException) {

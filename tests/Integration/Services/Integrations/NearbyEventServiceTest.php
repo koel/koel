@@ -215,6 +215,25 @@ class NearbyEventServiceTest extends TestCase
     }
 
     #[Test]
+    public function lookUpAFewArtistsPerRunWithoutAQueue(): void
+    {
+        config(['queue.default' => 'sync']);
+        Saloon::fake([
+            AttractionSearchRequest::class => MockResponse::make(body: ['_embedded' => ['attractions' => []]]),
+        ]);
+
+        $user = create_user();
+
+        foreach (range(1, 7) as $playCount) {
+            self::createPlayedArtist($user, "Artist $playCount", playCount: $playCount);
+        }
+
+        app(NearbyEventService::class)->fetchNearbyEventsForUser($user, 'DE');
+
+        Saloon::assertSentCount(5);
+    }
+
+    #[Test]
     public function stopFetchingNearbyEventsWhenTicketmasterIsBusy(): void
     {
         Saloon::fake([]);
