@@ -7,13 +7,13 @@
     <img v-if="event.image" :src="event.image" alt="" class="size-12 rounded-sm object-cover shrink-0" />
     <span v-else class="size-12 rounded-sm bg-k-fg-10 shrink-0" />
     <span class="flex-1 min-w-0 flex flex-col gap-1">
-      <a
-        :href="url('artists.show', { id: event.artist.id })"
-        class="relative z-10 self-start max-w-full text-k-fg hover:text-k-highlight truncate"
-      >
-        {{ event.artist.name }}
-      </a>
-      <span class="block text-sm text-k-fg-50 truncate">{{ details }}</span>
+      <span :title="event.name" class="block text-k-fg truncate">{{ event.name }}</span>
+      <span class="block text-sm text-k-fg-50 truncate">
+        <a :href="url('artists.show', { id: event.artist.id })" class="relative z-10 hover:text-k-fg">{{
+          event.artist.name
+        }}</a>
+        · {{ details }}
+      </span>
     </span>
     <a :href="event.url" class="text-k-fg-40 shrink-0 after:absolute after:inset-0" target="_blank">
       <ExternalLinkIcon :size="14" />
