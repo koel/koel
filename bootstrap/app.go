@@ -102,7 +102,7 @@ func register(app *laravel.Registrar) error {
 
 	koel := koelconfig.KoelFromEnv(app.Env())
 	app.Middleware(func(m *laravel.Middleware) {
-		m.Proxies = koel.TrustedProxies
+		m.TrustedProxies = koel.TrustedProxies
 
 		if hosts := koel.TrustedHosts; len(hosts) > 0 {
 			m.Replace(middleware.TrustHosts{Hosts: hosts})
