@@ -101,6 +101,30 @@ class NearbyEventServiceTest extends TestCase
     }
 
     #[Test]
+    public function showASharedEventUnderAnotherArtistWhenItsFirstArtistPlaysSooner(): void
+    {
+        Bus::fake();
+        Cache::put(cache_key('IP to country code', '84.124.22.13'), 'DE', now()->addDay());
+
+        $user = create_user();
+        $mostPlayed = self::createPlayedArtist($user, 'Slayer', playCount: 3);
+        $lessPlayed = self::createPlayedArtist($user, 'Anthrax', playCount: 1);
+        $sharedEvent = self::makeEvent('festival', daysFromNow: 5);
+
+        self::cacheEvents('Slayer', 'DE', [$sharedEvent, self::makeEvent('slayer-1', daysFromNow: 2)]);
+        self::cacheEvents('Anthrax', 'DE', [$sharedEvent]);
+
+        $result = $this->service->getNearbyEventsForUser($user, '84.124.22.13');
+
+        self::assertSame(
+            ['slayer-1', 'festival'],
+            $result->events->map(static fn (ArtistEvent $artistEvent): string => $artistEvent->event->id)->all(),
+        );
+        self::assertTrue($result->events->get(0)->artist->is($mostPlayed));
+        self::assertTrue($result->events->get(1)->artist->is($lessPlayed));
+    }
+
+    #[Test]
     public function skipLocatingAUserWhoHasPlayedNothing(): void
     {
         Saloon::fake([]);
