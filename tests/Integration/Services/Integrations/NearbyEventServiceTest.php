@@ -58,29 +58,46 @@ class NearbyEventServiceTest extends TestCase
         self::cacheEvents('Slayer', 'DE', [
             $sharedEvent,
             self::makeEvent('slayer-past', daysFromNow: -1),
-            self::makeEvent('slayer-1', daysFromNow: 9),
-            self::makeEvent('slayer-2', daysFromNow: 1),
-            self::makeEvent('slayer-3', daysFromNow: 7),
         ]);
         self::cacheEvents('Anthrax', 'DE', [
             $sharedEvent,
-            self::makeEvent('anthrax-1', daysFromNow: 3),
-            self::makeEvent('anthrax-2', daysFromNow: 8),
-            self::makeEvent('anthrax-3', daysFromNow: 5),
-            self::makeEvent('anthrax-4', daysFromNow: 4),
+            self::makeEvent('anthrax-1', daysFromNow: 1),
         ]);
 
         $result = $this->service->getNearbyEventsForUser($user, '84.124.22.13');
 
         self::assertSame(
-            ['slayer-2', 'festival', 'anthrax-1', 'anthrax-4', 'anthrax-3', 'slayer-3'],
+            ['anthrax-1', 'festival'],
             $result->events->map(static fn (ArtistEvent $artistEvent): string => $artistEvent->event->id)->all(),
         );
+        self::assertTrue($result->events->get(0)->artist->is($lessPlayed));
         self::assertTrue($result->events->get(1)->artist->is($mostPlayed));
-        self::assertTrue($result->events->get(2)->artist->is($lessPlayed));
         self::assertFalse($result->checking);
         Saloon::assertNothingSent();
         Bus::assertNothingDispatched();
+    }
+
+    #[Test]
+    public function showOnlyTheSoonestEventOfAnArtist(): void
+    {
+        Bus::fake();
+        Cache::put(cache_key('IP to country code', '84.124.22.13'), 'DE', now()->addDay());
+
+        $user = create_user();
+        self::createPlayedArtist($user, 'Slayer', playCount: 3);
+
+        self::cacheEvents('Slayer', 'DE', [
+            self::makeEvent('slayer-1', daysFromNow: 9),
+            self::makeEvent('slayer-2', daysFromNow: 1),
+            self::makeEvent('slayer-3', daysFromNow: 7),
+        ]);
+
+        $result = $this->service->getNearbyEventsForUser($user, '84.124.22.13');
+
+        self::assertSame(
+            ['slayer-2'],
+            $result->events->map(static fn (ArtistEvent $artistEvent): string => $artistEvent->event->id)->all(),
+        );
     }
 
     #[Test]

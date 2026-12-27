@@ -63,6 +63,7 @@ class NearbyEventService
             )
             ->unique(static fn (ArtistEvent $artistEvent): string => $artistEvent->event->id)
             ->sortBy(static fn (ArtistEvent $artistEvent): int => $artistEvent->event->startsAt()->getTimestamp())
+            ->unique(static fn (ArtistEvent $artistEvent): string => $artistEvent->artist->id)
             ->take(self::EVENT_LIMIT)
             ->values();
 
