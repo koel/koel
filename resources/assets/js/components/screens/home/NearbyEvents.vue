@@ -1,25 +1,10 @@
 <template>
   <ShelfSection>
     <template #header>Nearby Upcoming Events</template>
-    <ul v-if="events.length" class="grid grid-cols-1 md:grid-cols-2 gap-1">
+    <ul v-if="events.length" class="-mx-6 grid grid-cols-1 md:grid-cols-2">
       <NearbyEventItem v-for="event in events" :key="event.id" :event />
     </ul>
-    <ul
-      v-else-if="checking"
-      class="skeleton grid grid-cols-1 md:grid-cols-2 gap-1"
-      role="status"
-      aria-busy="true"
-      aria-label="Loading"
-    >
-      <li v-for="key in 6" :key class="flex items-center gap-3 p-2">
-        <span class="w-11 h-9 rounded-sm pulse shrink-0" />
-        <span class="size-11 rounded-md pulse shrink-0" />
-        <span class="flex-1 space-y-2">
-          <span class="block h-4 rounded-full w-3/5 pulse" />
-          <span class="block h-3 rounded-full w-4/5 pulse" />
-        </span>
-      </li>
-    </ul>
+    <PlayableCardGridSkeleton v-else-if="checking" class="-mx-6" role="status" aria-busy="true" aria-label="Loading" />
     <p v-else>No upcoming events nearby.</p>
   </ShelfSection>
 </template>
@@ -31,6 +16,7 @@ import { useErrorHandler } from '@/composables/useErrorHandler'
 
 import ShelfSection from '@/components/ui/ShelfSection.vue'
 import NearbyEventItem from '@/components/screens/home/NearbyEventItem.vue'
+import PlayableCardGridSkeleton from '@/components/screens/home/PlayableCardGridSkeleton.vue'
 
 const POLL_INTERVAL_MS = 3_000
 
@@ -62,3 +48,25 @@ onBeforeUnmount(() => {
   clearTimeout(pollTimer)
 })
 </script>
+
+<style scoped>
+@reference '@css/app.css';
+ul > :deep(:nth-child(n + 2)) {
+  @apply border-t border-k-fg-5;
+}
+
+@media (min-width: 768px) {
+  ul > :deep(:nth-child(n + 2)) {
+    @apply border-t-0;
+  }
+
+  ul > :deep(:nth-child(odd):nth-child(n + 3)) {
+    @apply relative;
+
+    &::before {
+      @apply content-[''] absolute top-0 left-0 h-px bg-k-fg-5;
+      width: 200%;
+    }
+  }
+}
+</style>
