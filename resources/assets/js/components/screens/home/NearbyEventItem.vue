@@ -30,9 +30,9 @@ const props = defineProps<{ event: ArtistLiveEvent }>()
 
 const { url } = useRouter()
 
-const [weekday, date, time] = props.event.dates.start.split(', ')
+const [, date] = props.event.dates.start.split(', ')
 const [day, month] = date.split(' ')
 
 const place = [props.event.venue.name, props.event.venue.city].filter(Boolean).join(', ')
-const details = `${place} · ${[weekday, time].filter(Boolean).join(' ')}`
+const details = `${place} · ${props.event.dates.start}`
 </script>
