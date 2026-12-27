@@ -158,15 +158,21 @@ func FindNearbyEvents(ctx context.Context, viewer repositories.Viewer, ip string
 	return nearby, nil
 }
 
-// firstPerArtist keeps the first event of each artist, and an event shared by artists only once.
+// firstPerArtist keeps the first event of each artist, then an event shared by artists only once.
 func firstPerArtist(events []ArtistEvent) []ArtistEvent {
-	artistsShown, eventsShown := map[string]bool{}, map[string]bool{}
+	events = uniqueBy(events, func(event ArtistEvent) string { return event.Artist.ID })
+
+	return uniqueBy(events, func(event ArtistEvent) string { return event.Event.ID })
+}
+
+func uniqueBy(events []ArtistEvent, key func(ArtistEvent) string) []ArtistEvent {
+	kept := map[string]bool{}
 
 	return slices.DeleteFunc(events, func(event ArtistEvent) bool {
-		if artistsShown[event.Artist.ID] || eventsShown[event.Event.ID] {
+		if kept[key(event)] {
 			return true
 		}
-		artistsShown[event.Artist.ID], eventsShown[event.Event.ID] = true, true
+		kept[key(event)] = true
 
 		return false
 	})
@@ -261,8 +267,8 @@ func cachedEvents(ctx context.Context, artistName, countryCode string) (foundEve
 	return found, isCached
 }
 
-// eventsIn finds events anywhere without a country. Stale events are fetched again, and the upcoming ones kept when
-// that fails.
+// eventsIn finds events anywhere without a country. Stale events are fetched again, and those that aren't over kept
+// when that fails.
 func eventsIn(ctx context.Context, artistName, countryCode string) []values.LiveEvent {
 	found, isCached := cachedEvents(ctx, artistName, countryCode)
 	if isCached && found.isFresh(clock.Now(ctx)) {
@@ -280,7 +286,9 @@ func eventsIn(ctx context.Context, artistName, countryCode string) []values.Live
 
 	now := clock.Now(ctx)
 
-	return slices.DeleteFunc(found.Events, func(event values.LiveEvent) bool { return !isUpcoming(event, now) })
+	return slices.DeleteFunc(found.Events, func(event values.LiveEvent) bool {
+		return !startOf(event).IsZero() && !isUpcoming(event, now)
+	})
 }
 
 func fetchEvents(ctx context.Context, artistName, countryCode string) ([]values.LiveEvent, error) {

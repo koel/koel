@@ -109,7 +109,7 @@ func TestNearbyEventsShowOnlyTheSoonestOfAnArtist(t *testing.T) {
 	assertIDs(t, idsOf(response.JSON[nearbyEvents]().Events), "saigon")
 }
 
-func TestNearbyEventsShowAnEventSharedByArtistsForTheArtistItIsTheSoonestOf(t *testing.T) {
+func TestNearbyEventsShowASharedEventUnderAnotherArtistWhenItsFirstArtistPlaysSooner(t *testing.T) {
 	client := ticketmasterClient(t).TravelTo(time.Date(2027, 1, 5, 12, 0, 0, 0, time.UTC))
 	inVietnam(httpclienttest.New(client).PreventStrayRequests()).
 		Respond("*/attractions.json*keyword=Radiohead*", attractionNamed("radiohead", "Radiohead")).
@@ -118,14 +118,23 @@ func TestNearbyEventsShowAnEventSharedByArtistsForTheArtistItIsTheSoonestOf(t *t
 			ticketmasterEvents(eventOn("radiohead-solo", "2027-01-06"), eventOn("festival", "2027-01-08"))).
 		Respond("*/events.json*attractionId=muse*", ticketmasterEvents(eventOn("festival", "2027-01-08")))
 	user := client.Create(factories.User)
-	playedArtist(client, user, "Radiohead", 2)
-	playedArtist(client, user, "Muse", 1)
+	radiohead := playedArtist(client, user, "Radiohead", 2)
+	muse := playedArtist(client, user, "Muse", 1)
 	visitor := client.ActingAs(&user)
 	visitor.Get("/api/nearby-events").AssertOK()
 
 	response := visitor.Get("/api/nearby-events").AssertOK().AssertNothingReported()
 
-	assertIDs(t, idsOf(response.JSON[nearbyEvents]().Events), "radiohead-solo", "festival")
+	var shown []string
+	for _, event := range response.JSON[struct {
+		Events []struct {
+			ID     string     `json:"id"`
+			Artist identified `json:"artist"`
+		} `json:"events"`
+	}]().Events {
+		shown = append(shown, event.ID+" of "+event.Artist.ID)
+	}
+	assertIDs(t, shown, "radiohead-solo of "+radiohead.ID, "festival of "+muse.ID)
 }
 
 func TestNearbyEventsAreLookedUpInTheBackground(t *testing.T) {
@@ -268,7 +277,7 @@ func TestPastArtistEventsAreLeftOutWhenTicketmasterFails(t *testing.T) {
 	inVietnam(httpclienttest.New(client).PreventStrayRequests()).
 		Respond("*/attractions.json*", attractionNamed("radiohead", "Radiohead")).
 		Respond("*/events.json*", httpclienttest.NewSequence(ticketmasterEvents(
-			eventOn("radiohead-past", "2027-01-02"), eventOn("radiohead-tour", "2027-02-01"),
+			eventOn("radiohead-past", "2027-01-02"), object{"id": "radiohead-undated"}, eventOn("radiohead-tour", "2027-02-01"),
 		)).WhenEmpty(httpclienttest.Status(http.StatusInternalServerError)))
 	user := client.Create(factories.User)
 	artist := client.Create(factories.Artist.For(user, "user"), func(artist *models.Artist) { artist.StoredName = "Radiohead" })
@@ -277,7 +286,7 @@ func TestPastArtistEventsAreLeftOutWhenTicketmasterFails(t *testing.T) {
 
 	response := client.Travel(2 * 24 * time.Hour).ActingAs(&user).Get(path).AssertOK()
 
-	assertIDs(t, idsOf(response.JSON[nearbyEvents]().Events), "radiohead-tour")
+	assertIDs(t, idsOf(response.JSON[nearbyEvents]().Events), "radiohead-undated", "radiohead-tour")
 }
 
 func TestTicketmasterIsLeftAloneUntilItsResetTimeAfterRefusingACall(t *testing.T) {
