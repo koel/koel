@@ -20,4 +20,5 @@ var All = []any{
 	FetchAlbumInformation{},
 	FetchArtistInformation{},
 	DeleteUnsubscribedPodcast{},
+	LookUpNearbyEvents{},
 }

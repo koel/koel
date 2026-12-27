@@ -4,9 +4,9 @@ package nearbyevents
 import (
 	"go.laravel.com/web"
 
+	"app/jobs"
 	"app/models"
 	"app/resources"
-	"app/services/ticketmaster"
 	"app/services/viewers"
 )
 
@@ -16,10 +16,10 @@ func Index(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	events, err := ticketmaster.FindNearbyEvents(r, viewer, r.IP())
+	nearby, err := jobs.FindNearbyEvents(r, viewer, r.IP())
 	if err != nil {
 		return web.Fail(err)
 	}
 
-	return web.JSON(resources.NearbyEvents(events))
+	return web.JSON(resources.NearbyEvents(nearby))
 }
