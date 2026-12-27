@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test'
 import { screen } from '@testing-library/vue'
 import { createHarness } from '@/__tests__/TestHarness'
+import Router from '@/router'
 import Component from './NearbyEventItem.vue'
 
 describe('nearbyEventItem.vue', () => {
@@ -11,8 +12,19 @@ describe('nearbyEventItem.vue', () => {
 
     h.render(Component, { props: { event } })
 
-    expect(screen.getByRole('link').getAttribute('href')).toBe(event.url)
-    expect(screen.getByRole('link').getAttribute('target')).toBe('_blank')
+    const link = screen.getAllByRole('link').find(link => link.getAttribute('href') === event.url)
+
+    expect(link?.getAttribute('target')).toBe('_blank')
+  })
+
+  it('links to the artist page', () => {
+    const event = h.factory('artist-live-event').make()
+
+    h.render(Component, { props: { event } })
+
+    const hrefs = screen.getAllByRole('link').map(link => link.getAttribute('href'))
+
+    expect(hrefs).toContain(Router.url('artists.show', { id: event.artist.id }))
   })
 
   it('shows the event image', () => {
