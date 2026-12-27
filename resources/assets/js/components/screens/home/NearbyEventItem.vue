@@ -9,9 +9,11 @@
     <span class="flex-1 min-w-0 flex flex-col gap-1">
       <span :title="event.name" class="block text-k-fg truncate">{{ event.name }}</span>
       <span class="block text-sm text-k-fg-50 truncate">
-        <a :href="url('artists.show', { id: event.artist.id })" class="relative z-10 hover:text-k-fg">{{
-          event.artist.name
-        }}</a>
+        <a
+          :href="url('artists.show', { id: event.artist.id })"
+          class="relative z-10 text-k-highlight hover:text-k-fg"
+          >{{ event.artist.name }}</a
+        >
         · {{ details }}
       </span>
     </span>
