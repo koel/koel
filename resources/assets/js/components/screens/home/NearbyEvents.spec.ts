@@ -26,7 +26,7 @@ describe('nearbyEvents.vue', () => {
 
     h.render(Component)
 
-    await waitFor(() => expect(screen.getAllByRole('link')).toHaveLength(3))
+    await waitFor(() => expect(screen.getAllByRole('listitem')).toHaveLength(3))
   })
 
   it('keeps the section without events', async () => {
@@ -52,10 +52,10 @@ describe('nearbyEvents.vue', () => {
     screen.getByRole('status')
 
     await vi.advanceTimersByTimeAsync(3_000)
-    expect(screen.getAllByRole('link')).toHaveLength(2)
+    expect(screen.getAllByRole('listitem')).toHaveLength(2)
 
     await vi.advanceTimersByTimeAsync(3_000)
-    expect(screen.getAllByRole('link')).toHaveLength(3)
+    expect(screen.getAllByRole('listitem')).toHaveLength(3)
 
     await vi.advanceTimersByTimeAsync(9_000)
     expect(fetchMock).toHaveBeenCalledTimes(3)

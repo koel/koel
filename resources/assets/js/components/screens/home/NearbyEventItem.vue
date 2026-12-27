@@ -1,25 +1,34 @@
 <template>
-  <li class="min-w-0">
-    <a :href="event.url" class="flex items-center gap-4 px-6 py-4 hover:bg-k-fg-5 transition" target="_blank">
-      <span class="w-11 shrink-0 flex flex-col items-center gap-1">
-        <span class="text-xs leading-none uppercase tracking-widest text-k-highlight">{{ month }}</span>
-        <span class="text-2xl leading-none font-thin text-k-fg">{{ day }}</span>
-      </span>
-      <img v-if="event.image" :src="event.image" alt="" class="size-12 rounded-sm object-cover shrink-0" />
-      <span v-else class="size-12 rounded-sm bg-k-fg-10 shrink-0" />
-      <span class="flex-1 min-w-0 flex flex-col gap-1">
-        <span class="block text-k-fg truncate">{{ event.artist.name }}</span>
-        <span class="block text-sm text-k-fg-50 truncate">{{ details }}</span>
-      </span>
-      <ExternalLinkIcon :size="14" class="text-k-fg-40 shrink-0" />
+  <li class="relative min-w-0 flex items-center gap-4 px-6 py-4 hover:bg-k-fg-5 transition">
+    <span class="w-11 shrink-0 flex flex-col items-center gap-1">
+      <span class="text-xs leading-none uppercase tracking-widest text-k-highlight">{{ month }}</span>
+      <span class="text-2xl leading-none font-thin text-k-fg">{{ day }}</span>
+    </span>
+    <img v-if="event.image" :src="event.image" alt="" class="size-12 rounded-sm object-cover shrink-0" />
+    <span v-else class="size-12 rounded-sm bg-k-fg-10 shrink-0" />
+    <span class="flex-1 min-w-0 flex flex-col gap-1">
+      <a
+        :href="url('artists.show', { id: event.artist.id })"
+        class="relative z-10 self-start max-w-full text-k-fg hover:text-k-highlight truncate"
+      >
+        {{ event.artist.name }}
+      </a>
+      <span class="block text-sm text-k-fg-50 truncate">{{ details }}</span>
+    </span>
+    <a :href="event.url" class="text-k-fg-40 shrink-0 after:absolute after:inset-0" target="_blank">
+      <ExternalLinkIcon :size="14" />
+      <span class="sr-only">Open event</span>
     </a>
   </li>
 </template>
 
 <script lang="ts" setup>
 import { ExternalLinkIcon } from 'lucide-vue-next'
+import { useRouter } from '@/composables/useRouter'
 
 const props = defineProps<{ event: ArtistLiveEvent }>()
+
+const { url } = useRouter()
 
 const [weekday, date, time] = props.event.dates.start.split(', ')
 const [day, month] = date.split(' ')
