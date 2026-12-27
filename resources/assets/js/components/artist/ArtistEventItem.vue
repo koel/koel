@@ -12,20 +12,25 @@
     </span>
     <a :href="event.url" class="text-k-fg-40 shrink-0 after:absolute after:inset-0" target="_blank">
       <ExternalLinkIcon :size="14" />
-      <span class="sr-only">Open event</span>
+      <span class="sr-only">Open {{ event.name }}</span>
     </a>
   </li>
 </template>
 
 <script setup lang="ts">
 import { ExternalLinkIcon } from 'lucide-vue-next'
+import { computed } from 'vue'
 
 const props = defineProps<{ event: LiveEvent }>()
 
-const [, date] = props.event.dates.start.split(', ')
-const [day, month] = date.split(' ')
+const dayAndMonth = computed(() => (props.event.dates.start?.split(', ')[1] ?? '').split(' '))
+const day = computed(() => dayAndMonth.value[0])
+const month = computed(() => dayAndMonth.value[1])
 
-const place = [props.event.venue.name, props.event.venue.city, props.event.venue.country].filter(Boolean).join(', ')
-const dates = [props.event.dates.start, props.event.dates.end].filter(Boolean).join(' – ')
-const details = `${place} · ${dates}`
+const details = computed(() => {
+  const { venue, dates } = props.event
+  const place = [venue.name, venue.city, venue.country].filter(Boolean).join(', ')
+
+  return [place, [dates.start, dates.end].filter(Boolean).join(' – ')].filter(Boolean).join(' · ')
+})
 </script>
