@@ -108,7 +108,7 @@ After=network.target
 User=koel
 WorkingDirectory=/opt/koel
 ExecStart=/opt/koel/koel serve
-Restart=on-failure
+Restart=always
 
 [Install]
 WantedBy=multi-user.target
