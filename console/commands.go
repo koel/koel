@@ -18,6 +18,7 @@ var All = []laravel.Command{
 	&Init{},
 	&MigrateGo{},
 	&InstallScheduler{},
+	&InstallServices{UnitFolder: "/etc/systemd/system", SystemdFolder: "/run/systemd/system"},
 	&AnnounceUpdate{},
 	&Release{},
 	&SetUpStorage{},

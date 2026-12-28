@@ -301,6 +301,14 @@ Build the search index again, with every song, album, artist, podcast and radio 
 
 With Algolia or Meilisearch, run `./koel search:index` once before it, to create the indexes.
 
+### `koel:service:install`
+
+Set up Koel's [services](./guide/getting-started#running-koel-as-a-service) with systemd, and start them.
+
+```bash
+sudo ./koel koel:service:install
+```
+
 ### `koel:storage`
 
 Set up where Koel keeps your media. It asks which storage to use, then runs one of the commands below.

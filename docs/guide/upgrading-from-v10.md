@@ -15,7 +15,7 @@ Run every step as the user that runs v10, in v10's folder.
 3. Stop v10: its queue worker, PHP-FPM and any `inotifywait` script.
 4. [Download](./getting-started#installation) the `koel` binary and put it in v10's folder.
 5. Run `./koel koel:migrate-go`.
-6. Run `./koel serve`, `./koel queue:work` and `./koel koel:watch` as services: see [Running Koel as a Service](./getting-started#running-koel-as-a-service).
+6. Run `sudo ./koel koel:service:install`.
 7. Point your proxy at Koel, in place of v10's setup. See [Reverse Proxy](./getting-started#reverse-proxy).
 
 Koel needs its own domain or subdomain, not a folder like `example.com/koel`. `php artisan <command>` becomes

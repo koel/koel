@@ -136,3 +136,4 @@ What Koel in Go does better than PHP Koel, for the release notes. Setup changes 
   you mean before it renames or deletes one of several with a similar name.
 - `koel koel:doctor` tells you which settings of PHP Koel's `.env` to change, and when PHP Koel's cron line is still
   there.
+- `sudo koel koel:service:install` sets up the server, the queue worker and the folder watcher as systemd services.
