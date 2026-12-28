@@ -135,6 +135,20 @@ export const openPopup = (url: string, name: string, width: number, height: numb
     `toolbar=no, location=no, directories=no, status=no, menubar=no, scrollbars=no, resizable=no, copyhistory=no, width=${width}, height=${height}, top=${y}, left=${x}`,
   )
 }
+let leavingOnPurpose = false
+
+export const isLeavingOnPurpose = () => leavingOnPurpose
+
+const withoutHash = (url: string) => new URL(url, location.href).href.split('#')[0]
+
+/**
+ * Go to another page without asking "Leave site?" first.
+ */
+export const leaveTo = (url: string) => {
+  leavingOnPurpose = withoutHash(url) !== withoutHash(location.href)
+  location.assign(url)
+}
+
 /**
  * Force reloading window regardless of "Confirm before reload" setting.
  * This is handy for certain cases, for example Last.fm connect/disconnect.
@@ -144,7 +158,7 @@ export const forceReloadWindow = (): void => {
     return
   }
 
-  window.onbeforeunload = noop
+  leavingOnPurpose = true
   window.location.reload()
 }
 

@@ -9,6 +9,7 @@ import { useErrorHandler } from '@/composables/useErrorHandler'
 import { useOverlay } from '@/composables/useOverlay'
 import { commonStore } from '@/stores/commonStore'
 import { tagStore } from '@/stores/tagStore'
+import { isLeavingOnPurpose } from '@/utils/helpers'
 import { preferenceStore as preferences } from '@/stores/preferenceStore'
 import { shouldWarnUponWindowUnload as shouldWarnAboutOfflineCaching } from '@/composables/useOfflinePlayback'
 import { useUpload } from '@/composables/useUpload'
@@ -46,6 +47,10 @@ onMounted(async () => {
     await requestNotificationPermission()
 
     window.addEventListener('beforeunload', (e: BeforeUnloadEvent) => {
+      if (isLeavingOnPurpose()) {
+        return
+      }
+
       if (unfinishedUploadCount.value > 0 || shouldWarnAboutOfflineCaching() || preferences.confirm_before_closing) {
         e.preventDefault()
         e.returnValue = ''
