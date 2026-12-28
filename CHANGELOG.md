@@ -92,6 +92,8 @@ What Koel in Go does better than PHP Koel, for the release notes. Setup changes 
 ### Users
 
 - A user's name can't contain line breaks or other control characters, which kept mail from reaching the user.
+- Logging in with a password allows 5 tries a minute for each email address from one network, on top of the 10 login
+  tries a minute from one network. A network is an IPv4 address or an IPv6 /64. A right password clears the first count.
 
 ### Queue
 
