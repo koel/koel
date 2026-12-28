@@ -35,8 +35,6 @@ code. `php artisan <command>` becomes `./koel <command>`.
 
 - **You search with Algolia or Meilisearch:** run `./koel search:index` and `./koel koel:search:import`.
 - **You set `IMAGE_STORAGE_DIR`:** keep `public/`. Your images are in it.
-- **`AUDIO_ANALYSIS_QUEUE` names a queue:** run the worker with `--queue=default,<name>`.
-- **Your proxy isn't on a private network:** add its address to `TRUSTED_PROXIES`.
 - **You want SQLite to wait for the disk after each change**, as PHP Koel did: add `?_synchronous=FULL` to
   `DATABASE_URL`.
 - **You use Microsoft SQL Server:** Koel doesn't support it.

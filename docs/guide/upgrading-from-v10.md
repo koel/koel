@@ -27,7 +27,6 @@ Koel needs its own domain or subdomain, not a folder like `example.com/koel`. On
 
 - **You search with Algolia or Meilisearch:** run `./koel search:index` and `./koel koel:search:import`.
 - **You set `IMAGE_STORAGE_DIR`:** keep `public/`. Your images are in it.
-- **`AUDIO_ANALYSIS_QUEUE` names a queue:** run the worker with `--queue=default,<name>`.
 - **You want SQLite to wait for the disk after each change**, as v10 did: add `?_synchronous=FULL` to `DATABASE_URL`.
 - **You use Microsoft SQL Server:** Koel doesn't support it.
 - **You used `/log-viewer`:** it's gone. Logs are in `storage/logs`.
