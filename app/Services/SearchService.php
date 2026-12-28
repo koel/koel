@@ -140,7 +140,13 @@ class SearchService
         ?User $scopedUser = null,
         int $limit = self::DEFAULT_SONG_RESULT_LIMIT,
     ): Collection {
-        return $this->songRepository->search($keywords, $limit, $scopedUser);
+        $scopedUser ??= auth()->user();
+        $songs = $this->songRepository->search($keywords, $limit, $scopedUser);
+        $tagIds = $this->getIdsOfBestMatchingTags($keywords, $scopedUser);
+
+        return $tagIds
+            ? self::concatUnique($this->songRepository->getByAnyTag($tagIds, $scopedUser, $limit), $songs, $limit)
+            : $songs;
     }
 
     /** @return Collection<int, Album> */

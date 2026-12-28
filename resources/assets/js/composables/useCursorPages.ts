@@ -35,7 +35,9 @@ export const useCursorPages = <T>(
         items.value.push(...page.items)
       }
     } catch (error: unknown) {
-      onError(error)
+      if (requestedVersion === version) {
+        onError(error)
+      }
     } finally {
       loading.value = false
     }

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vite-plus/test'
 import { screen, waitFor } from '@testing-library/vue'
 import { createHarness } from '@/__tests__/TestHarness'
 import Router from '@/router'
+import { HTTPError } from '@/services/http'
 import { commonStore } from '@/stores/commonStore'
 import { tagStore } from '@/stores/tagStore'
 import { eventBus } from '@/utils/eventBus'
@@ -93,7 +94,9 @@ describe('tagScreen.vue', () => {
     const notFoundMock = h.mock(h.router, 'triggerNotFound')
     const tag = h.factory('tag').make()
     tagStore.state.tags = [tag]
-    h.mock(tagStore, 'paginateSongs').mockRejectedValue({ status: 403 })
+    h.mock(tagStore, 'paginateSongs').mockRejectedValue(
+      new HTTPError(new Response(null, { status: 403 }), new Request('http://test/api/tags'), {} as any),
+    )
     h.mock(tagStore, 'paginateAlbums').mockResolvedValue(page([]))
     h.mock(tagStore, 'paginateArtists').mockResolvedValue(page([]))
 

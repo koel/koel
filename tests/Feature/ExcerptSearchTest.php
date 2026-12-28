@@ -92,9 +92,14 @@ class ExcerptSearchTest extends TestCase
         $user = create_user();
         $song = Song::factory()->for($user, 'owner')->createOne(['title' => 'Chill Out']);
         $tagged = Song::factory()->for($user, 'owner')->createOne(['title' => 'Alpha']);
+        $untagged = Song::factory()->for($user, 'owner')->createOne(['title' => 'Chill Pill']);
         Tag::factory()->for($user)->createOne(['name' => 'Chill'])->songs()->attach([$song->id, $tagged->id]);
 
-        $this->getAs('api/search?q=chill', $user)->assertJsonPath('songs.*.id', [$tagged->id, $song->id]);
+        $this->getAs('api/search?q=chill', $user)->assertJsonPath('songs.*.id', [
+            $tagged->id,
+            $song->id,
+            $untagged->id,
+        ]);
     }
 
     #[Test]

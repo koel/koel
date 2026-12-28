@@ -45,6 +45,15 @@ class PlaylistRepository extends Repository
             ->map(static fn (int|string $position): int => (int) $position);
     }
 
+    /** @return Collection<int, Playlist> */
+    public function getOwnedByUserWithRulesMentioning(User $user, string $text): Collection
+    {
+        return Playlist::query()
+            ->whereIn('playlists.id', $user->ownedPlaylists()->select('playlists.id'))
+            ->where('playlists.rules', 'like', "%{$text}%")
+            ->get();
+    }
+
     private function accessibleByUser(User $user): BelongsToMany
     {
         return License::isCommunity() ? $user->ownedPlaylists() : $user->playlists();

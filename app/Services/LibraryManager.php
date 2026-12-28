@@ -66,6 +66,7 @@ class LibraryManager
             return;
         }
 
+        $this->tagService->transferTags($artist, $heirsArtist);
         Song::query()->where('artist_id', $artist->id)->update(['artist_id' => $heirsArtist->id]);
         Album::query()->where('artist_id', $artist->id)->update(['artist_id' => $heirsArtist->id]);
     }
@@ -86,6 +87,7 @@ class LibraryManager
             return;
         }
 
+        $this->tagService->transferTags($album, $heirsAlbum);
         Song::query()->where('album_id', $album->id)->update(['album_id' => $heirsAlbum->id]);
     }
 

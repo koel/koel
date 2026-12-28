@@ -12,9 +12,11 @@ use App\Models\RadioStation;
 use App\Models\Song;
 use App\Models\Tag;
 use App\Services\TagService;
+use Illuminate\Support\Str;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
+use function Tests\create_playlist;
 use function Tests\create_user;
 
 class TagServiceTest extends TestCase
@@ -132,6 +134,51 @@ class TagServiceTest extends TestCase
         self::assertSame([$artist->id], $mellow->artists()->pluck('artists.id')->all());
         self::assertSame([$podcast->id], $mellow->podcasts()->pluck('podcasts.id')->all());
         self::assertSame([$station->id], $mellow->radioStations()->pluck('radio_stations.id')->all());
+    }
+
+    #[Test]
+    public function mergingTagsPointsSmartPlaylistRulesToTheRemainingTag(): void
+    {
+        $user = create_user();
+        $mellow = Tag::factory()->for($user)->createOne(['name' => 'Mellow']);
+        $chill = Tag::factory()->for($user)->createOne(['name' => 'Chill']);
+        $playlist = create_playlist([
+            'rules' => [
+                [
+                    'id' => Str::uuid()->toString(),
+                    'rules' => [
+                        ['model' => 'tag', 'operator' => 'is', 'value' => [$chill->id]],
+                        ['model' => 'tag', 'operator' => 'isNot', 'value' => [$mellow->id]],
+                    ],
+                ],
+            ],
+        ]);
+        $playlist->users()->detach();
+        $playlist->users()->attach($user, ['role' => 'owner']);
+
+        $this->service->renameTag($chill, 'Mellow');
+
+        self::assertSame(
+            [[$mellow->id], [$mellow->id]],
+            $playlist
+                ->refresh()
+                ->rules->first()
+                ->rules->map(static fn ($rule): array => $rule->value)->all(),
+        );
+    }
+
+    #[Test]
+    public function addATagNamedZero(): void
+    {
+        $user = create_user();
+        $song = Song::factory()->createOne();
+
+        $this->service->updateTaggableTags($user, TaggableType::PLAYABLE, [$song->id], ['0'], []);
+
+        $tag = $user->tags()->sole();
+
+        self::assertSame('0', $tag->name);
+        self::assertTrue($tag->songs->contains($song));
     }
 
     #[Test]

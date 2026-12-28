@@ -2,12 +2,14 @@
 
 namespace App\Services;
 
+use App\Enums\SmartPlaylistModel;
 use App\Enums\TaggableType;
 use App\Models\Album;
 use App\Models\Artist;
 use App\Models\Podcast;
 use App\Models\Tag;
 use App\Models\User;
+use App\Repositories\PlaylistRepository;
 use App\Repositories\TagRepository;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
@@ -16,6 +18,7 @@ class TagService
 {
     public function __construct(
         private readonly TagRepository $repository,
+        private readonly PlaylistRepository $playlistRepository,
     ) {}
 
     /**
@@ -61,16 +64,37 @@ class TagService
             return $tag;
         }
 
-        DB::transaction(static function () use ($tag, $namesake): void {
+        DB::transaction(function () use ($tag, $namesake): void {
             foreach (TaggableType::cases() as $type) {
                 $relation = $type->relationName();
                 $namesake->{$relation}()->syncWithoutDetaching($tag->{$relation}()->allRelatedIds());
             }
 
+            $this->pointSmartPlaylistRulesToTag($tag, $namesake);
             $tag->delete();
         });
 
         return $namesake;
+    }
+
+    private function pointSmartPlaylistRulesToTag(Tag $from, Tag $to): void
+    {
+        foreach ($this->playlistRepository->getOwnedByUserWithRulesMentioning($from->user, $from->id) as $playlist) {
+            foreach ($playlist->rules as $group) {
+                foreach ($group->rules as $rule) {
+                    if ($rule->model !== SmartPlaylistModel::TAG) {
+                        continue;
+                    }
+
+                    $rule->value = array_replace(
+                        $rule->value,
+                        array_fill_keys(array_keys($rule->value, $from->id, true), $to->id),
+                    );
+                }
+            }
+
+            $playlist->update(['rules' => $playlist->rules]);
+        }
     }
 
     public function deleteTag(Tag $tag): void
@@ -111,7 +135,7 @@ class TagService
     {
         $uniqueNames = collect($names)
             ->map(static fn (string $name): string => trim($name))
-            ->filter()
+            ->reject(static fn (string $name): bool => $name === '')
             ->unique(static fn (string $name): string => mb_strtolower($name))
             ->values();
 

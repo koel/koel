@@ -81,6 +81,13 @@ describe('smartPlaylistRule', () => {
     screen.getByRole('option', { name: 'Tag' })
   })
 
+  it('keeps offering the model of the rule when there is nothing to pick', () => {
+    tagStore.state.tags = []
+    renderComponent(createRule({ model: models.find(m => m.name === 'tag')!, operator: 'is', value: [] }))
+
+    screen.getByRole('option', { name: 'Tag' })
+  })
+
   it('shows text operators for a text model', () => {
     renderComponent(createRule({ model: titleModel, operator: 'is' }))
 

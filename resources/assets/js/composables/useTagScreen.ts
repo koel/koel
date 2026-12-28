@@ -7,20 +7,18 @@ import { useRouter } from '@/composables/useRouter'
 
 export const useTagScreen = (screen: ScreenName) => {
   const { getRouteParam, go, onScreenActivated, triggerNotFound, url } = useRouter()
+  const { handleHttpError } = useErrorHandler('dialog')
 
   const id = ref<Tag['id']>('')
   const tag = computed(() => tagStore.byId(id.value))
 
   usePageTitle().useScreenTitle(screen, () => tag.value?.name)
 
-  const handleFetchError = (error: unknown) => {
-    if ((error as any)?.status === 403 || (error as any)?.status === 404) {
-      triggerNotFound()
-      return
-    }
-
-    useErrorHandler('dialog').handleHttpError(error)
-  }
+  const handleFetchError = (error: unknown) =>
+    handleHttpError(error, {
+      403: () => triggerNotFound(),
+      404: () => triggerNotFound(),
+    })
 
   const onTagShown = (refresh: () => unknown) => {
     const onTagsUpdated = () => {
