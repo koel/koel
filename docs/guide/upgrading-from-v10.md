@@ -11,8 +11,8 @@ Koel v11 uses the database, media and `.env` of your Koel v10.
 Run every step as the user that runs v10, in v10's folder.
 
 1. Update your Koel v10 to v10.0.0, and run `php artisan migrate` there.
-2. Back up the database and `.env`.
-3. Stop v10: its queue worker, PHP-FPM and any `inotifywait` script.
+2. Stop v10: its queue worker, PHP-FPM and any `inotifywait` script.
+3. Back up the database and `.env`.
 4. [Download](./getting-started#installation) the `koel` binary and put it in v10's folder.
 5. Run `./koel koel:migrate-go`.
 6. Run `sudo ./koel koel:service:install`.

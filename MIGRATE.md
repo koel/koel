@@ -7,8 +7,8 @@ Koel in Go uses PHP Koel's database, media and `.env`.
 Run every step as the user that runs PHP Koel, in PHP Koel's folder.
 
 1. Update PHP Koel to v10.0.0 and run `php artisan migrate`.
-2. Back up the database and `.env`.
-3. Stop PHP Koel: its queue worker, PHP-FPM and any `inotifywait` script.
+2. Stop PHP Koel: its queue worker, PHP-FPM and any `inotifywait` script.
+3. Back up the database and `.env`.
 4. Put the `koel` binary in PHP Koel's folder.
 5. Run `./koel koel:migrate-go`.
 6. Run `sudo ./koel koel:service:install`.
