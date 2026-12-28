@@ -133,8 +133,8 @@ of the full songs. Needs [FFmpeg](./usage/ffmpeg).
 
 ### `koel:doctor`
 
-Check Koel's setup: folders, database, storage, search, FFmpeg, services, mail, the scheduler, the queue worker,
-failed jobs and the license. See [Troubleshooting](./troubleshooting#run-koel-doctor).
+Check Koel's setup: settings left from v10, folders, database, storage, search, FFmpeg, services, mail, the
+scheduler, the queue worker, failed jobs and the license. See [Troubleshooting](./troubleshooting#run-koel-doctor).
 
 ```bash
 ./koel koel:doctor

@@ -30,8 +30,8 @@ user that runs Koel**:
 ./koel koel:doctor
 ```
 
-It checks folders and their permissions, the database, the storage, search, FFmpeg, the services you set up, mail,
-the scheduler, the queue worker and recently failed jobs, and gives you a report.
+It checks settings left from v10, folders and their permissions, the database, the storage, search, FFmpeg, the
+services you set up, mail, the scheduler, the queue worker and recently failed jobs, and gives you a report.
 
 If you're still stuck, check below for a couple of common issues and their solutions.
 
