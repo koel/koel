@@ -8,12 +8,13 @@ Koel v11 uses the database, media and `.env` of your Koel v10.
 
 ## Moving Over
 
+Run every step as the user that runs v10, in v10's folder.
+
 1. Update your Koel v10 to v10.0.0, and run `php artisan migrate` there.
 2. Back up the database and `.env`.
 3. Stop v10: its queue worker, PHP-FPM, any `inotifywait` script and its cron line.
 4. [Download](./getting-started#installation) the `koel` binary and put it in v10's folder. Keep `APP_KEY` as it is.
-5. In that folder, as the user that will run Koel, run `./koel koel:init`. It updates the database and adds Koel's
-   cron line.
+5. Run `./koel koel:init`. It updates the database and adds Koel's cron line.
 6. Start `./koel serve` and `./koel queue:work`, and `./koel koel:watch` in place of the `inotifywait` script. See
    [Running Koel as a Service](./getting-started#running-koel-as-a-service).
 7. Run `./koel koel:doctor` and fix what it reports. It also tells you about settings that changed.
