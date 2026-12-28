@@ -51,7 +51,7 @@ func OutdatedSettings(env *config.Env) []string {
 
 	add(isSet(env, "CLEAN_URLS_ENABLED") && !env.Bool("CLEAN_URLS_ENABLED", true),
 		"Remove CLEAN_URLS_ENABLED=false for /albums in place of /#/albums")
-	add(isSet(env, "SCOUT_PREFIX"), "Rename SCOUT_PREFIX to SEARCH_PREFIX, then run koel:search:import")
+	add(isSet(env, "SCOUT_PREFIX"), "Rename SCOUT_PREFIX to SEARCH_PREFIX")
 	add(isSet(env, "LARAVEL_STORAGE_PATH"), "Move the LARAVEL_STORAGE_PATH folder to storage/, then remove the variable")
 	add(isSet(env, "SES_KEY") || isSet(env, "SES_SECRET"),
 		"SES_KEY and SES_SECRET have no effect: SES uses the AWS_* variables")

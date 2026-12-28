@@ -176,7 +176,7 @@ User=%s
 Group=%s
 WorkingDirectory=%s
 ExecStart=%s %s
-Restart=on-failure
+Restart=always
 %s
 [Install]
 WantedBy=multi-user.target

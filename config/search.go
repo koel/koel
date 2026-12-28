@@ -28,6 +28,10 @@ func SearchFromEnv(env *config.Env) Search {
 }
 
 func configureSearch(search *config.Search, env *config.Env) {
+	if prefix, ok := env.Lookup("SCOUT_PREFIX"); ok && !isSet(env, "SEARCH_PREFIX") {
+		search.Prefix = prefix
+	}
+
 	if engine, ok := env.Lookup("SEARCH_ENGINE"); ok {
 		if strings.EqualFold(engine, "tantivy") {
 			search.Engine = Bleve

@@ -226,6 +226,15 @@ func TestKoelSearchDriversPickAnEngine(t *testing.T) {
 	}
 }
 
+func TestTheSearchPrefixFallsBackToScoutPrefix(t *testing.T) {
+	var search config.Search
+	configureSearch(&search, config.NewEnv(map[string]string{"SCOUT_PREFIX": "koel_"}))
+
+	if search.Prefix != "koel_" {
+		t.Errorf("the prefix is %q", search.Prefix)
+	}
+}
+
 func TestOnlyTurningLiveEventsOffStopsThem(t *testing.T) {
 	for connection, want := range map[string]bool{
 		"": true, "sse": true, "pusher": true, "reverb": true, "null": true, "log": false, "discard": false,

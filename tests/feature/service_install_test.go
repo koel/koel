@@ -102,7 +102,7 @@ func TestInstallingServicesWritesTheUnitsAndStartsThem(t *testing.T) {
 	}
 
 	want := "[Unit]\nDescription=Koel queue worker\nAfter=network.target\n\n[Service]\nUser=koel\nGroup=koel\n" +
-		"WorkingDirectory=" + install.koelFolder + "\nExecStart=" + executable + " queue:work\nRestart=on-failure\n" +
+		"WorkingDirectory=" + install.koelFolder + "\nExecStart=" + executable + " queue:work\nRestart=always\n" +
 		"TimeoutStopSec=10min\n\n[Install]\nWantedBy=multi-user.target\n"
 	if string(written) != want {
 		t.Fatalf("unexpected unit\n%s", written)

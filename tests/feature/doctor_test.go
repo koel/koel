@@ -225,7 +225,7 @@ func TestTheDoctorWarnsOfOutdatedSettings(t *testing.T) {
 	checkup := newCheckup(t, map[string]string{"SCOUT_PREFIX": "koel_"})
 
 	checkup.assertReports(t, map[string]string{
-		"Rename SCOUT_PREFIX to SEARCH_PREFIX, then run koel:search:import": "WARNING",
+		"Rename SCOUT_PREFIX to SEARCH_PREFIX": "WARNING",
 	})
 }
 
