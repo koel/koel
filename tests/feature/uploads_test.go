@@ -342,6 +342,28 @@ func TestAnUploadOfAFileTheUserHasWaits(t *testing.T) {
 	test.GetJSON("/api/duplicate-uploads").AssertOK().AssertJSONPath("0.filename", "again.mp3")
 }
 
+func TestUploadingAScannedSongAgainIsADuplicate(t *testing.T) {
+	test := newUploadTest(t)
+	content, err := os.ReadFile(mediaFile(t, "full.mp3"))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	path := filepath.Join(test.mediaPath, "full.mp3")
+	if err := os.WriteFile(path, content, 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	if result := scanning.HandleFile(test.Context(), path, scanConfig(test.user)); result.Error != "" {
+		t.Fatal(result.Error)
+	}
+	test.AssertDatabaseHas("songs", db.Values{"path": path, "hash": nil})
+
+	test.upload(t, "full.mp3", "again.mp3").AssertStatus(http.StatusConflict)
+
+	test.AssertDatabaseCount("songs", 1).AssertDatabaseMissing("songs", db.Values{"hash": nil})
+}
+
 func TestDuplicatesAreKeptWhenTheUserDoesNotLookForThem(t *testing.T) {
 	test := newUploadTest(t)
 	user := test.Create(factories.User, prefer("detect_duplicate_uploads", "false"))

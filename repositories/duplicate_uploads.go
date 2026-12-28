@@ -36,3 +36,7 @@ func GetDuplicateUploadsCreatedBefore(ctx context.Context, moment time.Time) ([]
 func FindSongOfOwnerByHash(ctx context.Context, owner models.User, hashes []string) (*models.Song, error) {
 	return optional(model.Query[models.Song]().WhereEq("owner_id", owner.ID).WhereIn("hash", hashes).First(ctx))
 }
+
+func GetLocalSongsOfOwnerWithoutHash(ctx context.Context, owner models.User, fileSize int64) ([]models.Song, error) {
+	return localSongs().WhereEq("owner_id", owner.ID).WhereNull("hash").WhereEq("file_size", fileSize).Get(ctx)
+}

@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"slices"
 	"time"
 
 	"github.com/zeebo/xxh3"
@@ -164,7 +165,7 @@ func (upload *upload) becomeSong(ctx context.Context) (models.Song, error) {
 	var song models.Song
 	lock := cache.Lock(support.CacheKey("upload", upload.uploader.AuthIdentifier(), hashes[0]), processingTime)
 	err = lock.BlockRun(ctx, sameFileWaitTime, func(ctx context.Context) error {
-		existing, err := repositories.FindSongOfOwnerByHash(ctx, upload.uploader, hashes)
+		existing, err := upload.findSongWithSameFile(ctx, hashes)
 		if err != nil {
 			return err
 		}
@@ -179,6 +180,38 @@ func (upload *upload) becomeSong(ctx context.Context) (models.Song, error) {
 	})
 
 	return song, err
+}
+
+// findSongWithSameFile hashes the songs of the same size that have no hash yet, since scans don't.
+func (upload *upload) findSongWithSameFile(ctx context.Context, hashes []string) (*models.Song, error) {
+	existing, err := repositories.FindSongOfOwnerByHash(ctx, upload.uploader, hashes)
+	if existing != nil || err != nil {
+		return existing, err
+	}
+
+	file, err := os.Stat(upload.path)
+	if err != nil {
+		return nil, err
+	}
+
+	songs, err := repositories.GetLocalSongsOfOwnerWithoutHash(ctx, upload.uploader, file.Size())
+	if err != nil {
+		return nil, err
+	}
+
+	for i := range songs {
+		if err := library.StoreMissingHash(ctx, &songs[i]); err != nil {
+			laravel.Report(ctx, err)
+
+			continue
+		}
+
+		if slices.Contains(hashes, *songs[i].Hash) {
+			return &songs[i], nil
+		}
+	}
+
+	return nil, nil
 }
 
 func (upload *upload) storeAndScan(ctx context.Context) (models.Song, error) {
