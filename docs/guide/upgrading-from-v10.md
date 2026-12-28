@@ -26,8 +26,6 @@ Koel needs its own domain or subdomain, not a folder like `example.com/koel`. On
 ## Only If…
 
 - **You search with Algolia or Meilisearch:** run `./koel search:index` and `./koel koel:search:import`.
-- **You keep songs on S3:** add a [lifecycle rule](../plus/cloud-storage-support) that deletes `pending/` after a day.
-  With S3 and Lambda, songs still play, but new ones can't be added: switch to plain S3.
 - **You set `IMAGE_STORAGE_DIR`:** keep that folder and `public/`.
 - **You set `SFTP_PORT`:** it takes effect now. v10 always used port 22.
 - **`AUDIO_ANALYSIS_QUEUE` names a queue:** run the worker with `--queue=default,<name>`.
