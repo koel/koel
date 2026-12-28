@@ -31,7 +31,7 @@
       </SidebarItem>
       <SidebarItem :href="url('tags.index')" :active="isCurrentScreen('Tags', 'Tag')">
         <template #icon>
-          <Icon :icon="faTag" fixed-width />
+          <Icon :icon="faTags" fixed-width />
         </template>
         Tags
       </SidebarItem>
@@ -72,7 +72,7 @@
 </template>
 
 <script lang="ts" setup>
-import { faCloudArrowDown, faCompactDisc, faMusic, faPodcast, faTag } from '@fortawesome/free-solid-svg-icons'
+import { faCloudArrowDown, faCompactDisc, faMusic, faPodcast, faTags } from '@fortawesome/free-solid-svg-icons'
 import { GuitarIcon, MicVocalIcon, RadioIcon, TrendingUpIcon } from 'lucide-vue-next'
 import { unescape } from 'lodash-es'
 import { computed, ref, toRef } from 'vue'

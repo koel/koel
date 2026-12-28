@@ -25,7 +25,7 @@
 
     <ScreenEmptyState v-if="!loading && !tags.length">
       <template #icon>
-        <Icon :icon="faTag" />
+        <Icon :icon="faTags" />
       </template>
       No tags yet.
     </ScreenEmptyState>
@@ -37,7 +37,7 @@
 </template>
 
 <script lang="ts" setup>
-import { faRotateRight, faTag } from '@fortawesome/free-solid-svg-icons'
+import { faRotateRight, faTags } from '@fortawesome/free-solid-svg-icons'
 import { computed, onMounted, provide, ref, toRef } from 'vue'
 import { tagStore } from '@/stores/tagStore'
 import { useErrorHandler } from '@/composables/useErrorHandler'

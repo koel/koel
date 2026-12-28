@@ -5,7 +5,7 @@
     </header>
 
     <main>
-      <TagInput v-model="data.names" :suggestions name="tags" placeholder="Add tags" />
+      <TagInput v-model="data.names" v-koel-focus :suggestions name="tags" placeholder="Add tags" />
     </main>
 
     <footer>
