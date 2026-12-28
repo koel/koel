@@ -28,6 +28,7 @@ func TestOnlyAnActiveArtisanLineInThisFolderIsPHPKoels(t *testing.T) {
 	for line, want := range map[string]bool{
 		"* * * * * cd /koel && php artisan schedule:run":   true,
 		"* * * * * php /koel/artisan schedule:run":         true,
+		"* * * * * php '/koel/artisan' schedule:run":       true,
 		"# * * * * * cd /koel && php artisan schedule:run": false,
 		"* * * * * cd /other && php artisan schedule:run":  false,
 		"* * * * * cd /koel && ./koel schedule:run":        false,

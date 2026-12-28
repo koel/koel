@@ -184,8 +184,9 @@ func runsPHPKoelSchedule(crontab, directory string) bool {
 
 func isPHPKoelSchedule(line, directory string) bool {
 	isComment := strings.HasPrefix(strings.TrimSpace(line), "#")
+	unquoted := strings.NewReplacer(`'`, "", `"`, "").Replace(line)
 
-	return !isComment && strings.Contains(line, "artisan schedule:run") && strings.Contains(line, directory)
+	return !isComment && strings.Contains(unquoted, "artisan schedule:run") && strings.Contains(unquoted, directory)
 }
 
 func schedulerLine(directory, executable string) string {
