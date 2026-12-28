@@ -181,6 +181,18 @@ func TestALicenseNeverValidatedIsUnknownWhenTheServiceIsBroken(t *testing.T) {
 	assertLicenseStatus(t, client, enums.LicenseUnknown)
 }
 
+func TestARejectedLicenseLosesTheGracePeriod(t *testing.T) {
+	client, fake := newLicenseClient(t)
+	fake.Respond(validateURL, httpclienttest.NewSequence(
+		httpclienttest.Status(http.StatusNotFound),
+		httpclienttest.Status(http.StatusBadGateway),
+	))
+	activateLicense(t, client)
+
+	assertLicenseStatus(t, client, enums.LicenseInvalid)
+	assertLicenseStatus(t, client, enums.LicenseUnknown)
+}
+
 func TestASettledStatusIsCachedAndAnUnknownOneAskedAgainSoon(t *testing.T) {
 	client, fake := newLicenseClient(t)
 	fake.Respond(validateURL, httpclienttest.NewSequence(

@@ -10,6 +10,8 @@ import (
 	laravel "go.laravel.com"
 	"go.laravel.com/cache"
 	"go.laravel.com/date"
+	"go.laravel.com/db"
+	"go.laravel.com/model"
 
 	"app/enums"
 	"app/models"
@@ -119,6 +121,10 @@ func validate(ctx context.Context, license models.License) (Status, error) {
 	}
 
 	if response.Status == http.StatusBadRequest || response.Status == http.StatusNotFound {
+		if err := model.Update(ctx, &license, db.Values{"last_validated_at": nil}); err != nil {
+			return Status{}, err
+		}
+
 		return settle(ctx, enums.LicenseInvalid, license)
 	}
 
