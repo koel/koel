@@ -177,3 +177,28 @@ func TestInstallingServicesFailsWhenSystemctlFails(t *testing.T) {
 
 	install.processes.AssertNotRan("systemctl restart koel koel-queue koel-watch")
 }
+
+func TestInstallingServicesRemovesTheUnitsNoLongerNeeded(t *testing.T) {
+	install := newServiceInstall(t, map[string]string{"QUEUE_CONNECTION": "sync"})
+	other := filepath.Join(install.unitFolder, "koel-other.service")
+	for _, path := range []string{filepath.Join(install.unitFolder, "koel-queue.service"), other} {
+		if err := os.WriteFile(path, nil, 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	install.client.Command("koel:service:install").AssertSuccessful()
+
+	if files := install.unitFiles(t); !slices.Equal(files, []string{"koel-other.service", "koel-watch.service", "koel.service"}) {
+		t.Fatalf("unexpected unit files %v", files)
+	}
+
+	install.processes.AssertRanInOrder(
+		"whoami",
+		"stat -c '%U %G' "+install.koelFolder,
+		"systemctl disable --now koel-queue",
+		"systemctl daemon-reload",
+		"systemctl enable koel koel-watch",
+		"systemctl restart koel koel-watch",
+	)
+}

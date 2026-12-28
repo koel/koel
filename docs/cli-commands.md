@@ -15,7 +15,7 @@ To see every command, run `./koel list`. To get help on one, run `./koel help <c
 
 :::warning Warning
 Run commands as the same user that runs Koel, **never** as `root`. Otherwise, Koel might create files that it can't
-change later, such as the search index or the log.
+change later, such as the search index or the log. Only `koel:service:install` needs `sudo`.
 :::
 
 ## Running Koel

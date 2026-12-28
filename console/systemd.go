@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
@@ -83,9 +84,17 @@ func (install *InstallServices) installUnits(ctx context.Context) ([]string, err
 	}
 
 	var names []string
-	for _, unit := range neededUnits(ctx) {
-		content := unit.render(owner, directory, executable)
-		if err := os.WriteFile(filepath.Join(install.UnitFolder, unit.name+".service"), []byte(content), 0o644); err != nil {
+	for _, unit := range koelUnits(ctx) {
+		path := filepath.Join(install.UnitFolder, unit.name+".service")
+		if !unit.needed {
+			if err := removeUnit(ctx, unit.name, path); err != nil {
+				return nil, err
+			}
+
+			continue
+		}
+
+		if err := os.WriteFile(path, []byte(unit.render(owner, directory, executable)), 0o644); err != nil {
 			return nil, err
 		}
 		names = append(names, unit.name)
@@ -121,23 +130,36 @@ func folderOwner(ctx context.Context, directory string) (account, error) {
 
 type serviceUnit struct {
 	name, description, command, extra string
+	needed                            bool
 }
 
-func neededUnits(ctx context.Context) []serviceUnit {
-	units := []serviceUnit{{name: "koel", description: "Koel", command: "serve"}}
-
+func koelUnits(ctx context.Context) []serviceUnit {
 	queue := config.From(ctx).Queue
-	if driver := queue.Connections[queue.Default].Driver; driver != "sync" && driver != "discard" {
-		units = append(units, serviceUnit{
+	driver := queue.Connections[queue.Default].Driver
+
+	return []serviceUnit{
+		{name: "koel", description: "Koel", command: "serve", needed: true},
+		{
 			name: "koel-queue", description: "Koel queue worker", command: "queue:work", extra: "TimeoutStopSec=10min\n",
-		})
+			needed: driver != "sync" && driver != "discard",
+		},
+		{
+			name: "koel-watch", description: "Koel folder watcher", command: "koel:watch",
+			needed: services.From(ctx).Koel.StorageDriver == enums.LocalStorage,
+		},
+	}
+}
+
+func removeUnit(ctx context.Context, name, path string) error {
+	if _, err := os.Stat(path); errors.Is(err, fs.ErrNotExist) {
+		return nil
 	}
 
-	if services.From(ctx).Koel.StorageDriver == enums.LocalStorage {
-		units = append(units, serviceUnit{name: "koel-watch", description: "Koel folder watcher", command: "koel:watch"})
+	if err := systemctl(ctx, "disable", "--now", name); err != nil {
+		return err
 	}
 
-	return units
+	return os.Remove(path)
 }
 
 func (unit serviceUnit) render(owner account, directory, executable string) string {
