@@ -16,9 +16,11 @@ use App\Models\Podcast;
 use App\Models\RadioStation;
 use App\Models\Song;
 use App\Models\Tag;
+use Illuminate\Support\Str;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
+use function Tests\create_playlist;
 use function Tests\create_user;
 
 class TagTest extends TestCase
@@ -66,6 +68,37 @@ class TagTest extends TestCase
         $this->putAs("api/tags/{$tag->id}", ['name' => 'Mellow'], $user)->assertJsonPath('id', $mellow->id);
 
         self::assertModelMissing($tag);
+    }
+
+    #[Test]
+    public function mergingTagsPointsSmartPlaylistRulesToTheRemainingTag(): void
+    {
+        $user = create_user();
+        $mellow = Tag::factory()->for($user)->createOne(['name' => 'Mellow']);
+        $tag = Tag::factory()->for($user)->createOne(['name' => 'Chill']);
+        $playlist = create_playlist([
+            'rules' => [
+                [
+                    'id' => Str::uuid()->toString(),
+                    'rules' => [
+                        ['model' => 'tag', 'operator' => 'is', 'value' => [$tag->id]],
+                        ['model' => 'tag', 'operator' => 'isNot', 'value' => [$tag->id]],
+                    ],
+                ],
+            ],
+        ]);
+        $playlist->users()->detach();
+        $playlist->users()->attach($user, ['role' => 'owner']);
+
+        $this->putAs("api/tags/{$tag->id}", ['name' => 'Mellow'], $user)->assertSuccessful();
+
+        self::assertSame(
+            [[$mellow->id], [$mellow->id]],
+            $playlist
+                ->refresh()
+                ->rules->first()
+                ->rules->map(static fn ($rule): array => $rule->value)->all(),
+        );
     }
 
     #[Test]
