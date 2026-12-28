@@ -9,6 +9,9 @@ import (
 
 	laravel "go.laravel.com"
 	"go.laravel.com/cache"
+	"go.laravel.com/date"
+	"go.laravel.com/db"
+	"go.laravel.com/model"
 
 	"app/enums"
 	"app/models"
@@ -19,6 +22,7 @@ const (
 
 	settledStatusLifetime = 7 * 24 * time.Hour
 	unknownStatusLifetime = 15 * time.Minute
+	gracePeriod           = 30 * 24 * time.Hour
 )
 
 // Status is how the license stands. License is nil without one.
@@ -113,24 +117,28 @@ func validate(ctx context.Context, license models.License) (Status, error) {
 	if err != nil {
 		slog.ErrorContext(ctx, "The license service can't be reached.", "error", err)
 
-		return settle(ctx, enums.LicenseUnknown, license)
+		return settleUnknown(ctx, license)
 	}
 
 	if response.Status == http.StatusBadRequest || response.Status == http.StatusNotFound {
+		if err := model.Update(ctx, &license, db.Values{"last_validated_at": nil}); err != nil {
+			return Status{}, err
+		}
+
 		return settle(ctx, enums.LicenseInvalid, license)
 	}
 
 	if response.Failed() {
 		slog.ErrorContext(ctx, "The license service failed to validate the license.", "status", response.Status)
 
-		return settle(ctx, enums.LicenseUnknown, license)
+		return settleUnknown(ctx, license)
 	}
 
 	body, err := readAnswer(response)
 	if err != nil {
 		slog.ErrorContext(ctx, "The license service's answer can't be read.")
 
-		return Status{Kind: enums.LicenseUnknown, License: &license}, nil
+		return Status{Kind: unknownKind(ctx, license), License: &license}, nil
 	}
 
 	saved, err := save(ctx, body)
@@ -141,14 +149,25 @@ func validate(ctx context.Context, license models.License) (Status, error) {
 	return settle(ctx, enums.LicenseValid, saved)
 }
 
-// settle caches the status. The service is expected back soon when it can't answer, so an unknown status is asked
-// for again before long.
 func settle(ctx context.Context, kind enums.LicenseStatus, license models.License) (Status, error) {
-	lifetime := settledStatusLifetime
-	if kind == enums.LicenseUnknown {
-		lifetime = unknownStatusLifetime
+	return cacheStatus(ctx, kind, license, settledStatusLifetime)
+}
+
+// settleUnknown caches the status briefly, as the service is expected back soon.
+func settleUnknown(ctx context.Context, license models.License) (Status, error) {
+	return cacheStatus(ctx, unknownKind(ctx, license), license, unknownStatusLifetime)
+}
+
+// unknownKind keeps Koel Plus for a while after the service last confirmed the license.
+func unknownKind(ctx context.Context, license models.License) enums.LicenseStatus {
+	if license.LastValidatedAt != nil && date.Now(ctx).Sub(*license.LastValidatedAt) < gracePeriod {
+		return enums.LicenseValid
 	}
 
+	return enums.LicenseUnknown
+}
+
+func cacheStatus(ctx context.Context, kind enums.LicenseStatus, license models.License, lifetime time.Duration) (Status, error) {
 	if err := cache.Put(ctx, statusCacheKey, string(kind), lifetime); err != nil {
 		return Status{}, err
 	}

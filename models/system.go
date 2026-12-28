@@ -38,14 +38,15 @@ type Setting struct {
 
 // License is a Koel Plus license. The key is encrypted as PHP's EncryptedValueCast encrypts it.
 type License struct {
-	ID        int64                                   `json:"id"`
-	Key       string                                  `json:"-"`
-	Hash      *string                                 `json:"-"`
-	Instance  *values.Lenient[values.LicenseInstance] `json:"instance"`
-	Meta      *values.Lenient[values.LicenseMeta]     `json:"meta"`
-	ExpiresAt *time.Time                              `json:"expires_at"`
-	CreatedAt *time.Time                              `json:"created_at"`
-	UpdatedAt *time.Time                              `json:"updated_at"`
+	ID              int64                                   `json:"id"`
+	Key             string                                  `json:"-"`
+	Hash            *string                                 `json:"-"`
+	Instance        *values.Lenient[values.LicenseInstance] `json:"instance"`
+	Meta            *values.Lenient[values.LicenseMeta]     `json:"meta"`
+	ExpiresAt       *time.Time                              `json:"expires_at"`
+	CreatedAt       *time.Time                              `json:"created_at"`
+	UpdatedAt       *time.Time                              `json:"updated_at"`
+	LastValidatedAt *time.Time                              `json:"last_validated_at"`
 }
 
 // Passkey is the laravel/passkeys model.

@@ -9,6 +9,7 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/httpclienttest"
 	"go.laravel.com/laraveltest"
+	"go.laravel.com/model"
 	"go.laravel.com/web"
 
 	"app/enums"
@@ -143,24 +144,53 @@ func TestALicenseThatCannotBeActivatedIsNotSaved(t *testing.T) {
 }
 
 func TestTheLicenseStatusFollowsTheService(t *testing.T) {
+	const day = 24 * time.Hour
+
 	for name, test := range map[string]struct {
 		answer httpclienttest.Answer
+		after  time.Duration
 		want   enums.LicenseStatus
 	}{
-		"valid":          {httpclienttest.JSON(licenseAnswer(62685)), enums.LicenseValid},
-		"unknown key":    {httpclienttest.Status(http.StatusNotFound), enums.LicenseInvalid},
-		"service broken": {httpclienttest.Status(http.StatusBadGateway), enums.LicenseUnknown},
-		"unreachable":    {httpclienttest.FailedConnection(), enums.LicenseUnknown},
-		"unreadable":     {httpclienttest.Text("<html>"), enums.LicenseUnknown},
+		"valid":                     {httpclienttest.JSON(licenseAnswer(62685)), 0, enums.LicenseValid},
+		"unknown key":               {httpclienttest.Status(http.StatusNotFound), day, enums.LicenseInvalid},
+		"service broken":            {httpclienttest.Status(http.StatusBadGateway), 31 * day, enums.LicenseUnknown},
+		"service broken soon after": {httpclienttest.Status(http.StatusBadGateway), 29 * day, enums.LicenseValid},
+		"unreachable":               {httpclienttest.FailedConnection(), 31 * day, enums.LicenseUnknown},
+		"unreadable":                {httpclienttest.Text("<html>"), 31 * day, enums.LicenseUnknown},
 	} {
 		t.Run(name, func(t *testing.T) {
 			client, fake := newLicenseClient(t)
 			fake.Respond(validateURL, test.answer)
 			activateLicense(t, client)
+			client.Travel(test.after)
 
 			assertLicenseStatus(t, client, test.want)
 		})
 	}
+}
+
+func TestALicenseNeverValidatedIsUnknownWhenTheServiceIsBroken(t *testing.T) {
+	client, fake := newLicenseClient(t)
+	fake.Respond(validateURL, httpclienttest.Status(http.StatusBadGateway))
+	activated := activateLicense(t, client)
+
+	if err := model.Update(client.Context(), &activated, db.Values{"last_validated_at": nil}); err != nil {
+		t.Fatal(err)
+	}
+
+	assertLicenseStatus(t, client, enums.LicenseUnknown)
+}
+
+func TestARejectedLicenseLosesTheGracePeriod(t *testing.T) {
+	client, fake := newLicenseClient(t)
+	fake.Respond(validateURL, httpclienttest.NewSequence(
+		httpclienttest.Status(http.StatusNotFound),
+		httpclienttest.Status(http.StatusBadGateway),
+	))
+	activateLicense(t, client)
+
+	assertLicenseStatus(t, client, enums.LicenseInvalid)
+	assertLicenseStatus(t, client, enums.LicenseUnknown)
 }
 
 func TestASettledStatusIsCachedAndAnUnknownOneAskedAgainSoon(t *testing.T) {
@@ -170,6 +200,7 @@ func TestASettledStatusIsCachedAndAnUnknownOneAskedAgainSoon(t *testing.T) {
 		httpclienttest.JSON(licenseAnswer(62685)),
 	))
 	activateLicense(t, client)
+	client.Travel(31 * 24 * time.Hour)
 	assertLicenseStatus(t, client, enums.LicenseUnknown)
 
 	isPlus := func() bool {
