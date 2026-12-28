@@ -1,11 +1,24 @@
 import { screen } from '@testing-library/vue'
-import { describe, expect, it } from 'vite-plus/test'
+import { describe, expect, it, vi } from 'vite-plus/test'
 import { createHarness } from '@/__tests__/TestHarness'
 import { Filter } from '@/config/hooks'
 import { addFilter, removeFilter } from '@/hooks'
 import { authService } from '@/services/authService'
+import { HTTPError } from '@/services/http'
 import { logger } from '@/utils/logger'
 import Component from './CredentialsLoginForm.vue'
+
+const mockToastError = vi.fn()
+
+vi.mock('@/composables/useMessageToaster', () => ({
+  useMessageToaster: () => ({
+    toastLoading: vi.fn(() => 'toast-id'),
+    toastError: mockToastError,
+    toastSuccess: vi.fn(),
+    updateToast: vi.fn(),
+    dismissToast: vi.fn(),
+  }),
+}))
 
 describe('credentialsLoginForm.vue', () => {
   const h = createHarness({
@@ -74,6 +87,19 @@ describe('credentialsLoginForm.vue', () => {
     expect(emitted().loggedIn).toBeFalsy()
     expect(screen.getByTestId('login-form').classList.contains('error')).toBe(true)
     expect(logMock).toHaveBeenCalledWith('Unauthenticated')
+  })
+
+  it('tells the user to wait when logins are throttled', async () => {
+    h.mock(authService, 'login').mockRejectedValue(
+      new HTTPError(new Response(null, { status: 429 }), new Request('http://test/api/me'), {} as any),
+    )
+    h.mock(logger, 'error')
+    h.render(Component)
+
+    await fillAndSubmit()
+    await h.tick()
+
+    expect(mockToastError).toHaveBeenCalledOnce()
   })
 
   it('emits forgotPassword when the button is clicked', async () => {

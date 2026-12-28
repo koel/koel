@@ -34,8 +34,10 @@ import { computed, onBeforeUnmount, ref } from 'vue'
 import { Filter } from '@/config/hooks'
 import { applyFilters } from '@/hooks'
 import { authService } from '@/services/authService'
+import { isHttpError } from '@/services/http'
 import { logger } from '@/utils/logger'
 import { useForm } from '@/composables/useForm'
+import { useMessageToaster } from '@/composables/useMessageToaster'
 
 import Btn from '@/components/ui/form/Btn.vue'
 import PasswordField from '@/components/ui/form/PasswordField.vue'
@@ -53,6 +55,8 @@ const demoAccount = window.KOEL.demo_account || {
   email: 'demo@koel.dev',
   password: 'demo',
 }
+
+const { toastError } = useMessageToaster()
 
 const failed = ref(false)
 const canResetPassword = window.KOEL.mailer_configured && !window.KOEL.is_demo
@@ -108,6 +112,11 @@ const { data, loading, handleSubmit } = useForm<{ email: string; password: strin
   onError: (error: unknown) => {
     failed.value = true
     logger.error(error)
+
+    if (isHttpError(error) && error.response.status === 429) {
+      toastError('Too many attempts. Try again in a minute.')
+    }
+
     clearErrorResetTimer()
     errorResetTimer = window.setTimeout(() => {
       failed.value = false
