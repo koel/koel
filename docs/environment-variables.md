@@ -35,8 +35,8 @@ Coming from Koel v10? `./koel koel:doctor` tells you which settings changed.
 
 ## Database
 
-Koel uses SQLite unless you choose another database, and needs none of these for it. `koel:init` asks for them when it
-can't connect to a MySQL, MariaDB or PostgreSQL server.
+You don't need to set any of these for SQLite, the default. For another database, `koel:init` asks for them when it can't
+connect.
 
 | Variable | Description | Default |
 |---|---|---|
