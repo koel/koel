@@ -13,7 +13,7 @@ Run every step as the user that runs v10, in v10's folder.
 1. Update your Koel v10 to v10.0.0, and run `php artisan migrate` there.
 2. Back up the database and `.env`.
 3. Stop v10: its queue worker, PHP-FPM, any `inotifywait` script and its cron line.
-4. [Download](./getting-started#installation) the `koel` binary and put it in v10's folder. Keep `APP_KEY` as it is.
+4. [Download](./getting-started#installation) the `koel` binary and put it in v10's folder.
 5. Run `./koel koel:init`. It updates the database and adds Koel's cron line.
 6. Start `./koel serve` and `./koel queue:work`, and `./koel koel:watch` in place of the `inotifywait` script. See
    [Running Koel as a Service](./getting-started#running-koel-as-a-service).
