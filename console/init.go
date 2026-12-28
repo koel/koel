@@ -2,7 +2,6 @@ package console
 
 import (
 	"context"
-	"encoding/json/v2"
 	"errors"
 	"flag"
 	"fmt"
@@ -10,7 +9,6 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
-	"strings"
 
 	"go.laravel.com/cache"
 	"go.laravel.com/config"
@@ -19,8 +17,8 @@ import (
 	"go.laravel.com/process"
 
 	"app/models"
+	"app/repositories"
 	"app/services"
-	"app/services/images"
 	"app/services/library"
 	"app/services/users"
 	"app/support"
@@ -30,7 +28,6 @@ const (
 	docsURL        = "https://docs.koel.dev"
 	appKeyVariable = "APP_KEY"
 	sponsorURL     = "https://github.com/users/phanan/sponsorship"
-	placeholderURL = "https://your.koel.host"
 )
 
 var (
@@ -75,6 +72,17 @@ func (command *Init) Run(ctx context.Context, c *console.Console) error {
 		return services.From(ctx).RunAgain(ctx, changed)
 	}
 
+	isPHPKoelDatabase, err := repositories.IsPHPKoelDatabase(ctx)
+	if err != nil {
+		return reportFailedInstallation(c, err)
+	}
+
+	if isPHPKoelDatabase {
+		c.Error("The database is still PHP Koel's. Run `./koel koel:migrate-go` first.")
+
+		return console.Exit(1)
+	}
+
 	isFirstInstall, err := command.install(ctx, c)
 	if err != nil {
 		return reportFailedInstallation(c, err)
@@ -102,11 +110,7 @@ func createEnvFile(ctx context.Context) (bool, error) {
 // prepareEnvironment names the variables it changed in .env. This process and its environment still have the old
 // values.
 func prepareEnvironment(ctx context.Context, c *console.Console) ([]string, error) {
-	if err := cache.Flush(ctx); err != nil {
-		c.Step("No cache to clear -- skipping")
-	} else {
-		c.Step("Cleared caches")
-	}
+	clearCaches(ctx, c)
 
 	var changed []string
 	if config.From(ctx).App.Key == "" {
@@ -118,6 +122,14 @@ func prepareEnvironment(ctx context.Context, c *console.Console) ([]string, erro
 	}
 
 	return setUpDatabase(ctx, c, changed)
+}
+
+func clearCaches(ctx context.Context, c *console.Console) {
+	if err := cache.Flush(ctx); err != nil {
+		c.Step("No cache to clear -- skipping")
+	} else {
+		c.Step("Cleared caches")
+	}
 }
 
 // generateAppKey never replaces a key in .env, which existing data is encrypted with.
@@ -134,15 +146,20 @@ func generateAppKey(ctx context.Context) error {
 	return runKoel(ctx, nil, "key:generate")
 }
 
+func migrateDatabase(ctx context.Context, c *console.Console) error {
+	_, err := c.Spin("Migrating database", func() (any, error) {
+		return nil, runKoel(ctx, nil, "migrate", "--force")
+	})
+
+	return err
+}
+
 func envPath(ctx context.Context) string {
 	return filepath.Join(config.From(ctx).App.BasePath, ".env")
 }
 
 func (command *Init) install(ctx context.Context, c *console.Console) (bool, error) {
-	_, err := c.Spin("Migrating database", func() (any, error) {
-		return nil, runKoel(ctx, nil, "migrate", "--force")
-	})
-	if err != nil {
+	if err := migrateDatabase(ctx, c); err != nil {
 		return false, err
 	}
 
@@ -158,8 +175,6 @@ func (command *Init) install(ctx context.Context, c *console.Console) (bool, err
 		c.Step("Created default admin account")
 	}
 
-	moveLegacyFiles(ctx, c)
-
 	if err := setMediaPath(ctx, c); err != nil {
 		return false, err
 	}
@@ -173,49 +188,6 @@ func (command *Init) install(ctx context.Context, c *console.Console) (bool, err
 	_, err = announceBuild(ctx)
 
 	return !hasUsers, err
-}
-
-// moveLegacyFiles cleans up after old versions of Koel. What it can't move is no reason to stop the upgrade.
-func moveLegacyFiles(ctx context.Context, c *console.Console) {
-	count, err := images.MoveLegacyImages(ctx)
-	if err != nil {
-		c.Warnf("Some images in public/img/storage could not be moved and stay there: %s", err)
-	} else if count > 0 {
-		c.Stepf("Moved %d legacy image(s)", count)
-	}
-
-	if err := removeLegacyManifests(ctx); err != nil {
-		c.Warnf("The old web app manifests could not be removed: %s", err)
-	}
-}
-
-// removeLegacyManifests removes the files that old versions came with, unless someone edited them.
-func removeLegacyManifests(ctx context.Context) error {
-	for _, name := range []string{"manifest.json", "manifest-remote.json"} {
-		path := filepath.Join(config.From(ctx).App.BasePath, "public", name)
-
-		contents, err := os.ReadFile(path)
-		if errors.Is(err, fs.ErrNotExist) {
-			continue
-		}
-
-		if err != nil {
-			return err
-		}
-
-		var manifest struct {
-			StartURL string `json:"start_url"`
-		}
-		if json.Unmarshal(contents, &manifest) != nil || !strings.HasPrefix(manifest.StartURL, placeholderURL) {
-			continue
-		}
-
-		if err := os.Remove(path); err != nil {
-			return err
-		}
-	}
-
-	return nil
 }
 
 // setUpDatabase tries each connection in a new process that reads .env again, and adds the variables it changed.

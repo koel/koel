@@ -2,17 +2,17 @@ package feature_test
 
 import (
 	"context"
-	"errors"
 	"os"
 	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
 
+	"go.laravel.com/db"
 	"go.laravel.com/laraveltest"
 	"go.laravel.com/process"
 	"go.laravel.com/processtest"
-	"go.laravel.com/storage"
+	"go.laravel.com/schema"
 
 	"app/services"
 	"app/tests"
@@ -152,88 +152,42 @@ func TestANewInstallationStartsWithTheExampleSettings(t *testing.T) {
 	}
 }
 
-func (install *installation) writePublicFile(t *testing.T, name, contents string) string {
-	t.Helper()
-
-	path := filepath.Join(filepath.Dir(install.envPath), "public", name)
-	if err := os.MkdirAll(filepath.Dir(path), 0o750); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(path, []byte(contents), 0o600); err != nil {
-		t.Fatal(err)
-	}
-
-	return path
-}
-
-func TestAnUpgradeMovesOldImagesAndRemovesOldManifests(t *testing.T) {
+func TestAnUpgradeTellsOpenTabsOfTheNewBuild(t *testing.T) {
 	install := newInstallation(t, map[string]string{"BROADCAST_CONNECTION": "sse"}, "")
-	disk := storage.Use("images")
-	if err := disk.Put(install.client.Context(), "known.webp", []byte("new")); err != nil {
-		t.Fatal(err)
-	}
-	install.writePublicFile(t, "img/storage/known.webp", "old")
-	install.writePublicFile(t, "img/storage/nested/cover.webp", "cover")
-	untouched := install.writePublicFile(t, "manifest.json", `{"start_url": "https://your.koel.host/"}`)
-	edited := install.writePublicFile(t, "manifest-remote.json", `{"start_url": "https://music.example.com/remote"}`)
 
 	install.client.Command("koel:init --no-scheduler").AssertSuccessful()
 
-	for name, want := range map[string]string{"known.webp": "new", "nested/cover.webp": "cover"} {
-		if contents, err := disk.Get(install.client.Context(), name); err != nil || string(contents) != want {
-			t.Errorf("%s holds %q: %v", name, contents, err)
-		}
-	}
-	for path, stays := range map[string]bool{filepath.Join(filepath.Dir(untouched), "img/storage"): false, untouched: false, edited: true} {
-		if _, err := os.Stat(path); (err == nil) != stays {
-			t.Errorf("%s: %v", path, err)
-		}
-	}
 	if events := tests.EventsNamed(t, install.client, "app.updated"); len(events) != 1 {
 		t.Errorf("open tabs hear %d times of the update", len(events))
 	}
 }
 
-func TestAnUpgradeFollowsLinksToOldImages(t *testing.T) {
+func TestInitRefusesAPHPKoelDatabase(t *testing.T) {
 	install := newInstallation(t, map[string]string{}, "")
-	otherDisk := t.TempDir()
-	for name, contents := range map[string]string{"folder/cover.webp": "cover", "folder/.gitignore": "*", "single.webp": "single"} {
-		path := filepath.Join(otherDisk, name)
-		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
-			t.Fatal(err)
-		}
-		if err := os.WriteFile(path, []byte(contents), 0o600); err != nil {
-			t.Fatal(err)
-		}
-	}
-	link := filepath.Join(filepath.Dir(install.writePublicFile(t, "img/other.txt", "")), "storage")
-	if err := errors.Join(
-		os.Symlink(filepath.Join(otherDisk, "folder"), link),
-		os.Symlink(filepath.Join(otherDisk, "single.webp"), filepath.Join(otherDisk, "folder", "linked.webp")),
-	); err != nil {
+	if _, err := db.Table("migrations").Where("migration", "=", "2026_12_06_000001_rebuild_cache_table").
+		Delete(install.client.Context()); err != nil {
 		t.Fatal(err)
 	}
 
-	install.client.Command("koel:init --no-scheduler").AssertSuccessful()
+	install.client.Command("koel:init --no-scheduler").AssertExitCode(1).AssertErrorOutputContains("koel:migrate-go")
 
-	disk := storage.Use("images")
-	for name, want := range map[string]string{"cover.webp": "cover", "linked.webp": "single"} {
-		if contents, err := disk.Get(install.client.Context(), name); err != nil || string(contents) != want {
-			t.Errorf("%s holds %q: %v", name, contents, err)
-		}
-	}
-	if _, err := os.Stat(filepath.Join(link, ".gitignore")); err != nil {
-		t.Errorf("what isn't an image should stay: %v", err)
+	if install.ranCount("migrate") != 0 {
+		t.Fatal("the database should stay as it is")
 	}
 }
 
-func TestImagesStayInTheOldFolderWhenItIsStillInUse(t *testing.T) {
-	install := newInstallation(t, map[string]string{"IMAGE_STORAGE_DIR": "img/storage"}, "")
-	image := install.writePublicFile(t, "img/storage/cover.webp", "cover")
+func TestInitInstallsOnAnEmptyDatabase(t *testing.T) {
+	install := newInstallation(t, map[string]string{}, "")
+	if dialect := db.From(install.client.Context()).Dialect(); dialect == db.MySQL || dialect == db.MariaDB {
+		t.Skip("MySQL and MariaDB can't roll back a dropped table")
+	}
+	if err := schema.Drop(install.client.Context(), "migrations"); err != nil {
+		t.Fatal(err)
+	}
 
 	install.client.Command("koel:init --no-scheduler").AssertSuccessful()
 
-	if _, err := os.Stat(image); err != nil {
-		t.Fatal(err)
+	if install.ranCount("migrate") != 1 {
+		t.Fatal("the database should be migrated")
 	}
 }

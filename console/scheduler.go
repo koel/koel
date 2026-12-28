@@ -71,12 +71,16 @@ func installScheduler(ctx context.Context) (bool, error) {
 		crontab += "\n"
 	}
 
-	installed, err := process.Input(crontab+schedulerLine(directory, executable)).Run(ctx, "crontab", "-")
+	return true, writeCrontab(ctx, crontab+schedulerLine(directory, executable))
+}
+
+func writeCrontab(ctx context.Context, crontab string) error {
+	written, err := process.Input(crontab).Run(ctx, "crontab", "-")
 	if err != nil {
-		return false, err
+		return err
 	}
 
-	return true, installed.EnsureSuccessful()
+	return written.EnsureSuccessful()
 }
 
 // isSchedulerInstalled is false without a crontab program, as on a server that runs the schedule another way.
@@ -128,6 +132,62 @@ func runsSchedule(crontab, executable string) bool {
 	}
 
 	return false
+}
+
+// hasPHPKoelSchedule looks for PHP Koel's line for this folder, which would run its own schedule on Koel's database.
+func hasPHPKoelSchedule(ctx context.Context) bool {
+	crontab, err := currentCrontab(ctx)
+	if err != nil {
+		return false
+	}
+
+	directory, err := filepath.Abs(config.From(ctx).App.BasePath)
+
+	return err == nil && runsPHPKoelSchedule(crontab, directory)
+}
+
+// removePHPKoelSchedule removes PHP Koel's line for this folder, and returns false when there's none.
+func removePHPKoelSchedule(ctx context.Context) (bool, error) {
+	crontab, err := currentCrontab(ctx)
+	if err != nil {
+		return false, err
+	}
+
+	directory, err := filepath.Abs(config.From(ctx).App.BasePath)
+	if err != nil {
+		return false, err
+	}
+
+	var kept strings.Builder
+	for line := range strings.Lines(crontab) {
+		if !isPHPKoelSchedule(line, directory) {
+			kept.WriteString(line)
+		}
+	}
+
+	if kept.Len() == len(crontab) {
+		return false, nil
+	}
+
+	return true, writeCrontab(ctx, kept.String())
+}
+
+func runsPHPKoelSchedule(crontab, directory string) bool {
+	for line := range strings.Lines(crontab) {
+		if isPHPKoelSchedule(line, directory) {
+			return true
+		}
+	}
+
+	return false
+}
+
+func isPHPKoelSchedule(line, directory string) bool {
+	isComment := strings.HasPrefix(strings.TrimSpace(line), "#")
+	unquote := strings.NewReplacer(`'`, "", `"`, "").Replace
+	unquoted := unquote(line)
+
+	return !isComment && strings.Contains(unquoted, "artisan schedule:run") && strings.Contains(unquoted, unquote(directory))
 }
 
 func schedulerLine(directory, executable string) string {

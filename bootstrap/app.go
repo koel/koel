@@ -117,5 +117,5 @@ func register(app *laravel.Registrar) error {
 		m.API.Append(koelmiddleware.CompressedAnswers)
 	})
 
-	return nil
+	return koelconfig.PHPOnlySettings(app.Env())
 }

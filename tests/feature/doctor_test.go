@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"go.laravel.com/config"
 	"go.laravel.com/db"
 	"go.laravel.com/httpclienttest"
 	"go.laravel.com/laraveltest"
@@ -24,9 +25,10 @@ import (
 )
 
 type checkup struct {
-	client   *laraveltest.Client
-	requests *httpclienttest.Fake
-	crontab  processtest.Answer
+	client    *laraveltest.Client
+	requests  *httpclienttest.Fake
+	processes *processtest.Fake
+	crontab   processtest.Answer
 }
 
 func newCheckup(t *testing.T, env map[string]string) *checkup {
@@ -46,7 +48,7 @@ func newCheckup(t *testing.T, env map[string]string) *checkup {
 			Respond("https://koel.example.com/api/ping", httpclienttest.Text("")).
 			PreventStrayRequests(),
 	}
-	processtest.New(client).
+	created.processes = processtest.New(client).
 		Respond("whoami", processtest.Result{Output: "koel\n"}).
 		Respond("crontab *", processtest.AnswerFunc(func(*process.Command) processtest.Answer { return created.crontab })).
 		PreventStrayProcesses()
@@ -217,4 +219,20 @@ func TestTheScheduleLeavesOutWhatIsTurnedOff(t *testing.T) {
 		Command("schedule:list").
 		AssertOutputMissing("koel:scan").
 		AssertOutputMissing("koel:podcasts:sync")
+}
+
+func TestTheDoctorWarnsOfOutdatedSettings(t *testing.T) {
+	checkup := newCheckup(t, map[string]string{"SCOUT_PREFIX": "koel_"})
+
+	checkup.assertReports(t, map[string]string{
+		"Rename SCOUT_PREFIX to SEARCH_PREFIX, then run koel:search:import": "WARNING",
+	})
+}
+
+func TestTheDoctorWarnsOfPHPKoelsCronLine(t *testing.T) {
+	checkup := newCheckup(t, nil)
+	directory := config.From(checkup.client.Context()).App.BasePath
+	checkup.crontab = processtest.Result{Output: "* * * * * cd " + directory + " && php artisan schedule:run\n"}
+
+	checkup.assertReports(t, map[string]string{"Remove PHP Koel's schedule:run line from the crontab": "WARNING"})
 }

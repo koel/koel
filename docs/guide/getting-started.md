@@ -89,6 +89,8 @@ Run the server, the worker, the watcher, cron and every command you type as the 
 files, such as the search index, and files that one user creates can't always be changed by another.
 :::
 
+Run `sudo ./koel koel:service:install` to set them up with systemd.
+
 To have Koel start on boot and restart on failure, use `systemd`. Put Koel somewhere stable, such as `/opt/koel`,
 before you run `koel:init`: the cron line it adds points at Koel's folder. If you move the folder later, update every path that
 points at the old one: remove the old cron line with `crontab -e` and run `./koel koel:scheduler:install` in the new

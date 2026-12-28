@@ -39,6 +39,13 @@ func main() {
 
 // run is laravel.Run, which ends the process itself after a failure, with a moment to send the last errors.
 func run(options laravel.Options) error {
+	if slices.Contains(os.Args[1:], "koel:service:install") {
+		// It runs as root, which must not create log files that Koel's own user can't write later.
+		if err := os.Setenv("LOG_CHANNEL", "stderr"); err != nil {
+			return err
+		}
+	}
+
 	app, err := laravel.New(options)
 	if err != nil {
 		return err

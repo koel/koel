@@ -10,8 +10,7 @@ worker and the folder watcher after you change it.
 The **Default** column says what Koel uses when a variable isn't set. A new `.env` sets some of them to other values,
 which are noted.
 
-Coming from Koel v10? [Upgrading from v10](./guide/upgrading-from-v10#env) lists the variables that are new, changed
-or gone.
+Coming from Koel v10? `./koel koel:doctor` tells you which settings changed.
 
 ## Application
 

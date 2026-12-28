@@ -58,6 +58,10 @@ What Koel in Go does better than PHP Koel, for the release notes. Setup changes 
   took several seconds.
 - `koel koel:watch` watches the media folder and keeps the library in step, with nothing else to install. It
   replaces the `inotifywait` setup.
+- Scans on SQLite are much faster, as SQLite no longer waits for the disk after each change.
+- Uploads are refused while the media folder is missing, or empty although the library has songs in it, as a drive that
+  isn't mounted looks like that.
+- Images wider or taller than 10,000 pixels are refused.
 
 ### Search
 
@@ -88,6 +92,7 @@ What Koel in Go does better than PHP Koel, for the release notes. Setup changes 
 ### Subsonic
 
 - Emptying a playlist's comment in a Subsonic app empties its description in Koel. Before, the old one stayed.
+- Repeated wrong sign-ins of Subsonic apps are limited.
 
 ### Users
 
@@ -105,6 +110,8 @@ What Koel in Go does better than PHP Koel, for the release notes. Setup changes 
 
 - A podcast's or episode's website link is kept only when it's an `http` or `https` address, so a feed can't make
   "Visit website" run code in Koel.
+- Deleting a podcast also deletes its downloaded episodes.
+- A radio station's homepage must be a web address.
 
 ### Interface
 
@@ -124,3 +131,9 @@ What Koel in Go does better than PHP Koel, for the release notes. Setup changes 
   addresses are taken out of their messages. A slow Sentry no longer slows Koel down.
 - Pages have plain URLs like `/albums` instead of `/#/albums`, with no web server setup. Old `/#/` links still work.
 - `AI_ENABLED=false` turns the AI assistant off, and hides it and its settings.
+- Creating an embed needs a login, and an embed with options that can't be read is refused.
+- The AI assistant adds a radio station or podcast only from an address you typed in the chat, and asks which playlist
+  you mean before it renames or deletes one of several with a similar name.
+- `koel koel:doctor` tells you which settings of PHP Koel's `.env` to change, and when PHP Koel's cron line is still
+  there.
+- `sudo koel koel:service:install` sets up the server, the queue worker and the folder watcher as systemd services.

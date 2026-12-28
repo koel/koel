@@ -15,7 +15,7 @@ To see every command, run `./koel list`. To get help on one, run `./koel help <c
 
 :::warning Warning
 Run commands as the same user that runs Koel, **never** as `root`. Otherwise, Koel might create files that it can't
-change later, such as the search index or the log.
+change later, such as the search index or the log. Only `koel:service:install` needs `sudo`.
 :::
 
 ## Running Koel
@@ -133,8 +133,8 @@ of the full songs. Needs [FFmpeg](./usage/ffmpeg).
 
 ### `koel:doctor`
 
-Check Koel's setup: folders, database, storage, search, FFmpeg, services, mail, the scheduler, the queue worker,
-failed jobs and the license. See [Troubleshooting](./troubleshooting#run-koel-doctor).
+Check Koel's setup: settings left from v10, folders, database, storage, search, FFmpeg, services, mail, the
+scheduler, the queue worker, failed jobs and the license. See [Troubleshooting](./troubleshooting#run-koel-doctor).
 
 ```bash
 ./koel koel:doctor
@@ -232,6 +232,14 @@ Check the current Koel Plus license.
 ./koel koel:license:status
 ```
 
+### `koel:migrate-go`
+
+Move from v10, once. See [Upgrading from v10](./guide/upgrading-from-v10).
+
+```bash
+./koel koel:migrate-go
+```
+
 ### `koel:podcasts:sync`
 
 Fetch new episodes of every podcast.
@@ -292,6 +300,14 @@ Build the search index again, with every song, album, artist, podcast and radio 
 ```
 
 With Algolia or Meilisearch, run `./koel search:index` once before it, to create the indexes.
+
+### `koel:service:install`
+
+Set up Koel's [services](./guide/getting-started#running-koel-as-a-service) with systemd, and start them.
+
+```bash
+sudo ./koel koel:service:install
+```
 
 ### `koel:storage`
 
