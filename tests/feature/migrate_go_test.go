@@ -75,6 +75,7 @@ func TestTheMoveStopsWhenTheDatabaseFailsToMigrate(t *testing.T) {
 	if move.ran("search:index") || move.ran("whoami") {
 		t.Fatal("nothing should run after the failed migration")
 	}
+	move.processes.AssertNotRan("crontab -l")
 }
 
 func TestTheMoveBuildsTheIndexOfAnExternalSearchEngine(t *testing.T) {

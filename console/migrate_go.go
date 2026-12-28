@@ -26,13 +26,13 @@ func (*MigrateGo) Name() string        { return "koel:migrate-go" }
 func (*MigrateGo) Description() string { return "Move from PHP Koel" }
 
 func (*MigrateGo) Run(ctx context.Context, c *console.Console) error {
-	replacePHPKoelSchedule(ctx, c)
 	clearCaches(ctx, c)
 
 	if err := migrateDatabase(ctx, c); err != nil {
 		return reportFailedInstallation(c, err)
 	}
 
+	replacePHPKoelSchedule(ctx, c)
 	moveLegacyFiles(ctx, c)
 	importSearchIndex(ctx, c)
 	c.NewLine()
