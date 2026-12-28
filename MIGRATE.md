@@ -28,18 +28,10 @@ location / {
 }
 ```
 
-Koel needs its own domain or subdomain, not a folder like `example.com/koel`. Once it runs, you can delete PHP Koel's
-code. `php artisan <command>` becomes `./koel <command>`.
+Koel needs its own domain or subdomain, not a folder like `example.com/koel`. `php artisan <command>` becomes
+`./koel <command>`.
 
-## Only if…
-
-- **You search with Algolia or Meilisearch:** run `./koel search:index` and `./koel koel:search:import`.
-- **You set `IMAGE_STORAGE_DIR`:** keep `public/`. Your images are in it.
-- **You want SQLite to wait for the disk after each change**, as PHP Koel did: add `?_synchronous=FULL` to
-  `DATABASE_URL`.
-- **You use Microsoft SQL Server:** Koel doesn't support it.
-- **You used `/log-viewer`:** it's gone. Logs are in `storage/logs`.
-- **You go back to PHP Koel:** restore the backup.
+If you search with Algolia or Meilisearch, also run `./koel search:index` and `./koel koel:search:import`.
 
 ## Updating
 
