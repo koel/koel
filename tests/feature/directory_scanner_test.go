@@ -74,32 +74,18 @@ func TestAModifiedFileIsRescanned(t *testing.T) {
 	client.AssertDatabaseHas("songs", db.Values{"id": song.ID, "mtime": mtime})
 }
 
-func TestAModifiedFileLosesItsOldHash(t *testing.T) {
+func TestAForcedScanDropsTheOldHash(t *testing.T) {
 	client := newLibraryClient(t)
 	config := scanConfig(admin(client))
 	scanFixtures(t, client, config)
 	song := firstSong(t, client)
-	if err := model.Update(client.Context(), &song, map[string]any{"mtime": song.Mtime + 1000, "hash": "old"}); err != nil {
-		t.Fatal(err)
-	}
-
-	scanFixtures(t, client, config)
-
-	client.AssertDatabaseHas("songs", db.Values{"id": song.ID, "hash": nil})
-}
-
-func TestAForcedScanKeepsTheHashOfAnUnchangedFile(t *testing.T) {
-	client := newLibraryClient(t)
-	config := scanConfig(admin(client))
-	scanFixtures(t, client, config)
-	song := firstSong(t, client)
-	if err := model.Update(client.Context(), &song, map[string]any{"hash": "uploaded"}); err != nil {
+	if err := model.Update(client.Context(), &song, map[string]any{"hash": "old"}); err != nil {
 		t.Fatal(err)
 	}
 
 	scanFixtures(t, client, forced(config))
 
-	client.AssertDatabaseHas("songs", db.Values{"id": song.ID, "hash": "uploaded"})
+	client.AssertDatabaseHas("songs", db.Values{"id": song.ID, "hash": nil})
 }
 
 func editTitleAndLyrics(t *testing.T, client *laraveltest.Client, song *models.Song) {

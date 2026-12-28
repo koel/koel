@@ -236,6 +236,7 @@ func scannedSongValues(info ScanInformation, keeps func(enums.ScanTag) bool, exi
 		{enums.TagLyrics, "lyrics", info.Lyrics},
 		{enums.TagLength, "length", info.Length},
 		{enums.TagPath, "path", info.Path},
+		{enums.TagHash, "hash", info.Hash},
 		{enums.TagMtime, "mtime", info.Mtime},
 		{enums.TagMimeType, "mime_type", info.MimeType},
 		{enums.TagFileSize, "file_size", info.FileSize},
@@ -248,21 +249,11 @@ func scannedSongValues(info ScanInformation, keeps func(enums.ScanTag) bool, exi
 		}
 	}
 
-	if !keeps(enums.TagHash) && (info.Hash != nil || fileChanged(existing, info)) {
-		values["hash"] = info.Hash
-	}
-
 	if !keeps(enums.TagTrack) && !keeps(enums.TagTrackLabel) {
 		values["track_label"] = info.TrackLabel
 	}
 
 	return values
-}
-
-func fileChanged(existing *models.Song, info ScanInformation) bool {
-	return existing == nil ||
-		existing.Mtime != info.Mtime ||
-		(existing.FileSize != nil && *existing.FileSize != info.FileSize)
 }
 
 // StoreMissingHash hashes the file of a song that a scan added.
