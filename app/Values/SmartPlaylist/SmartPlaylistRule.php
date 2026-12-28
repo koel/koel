@@ -59,8 +59,8 @@ final class SmartPlaylistRule implements Arrayable
             Assert::range((int) $value, 0, 5);
         } elseif ($model === SmartPlaylistModel::FAVORITE) {
             Assert::boolean($value);
-        } elseif ($model === SmartPlaylistModel::PLAYLIST) {
-            Assert::uuid($value);
+        } elseif ($model->takesIdentifier()) {
+            Assert::true($model->isIdentifier($value));
         } elseif ($model->isDate()) {
             Assert::true(Carbon::canBeCreatedFromFormat((string) $value, 'Y-m-d'));
         } elseif ($model->isNumeric()) {

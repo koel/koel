@@ -13,6 +13,7 @@ use App\Models\Interaction;
 use App\Models\Playlist;
 use App\Models\Rating;
 use App\Models\Song;
+use App\Models\Tag;
 use App\Models\User;
 use App\Services\Playlist\SmartPlaylistService;
 use Illuminate\Database\Eloquent\Collection;
@@ -760,6 +761,41 @@ class SmartPlaylistServiceTest extends TestCase
         $this->assertMatchesAgainstRules(Collection::make(), self::makeSingleRuleGroups('playlist', 'is', [
             $someoneElsesPlaylist->id,
         ]), $owner);
+    }
+
+    #[Test]
+    public function matchSongsTaggedDirectlyOrThroughTheirAlbumOrArtist(): void
+    {
+        $owner = create_user();
+        $tag = Tag::factory()->for($owner)->createOne();
+        [$taggedSong, $untaggedSong] = Song::factory()->createMany(2);
+        $songOnTaggedAlbum = Song::factory()->createOne();
+        $songByTaggedArtist = Song::factory()->createOne();
+
+        $tag->songs()->attach($taggedSong);
+        $tag->albums()->attach($songOnTaggedAlbum->album);
+        $tag->artists()->attach($songByTaggedArtist->artist);
+
+        $this->assertMatchesAgainstRules(
+            Collection::make([$taggedSong, $songOnTaggedAlbum, $songByTaggedArtist]),
+            self::makeSingleRuleGroups('tag', 'is', [$tag->id]),
+            $owner,
+        );
+
+        $this->assertMatchesAgainstRules(Collection::make([$untaggedSong]), self::makeSingleRuleGroups('tag', 'isNot', [
+            $tag->id,
+        ]), $owner);
+    }
+
+    #[Test]
+    public function ignoreSomeoneElsesTag(): void
+    {
+        $someoneElsesTag = Tag::factory()->createOne();
+        $someoneElsesTag->songs()->attach(Song::factory()->createOne());
+
+        $this->assertMatchesAgainstRules(Collection::make(), self::makeSingleRuleGroups('tag', 'is', [
+            $someoneElsesTag->id,
+        ]), create_user());
     }
 
     /** @return array<string, array{string, array<string>}> */

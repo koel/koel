@@ -16,6 +16,7 @@ use App\Models\Folder;
 use App\Models\Genre;
 use App\Models\Setting;
 use App\Models\Song;
+use App\Models\Tag;
 use App\Models\Transcode;
 use App\Observers\AlbumObserver;
 use App\Services\AlbumService;
@@ -99,6 +100,18 @@ class SongServiceTest extends TestCase
         // The old album should have been removed
         self::assertCount(1, $result->removedAlbumIds);
         self::assertSame($album->id, $result->removedAlbumIds->first());
+    }
+
+    #[Test]
+    public function updateSongsDeletesTheTagsOfTheAlbumsItRemoves(): void
+    {
+        $song = Song::factory()->createOne();
+        $tag = Tag::factory()->createOne();
+        $tag->albums()->attach($song->album);
+
+        $this->service->updateSongs([$song->id], SongUpdateData::make(albumName: 'New Album'));
+
+        $this->assertModelMissing($tag);
     }
 
     #[Test]
@@ -333,6 +346,24 @@ class SongServiceTest extends TestCase
         $this->service->deleteSongs([$song->id]);
 
         $this->assertModelMissing($genre);
+    }
+
+    #[Test]
+    public function deleteSongsRemovesTheirEmptyTags(): void
+    {
+        Event::fake(LibraryChanged::class);
+        Dispatcher::shouldReceive('dispatch');
+
+        [$song, $otherSong] = Song::factory()->createMany(2);
+        $emptiedTag = Tag::factory()->createOne();
+        $emptiedTag->songs()->attach($song);
+        $keptTag = Tag::factory()->createOne();
+        $keptTag->songs()->attach([$song->id, $otherSong->id]);
+
+        $this->service->deleteSongs([$song->id]);
+
+        $this->assertModelMissing($emptiedTag);
+        $this->assertModelExists($keptTag);
     }
 
     #[Test]

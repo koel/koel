@@ -26,6 +26,7 @@ class AlbumService
         private readonly Finder $finder,
         private readonly FavoriteService $favoriteService,
         private readonly RatingService $ratingService,
+        private readonly TagService $tagService,
         private readonly LibrarySummaryService $librarySummaryService,
         private readonly FileScanner $fileScanner,
     ) {}
@@ -55,7 +56,7 @@ class AlbumService
     }
 
     /**
-     * Move the source album's songs, favorites, and ratings to the target album, then delete the source.
+     * Move the source album's songs, favorites, ratings, and tags to the target album, then delete the source.
      * The target keeps its own details, including the cover.
      */
     public function mergeAlbums(Album $source, Album $target): Album
@@ -64,6 +65,7 @@ class AlbumService
             $source->songs()->update(['album_id' => $target->id, 'album_name' => $target->name]);
             $this->favoriteService->transferFavorites($source, $target);
             $this->ratingService->transferRatings($source, $target);
+            $this->tagService->transferTags($source, $target);
             $source->delete();
         });
 

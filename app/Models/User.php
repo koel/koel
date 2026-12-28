@@ -45,6 +45,7 @@ use Spatie\Permission\Traits\HasRoles;
  * @property Collection<array-key, Playlist> $collaboratedPlaylists
  * @property Collection<array-key, Playlist> $playlists
  * @property Collection<array-key, PlaylistFolder> $playlistFolders
+ * @property Collection<array-key, Tag> $tags
  * @property Collection<array-key, Podcast> $podcasts
  * @property Collection<array-key, Theme> $themes
  * @property Organization $organization

@@ -21,6 +21,7 @@ const inputTypes: SmartPlaylistInputTypes = {
   rating: [is, isNot, isGreaterThan, isLessThan, isBetween],
   boolean: [is, isNot],
   playlist: [isIn, isNotIn],
+  tag: [is, isNot],
 }
 
 export default inputTypes

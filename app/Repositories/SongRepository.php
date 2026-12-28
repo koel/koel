@@ -16,6 +16,7 @@ use App\Models\Organization;
 use App\Models\Playlist;
 use App\Models\Podcast;
 use App\Models\Song;
+use App\Models\Tag;
 use App\Models\User;
 use App\Providers\MacroProvider;
 use App\Repositories\Contracts\PaginationStrategy;
@@ -314,6 +315,16 @@ class SongRepository extends Repository implements ScoutableRepository
         return Song::query(type: $type, user: $scopedUser ?? $this->auth->user())
             ->withUserContext(favoritesOnly: true)
             ->orderBy('favorites.position')
+            ->get();
+    }
+
+    /** @return Collection<int, Song> */
+    public function getByTag(Tag $tag, User $user): Collection
+    {
+        return Song::query(type: PlayableType::SONG, user: $user)
+            ->withUserContext()
+            ->whereIn('songs.id', DB::table('song_tag')->where('tag_id', $tag->id)->select('song_id'))
+            ->orderBy('songs.title_sort')
             ->get();
     }
 

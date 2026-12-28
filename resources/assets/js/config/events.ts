@@ -28,6 +28,8 @@ export interface Events {
   ALBUM_MERGED: (source: Album, target: Album) => void
   ARTIST_MERGED: (source: Artist, target: Artist) => void
 
+  TAGS_UPDATED: () => void
+
   EPISODE_PROGRESS_UPDATED: (episode: Episode, progress: number) => void
 
   SOCKET_TOGGLE_PLAYBACK: () => void

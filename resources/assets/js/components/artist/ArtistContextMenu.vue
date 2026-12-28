@@ -9,6 +9,7 @@
     </template>
     <MenuItem @click="toggleFavorite">{{ artist.favorite ? 'Undo Favorite' : 'Favorite' }}</MenuItem>
     <ContextMenuRatingItem :rateable="artist" />
+    <ContextMenuTagsItem :taggables="[artist]" />
     <MenuItem v-if="allowEdit" @click="requestEditForm">Edit…</MenuItem>
     <template v-if="isStandardArtist && allowDownload">
       <Separator />
@@ -37,6 +38,7 @@ import { usePlayCollection } from '@/composables/usePlayCollection'
 
 import ContextMenuRatingItem from '@/components/ui/context-menu/ContextMenuRatingItem.vue'
 import ContextMenuMusicBrainzItem from '@/components/ui/context-menu/ContextMenuMusicBrainzItem.vue'
+import ContextMenuTagsItem from '@/components/ui/context-menu/ContextMenuTagsItem.vue'
 
 const props = defineProps<{ artist: Artist }>()
 const { artist } = toRefs(props)

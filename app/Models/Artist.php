@@ -7,6 +7,7 @@ use App\Facades\License;
 use App\Helpers\Encoding\Bom;
 use App\Models\Concerns\Artists\HasArtistAttributes;
 use App\Models\Concerns\HasMbid;
+use App\Models\Concerns\HasTags;
 use App\Models\Concerns\MorphsToFavorites;
 use App\Models\Concerns\MorphsToRatings;
 use App\Models\Concerns\SupportsDeleteWhereValueNotIn;
@@ -61,6 +62,7 @@ class Artist extends Model implements AuditableContract, Favoriteable, Rateable
     use HasArtistAttributes;
     use HasMbid;
     use HasFactory;
+    use HasTags;
     use HasUlids;
     use MorphsToFavorites;
     use MorphsToRatings;

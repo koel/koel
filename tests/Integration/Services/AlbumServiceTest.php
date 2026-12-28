@@ -12,6 +12,7 @@ use App\Models\Album;
 use App\Models\Favorite;
 use App\Models\Rating;
 use App\Models\Song;
+use App\Models\Tag;
 use App\Services\AlbumService;
 use App\Services\Image\ImageStorage;
 use App\Values\Album\AlbumUpdateData;
@@ -288,6 +289,8 @@ class AlbumServiceTest extends TestCase
         $songs = Song::factory()->for($source)->createMany(2);
         $favorite = Favorite::factory()->for($source, 'favoriteable')->createOne();
         $rating = Rating::factory()->for($source, 'rateable')->createOne();
+        $tag = Tag::factory()->createOne();
+        $source->tags()->attach($tag);
 
         $mergedAlbum = $this->service->mergeAlbums($source, $target);
 
@@ -303,6 +306,7 @@ class AlbumServiceTest extends TestCase
 
         self::assertTrue($target->favorites()->whereKey($favorite->id)->exists());
         self::assertTrue($target->ratings()->whereKey($rating->id)->exists());
+        self::assertTrue($target->tags()->whereKey($tag->id)->exists());
     }
 
     #[Test]

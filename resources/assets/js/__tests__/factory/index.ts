@@ -25,6 +25,7 @@ declare module 'factoria' {
       'smart-playlist-rule': SmartPlaylistRule
       'smart-playlist-rule-group': SmartPlaylistRuleGroup
       song: Song
+      tag: Tag
       theme: Theme
       user: User
       'you-tube-video': YouTubeVideo

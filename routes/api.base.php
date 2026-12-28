@@ -48,12 +48,14 @@ use App\Http\Controllers\API\FetchRadioStationStreamUrlController;
 use App\Http\Controllers\API\FetchRandomAlbumsController;
 use App\Http\Controllers\API\FetchRandomArtistsController;
 use App\Http\Controllers\API\FetchRecentlyPlayedSongController;
+use App\Http\Controllers\API\FetchSharedTagsController;
 use App\Http\Controllers\API\FetchSongDownloadUrlController;
 use App\Http\Controllers\API\FetchSongPlayUrlController;
 use App\Http\Controllers\API\FetchSongsByIdsController;
 use App\Http\Controllers\API\FetchSongsForQueueController;
 use App\Http\Controllers\API\FetchSongsToQueueByGenreController;
 use App\Http\Controllers\API\FetchSongWaveformController;
+use App\Http\Controllers\API\FetchTaggedItemsController;
 use App\Http\Controllers\API\ForgotPasswordController;
 use App\Http\Controllers\API\GenreController;
 use App\Http\Controllers\API\GetLastfmAuthorizationUrlController;
@@ -101,11 +103,13 @@ use App\Http\Controllers\API\Settings\UpdateMediaPathController;
 use App\Http\Controllers\API\Settings\UpdateYouTubeSettingsController;
 use App\Http\Controllers\API\SongController;
 use App\Http\Controllers\API\SongSearchController;
+use App\Http\Controllers\API\TagController;
 use App\Http\Controllers\API\ThemeController;
 use App\Http\Controllers\API\ToggleLikeSongController;
 use App\Http\Controllers\API\UnhideSongsController;
 use App\Http\Controllers\API\UnlikeMultipleSongsController;
 use App\Http\Controllers\API\UpdatePlaybackStatusController;
+use App\Http\Controllers\API\UpdateTaggableTagsController;
 use App\Http\Controllers\API\UpdateUserPreferenceController;
 use App\Http\Controllers\API\Upload\CompletePresignedUploadController;
 use App\Http\Controllers\API\Upload\DiscardAllDuplicateUploadsController;
@@ -271,6 +275,11 @@ Route::prefix('api')
             Route::get('genres/{genre?}/songs/queue', FetchSongsToQueueByGenreController::class);
             Route::get('genres', [GenreController::class, 'index']);
             Route::get('genres/{genre}', [GenreController::class, 'show']);
+
+            Route::post('tags/shared', FetchSharedTagsController::class);
+            Route::put('tags/assignments', UpdateTaggableTagsController::class);
+            Route::get('tags/{tag}/items', FetchTaggedItemsController::class);
+            Route::apiResource('tags', TagController::class)->only(['index', 'update', 'destroy']);
 
             Route::apiResource('users', UserController::class)->except('show');
 

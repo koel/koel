@@ -13,7 +13,7 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
 use LogicException;
 
 /**
- * Rules that match songs against the current user's own data: their ratings, favorites, and playlists.
+ * Rules that match songs against the current user's own data: their ratings, favorites, playlists, and tags.
  */
 final class SmartPlaylistUserScopedRules
 {
@@ -25,6 +25,7 @@ final class SmartPlaylistUserScopedRules
             Model::FAVORITE => self::whereFavorite($query, $user, $isPositive === (bool) $rule->value[0]),
             Model::PLAYLIST => self::whereInPlaylist($query, $user, $rule->value[0], $isPositive),
             Model::RATING => self::whereRating($query, $user, $rule->operator, array_map(intval(...), $rule->value)),
+            Model::TAG => self::whereTagged($query, $user, $rule->value[0], $isPositive),
             default => throw new LogicException("{$rule->model->value} is not scoped to the user."),
         };
     }
@@ -94,6 +95,47 @@ final class SmartPlaylistUserScopedRules
                     'scoped_playlist_user.role',
                     'owner',
                 ));
+        });
+    }
+
+    /**
+     * A song counts as tagged when the tag is on the song itself, its album, or its artist.
+     */
+    private static function whereTagged(SongBuilder $query, User $user, string $tagId, bool $tagged): void
+    {
+        $query->{$tagged ? 'whereExists' : 'whereNotExists'}(static function (QueryBuilder $tags) use (
+            $user,
+            $tagId,
+        ): void {
+            $tags
+                ->selectRaw('1')
+                ->from('tags as scoped_tags')
+                ->where('scoped_tags.id', $tagId)
+                ->where('scoped_tags.user_id', $user->id)
+                ->where(static function (QueryBuilder $taggables): void {
+                    $taggables
+                        ->whereExists(
+                            static fn (QueryBuilder $songTags) => $songTags
+                                ->selectRaw('1')
+                                ->from('song_tag')
+                                ->whereColumn('song_tag.tag_id', 'scoped_tags.id')
+                                ->whereColumn('song_tag.song_id', 'songs.id'),
+                        )
+                        ->orWhereExists(
+                            static fn (QueryBuilder $albumTags) => $albumTags
+                                ->selectRaw('1')
+                                ->from('album_tag')
+                                ->whereColumn('album_tag.tag_id', 'scoped_tags.id')
+                                ->whereColumn('album_tag.album_id', 'songs.album_id'),
+                        )
+                        ->orWhereExists(
+                            static fn (QueryBuilder $artistTags) => $artistTags
+                                ->selectRaw('1')
+                                ->from('artist_tag')
+                                ->whereColumn('artist_tag.tag_id', 'scoped_tags.id')
+                                ->whereColumn('artist_tag.artist_id', 'songs.artist_id'),
+                        );
+                });
         });
     }
 }

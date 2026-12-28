@@ -170,6 +170,20 @@ export const routes = [
     screen: 'Genre',
   },
   {
+    name: 'tags.index',
+    path: '/tags',
+    screen: 'Tags',
+    title: 'Tags',
+  },
+  {
+    name: 'tags.show',
+    path: '/tags/:id',
+    screen: 'Tag',
+    constraints: {
+      id: ULID_REGEX,
+    },
+  },
+  {
     name: 'podcasts.index',
     path: '/podcasts',
     screen: 'Podcasts',

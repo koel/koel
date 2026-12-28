@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Builders\AlbumBuilder;
 use App\Models\Concerns\Albums\HasAlbumAttributes;
 use App\Models\Concerns\HasMbid;
+use App\Models\Concerns\HasTags;
 use App\Models\Concerns\MorphsToFavorites;
 use App\Models\Concerns\MorphsToRatings;
 use App\Models\Concerns\SupportsDeleteWhereValueNotIn;
@@ -64,6 +65,7 @@ class Album extends Model implements AuditableContract, Favoriteable, Rateable
     use HasAlbumAttributes;
     use HasMbid;
     use HasFactory;
+    use HasTags;
     use HasUlids;
     use MorphsToFavorites;
     use MorphsToRatings;

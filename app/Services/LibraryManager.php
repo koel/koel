@@ -24,6 +24,7 @@ class LibraryManager
         private readonly SongRepository $songRepository,
         private readonly ArtistRepository $artistRepository,
         private readonly AlbumRepository $albumRepository,
+        private readonly TagService $tagService,
     ) {}
 
     /**
@@ -111,13 +112,13 @@ class LibraryManager
     }
 
     /**
-     * Delete albums, artists, and genres that have no songs.
+     * Delete albums, artists, and genres that have no songs, and tags with nothing left on them.
      *
      * @return array<mixed>
      */
     public function prune(bool $dryRun = false): array
     {
-        return DB::transaction(static function () use ($dryRun): array {
+        return DB::transaction(function () use ($dryRun): array {
             $albumQuery = self::queryEmptyAlbums();
             $artistQuery = self::queryEmptyArtists();
             $genreQuery = self::queryEmptyGenres();
@@ -135,6 +136,7 @@ class LibraryManager
                 $albumQuery->delete();
                 $artistQuery->delete();
                 $genreQuery->delete();
+                $this->tagService->deleteEmptyTags();
             }
 
             return $results;

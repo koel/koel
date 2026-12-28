@@ -3,6 +3,7 @@
 namespace App\Repositories;
 
 use App\Models\Artist;
+use App\Models\Tag;
 use App\Models\User;
 use App\Repositories\Contracts\PaginationStrategy;
 use App\Repositories\Contracts\ScoutableRepository;
@@ -10,6 +11,7 @@ use Illuminate\Contracts\Pagination\CursorPaginator;
 use Illuminate\Contracts\Pagination\Paginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\LazyCollection;
 
 /**
@@ -147,6 +149,16 @@ class ArtistRepository extends Repository implements ScoutableRepository
             ->orderBy('favorites.position')
             ->when($offset > 0, static fn (Builder $query) => $query->offset($offset))
             ->when($limit !== null, static fn (Builder $query) => $query->limit($limit))
+            ->get();
+    }
+
+    /** @return Collection<int, Artist> */
+    public function getByTag(Tag $tag, User $user): Collection
+    {
+        return Artist::query()
+            ->withUserContext(user: $user)
+            ->whereIn('artists.id', DB::table('artist_tag')->where('tag_id', $tag->id)->select('artist_id'))
+            ->orderBy('artists.name')
             ->get();
     }
 

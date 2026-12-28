@@ -122,6 +122,21 @@ class ValidSmartPlaylistRulePayloadTest extends TestCase
                     ],
                 ],
             ],
+            'tag that is not an ID' => [
+                [
+                    [
+                        'id' => '2a4548cd-c67f-44d4-8fec-34ff75c8a026',
+                        'rules' => [
+                            [
+                                'id' => 'f5fcc10f-eb6a-40f6-baf9-db573de088f8',
+                                'model' => 'tag',
+                                'operator' => 'is',
+                                'value' => ['Chill'],
+                            ],
+                        ],
+                    ],
+                ],
+            ],
             'values are not an array' => [
                 [
                     [

@@ -5,6 +5,7 @@ namespace App\Repositories;
 use App\Builders\AlbumBuilder;
 use App\Models\Album;
 use App\Models\Artist;
+use App\Models\Tag;
 use App\Models\User;
 use App\Repositories\Contracts\PaginationStrategy;
 use App\Repositories\Contracts\ScoutableRepository;
@@ -281,6 +282,16 @@ class AlbumRepository extends Repository implements ScoutableRepository
             ->orderBy('favorites.position')
             ->when($offset > 0, static fn (Builder $query) => $query->offset($offset))
             ->when($limit !== null, static fn (Builder $query) => $query->limit($limit))
+            ->get();
+    }
+
+    /** @return Collection<int, Album> */
+    public function getByTag(Tag $tag, User $user): Collection
+    {
+        return Album::query()
+            ->withUserContext(user: $user)
+            ->whereIn('albums.id', DB::table('album_tag')->where('tag_id', $tag->id)->select('album_id'))
+            ->orderBy('albums.name')
             ->get();
     }
 

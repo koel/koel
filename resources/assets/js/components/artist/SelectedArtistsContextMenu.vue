@@ -5,6 +5,7 @@
     <Separator />
     <MenuItem v-if="allFavorite" @click="undoFavorite">Undo Favorite</MenuItem>
     <MenuItem v-else @click="favorite">Favorite</MenuItem>
+    <ContextMenuTagsItem :taggables="artists" />
     <template v-if="standardArtists.length && allowDownload">
       <Separator />
       <MenuItem @click="download">Download</MenuItem>
@@ -20,6 +21,8 @@ import { playableStore } from '@/stores/playableStore'
 import { useContextMenu } from '@/composables/useContextMenu'
 import { useDownload } from '@/composables/useDownload'
 import { usePlayCollection } from '@/composables/usePlayCollection'
+
+import ContextMenuTagsItem from '@/components/ui/context-menu/ContextMenuTagsItem.vue'
 
 const props = defineProps<{ artists: Artist[] }>()
 const { artists } = toRefs(props)

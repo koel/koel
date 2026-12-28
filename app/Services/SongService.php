@@ -47,6 +47,7 @@ class SongService
         private readonly CacheStrategy $cache,
         private readonly LibrarySummaryService $librarySummaryService,
         private readonly LibraryManager $libraryManager,
+        private readonly TagService $tagService,
     ) {}
 
     public function updateSongs(array $ids, SongUpdateData $data): SongUpdateResult
@@ -117,6 +118,7 @@ class SongService
             });
 
             $this->libraryManager->pruneEmptyGenres()->each($result->addRemovedGenre(...));
+            $this->tagService->deleteEmptyTags();
 
             return $result;
         });
@@ -285,6 +287,7 @@ class SongService
         (new Song())->queueRemoveFromSearch($songs);
         $this->libraryManager->pruneAlbumsAndArtistsOfSongs($songs);
         $this->libraryManager->pruneEmptyGenres();
+        $this->tagService->deleteEmptyTags();
 
         Dispatcher::dispatch(new DeleteSongFilesJob($songs->map(SongFileInfo::fromSong(...))));
 

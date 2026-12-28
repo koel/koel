@@ -10,6 +10,10 @@
     <option v-for="playlist in standardPlaylists" :key="playlist.id" :value="playlist.id">{{ playlist.name }}</option>
   </SelectBox>
 
+  <SelectBox v-else-if="type === 'tag'" v-model="value" aria-label="Tag" class="mr-5" name="value[]">
+    <option v-for="tag in tags" :key="tag.id" :value="tag.id">{{ tag.name }}</option>
+  </SelectBox>
+
   <TextInput v-else v-model="value" :type name="value[]" required />
 </template>
 
@@ -17,6 +21,7 @@
 import { computed, toRef, watch } from 'vue'
 import type inputTypes from '@/config/smart-playlist/inputTypes'
 import { playlistStore } from '@/stores/playlistStore'
+import { tagStore } from '@/stores/tagStore'
 
 import SelectBox from '@/components/ui/form/SelectBox.vue'
 import StarRating from '@/components/ui/StarRating.vue'
@@ -26,6 +31,7 @@ const props = defineProps<{ type: keyof typeof inputTypes }>()
 const value = defineModel<any>()
 
 const standardPlaylists = computed(() => playlistStore.state.playlists.filter(playlist => !playlist.is_smart))
+const tags = toRef(tagStore.state, 'tags')
 
 const defaultValueFor = (type: keyof typeof inputTypes) => {
   switch (type) {
@@ -35,6 +41,8 @@ const defaultValueFor = (type: keyof typeof inputTypes) => {
       return true
     case 'playlist':
       return standardPlaylists.value[0]?.id ?? ''
+    case 'tag':
+      return tags.value[0]?.id ?? ''
     default:
       return ''
   }

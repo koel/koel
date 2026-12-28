@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vite-plus/test'
 import { createHarness } from '@/__tests__/TestHarness'
 import { eventBus } from '@/utils/eventBus'
 import { authService } from '@/services/authService'
+import { tagStore } from '@/stores/tagStore'
 import Component from './GlobalEventListeners.vue'
 
 const goMock = vi.fn()
@@ -28,5 +29,14 @@ describe('globalEventListeners.vue', () => {
 
     expect(logoutMock).toHaveBeenCalled()
     expect(goMock).toHaveBeenCalledWith('/')
+  })
+
+  it.each(['SONGS_UPDATED', 'SONGS_DELETED'] as const)('refetches the tags on %s', async event => {
+    const fetchMock = h.mock(tagStore, 'fetchAll')
+
+    h.render(Component)
+    await eventBus.emit(event, [] as any)
+
+    expect(fetchMock).toHaveBeenCalled()
   })
 })
