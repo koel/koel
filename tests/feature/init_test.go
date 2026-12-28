@@ -178,6 +178,9 @@ func TestInitRefusesAPHPKoelDatabase(t *testing.T) {
 
 func TestInitInstallsOnAnEmptyDatabase(t *testing.T) {
 	install := newInstallation(t, map[string]string{}, "")
+	if dialect := db.From(install.client.Context()).Dialect(); dialect == db.MySQL || dialect == db.MariaDB {
+		t.Skip("MySQL and MariaDB can't roll back a dropped table")
+	}
 	if err := schema.Drop(install.client.Context(), "migrations"); err != nil {
 		t.Fatal(err)
 	}
