@@ -98,7 +98,9 @@ const fetchSummary = async () => {
       summary.value = fetched
     }
   } catch (error: unknown) {
-    handleFetchError(error)
+    if (id.value === requestedId) {
+      handleFetchError(error)
+    }
   }
 }
 

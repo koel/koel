@@ -152,7 +152,9 @@ const fetchExcerpts = async () => {
       stations.value = stationPage.items
     }
   } catch (error: unknown) {
-    handleFetchError(error)
+    if (id.value === requestedId) {
+      handleFetchError(error)
+    }
   } finally {
     loading.value = false
   }
