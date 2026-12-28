@@ -10,8 +10,7 @@ Koel v11 uses the database, media and `.env` of your Koel v10.
 
 1. Update your Koel v10 to v10.0.0, and run `php artisan migrate` there.
 2. Back up the database and `.env`.
-3. Stop v10: let its queue worker finish its jobs, then stop it, PHP-FPM and any `inotifywait` script, and
-   remove its `artisan schedule:run` cron line.
+3. Stop v10: its queue worker, PHP-FPM, any `inotifywait` script and its cron line.
 4. [Download](./getting-started#installation) the `koel` binary and put it in v10's folder. Keep `APP_KEY` as it is.
 5. In that folder, as the user that will run Koel, run `./koel koel:init`. It updates the database and adds Koel's
    cron line.

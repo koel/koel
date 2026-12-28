@@ -6,8 +6,7 @@ Koel in Go uses PHP Koel's database, media and `.env`.
 
 1. Update PHP Koel to v10.0.0 and run `php artisan migrate`.
 2. Back up the database and `.env`.
-3. Stop PHP Koel: let its queue worker finish its jobs, then stop it, PHP-FPM and any `inotifywait` script, and
-   remove its `artisan schedule:run` cron line.
+3. Stop PHP Koel: its queue worker, PHP-FPM, any `inotifywait` script and its cron line.
 4. Put the `koel` binary in PHP Koel's folder. Keep `APP_KEY` as it is.
 5. In that folder, as the user that will run Koel, run `./koel koel:init`. It updates the database and adds Koel's
    cron line.
