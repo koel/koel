@@ -40,6 +40,7 @@ import { onMounted, ref } from 'vue'
 import { invitationService } from '@/services/invitationService'
 import { useErrorHandler } from '@/composables/useErrorHandler'
 import { useRouter } from '@/composables/useRouter'
+import { navigateToUrl } from '@/utils/helpers'
 
 import Btn from '@/components/ui/form/Btn.vue'
 import PasswordField from '@/components/ui/form/PasswordField.vue'
@@ -61,7 +62,7 @@ const submit = async () => {
   try {
     loading.value = true
     await invitationService.accept(token, name.value, password.value)
-    window.location.href = '/'
+    navigateToUrl('/')
   } catch (error: unknown) {
     handleHttpError(error)
   } finally {

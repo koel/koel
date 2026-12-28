@@ -17,6 +17,7 @@
 import type { Component } from 'vue'
 import { computed, markRaw, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { uuid } from '@/utils/crypto'
+import { isLeavingOnPurpose } from '@/utils/helpers'
 import { useModalDialogs } from '@/composables/useModalDialogs'
 
 import MessageToast from '@/components/ui/message-toaster/MessageToast.vue'
@@ -48,6 +49,10 @@ const messages = ref<ToastMessage[]>([])
 const hasLoadingToast = computed(() => messages.value.some(({ type }) => type === 'loading'))
 
 const warnBeforeLeaving = (event: BeforeUnloadEvent) => {
+  if (isLeavingOnPurpose()) {
+    return
+  }
+
   event.preventDefault()
   event.returnValue = ''
 }
