@@ -298,11 +298,12 @@ class LicenseServiceTest extends TestCase
     #[Test]
     public function getLicenseStatusIsInvalidWithinTheGracePeriodWhenTheLicenseIsRejected(): void
     {
-        License::factory()->createOne(['last_validated_at' => now()->subDay()]);
+        $license = License::factory()->createOne(['last_validated_at' => now()->subDay()]);
 
         Saloon::fake([ValidateLicenseRequest::class => MockResponse::make(status: Response::HTTP_NOT_FOUND)]);
 
         self::assertSame(Status::INVALID, $this->service->getStatus()->status);
+        self::assertNull($license->refresh()->last_validated_at);
     }
 
     #[Test]

@@ -108,6 +108,8 @@ class LicenseService implements LicenseServiceInterface
             return self::cacheStatus(LicenseStatus::valid($updatedLicense));
         } catch (RequestException $e) {
             if ($e->getStatus() === Response::HTTP_BAD_REQUEST || $e->getStatus() === Response::HTTP_NOT_FOUND) {
+                $license->update(['last_validated_at' => null]);
+
                 return self::cacheStatus(LicenseStatus::invalid($license));
             }
 
