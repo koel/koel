@@ -12,6 +12,7 @@ import (
 	"app/services"
 	"app/services/images"
 	"app/services/searchindex"
+	"app/services/tags"
 )
 
 type ArtistEdit struct {
@@ -45,8 +46,8 @@ func EditArtist(ctx context.Context, artist *models.Artist, edit ArtistEdit) (*m
 	return nil, announceLibraryChangeOfOwner(ctx, artist.UserID)
 }
 
-// MergeArtists moves the source's songs, albums, favorites, ratings and radios to the target and deletes the source. An
-// album named like one of the target's merges into it.
+// MergeArtists moves the source's songs, albums, favorites, ratings, radios and tags to the target and deletes the
+// source. An album named like one of the target's merges into it.
 func MergeArtists(ctx context.Context, source, target models.Artist) error {
 	err := retryConflicts(ctx, func() error {
 		return db.Transaction(ctx, func(ctx context.Context) error {
@@ -87,6 +88,10 @@ func mergeArtist(ctx context.Context, source, target models.Artist) error {
 	}
 
 	if err := transferRadios(ctx, source, target); err != nil {
+		return err
+	}
+
+	if err := tags.Transfer(ctx, &source, &target); err != nil {
 		return err
 	}
 

@@ -59,12 +59,12 @@ func (options *QueueSongs) Rules() validation.Rules {
 	)
 }
 
-type QueueGenre struct {
+type QueueRandomly struct {
 	Limit  int  `json:"limit"`
 	Random bool `json:"random"`
 }
 
-func (options *QueueGenre) Rules() validation.Rules {
+func (options *QueueRandomly) Rules() validation.Rules {
 	return validation.For(options, rule.Field(&options.Limit, rule.Required, rule.Min(0)))
 }
 

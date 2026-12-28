@@ -206,6 +206,22 @@ func TestPlaylistRulesReadOnlyPlaylistsTheUserHas(t *testing.T) {
 	assertRuleMatches(t, client, user, "playlist", "is", collaborated, "in")
 }
 
+func TestTagRulesMatchTheUsersTagOnASongItsAlbumOrItsArtist(t *testing.T) {
+	client := tests.New(t)
+	user := client.Create(factories.User)
+	tagged, onTaggedAlbum, byTaggedArtist := songTitled(client, "song"), songTitled(client, "album"), songTitled(client, "artist")
+	songTitled(client, "untagged")
+	tag := client.Create(factories.Tag.For(user, "user").
+		AttachTo("songs", tagged.ID).
+		AttachTo("albums", *onTaggedAlbum.AlbumID).
+		AttachTo("artists", *byTaggedArtist.ArtistID))
+	someoneElses := client.Create(factories.Tag.AttachTo("songs", tagged.ID))
+
+	assertRuleMatches(t, client, user, "tag", "is", fmt.Sprintf("[%q]", tag.ID), "song", "album", "artist")
+	assertRuleMatches(t, client, user, "tag", "isNot", fmt.Sprintf("[%q]", tag.ID), "untagged")
+	assertRuleMatches(t, client, user, "tag", "is", fmt.Sprintf("[%q]", someoneElses.ID))
+}
+
 func TestAnyGroupOfRulesMatchesButNeverAnEpisode(t *testing.T) {
 	client := tests.New(t)
 	user := client.Create(factories.User)

@@ -11,6 +11,7 @@ import (
 	"app/models"
 	"app/repositories"
 	"app/services/images"
+	"app/services/tags"
 )
 
 // Details are what a user says about a station.
@@ -51,7 +52,11 @@ func Update(ctx context.Context, station *models.RadioStation, details Details) 
 }
 
 func Delete(ctx context.Context, station *models.RadioStation) error {
-	return model.Delete(ctx, station)
+	if err := model.Delete(ctx, station); err != nil {
+		return err
+	}
+
+	return tags.DeleteEmpty(ctx)
 }
 
 func DeleteOwnedBy(ctx context.Context, user models.User) error {

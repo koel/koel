@@ -51,7 +51,11 @@ func PaginateArtists(ctx context.Context, viewer Viewer, sort ArtistSort, direct
 		artists = artists.HasWhere("favorites", ofUser[models.Favorite](viewer.User))
 	}
 
-	page, err := paginate(ctx, artists, artistSortKeys(viewer, sort, direction), func(artist models.Artist) any { return artist.ID }, request, artistsPerPage)
+	return paginateArtists(ctx, viewer, artists, artistSortKeys(viewer, sort, direction), request)
+}
+
+func paginateArtists(ctx context.Context, viewer Viewer, artists *model.Builder[models.Artist], keys []sortKey[models.Artist], request PageRequest) (Page[ArtistWithCover], error) {
+	page, err := paginate(ctx, artists, keys, func(artist models.Artist) any { return artist.ID }, request, artistsPerPage)
 	if err != nil {
 		return Page[ArtistWithCover]{}, err
 	}

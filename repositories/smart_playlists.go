@@ -123,6 +123,8 @@ func (matcher ruleMatcher) matchingRule(rule values.SmartPlaylistRule) func(*mod
 			return whereRelated(songs, "favorites", rule.Flag() == (rule.Operator == enums.OperatorIs), ofUser[models.Favorite](matcher.User))
 		case enums.SmartPlaylist:
 			return whereExists(songs, matcher.entryInPlaylist(rule.Text(0)), rule.Operator == enums.OperatorIs)
+		case enums.SmartTag:
+			return whereExists(songs, matcher.tagOnSong(rule.Text(0)), rule.Operator == enums.OperatorIs)
 		case enums.SmartRating:
 			return compare(songs, operand{sub: matcher.ratingOf[models.Song]("songs.id")}, rule.Operator, rule.Comparands(matcher.now))
 		case enums.SmartPlayCount:
@@ -279,6 +281,29 @@ func (viewer Viewer) entryInPlaylist(playlistID string) *db.Query {
 		When(!viewer.IsPlus, func(entries *db.Query) *db.Query {
 			return entries.WhereEq("playlist_user.role", enums.PlaylistOwner)
 		})
+}
+
+// tagOnSong counts only the viewer's own tag, on the song, its album or its artist.
+func (viewer Viewer) tagOnSong(tagID string) *db.Query {
+	return db.Table("tags as scoped_tags").
+		WhereEq("scoped_tags.id", tagID).
+		WhereEq("scoped_tags.user_id", viewer.ID).
+		WhereGroup(func(taggables *db.Query) *db.Query {
+			return taggables.
+				WhereExists(taggedThrough("song_tag", "song_id", "songs.id")).
+				OrWhereGroup(func(taggables *db.Query) *db.Query {
+					return taggables.WhereExists(taggedThrough("album_tag", "album_id", "songs.album_id"))
+				}).
+				OrWhereGroup(func(taggables *db.Query) *db.Query {
+					return taggables.WhereExists(taggedThrough("artist_tag", "artist_id", "songs.artist_id"))
+				})
+		})
+}
+
+func taggedThrough(table, column, songColumn string) *db.Query {
+	return db.Table(table).
+		WhereColumn(table+".tag_id", "=", "scoped_tags.id").
+		WhereColumn(table+"."+column, "=", songColumn)
 }
 
 // interactionWithSong reads the viewer's latest interaction with the song, as nothing keeps a user from having two.

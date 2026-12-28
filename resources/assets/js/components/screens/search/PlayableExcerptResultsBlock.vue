@@ -5,7 +5,7 @@
 
       <Btn
         size="small"
-        v-if="playables.length && !searching"
+        v-if="query && playables.length && !searching"
         variant="highlight"
         data-testid="view-all-songs-btn"
         rounded
@@ -13,6 +13,7 @@
       >
         View All
       </Btn>
+      <slot name="actions" />
     </template>
 
     <PlayableListSkeleton

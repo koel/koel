@@ -34,7 +34,12 @@ func SearchSongs(ctx context.Context, viewer repositories.Viewer, terms string, 
 		return found.Songs, err
 	}
 
-	return repositories.SearchSongs(ctx, viewer, terms, repositories.Window{Limit: limit})
+	songs, err := repositories.SearchSongs(ctx, viewer, terms, repositories.Window{Limit: limit})
+	if err != nil {
+		return nil, err
+	}
+
+	return addTaggedSongs(ctx, viewer, terms, songs, limit)
 }
 
 // SearchExcerpt searches the fields in the terms, such as artist:, or else the terms as they are. It leaves out a kind
@@ -66,6 +71,10 @@ func SearchExcerpt(ctx context.Context, viewer repositories.Viewer, terms string
 	}
 
 	if excerpt.RadioStations, err = repositories.SearchRadioStations(ctx, viewer, terms, excerptLimit); err != nil {
+		laravel.Report(ctx, err)
+	}
+
+	if err = addTaggedItems(ctx, viewer, terms, &excerpt); err != nil {
 		laravel.Report(ctx, err)
 	}
 

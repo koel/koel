@@ -16,6 +16,7 @@ const (
 	SmartPlayCount    SmartPlaylistModel = "interactions.play_count"
 	SmartPlaylist     SmartPlaylistModel = "playlist"
 	SmartRating       SmartPlaylistModel = "rating"
+	SmartTag          SmartPlaylistModel = "tag"
 	SmartTitle        SmartPlaylistModel = "title"
 	SmartUserID       SmartPlaylistModel = "interactions.user_id"
 	SmartYear         SmartPlaylistModel = "year"
@@ -23,7 +24,7 @@ const (
 
 var smartPlaylistModels = []SmartPlaylistModel{
 	SmartAlbumName, SmartArtistName, SmartDateAdded, SmartDateModified, SmartFavorite, SmartGenre, SmartLastPlayed,
-	SmartLength, SmartPlayCount, SmartPlaylist, SmartRating, SmartTitle, SmartUserID, SmartYear,
+	SmartLength, SmartPlayCount, SmartPlaylist, SmartRating, SmartTag, SmartTitle, SmartUserID, SmartYear,
 }
 
 func (model SmartPlaylistModel) IsKnown() bool {
@@ -44,7 +45,7 @@ func (model SmartPlaylistModel) IsText() bool {
 
 func (model SmartPlaylistModel) SupportsOperator(operator SmartPlaylistOperator) bool {
 	switch model {
-	case SmartFavorite, SmartPlaylist:
+	case SmartFavorite, SmartPlaylist, SmartTag:
 		return operator == OperatorIs || operator == OperatorIsNot
 	case SmartRating:
 		return slices.Contains([]SmartPlaylistOperator{OperatorIs, OperatorIsNot, OperatorIsGreaterThan, OperatorIsLessThan, OperatorIsBetween}, operator)

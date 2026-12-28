@@ -18,6 +18,7 @@ export interface ContextMenus {
   SELECTED_ALBUMS: { albums: Album[] }
   SELECTED_ARTISTS: { artists: Artist[] }
   SELECTED_RADIO_STATIONS: { stations: RadioStation[] }
+  TAG: { tag: Tag }
   USER: { user: User }
   THEME: { theme: Theme }
 }

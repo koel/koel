@@ -95,6 +95,7 @@ import (
 	"app/http/handlers/scrobbles"
 	"app/http/handlers/searches"
 	"app/http/handlers/sessions"
+	"app/http/handlers/sharedtags"
 	"app/http/handlers/songdownloadurls"
 	"app/http/handlers/songlists"
 	"app/http/handlers/songplayurls"
@@ -105,6 +106,13 @@ import (
 	"app/http/handlers/songvisibility"
 	"app/http/handlers/songwaveforms"
 	"app/http/handlers/subsonicapikeys"
+	"app/http/handlers/tagalbums"
+	"app/http/handlers/tagartists"
+	"app/http/handlers/tagassignments"
+	"app/http/handlers/tagpodcasts"
+	"app/http/handlers/tagradiostations"
+	"app/http/handlers/tags"
+	"app/http/handlers/tagsongs"
 	"app/http/handlers/themes"
 	"app/http/handlers/twofactor"
 	"app/http/handlers/twofactorchallenges"
@@ -157,6 +165,7 @@ func API(route *routing.Router, cfg *config.Config) {
 		podcastRoutes(route)
 		radioRoutes(route)
 		favoriteAndRatingRoutes(route)
+		tagRoutes(route)
 		playbackRoutes(route)
 		scrobblingRoutes(route)
 		userRoutes(route)
@@ -352,6 +361,25 @@ func favoriteAndRatingRoutes(route *routing.Router) {
 	route.Put("/albums/{album}/rating", albumratings.Update)
 	route.Put("/artists/{artist}/rating", artistratings.Update)
 	route.Put("/podcasts/{podcast}/rating", podcastratings.Update).Middleware(middleware.PodcastsEnabled)
+}
+
+func tagRoutes(route *routing.Router) {
+	route.Limits(songLists).Group(func(route *routing.Router) {
+		route.Post("/tags/shared", sharedtags.Index)
+		route.Put("/tags/assignments", tagassignments.Update)
+	})
+	route.Get("/tags/{tag}/songs", tagsongs.Index)
+	route.Get("/tags/{tag}/songs/queue", tagsongs.Queue)
+	route.Get("/tags/{tag}/albums", tagalbums.Index)
+	route.Get("/tags/{tag}/artists", tagartists.Index)
+	route.Get("/tags/{tag}/podcasts", tagpodcasts.Index).Middleware(middleware.PodcastsEnabled)
+	route.Get("/tags/{tag}/radio-stations", tagradiostations.Index).Middleware(middleware.RadioEnabled)
+	route.Resource("tags", routing.Resource{
+		Index:   tags.Index,
+		Show:    tags.Show,
+		Update:  tags.Update,
+		Destroy: tags.Destroy,
+	})
 }
 
 func playbackRoutes(route *routing.Router) {

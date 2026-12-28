@@ -29,6 +29,7 @@ func TestEveryFactoryCreatesARecordByDefault(t *testing.T) {
 		"PlaylistCollaborationToken": creating(factories.PlaylistCollaborationToken),
 		"PlaylistRadio":              creating(factories.PlaylistRadio),
 		"Genre":                      creating(factories.Genre),
+		"Tag":                        creating(factories.Tag),
 		"Folder":                     creating(factories.Folder),
 		"Transcode":                  creating(factories.Transcode),
 		"DuplicateUpload":            creating(factories.DuplicateUpload),

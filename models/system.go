@@ -198,6 +198,7 @@ type RadioStation struct {
 
 	User      *User      `json:"user,omitzero" model:"belongs_to"`
 	Favorites []Favorite `json:"favorites,omitzero" model:"morph_many,name=favoriteable"`
+	Tags      []Tag      `json:"tags,omitzero" model:"belongs_to_many"`
 }
 
 func (RadioStation) MorphName() string { return "radio-station" }

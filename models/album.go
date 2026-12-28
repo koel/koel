@@ -29,6 +29,7 @@ type Album struct {
 	Songs     []Song     `json:"songs,omitzero" model:"has_many"`
 	Favorites []Favorite `json:"favorites,omitzero" model:"morph_many,name=favoriteable"`
 	Ratings   []Rating   `json:"ratings,omitzero" model:"morph_many,name=rateable"`
+	Tags      []Tag      `json:"tags,omitzero" model:"belongs_to_many"`
 
 	SongsLength *float64 `json:"-" model:"sum=songs.length"`
 }

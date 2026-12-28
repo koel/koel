@@ -1,6 +1,9 @@
 <template>
   <SearchResultBlock>
     <template #header>Artists</template>
+    <template #actions>
+      <slot name="actions" />
+    </template>
 
     <Carousel>
       <template v-if="searching">

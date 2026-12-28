@@ -1,6 +1,9 @@
 <template>
   <ExcerptResultBlock>
-    <template #header>Radio Stations</template>
+    <template #header>
+      Radio Stations
+      <slot name="actions" />
+    </template>
 
     <ul v-if="searching" class="results">
       <li v-for="i in 6" :key="i">

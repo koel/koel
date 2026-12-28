@@ -45,6 +45,7 @@ type User struct {
 	Organization    *Organization         `json:"organization,omitzero" model:"belongs_to"`
 	Playlists       []MemberPlaylist      `json:"playlists,omitzero" model:"belongs_to_many"`
 	PlaylistFolders []PlaylistFolder      `json:"playlist_folders,omitzero" model:"has_many"`
+	Tags            []Tag                 `json:"tags,omitzero" model:"has_many"`
 	Tokens          []PersonalAccessToken `json:"tokens,omitzero" model:"morph_many,name=tokenable"`
 	Roles           []Role                `json:"roles,omitzero" model:"morph_to_many,name=model,table=model_has_roles,related_column=role_id"`
 	Permissions     []Permission          `json:"permissions,omitzero" model:"morph_to_many,name=model,table=model_has_permissions,related_column=permission_id"`

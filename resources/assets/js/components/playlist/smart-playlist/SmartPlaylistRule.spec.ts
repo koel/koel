@@ -3,6 +3,7 @@ import { screen, waitFor } from '@testing-library/vue'
 import { createHarness } from '@/__tests__/TestHarness'
 import models from '@/config/smart-playlist/models'
 import { playlistStore } from '@/stores/playlistStore'
+import { tagStore } from '@/stores/tagStore'
 import Component from './SmartPlaylistRule.vue'
 
 describe('smartPlaylistRule', () => {
@@ -65,6 +66,19 @@ describe('smartPlaylistRule', () => {
     renderComponent()
 
     screen.getByRole('option', { name: 'Playlist' })
+  })
+
+  it('offers the tag model only when there are tags', async () => {
+    tagStore.state.tags = []
+    const { unmount } = renderComponent()
+
+    expect(screen.queryByRole('option', { name: 'Tag' })).toBeNull()
+
+    unmount()
+    tagStore.state.tags = [h.factory('tag').make()]
+    renderComponent()
+
+    screen.getByRole('option', { name: 'Tag' })
   })
 
   it('shows text operators for a text model', () => {

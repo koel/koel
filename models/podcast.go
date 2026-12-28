@@ -25,6 +25,7 @@ type Podcast struct {
 
 	Favorites []Favorite `json:"favorites,omitzero" model:"morph_many,name=favoriteable"`
 	Ratings   []Rating   `json:"ratings,omitzero" model:"morph_many,name=rateable"`
+	Tags      []Tag      `json:"tags,omitzero" model:"belongs_to_many"`
 }
 
 func (*Podcast) favoriteable() {}

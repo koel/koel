@@ -13,6 +13,7 @@ import (
 	"app/models"
 	"app/repositories"
 	"app/services/searchindex"
+	"app/services/tags"
 )
 
 const (
@@ -29,7 +30,8 @@ type PruneResult struct {
 	Genres  []models.Genre
 }
 
-// Prune removes the albums, artists and genres no song uses anymore. New albums and artists stay a little longer.
+// Prune removes the albums, artists and genres no song uses anymore, and the tags with nothing left on them. New
+// albums and artists stay a little longer.
 func Prune(ctx context.Context, dryRun bool) (PruneResult, error) {
 	var result PruneResult
 	oldEnough := date.Now(ctx).Add(-firstSongTime)
@@ -60,11 +62,15 @@ func Prune(ctx context.Context, dryRun bool) (PruneResult, error) {
 
 	if dryRun {
 		result.Genres, err = repositories.GetEmptyGenres(ctx)
-	} else {
-		result.Genres, err = pruneGenres(ctx)
+
+		return result, err
 	}
 
-	return result, err
+	if result.Genres, err = pruneGenres(ctx); err != nil {
+		return result, err
+	}
+
+	return result, tags.DeleteEmpty(ctx)
 }
 
 func deleteEmptyAlbums(ctx context.Context, candidates []models.Album) ([]models.Album, error) {

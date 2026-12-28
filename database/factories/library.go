@@ -11,6 +11,10 @@ var Genre = factory.New(func(fake *factory.Faker) models.Genre {
 	return models.Genre{PublicID: fake.ULID(), Name: fake.Unique().Word()}
 })
 
+var Tag = factory.New(func(fake *factory.Faker) models.Tag {
+	return models.Tag{Name: fake.Unique().Word()}
+}).For(User, "user")
+
 var Folder = factory.New(func(fake *factory.Faker) models.Folder {
 	return models.Folder{ID: fake.UUID(), Path: "/music/" + fake.Unique().Slug()}
 })

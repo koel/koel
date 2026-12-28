@@ -8,6 +8,7 @@ import { useAuthorization } from '@/composables/useAuthorization'
 import { useErrorHandler } from '@/composables/useErrorHandler'
 import { useOverlay } from '@/composables/useOverlay'
 import { commonStore } from '@/stores/commonStore'
+import { tagStore } from '@/stores/tagStore'
 import { preferenceStore as preferences } from '@/stores/preferenceStore'
 import { shouldWarnUponWindowUnload as shouldWarnAboutOfflineCaching } from '@/composables/useOfflinePlayback'
 import { useUpload } from '@/composables/useUpload'
@@ -40,6 +41,7 @@ onMounted(async () => {
 
   try {
     await commonStore.init()
+    tagStore.fetchAll()
 
     await requestNotificationPermission()
 

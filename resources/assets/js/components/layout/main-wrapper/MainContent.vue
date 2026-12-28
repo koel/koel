@@ -24,10 +24,17 @@
     <RadioStationListScreen v-if="screenLoaded('Radio.Stations')" v-show="screen === 'Radio.Stations'" />
     <MediaBrowser v-if="useMediaBrowser && screenLoaded('MediaBrowser')" v-show="screen === 'MediaBrowser'" />
     <GenreListScreen v-if="screenLoaded('Genres')" v-show="screen === 'Genres'" />
+    <TagListScreen v-if="screenLoaded('Tags')" v-show="screen === 'Tags'" />
 
     <SearchSongResultsScreen v-if="screen === 'Search.Playables'" />
     <AlbumScreen v-if="screen === 'Album'" />
     <ArtistScreen v-if="screen === 'Artist'" />
+    <TagScreen v-if="screen === 'Tag'" />
+    <TagSongsScreen v-if="screen === 'Tag.Songs'" />
+    <TagAlbumsScreen v-if="screen === 'Tag.Albums'" />
+    <TagArtistsScreen v-if="screen === 'Tag.Artists'" />
+    <TagPodcastsScreen v-if="screen === 'Tag.Podcasts'" />
+    <TagRadioStationsScreen v-if="screen === 'Tag.RadioStations'" />
     <SettingsScreen v-if="screen === 'Settings'" />
     <StatisticsScreen v-if="screen === 'Statistics'" />
     <PodcastScreen v-if="screen === 'Podcast'" />
@@ -88,6 +95,13 @@ const SearchSongResultsScreen = defineAsyncComponent(
   () => import('@/components/screens/search/SearchPlayableResultsScreen.vue'),
 )
 const SettingsScreen = defineAsyncComponent(() => import('@/components/screens/SettingsScreen.vue'))
+const TagListScreen = defineAsyncComponent(() => import('@/components/screens/TagListScreen.vue'))
+const TagScreen = defineAsyncComponent(() => import('@/components/screens/TagScreen.vue'))
+const TagSongsScreen = defineAsyncComponent(() => import('@/components/screens/TagSongsScreen.vue'))
+const TagAlbumsScreen = defineAsyncComponent(() => import('@/components/screens/TagAlbumsScreen.vue'))
+const TagArtistsScreen = defineAsyncComponent(() => import('@/components/screens/TagArtistsScreen.vue'))
+const TagPodcastsScreen = defineAsyncComponent(() => import('@/components/screens/TagPodcastsScreen.vue'))
+const TagRadioStationsScreen = defineAsyncComponent(() => import('@/components/screens/TagRadioStationsScreen.vue'))
 const UploadScreen = defineAsyncComponent(() => import('@/components/screens/UploadScreen.vue'))
 const VisualizerScreen = defineAsyncComponent(() => import('@/components/screens/VisualizerScreen.vue'))
 const StatisticsScreen = defineAsyncComponent(() => import('@/components/screens/StatisticsScreen.vue'))
