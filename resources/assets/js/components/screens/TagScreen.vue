@@ -17,9 +17,38 @@
     </template>
 
     <div v-if="loading || !isEmpty" class="space-y-8">
-      <PlayableExcerptResultsBlock v-if="loading || items.songs.length" :playables="items.songs" :searching="loading" />
-      <AlbumExcerptResultsBlock v-if="loading || items.albums.length" :albums="items.albums" :searching="loading" />
-      <ArtistExcerptResultsBlock v-if="loading || items.artists.length" :artists="items.artists" :searching="loading" />
+      <PlayableExcerptResultsBlock
+        v-if="loading || songs.length"
+        :playables="songs.slice(0, excerptLimit)"
+        :searching="loading"
+        data-testid="tagged-songs"
+      >
+        <template #actions>
+          <Btn :href="url('tags.songs', { id })" rounded size="small" tag="a" variant="highlight">View All</Btn>
+        </template>
+      </PlayableExcerptResultsBlock>
+
+      <AlbumExcerptResultsBlock
+        v-if="loading || albums.length"
+        :albums="albums.slice(0, excerptLimit)"
+        :searching="loading"
+        data-testid="tagged-albums"
+      >
+        <template #actions>
+          <Btn :href="url('tags.albums', { id })" rounded size="small" tag="a" variant="highlight">View All</Btn>
+        </template>
+      </AlbumExcerptResultsBlock>
+
+      <ArtistExcerptResultsBlock
+        v-if="loading || artists.length"
+        :artists="artists.slice(0, excerptLimit)"
+        :searching="loading"
+        data-testid="tagged-artists"
+      >
+        <template #actions>
+          <Btn :href="url('tags.artists', { id })" rounded size="small" tag="a" variant="highlight">View All</Btn>
+        </template>
+      </ArtistExcerptResultsBlock>
     </div>
 
     <ScreenEmptyState v-else>
@@ -33,14 +62,12 @@
 
 <script lang="ts" setup>
 import { faEllipsis, faTag } from '@fortawesome/free-solid-svg-icons'
-import { computed, onBeforeUnmount, ref } from 'vue'
+import { computed, ref } from 'vue'
 import { defineAsyncComponent } from '@/utils/helpers'
-import { eventBus } from '@/utils/eventBus'
-import { tagStore, type TaggedItems } from '@/stores/tagStore'
+import { tagStore } from '@/stores/tagStore'
 import { useContextMenu } from '@/composables/useContextMenu'
-import { useErrorHandler } from '@/composables/useErrorHandler'
-import { usePageTitle } from '@/composables/usePageTitle'
 import { useRouter } from '@/composables/useRouter'
+import { useTagScreen } from '@/composables/useTagScreen'
 
 import AlbumExcerptResultsBlock from '@/components/screens/search/AlbumExcerptResultsBlock.vue'
 import ArtistExcerptResultsBlock from '@/components/screens/search/ArtistExcerptResultsBlock.vue'
@@ -52,52 +79,43 @@ import ScreenHeader from '@/components/ui/ScreenHeader.vue'
 
 const TagContextMenu = defineAsyncComponent(() => import('@/components/tag/TagContextMenu.vue'))
 
-const { getRouteParam, go, onScreenActivated, triggerNotFound, url } = useRouter()
+const excerptLimit = 6
+
+const { url } = useRouter()
+const { id, tag, handleFetchError, onTagShown } = useTagScreen('Tag')
 const { openContextMenu } = useContextMenu()
 
-const id = ref<Tag['id']>('')
 const loading = ref(false)
-const items = ref<TaggedItems>({ songs: [], albums: [], artists: [] })
+const songs = ref<Song[]>([])
+const albums = ref<Album[]>([])
+const artists = ref<Artist[]>([])
 
-const tag = computed(() => tagStore.byId(id.value))
-const isEmpty = computed(() => !items.value.songs.length && !items.value.albums.length && !items.value.artists.length)
+const isEmpty = computed(() => !songs.value.length && !albums.value.length && !artists.value.length)
 
-usePageTitle().useScreenTitle('Tag', () => tag.value?.name)
-
-const fetchItems = async () => {
+const fetchExcerpts = async () => {
+  const requestedId = id.value
   loading.value = true
 
   try {
-    items.value = await tagStore.fetchItems(id.value)
-  } catch (error: unknown) {
-    if ((error as any)?.status === 403 || (error as any)?.status === 404) {
-      triggerNotFound()
-      return
-    }
+    const [songPage, albumPage, artistPage] = await Promise.all([
+      tagStore.paginateSongs(requestedId, { sort: 'title', order: 'asc', cursor: '' }),
+      tagStore.paginateAlbums(requestedId, ''),
+      tagStore.paginateArtists(requestedId, ''),
+    ])
 
-    useErrorHandler('dialog').handleHttpError(error)
+    if (id.value === requestedId) {
+      songs.value = songPage.items
+      albums.value = albumPage.items
+      artists.value = artistPage.items
+    }
+  } catch (error: unknown) {
+    handleFetchError(error)
   } finally {
     loading.value = false
   }
 }
 
+onTagShown(fetchExcerpts)
+
 const requestContextMenu = (event: MouseEvent) => openContextMenu<'TAG'>(TagContextMenu, event, { tag: tag.value! })
-
-onScreenActivated('Tag', () => {
-  id.value = getRouteParam('id')
-  fetchItems()
-})
-
-const refetchItems = () => {
-  if (!tag.value) {
-    go(url('tags.index'))
-    return
-  }
-
-  fetchItems()
-}
-
-eventBus.on('TAGS_UPDATED', refetchItems)
-
-onBeforeUnmount(() => eventBus.off('TAGS_UPDATED', refetchItems))
 </script>

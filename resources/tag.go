@@ -1,9 +1,6 @@
 package resources
 
-import (
-	"app/models"
-	"app/repositories"
-)
+import "app/models"
 
 type TagResource struct {
 	Type      string `json:"type"`
@@ -18,21 +15,4 @@ func Tag(tag models.Tag) TagResource {
 
 func Tags(tags []models.Tag) []TagResource {
 	return mapTo(tags, Tag)
-}
-
-type TaggedItemsResource struct {
-	Songs   []SongResource   `json:"songs"`
-	Albums  []AlbumResource  `json:"albums"`
-	Artists []ArtistResource `json:"artists"`
-}
-
-func TaggedItems(songs []models.Song, albums []models.Album, artists []repositories.ArtistWithCover, view View) (TaggedItemsResource, error) {
-	albumResources, err := Albums(albums, view)
-	if err != nil {
-		return TaggedItemsResource{}, err
-	}
-
-	artistResources, err := Artists(artists, view)
-
-	return TaggedItemsResource{Songs: Songs(songs, view), Albums: albumResources, Artists: artistResources}, err
 }

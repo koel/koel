@@ -66,7 +66,9 @@ func TestOnlyTheOwnerRenamesDeletesOrListsTheItemsOfATag(t *testing.T) {
 
 	client.PutJSON("/api/tags/"+tag.ID, map[string]any{"name": "Mellow"}).AssertForbidden()
 	client.DeleteJSON("/api/tags/"+tag.ID, nil).AssertForbidden()
-	client.GetJSON("/api/tags/" + tag.ID + "/items").AssertForbidden()
+	client.GetJSON("/api/tags/" + tag.ID + "/songs").AssertForbidden()
+	client.GetJSON("/api/tags/" + tag.ID + "/albums").AssertForbidden()
+	client.GetJSON("/api/tags/" + tag.ID + "/artists").AssertForbidden()
 
 	client.AssertDatabaseHas("tags", db.Values{"id": tag.ID, "name": "Chill"})
 }
@@ -81,22 +83,47 @@ func TestDeletingATag(t *testing.T) {
 	client.AssertModelMissing(&tag)
 }
 
-func TestATagListsItsSongsAlbumsAndArtists(t *testing.T) {
+func TestATagListsItsAlbumsAndArtistsPageByPage(t *testing.T) {
 	client := tests.New(t)
 	user := client.Create(factories.User)
-	songs := client.CreateMany(2, factories.Song)
 	album, artist := client.Create(factories.Album), client.Create(factories.Artist)
-	tag := client.Create(factories.Tag.For(user, "user").
-		AttachTo("songs", keysOf(songs)...).
-		AttachTo("albums", album.ID).
-		AttachTo("artists", artist.ID))
-	client.Create(factories.Song)
+	tag := client.Create(factories.Tag.For(user, "user").AttachTo("albums", album.ID).AttachTo("artists", artist.ID))
+	client.Create(factories.Album)
+	client.Create(factories.Artist)
+	client = client.ActingAs(&user)
 
-	client.ActingAs(&user).GetJSON("/api/tags/"+tag.ID+"/items").
+	albums := client.GetJSON("/api/tags/" + tag.ID + "/albums?cursor=").AssertOK().JSON[listPage]()
+	artists := client.GetJSON("/api/tags/" + tag.ID + "/artists?cursor=").AssertOK().JSON[listPage]()
+
+	assertIDs(t, idsOf(albums.Data), album.ID)
+	assertIDs(t, idsOf(artists.Data), artist.ID)
+}
+
+func TestATagsSongsArePaged(t *testing.T) {
+	client := tests.New(t)
+	user := client.Create(factories.User)
+	tag := client.Create(factories.Tag.For(user, "user").AttachTo("songs", keysOf(client.CreateMany(51, factories.Song))...))
+	client.Create(factories.Song)
+	client = client.ActingAs(&user)
+
+	first := client.GetJSON("/api/tags/"+tag.ID+"/songs?cursor=").AssertOK().AssertJSONCount("data", 50)
+	cursor := *first.JSON[listPage]().Meta.NextCursor
+
+	client.GetJSON("/api/tags/"+tag.ID+"/songs?cursor="+cursor).
 		AssertOK().
-		AssertJSONCount("songs", 2).
-		AssertJSONPath("albums.0.id", album.ID).
-		AssertJSONPath("artists.0.id", artist.ID)
+		AssertJSONCount("data", 1).
+		AssertJSONPath("meta.next_cursor", nil)
+}
+
+func TestATagsSongsAreSorted(t *testing.T) {
+	client := tests.New(t)
+	user := client.Create(factories.User)
+	alpha, bravo := client.Create(factories.Song, titled("Alpha")), client.Create(factories.Song, titled("Bravo"))
+	tag := client.Create(factories.Tag.For(user, "user").AttachTo("songs", alpha.ID, bravo.ID))
+
+	page := client.ActingAs(&user).GetJSON("/api/tags/" + tag.ID + "/songs?cursor=&sort=title&order=desc").AssertOK()
+
+	assertIDs(t, idsOf(page.JSON[listPage]().Data), bravo.ID, alpha.ID)
 }
 
 func TestTheTagsSharedByItemsAreTheOnesEachHas(t *testing.T) {

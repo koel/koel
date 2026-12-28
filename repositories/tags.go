@@ -4,6 +4,7 @@ import (
 	"context"
 	"slices"
 
+	"go.laravel.com/db"
 	"go.laravel.com/model"
 
 	"app/enums"
@@ -75,22 +76,23 @@ func GetIDsOfTaggables(ctx context.Context, taggableType enums.TaggableType, ids
 	}
 }
 
-// GetSongsWithTag is the viewer's songs that carry the tag themselves, by title.
-func GetSongsWithTag(ctx context.Context, viewer Viewer, tag models.Tag) ([]models.Song, error) {
-	return songsWithDetails(viewer).WhereRelationEq("tags", "id", tag.ID).OrderBy("title_sort").Get(ctx)
+// PaginateSongsWithTag is a page of the viewer's songs that carry the tag themselves.
+func PaginateSongsWithTag(ctx context.Context, viewer Viewer, tag models.Tag, sorts []SongSort, direction db.Direction, request PageRequest) (Page[models.Song], error) {
+	return paginateSongs(ctx, viewer, viewerSongs(viewer).WhereRelationEq("tags", "id", tag.ID), sorts, direction, request)
 }
 
-func GetAlbumsWithTag(ctx context.Context, viewer Viewer, tag models.Tag) ([]models.Album, error) {
-	return albumsWithDetails(viewer).WhereRelationEq("tags", "id", tag.ID).OrderBy("name").Get(ctx)
+// PaginateAlbumsWithTag is a page of the viewer's albums that carry the tag, by name.
+func PaginateAlbumsWithTag(ctx context.Context, viewer Viewer, tag models.Tag, request PageRequest) (Page[models.Album], error) {
+	albums := albumsWithDetails(viewer).WhereRelationEq("tags", "id", tag.ID)
+
+	return paginate(ctx, albums, albumSortKeys(viewer, SortAlbumsByName, db.Asc), func(album models.Album) any { return album.ID }, request, albumsPerPage)
 }
 
-func GetArtistsWithTag(ctx context.Context, viewer Viewer, tag models.Tag) ([]ArtistWithCover, error) {
-	artists, err := artistsWithDetails(viewer).WhereRelationEq("tags", "id", tag.ID).OrderBy("name").Get(ctx)
-	if err != nil {
-		return nil, err
-	}
+// PaginateArtistsWithTag is a page of the viewer's artists that carry the tag, by name.
+func PaginateArtistsWithTag(ctx context.Context, viewer Viewer, tag models.Tag, request PageRequest) (Page[ArtistWithCover], error) {
+	artists := artistsWithDetails(viewer).WhereRelationEq("tags", "id", tag.ID)
 
-	return withAlbumCovers(ctx, viewer, artists)
+	return paginateArtists(ctx, viewer, artists, artistSortKeys(viewer, SortArtistsByName, db.Asc), request)
 }
 
 func tagsOf(user models.User) *model.Builder[models.Tag] {

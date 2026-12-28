@@ -1,11 +1,12 @@
-// Package taggeditems lists the songs, albums and artists a tag is on.
-package taggeditems
+// Package tagsongs pages through the songs a tag is on.
+package tagsongs
 
 import (
 	"go.laravel.com/auth"
 	"go.laravel.com/model"
 	"go.laravel.com/web"
 
+	"app/http/requests"
 	"app/models"
 	"app/policies"
 	"app/repositories"
@@ -22,30 +23,30 @@ func Index(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
+	options, err := r.Query[requests.ListOptions]()
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	sorts, err := options.ParseSort("songs.title_sort", repositories.ParseSongSorts)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	direction, err := options.Direction()
+	if err != nil {
+		return web.Fail(err)
+	}
+
 	view, err := resources.ViewOf(r)
 	if err != nil {
 		return web.Fail(err)
 	}
 
-	songs, err := repositories.GetSongsWithTag(r, view.Viewer, tag)
+	page, err := repositories.PaginateSongsWithTag(r, view.Viewer, tag, sorts, direction, requests.PageRequestOf(r))
 	if err != nil {
 		return web.Fail(err)
 	}
 
-	albums, err := repositories.GetAlbumsWithTag(r, view.Viewer, tag)
-	if err != nil {
-		return web.Fail(err)
-	}
-
-	artists, err := repositories.GetArtistsWithTag(r, view.Viewer, tag)
-	if err != nil {
-		return web.Fail(err)
-	}
-
-	data, err := resources.TaggedItems(songs, albums, artists, view)
-	if err != nil {
-		return web.Fail(err)
-	}
-
-	return web.JSON(data)
+	return web.JSON(resources.Page(r, page, resources.Songs(page.Items, view)))
 }
