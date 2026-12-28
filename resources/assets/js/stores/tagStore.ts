@@ -39,6 +39,11 @@ export const tagStore = {
     this.init(await http.get<Tag[]>('tags'))
   },
 
+  async refresh() {
+    await this.fetchAll()
+    eventBus.emit('TAGS_UPDATED')
+  },
+
   byId(id: Tag['id']) {
     return this.state.tags.find(tag => tag.id === id)
   },

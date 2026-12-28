@@ -1,6 +1,7 @@
 import { computed, onBeforeUnmount, ref } from 'vue'
 import { eventBus } from '@/utils/eventBus'
 import { tagStore } from '@/stores/tagStore'
+import { isHttpError } from '@/services/http'
 import { useErrorHandler } from '@/composables/useErrorHandler'
 import { usePageTitle } from '@/composables/usePageTitle'
 import { useRouter } from '@/composables/useRouter'
@@ -14,18 +15,20 @@ export const useTagScreen = (screen: ScreenName) => {
 
   usePageTitle().useScreenTitle(screen, () => tag.value?.name)
 
-  let unmounted = false
-  onBeforeUnmount(() => (unmounted = true))
+  let disposed = false
+  onBeforeUnmount(() => (disposed = true))
 
   const handleFetchError = (error: unknown) => {
-    if (unmounted) {
+    if (disposed) {
       return
     }
 
-    handleHttpError(error, {
-      403: () => triggerNotFound(),
-      404: () => triggerNotFound(),
-    })
+    if (isHttpError(error) && [403, 404].includes(error.response.status)) {
+      triggerNotFound()
+      return
+    }
+
+    handleHttpError(error)
   }
 
   const onTagShown = (refresh: () => unknown) => {

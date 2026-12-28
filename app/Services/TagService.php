@@ -136,17 +136,18 @@ class TagService
         $uniqueNames = collect($names)
             ->map(static fn (string $name): string => trim($name))
             ->reject(static fn (string $name): bool => $name === '')
-            ->unique(static fn (string $name): string => mb_strtolower($name))
-            ->values();
+            ->unique(static fn (string $name): string => mb_strtolower($name));
 
-        $existingTags = $this->repository->getOwnedByNamesIgnoringCase($user, $uniqueNames->all());
+        $tags = new Collection();
 
-        $existingNames = $existingTags->map(static fn (Tag $tag): string => mb_strtolower($tag->name));
+        foreach ($uniqueNames as $name) {
+            $tags->push(
+                $this->repository->findOneOwnedByNameIgnoringCase($user, $name) ?? $user->tags()->create([
+                    'name' => $name,
+                ]),
+            );
+        }
 
-        $newTags = $uniqueNames->reject(static fn (string $name): bool => $existingNames->contains(mb_strtolower(
-            $name,
-        )))->map(static fn (string $name): Tag => $user->tags()->create(['name' => $name]));
-
-        return $existingTags->merge($newTags);
+        return $tags;
     }
 }

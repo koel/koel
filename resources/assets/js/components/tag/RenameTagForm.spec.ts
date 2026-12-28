@@ -21,8 +21,8 @@ describe('renameTagForm.vue', () => {
     await h.type(screen.getByRole('textbox', { name: 'Tag name' }), 'Mellow')
     await h.user.click(screen.getByRole('button', { name: 'Save' }))
 
+    await waitFor(() => expect(renameMock).toHaveBeenCalledWith(tag, 'Mellow'))
     await waitFor(() => expect(emitted().close).toBeTruthy())
-    expect(renameMock).toHaveBeenCalledWith(tag, 'Mellow')
   })
 
   it('goes to the tag it was merged into', async () => {

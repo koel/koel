@@ -38,12 +38,12 @@ class SongSearchTest extends TestCase
     }
 
     #[Test]
-    public function listTaggedSongsFirst(): void
+    public function listTaggedSongsFirstAndOnce(): void
     {
         $user = create_user();
         $song = Song::factory()->for($user, 'owner')->createOne(['title' => 'Chill Out']);
         $tagged = Song::factory()->for($user, 'owner')->createOne(['title' => 'Alpha']);
-        Tag::factory()->for($user)->createOne(['name' => 'Chill'])->songs()->attach($tagged);
+        Tag::factory()->for($user)->createOne(['name' => 'Chill'])->songs()->attach([$song->id, $tagged->id]);
 
         $this->getAs('api/search/songs?q=chill', $user)->assertJsonPath('*.id', [$tagged->id, $song->id]);
     }

@@ -22,5 +22,10 @@ eventBus.on('LOG_OUT', async () => {
   forceReloadWindow()
 })
 
-eventBus.on('SONGS_UPDATED', () => tagStore.fetchAll()).on('SONGS_DELETED', () => tagStore.fetchAll())
+eventBus
+  .on('SONGS_UPDATED', () => tagStore.refresh())
+  .on('SONGS_DELETED', () => tagStore.refresh())
+  .on('ALBUM_MERGED', () => tagStore.refresh())
+  .on('ARTIST_MERGED', () => tagStore.refresh())
+  .on('PODCAST_UNSUBSCRIBED', () => tagStore.refresh())
 </script>

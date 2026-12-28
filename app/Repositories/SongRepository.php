@@ -337,6 +337,7 @@ class SongRepository extends Repository implements ScoutableRepository
 
         return Song::query(type: PlayableType::SONG, user: $user)
             ->withUserContext()
+            ->whereNotHidden()
             ->whereIn('songs.id', $tag->songs()->newPivotQuery()->select('song_id'))
             ->orderBy('songs.title_sort')
             ->orderBy('songs.id')

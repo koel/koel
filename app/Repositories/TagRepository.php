@@ -53,11 +53,14 @@ class TagRepository extends Repository
             ->get();
     }
 
-    public function findOneOwnedByNameIgnoringCase(User $user, string $name, Tag $excludedTag): ?Tag
+    /**
+     * Find the user's tag by that name, as the database compares names.
+     */
+    public function findOneOwnedByNameIgnoringCase(User $user, string $name, ?Tag $excludedTag = null): ?Tag
     {
         return Tag::query()
             ->whereBelongsTo($user)
-            ->whereKeyNot($excludedTag->id)
+            ->when($excludedTag, static fn (Builder $query) => $query->whereKeyNot($excludedTag->id))
             ->whereRaw('LOWER(name) = LOWER(?)', [$name])
             ->first();
     }

@@ -70,8 +70,6 @@ const hasStandardPlaylists = computed(() => playlistStore.state.playlists.some(p
 
 const hasTags = computed(() => tagStore.state.tags.length > 0)
 
-const selectedModel = ref<SmartPlaylistModel>(findModel(props.rule.model.name))
-
 const selectableModels = computed(() =>
   models.filter(
     model =>
@@ -79,6 +77,8 @@ const selectableModels = computed(() =>
       ((model.type !== 'playlist' || hasStandardPlaylists.value) && (model.type !== 'tag' || hasTags.value)),
   ),
 )
+
+const selectedModel = ref<SmartPlaylistModel>(findModel(props.rule.model.name))
 const availableOperators = computed<SmartPlaylistOperator[]>(() => inputTypes[selectedModel.value.type])
 
 const selectedOperator = ref<SmartPlaylistOperator>(
