@@ -34,7 +34,7 @@ code. `php artisan <command>` becomes `./koel <command>`.
 ## Only if…
 
 - **You search with Algolia or Meilisearch:** run `./koel search:index` and `./koel koel:search:import`.
-- **You set `IMAGE_STORAGE_DIR`:** keep that folder and `public/`.
+- **You set `IMAGE_STORAGE_DIR`:** keep `public/`. Your images are in it.
 - **You set `SFTP_PORT`:** it takes effect now. PHP Koel always used port 22.
 - **`AUDIO_ANALYSIS_QUEUE` names a queue:** run the worker with `--queue=default,<name>`.
 - **Your proxy isn't on a private network:** add its address to `TRUSTED_PROXIES`.

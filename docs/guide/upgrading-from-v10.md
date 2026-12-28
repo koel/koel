@@ -26,7 +26,7 @@ Koel needs its own domain or subdomain, not a folder like `example.com/koel`. On
 ## Only If…
 
 - **You search with Algolia or Meilisearch:** run `./koel search:index` and `./koel koel:search:import`.
-- **You set `IMAGE_STORAGE_DIR`:** keep that folder and `public/`.
+- **You set `IMAGE_STORAGE_DIR`:** keep `public/`. Your images are in it.
 - **You set `SFTP_PORT`:** it takes effect now. v10 always used port 22.
 - **`AUDIO_ANALYSIS_QUEUE` names a queue:** run the worker with `--queue=default,<name>`.
 - **You want SQLite to wait for the disk after each change**, as v10 did: add `?_synchronous=FULL` to `DATABASE_URL`.
