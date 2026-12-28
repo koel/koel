@@ -19,4 +19,5 @@ var All = []db.Migration{
 	{Name: "2026_12_17_000001_add_song_and_genre_index_to_genre_song_table", Run: addSongAndGenreIndexToGenreSongTable},
 	{Name: "2026_12_20_000001_add_code_to_listening_sessions_table", Run: addCodeToListeningSessionsTable},
 	{Name: "2026_12_28_164503_add_last_validated_at_to_licenses_table", Run: addLastValidatedAtToLicensesTable},
+	{Name: "2026_12_28_210000_create_tags_tables", Run: createTagsTables},
 }

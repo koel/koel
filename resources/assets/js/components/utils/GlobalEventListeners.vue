@@ -8,6 +8,7 @@ import { useMessageToaster } from '@/composables/useMessageToaster'
 import { useRouter } from '@/composables/useRouter'
 import { eventBus } from '@/utils/eventBus'
 import { authService } from '@/services/authService'
+import { tagStore } from '@/stores/tagStore'
 import { forceReloadWindow } from '@/utils/helpers'
 
 let go: ReturnType<typeof useRouter>['go']
@@ -25,4 +26,6 @@ eventBus.on('LOG_OUT', async () => {
 })
 
 eventBus.on('LISTENING_SESSION_ENDED_BY_HOST', () => toastInfo('The host ended the session.'))
+
+eventBus.on('SONGS_UPDATED', () => tagStore.fetchAll()).on('SONGS_DELETED', () => tagStore.fetchAll())
 </script>

@@ -63,6 +63,7 @@ type Song struct {
 	Ratings      []Rating      `json:"ratings,omitzero" model:"morph_many,name=rateable"`
 	Analysis     *SongAnalysis `json:"analysis,omitzero" model:"has_one"`
 	HiddenSongs  []HiddenSong  `json:"hidden_songs,omitzero" model:"has_many"`
+	Tags         []Tag         `json:"tags,omitzero" model:"belongs_to_many"`
 
 	FirstGenreName *string `json:"-" model:"min=genres.name"`
 }

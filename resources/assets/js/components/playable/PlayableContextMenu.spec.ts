@@ -106,6 +106,17 @@ describe('playableContextMenu.vue', () => {
     expect(playMock).toHaveBeenCalledWith(song)
   })
 
+  it('offers tags for songs only', async () => {
+    const { unmount } = await renderComponent(h.factory('song').make(2))
+
+    screen.getByText('Tags…')
+
+    unmount()
+    await renderComponent(h.factory('episode').make())
+
+    expect(screen.queryByText('Tags…')).toBeNull()
+  })
+
   it('plays multiple', async () => {
     h.createAudioPlayer()
 

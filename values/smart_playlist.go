@@ -4,6 +4,7 @@ import (
 	"encoding/json/jsontext"
 	"encoding/json/v2"
 	"math"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -11,6 +12,8 @@ import (
 
 	"app/enums"
 )
+
+var ulidPattern = regexp.MustCompile(`^[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}$`)
 
 type SmartPlaylistRuleGroup struct {
 	ID    string              `json:"id"`
@@ -88,6 +91,10 @@ func (rule SmartPlaylistRule) accepts(value jsontext.Value) bool {
 		_, err := uuid.Parse(text)
 
 		return ok && err == nil
+	case enums.SmartTag:
+		text, ok := textOf(value)
+
+		return ok && ulidPattern.MatchString(text)
 	}
 
 	if rule.Model.IsDate() {

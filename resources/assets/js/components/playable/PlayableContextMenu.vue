@@ -20,6 +20,7 @@ import PlaybackItems from '@/components/playable/context-menu/PlaybackItems.vue'
 import RatingItem from '@/components/playable/context-menu/RatingItem.vue'
 import RemoveItems from '@/components/playable/context-menu/RemoveItems.vue'
 import ShareItems from '@/components/playable/context-menu/ShareItems.vue'
+import TagsItem from '@/components/playable/context-menu/TagsItem.vue'
 import VisibilityItems from '@/components/playable/context-menu/VisibilityItems.vue'
 
 export interface PlayableContextMenuSection {
@@ -40,6 +41,7 @@ const sections = computed(() =>
         { id: 'favorite', component: FavoriteItem },
         { id: 'hide', component: HideItem },
         { id: 'rating', component: RatingItem },
+        { id: 'tags', component: TagsItem },
         { id: 'remove', component: RemoveItems },
         { id: 'visibility', component: VisibilityItems },
         { id: 'share', component: ShareItems },

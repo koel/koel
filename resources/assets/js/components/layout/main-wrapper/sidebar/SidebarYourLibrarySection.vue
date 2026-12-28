@@ -29,6 +29,12 @@
         </template>
         Genres
       </SidebarItem>
+      <SidebarItem :href="url('tags.index')" :active="isCurrentScreen('Tags', 'Tag')">
+        <template #icon>
+          <Icon :icon="faTag" fixed-width />
+        </template>
+        Tags
+      </SidebarItem>
       <YouTubeSidebarItem v-if="youtubeVideoTitle" data-testid="youtube" :active="isCurrentScreen('YouTube')">
         {{ youtubeVideoTitle }}
       </YouTubeSidebarItem>
@@ -66,7 +72,7 @@
 </template>
 
 <script lang="ts" setup>
-import { faCloudArrowDown, faCompactDisc, faMusic, faPodcast } from '@fortawesome/free-solid-svg-icons'
+import { faCloudArrowDown, faCompactDisc, faMusic, faPodcast, faTag } from '@fortawesome/free-solid-svg-icons'
 import { GuitarIcon, MicVocalIcon, RadioIcon, TrendingUpIcon } from 'lucide-vue-next'
 import { unescape } from 'lodash-es'
 import { computed, ref, toRef } from 'vue'

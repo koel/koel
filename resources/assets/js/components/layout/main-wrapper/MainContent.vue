@@ -24,10 +24,12 @@
     <RadioStationListScreen v-if="screenLoaded('Radio.Stations')" v-show="screen === 'Radio.Stations'" />
     <MediaBrowser v-if="useMediaBrowser && screenLoaded('MediaBrowser')" v-show="screen === 'MediaBrowser'" />
     <GenreListScreen v-if="screenLoaded('Genres')" v-show="screen === 'Genres'" />
+    <TagListScreen v-if="screenLoaded('Tags')" v-show="screen === 'Tags'" />
 
     <SearchSongResultsScreen v-if="screen === 'Search.Playables'" />
     <AlbumScreen v-if="screen === 'Album'" />
     <ArtistScreen v-if="screen === 'Artist'" />
+    <TagScreen v-if="screen === 'Tag'" />
     <SettingsScreen v-if="screen === 'Settings'" />
     <StatisticsScreen v-if="screen === 'Statistics'" />
     <PodcastScreen v-if="screen === 'Podcast'" />
@@ -88,6 +90,8 @@ const SearchSongResultsScreen = defineAsyncComponent(
   () => import('@/components/screens/search/SearchPlayableResultsScreen.vue'),
 )
 const SettingsScreen = defineAsyncComponent(() => import('@/components/screens/SettingsScreen.vue'))
+const TagListScreen = defineAsyncComponent(() => import('@/components/screens/TagListScreen.vue'))
+const TagScreen = defineAsyncComponent(() => import('@/components/screens/TagScreen.vue'))
 const UploadScreen = defineAsyncComponent(() => import('@/components/screens/UploadScreen.vue'))
 const VisualizerScreen = defineAsyncComponent(() => import('@/components/screens/VisualizerScreen.vue'))
 const StatisticsScreen = defineAsyncComponent(() => import('@/components/screens/StatisticsScreen.vue'))

@@ -12,6 +12,7 @@ import (
 	"app/models"
 	"app/repositories"
 	"app/services/searchindex"
+	"app/services/tags"
 	"app/values"
 )
 
@@ -77,6 +78,10 @@ func deleteSongBatch(ctx context.Context, ids []string) ([]models.Song, error) {
 			}
 
 			if _, err := pruneGenres(ctx); err != nil {
+				return err
+			}
+
+			if err := tags.DeleteEmpty(ctx); err != nil {
 				return err
 			}
 

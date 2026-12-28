@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vite-plus/test'
 import { screen } from '@testing-library/vue'
 import { createHarness } from '@/__tests__/TestHarness'
 import { playlistStore } from '@/stores/playlistStore'
+import { tagStore } from '@/stores/tagStore'
 import Component from './SmartPlaylistRuleInput.vue'
 
 describe('smartPlaylistRuleInput', () => {
@@ -54,5 +55,15 @@ describe('smartPlaylistRuleInput', () => {
       standard.id,
       otherStandard.id,
     ])
+  })
+
+  it('offers the tags and starts at the first one', () => {
+    const tags = h.factory('tag').make(2)
+    tagStore.state.tags = tags
+
+    const { emitted } = renderComponent('tag', '')
+
+    expect(emitted()['update:modelValue'][0]).toEqual([tags[0].id])
+    expect(screen.getAllByRole('option').map(option => option.getAttribute('value'))).toEqual(tags.map(tag => tag.id))
   })
 })

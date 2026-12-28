@@ -15,6 +15,7 @@ export interface Modals {
   EDIT_RADIO_STATION_FORM: { station: RadioStation }
   EDIT_SMART_PLAYLIST_FORM: { playlist: Playlist }
   EDIT_SONG_FORM: { songs: Song[]; initialTab: EditSongFormTabName }
+  EDIT_TAGS_FORM: { taggables: Taggable[]; tags: Tag[] }
   EDIT_USER_FORM: { user: User }
   EQUALIZER: never
   INVITE_USER_FORM: never
@@ -25,5 +26,6 @@ export interface Modals {
   MANAGE_MILKDROP_PRESETS: never
   PLAYLIST_COLLABORATION: { playlist: Playlist }
   CREATE_THEME_FORM: never
+  RENAME_TAG_FORM: { tag: Tag }
   REORDER_HOME_BLOCKS: { blocks: { id: string; label: string }[] }
 }

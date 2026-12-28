@@ -11,6 +11,7 @@ import (
 	"app/repositories"
 	"app/services/broadcasting"
 	"app/services/images"
+	"app/services/tags"
 	"app/support"
 )
 
@@ -49,7 +50,7 @@ func sanitizedDescription(description validation.Sometimes[*string]) validation.
 	return description
 }
 
-// MergeAlbums moves the source's songs, favorites and ratings to the target, which keeps its own details, and
+// MergeAlbums moves the source's songs, favorites, ratings and tags to the target, which keeps its own details, and
 // deletes the source.
 func MergeAlbums(ctx context.Context, source, target models.Album) error {
 	err := retryConflicts(ctx, func() error {
@@ -80,6 +81,10 @@ func mergeAlbum(ctx context.Context, source, target models.Album) error {
 	}
 
 	if err := transferFavoritesAndRatings[models.Album](ctx, source.ID, target.ID); err != nil {
+		return err
+	}
+
+	if err := tags.Transfer(ctx, &source, &target); err != nil {
 		return err
 	}
 

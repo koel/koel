@@ -17,6 +17,7 @@ import (
 	"app/repositories"
 	"app/services/images"
 	"app/services/searchindex"
+	"app/services/tags"
 )
 
 // SongEdit is what to change about songs. A nil or blank value keeps each song's own, except where a single song
@@ -335,9 +336,11 @@ func removeEmptied(ctx context.Context, albumIDs, artistIDs []string, result *So
 		return err
 	}
 
-	result.RemovedGenres, err = pruneGenres(ctx)
+	if result.RemovedGenres, err = pruneGenres(ctx); err != nil {
+		return err
+	}
 
-	return err
+	return tags.DeleteEmpty(ctx)
 }
 
 func lockEmptyAlbumsAmong(ctx context.Context, ids []string) ([]models.Album, error) {
