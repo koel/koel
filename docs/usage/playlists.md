@@ -49,8 +49,10 @@ Koel will include in the playlist:
 There are a great variety of criteria to choose from, and you can combine them in any way you like, providing a powerful
 tool for creating dynamic playlists.
 
-Some criteria are personal: **Rating**, **Favorite**, and **Playlist** match against your own ratings, your favorites,
-and the playlists you own or collaborate on. Unrated songs count as zero stars, so "Rating is less than 3" includes them.
+Some criteria are personal: **Rating**, **Favorite**, **Playlist**, and **Tag** match against your own ratings, your
+favorites, the playlists you own or collaborate on, and your [tags](./web-interface#tagging). Unrated songs count as zero
+stars, so "Rating is less than 3" includes them. "Tag is" includes a song when the tag is on the song, its album, or its
+artist.
 
 Below the criteria, you can also **limit** the playlist to a number of songs, minutes, or hours, and pick how those
 songs are **selected**: at random, by most or least played, most recently added, most or least recently played, highest

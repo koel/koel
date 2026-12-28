@@ -11,6 +11,7 @@ use App\Models\Artist;
 use App\Models\Favorite;
 use App\Models\Rating;
 use App\Models\Song;
+use App\Models\Tag;
 use App\Services\ArtistService;
 use App\Values\Artist\ArtistUpdateData;
 use PHPUnit\Framework\Attributes\Test;
@@ -135,6 +136,8 @@ class ArtistServiceTest extends TestCase
         $featuredSong = Song::factory()->for($source)->createOne();
         $favorite = Favorite::factory()->for($source, 'favoriteable')->createOne();
         $rating = Rating::factory()->for($source, 'rateable')->createOne();
+        $tag = Tag::factory()->createOne();
+        $source->tags()->attach($tag);
 
         $mergedArtist = $this->service->mergeArtists($source, $target);
 
@@ -156,5 +159,6 @@ class ArtistServiceTest extends TestCase
 
         self::assertTrue($target->favorites()->whereKey($favorite->id)->exists());
         self::assertTrue($target->ratings()->whereKey($rating->id)->exists());
+        self::assertTrue($target->tags()->whereKey($tag->id)->exists());
     }
 }

@@ -42,6 +42,7 @@ import { computed, ref, watch } from 'vue'
 import models from '@/config/smart-playlist/models'
 import inputTypes from '@/config/smart-playlist/inputTypes'
 import { playlistStore } from '@/stores/playlistStore'
+import { tagStore } from '@/stores/tagStore'
 
 import FormRow from '@/components/ui/form/FormRow.vue'
 import SelectBox from '@/components/ui/form/SelectBox.vue'
@@ -67,7 +68,15 @@ const findModel = (name: SmartPlaylistModel['name']) => {
 
 const hasStandardPlaylists = computed(() => playlistStore.state.playlists.some(playlist => !playlist.is_smart))
 
-const selectableModels = computed(() => models.filter(model => model.type !== 'playlist' || hasStandardPlaylists.value))
+const hasTags = computed(() => tagStore.state.tags.length > 0)
+
+const selectableModels = computed(() =>
+  models.filter(
+    model =>
+      model.name === selectedModel.value.name ||
+      ((model.type !== 'playlist' || hasStandardPlaylists.value) && (model.type !== 'tag' || hasTags.value)),
+  ),
+)
 
 const selectedModel = ref<SmartPlaylistModel>(findModel(props.rule.model.name))
 const availableOperators = computed<SmartPlaylistOperator[]>(() => inputTypes[selectedModel.value.type])

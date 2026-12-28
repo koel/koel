@@ -8,6 +8,7 @@ use App\Models\Album;
 use App\Models\Artist;
 use App\Models\Genre;
 use App\Models\Song;
+use App\Models\Tag;
 use App\Services\LibraryManager;
 use Laravel\Scout\EngineManager;
 use Laravel\Scout\Engines\Engine;
@@ -78,6 +79,22 @@ class LibraryManagerTest extends TestCase
 
         self::assertModelMissing($emptyGenre);
         self::assertModelExists($genreWithSongs);
+    }
+
+    #[Test]
+    public function prunesEmptyTags(): void
+    {
+        $emptyTag = Tag::factory()->createOne();
+        $tagOfAnEmptyAlbum = Tag::factory()->createOne();
+        $tagOfAnEmptyAlbum->albums()->attach(Album::factory()->createOne());
+        $tagWithSongs = Tag::factory()->createOne();
+        $tagWithSongs->songs()->attach(Song::factory()->createOne());
+
+        $this->libraryManager->prune();
+
+        self::assertModelMissing($emptyTag);
+        self::assertModelMissing($tagOfAnEmptyAlbum);
+        self::assertModelExists($tagWithSongs);
     }
 
     #[Test]

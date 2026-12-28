@@ -170,6 +170,60 @@ export const routes = [
     screen: 'Genre',
   },
   {
+    name: 'tags.index',
+    path: '/tags',
+    screen: 'Tags',
+    title: 'Tags',
+  },
+  {
+    name: 'tags.show',
+    path: '/tags/:id',
+    screen: 'Tag',
+    constraints: {
+      id: ULID_REGEX,
+    },
+  },
+  {
+    name: 'tags.songs',
+    path: '/tags/:id/songs',
+    screen: 'Tag.Songs',
+    constraints: {
+      id: ULID_REGEX,
+    },
+  },
+  {
+    name: 'tags.albums',
+    path: '/tags/:id/albums',
+    screen: 'Tag.Albums',
+    constraints: {
+      id: ULID_REGEX,
+    },
+  },
+  {
+    name: 'tags.artists',
+    path: '/tags/:id/artists',
+    screen: 'Tag.Artists',
+    constraints: {
+      id: ULID_REGEX,
+    },
+  },
+  {
+    name: 'tags.podcasts',
+    path: '/tags/:id/podcasts',
+    screen: 'Tag.Podcasts',
+    constraints: {
+      id: ULID_REGEX,
+    },
+  },
+  {
+    name: 'tags.radio-stations',
+    path: '/tags/:id/radio-stations',
+    screen: 'Tag.RadioStations',
+    constraints: {
+      id: ULID_REGEX,
+    },
+  },
+  {
     name: 'podcasts.index',
     path: '/podcasts',
     screen: 'Podcasts',

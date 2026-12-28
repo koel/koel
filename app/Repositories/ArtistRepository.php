@@ -3,6 +3,7 @@
 namespace App\Repositories;
 
 use App\Models\Artist;
+use App\Models\Tag;
 use App\Models\User;
 use App\Repositories\Contracts\PaginationStrategy;
 use App\Repositories\Contracts\ScoutableRepository;
@@ -10,6 +11,7 @@ use Illuminate\Contracts\Pagination\CursorPaginator;
 use Illuminate\Contracts\Pagination\Paginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\LazyCollection;
 
 /**
@@ -147,6 +149,33 @@ class ArtistRepository extends Repository implements ScoutableRepository
             ->orderBy('favorites.position')
             ->when($offset > 0, static fn (Builder $query) => $query->offset($offset))
             ->when($limit !== null, static fn (Builder $query) => $query->limit($limit))
+            ->get();
+    }
+
+    public function paginateByTag(Tag $tag, PaginationStrategy $strategy, User $user): Paginator|CursorPaginator
+    {
+        return $strategy->apply(
+            Artist::query()
+                ->withUserContext(user: $user)
+                ->whereIn('artists.id', DB::table('artist_tag')->where('tag_id', $tag->id)->select('artist_id'))
+                ->sort('name', 'asc'),
+            idColumn: 'artists.id',
+            perPage: 60,
+        );
+    }
+
+    /**
+     * @param array<string> $tagIds
+     *
+     * @return Collection<int, Artist>
+     */
+    public function getByAnyTag(array $tagIds, User $user, int $limit): Collection
+    {
+        return Artist::query()
+            ->withUserContext(user: $user)
+            ->whereIn('artists.id', DB::table('artist_tag')->whereIn('tag_id', $tagIds)->select('artist_id'))
+            ->orderBy('artists.name')
+            ->limit($limit)
             ->get();
     }
 

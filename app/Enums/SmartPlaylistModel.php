@@ -2,6 +2,8 @@
 
 namespace App\Enums;
 
+use Illuminate\Support\Str;
+
 enum SmartPlaylistModel: string
 {
     case ALBUM_NAME = 'album.name';
@@ -15,6 +17,7 @@ enum SmartPlaylistModel: string
     case PLAY_COUNT = 'interactions.play_count';
     case PLAYLIST = 'playlist';
     case RATING = 'rating';
+    case TAG = 'tag';
     case TITLE = 'title';
     case USER_ID = 'interactions.user_id';
     case YEAR = 'year';
@@ -60,17 +63,31 @@ enum SmartPlaylistModel: string
     }
 
     /**
-     * Whether matching a song depends on the current user's own data (their ratings, favorites, and playlists).
+     * Whether matching a song depends on the current user's own data (their ratings, favorites, playlists, and tags).
      */
     public function isScopedToUser(): bool
     {
-        return in_array($this, [self::FAVORITE, self::PLAYLIST, self::RATING], true);
+        return in_array($this, [self::FAVORITE, self::PLAYLIST, self::RATING, self::TAG], true);
+    }
+
+    public function takesIdentifier(): bool
+    {
+        return in_array($this, [self::PLAYLIST, self::TAG], true);
+    }
+
+    public function isIdentifier(mixed $value): bool
+    {
+        return match ($this) {
+            self::PLAYLIST => Str::isUuid($value),
+            self::TAG => Str::isUlid($value),
+            default => false,
+        };
     }
 
     public function supportsOperator(SmartPlaylistOperator $operator): bool
     {
         return match ($this) {
-            self::FAVORITE, self::PLAYLIST => in_array(
+            self::FAVORITE, self::PLAYLIST, self::TAG => in_array(
                 $operator,
                 [SmartPlaylistOperator::IS, SmartPlaylistOperator::IS_NOT],
                 true,

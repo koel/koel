@@ -5,6 +5,7 @@ namespace App\Repositories;
 use App\Builders\AlbumBuilder;
 use App\Models\Album;
 use App\Models\Artist;
+use App\Models\Tag;
 use App\Models\User;
 use App\Repositories\Contracts\PaginationStrategy;
 use App\Repositories\Contracts\ScoutableRepository;
@@ -281,6 +282,33 @@ class AlbumRepository extends Repository implements ScoutableRepository
             ->orderBy('favorites.position')
             ->when($offset > 0, static fn (Builder $query) => $query->offset($offset))
             ->when($limit !== null, static fn (Builder $query) => $query->limit($limit))
+            ->get();
+    }
+
+    public function paginateByTag(Tag $tag, PaginationStrategy $strategy, User $user): Paginator|CursorPaginator
+    {
+        return $strategy->apply(
+            Album::query()
+                ->withUserContext(user: $user)
+                ->whereIn('albums.id', DB::table('album_tag')->where('tag_id', $tag->id)->select('album_id'))
+                ->sort('name', 'asc'),
+            idColumn: 'albums.id',
+            perPage: 60,
+        );
+    }
+
+    /**
+     * @param array<string> $tagIds
+     *
+     * @return Collection<int, Album>
+     */
+    public function getByAnyTag(array $tagIds, User $user, int $limit): Collection
+    {
+        return Album::query()
+            ->withUserContext(user: $user)
+            ->whereIn('albums.id', DB::table('album_tag')->whereIn('tag_id', $tagIds)->select('album_id'))
+            ->orderBy('albums.name')
+            ->limit($limit)
             ->get();
     }
 

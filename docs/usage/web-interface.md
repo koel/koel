@@ -1,5 +1,5 @@
 ---
-description: Guide to browsing, searching, playing, editing, downloading, and sharing music through Koel's web interface.
+description: Guide to browsing, searching, playing, editing, tagging, downloading, and sharing music through Koel's web interface.
 ---
 
 # Using the Web Interface
@@ -111,6 +111,20 @@ A hidden song stays in your library, dimmed in album, artist, and playlist lists
 It is left out of shuffles, "Play All," similar song suggestions, and smart playlists.
 
 To bring a song back, right-click it and choose "Unhide," or unhide it in Settings → Hidden Songs.
+
+## Tagging
+
+Tags are your own labels for songs, albums, artists, podcasts, and radio stations, like "Road Trip" or "Rainy Day."
+Only you can see your tags.
+
+To tag something, right-click it and choose "Tags…". Type a tag and press Enter, or pick one of your existing tags.
+Click × on a tag to remove it. With several items selected, the dialog shows the tags they all share, and your changes
+apply to all of them.
+
+Click "Tags" in the navigation bar to see your tags. Right-click a tag to rename or delete it. Renaming a tag to the
+name of another of your tags merges the two.
+
+Searching for a tag's name also finds what you tagged with it. You can also use tags in [smart playlists](./playlists).
 
 ## Deleting Songs
 

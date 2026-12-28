@@ -22,6 +22,7 @@ class ArtistService
         private readonly AlbumService $albumService,
         private readonly FavoriteService $favoriteService,
         private readonly RatingService $ratingService,
+        private readonly TagService $tagService,
         private readonly LibrarySummaryService $librarySummaryService,
     ) {}
 
@@ -52,7 +53,7 @@ class ArtistService
     }
 
     /**
-     * Move the source artist's songs, albums, favorites, and ratings to the target artist, then delete the source.
+     * Move the source artist's songs, albums, favorites, ratings, and tags to the target artist, then delete the source.
      * An album that shares its name with one of the target's albums is merged into it.
      */
     public function mergeArtists(Artist $source, Artist $target): Artist
@@ -70,6 +71,7 @@ class ArtistService
             $source->songs()->update(['artist_id' => $target->id, 'artist_name' => $target->name]);
             $this->favoriteService->transferFavorites($source, $target);
             $this->ratingService->transferRatings($source, $target);
+            $this->tagService->transferTags($source, $target);
             $source->delete();
         });
 

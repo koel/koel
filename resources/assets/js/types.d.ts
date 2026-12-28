@@ -322,6 +322,7 @@ type Playable = Song | Episode
 type Streamable = Playable | RadioStation
 type Embeddable = Playable | Playlist | Artist | Album | UserFavorites
 type Rateable = Song | Album | Artist | Podcast
+type Taggable = Song | Album | Artist | Podcast | RadioStation
 
 interface Embed {
   type: 'embeds'
@@ -363,7 +364,8 @@ interface SmartPlaylistModel {
     | 'rating'
     | 'favorite'
     | 'playlist'
-  type: 'text' | 'number' | 'date' | 'rating' | 'boolean' | 'playlist'
+    | 'tag'
+  type: 'text' | 'number' | 'date' | 'rating' | 'boolean' | 'playlist' | 'tag'
   label: string
   unit?: 'seconds' | 'days'
 }
@@ -693,6 +695,13 @@ interface ScreenNames {
   'Search.Playables': true
   Settings: true
   Songs: true
+  Tag: true
+  'Tag.Albums': true
+  'Tag.Artists': true
+  'Tag.Podcasts': true
+  'Tag.RadioStations': true
+  'Tag.Songs': true
+  Tags: true
   Upload: true
   Visualizer: true
   YouTube: true
@@ -893,6 +902,13 @@ interface ToastPromiseMessages<T> {
   success: ToastOutcome<T>
   error: ToastOutcome<unknown>
   warning?: (value: T) => ToastDetails | undefined
+}
+
+interface Tag {
+  type: 'tags'
+  readonly id: string
+  name: string
+  item_count: number
 }
 
 interface Genre {

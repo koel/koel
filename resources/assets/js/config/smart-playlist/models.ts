@@ -40,6 +40,11 @@ const models: SmartPlaylistModel[] = [
     label: 'Playlist',
   },
   {
+    name: 'tag',
+    type: 'tag',
+    label: 'Tag',
+  },
+  {
     name: 'interactions.play_count',
     type: 'number',
     label: 'Play Count',

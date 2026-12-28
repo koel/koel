@@ -14,6 +14,7 @@ class RadioService
     public function __construct(
         private readonly RadioStationRepository $repository,
         private readonly ImageStorage $imageStorage,
+        private readonly TagService $tagService,
     ) {}
 
     public function createRadioStation(RadioStationCreateData $dto, User $user): RadioStation
@@ -51,6 +52,7 @@ class RadioService
     public function deleteRadioStation(RadioStation $radioStation): void
     {
         $radioStation->delete();
+        $this->tagService->deleteEmptyTags();
     }
 
     public function deleteRadioStationsByUser(User $user): void
@@ -58,5 +60,7 @@ class RadioService
         $user
             ->loadMissing('radioStations')
             ->radioStations->each(static fn (RadioStation $station) => $station->delete());
+
+        $this->tagService->deleteEmptyTags();
     }
 }

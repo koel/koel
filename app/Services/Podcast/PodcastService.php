@@ -17,6 +17,7 @@ use App\Repositories\SongRepository;
 use App\Services\Integrations\ITunesService;
 use App\Services\Network\Network;
 use App\Services\Network\SafeHttp;
+use App\Services\TagService;
 use Carbon\Carbon;
 use GuzzleHttp\Client;
 use GuzzleHttp\RedirectMiddleware;
@@ -42,6 +43,7 @@ class PodcastService
         private readonly Network $network,
         private readonly SafeHttp $http,
         private readonly ITunesService $iTunesService,
+        private readonly TagService $tagService,
         private readonly ?ClientInterface $client = null,
     ) {}
 
@@ -255,6 +257,7 @@ class PodcastService
     public function unsubscribeUserFromPodcast(User $user, Podcast $podcast): void
     {
         $user->podcasts()->detach($podcast);
+        $this->tagService->removeUserTagsFromPodcast($user, $podcast);
         event(new UserUnsubscribedFromPodcast($user, $podcast));
     }
 

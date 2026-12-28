@@ -7,6 +7,7 @@ namespace Tests\Integration\KoelPlus\Services;
 use App\Models\Album;
 use App\Models\Artist;
 use App\Models\Song;
+use App\Models\Tag;
 use App\Services\LibraryManager;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\PlusTestCase;
@@ -29,6 +30,9 @@ class LibraryManagerTest extends PlusTestCase
             ->for($artist)
             ->for($album)
             ->createOne(['path' => '/music/Roads.mp3']);
+        $tag = Tag::factory()->createOne();
+        $tag->artists()->attach($artist);
+        $tag->albums()->attach($album);
 
         app(LibraryManager::class)->handOverScannedLibraryOfUser($leavingAdmin);
 
@@ -36,5 +40,7 @@ class LibraryManagerTest extends PlusTestCase
 
         self::assertTrue($song->artist->is($heirsArtist));
         self::assertTrue($song->album->is($heirsAlbum));
+        self::assertTrue($tag->artists->contains($heirsArtist));
+        self::assertTrue($tag->albums->contains($heirsAlbum));
     }
 }

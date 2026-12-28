@@ -18,6 +18,7 @@
     <Separator v-if="!isOnAlbumScreen || hasStandardArtist" />
     <MenuItem @click="toggleFavorite">{{ album.favorite ? 'Undo Favorite' : 'Favorite' }}</MenuItem>
     <ContextMenuRatingItem :rateable="album" />
+    <ContextMenuTagsItem :taggables="[album]" />
     <template v-if="allowEdit">
       <MenuItem @click="edit">Edit…</MenuItem>
     </template>
@@ -52,6 +53,7 @@ import { usePlayCollection } from '@/composables/usePlayCollection'
 import ContextMenuRatingItem from '@/components/ui/context-menu/ContextMenuRatingItem.vue'
 import ContextMenuMusicBrainzItem from '@/components/ui/context-menu/ContextMenuMusicBrainzItem.vue'
 import ContextMenuOfflineItem from '@/components/ui/context-menu/ContextMenuOfflineItem.vue'
+import ContextMenuTagsItem from '@/components/ui/context-menu/ContextMenuTagsItem.vue'
 
 const props = defineProps<{ album: Album }>()
 const { album } = toRefs(props)

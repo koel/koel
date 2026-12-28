@@ -12,6 +12,7 @@ use App\Http\Integrations\iTunes\Requests\LookupPodcastRequest;
 use App\Models\Podcast;
 use App\Models\PodcastUserPivot;
 use App\Models\Song;
+use App\Models\Tag;
 use App\Services\Network\Network;
 use App\Services\Podcast\PodcastService;
 use GuzzleHttp\Client;
@@ -253,6 +254,24 @@ class PodcastServiceTest extends TestCase
         ): bool {
             return $event->user->is($user) && $event->podcast->is($podcast);
         });
+    }
+
+    #[Test]
+    public function unsubscribeUserFromPodcastTakesOffTheirTags(): void
+    {
+        Event::fake(UserUnsubscribedFromPodcast::class);
+        $podcast = Podcast::factory()->createOne();
+        $user = create_user();
+        $this->service->subscribeUserToPodcast($user, $podcast);
+        $tag = Tag::factory()->for($user)->createOne();
+        $othersTag = Tag::factory()->createOne();
+        $tag->podcasts()->attach($podcast);
+        $othersTag->podcasts()->attach($podcast);
+
+        $this->service->unsubscribeUserFromPodcast($user, $podcast);
+
+        self::assertModelMissing($tag);
+        self::assertTrue($othersTag->podcasts()->whereKey($podcast->id)->exists());
     }
 
     #[Test]

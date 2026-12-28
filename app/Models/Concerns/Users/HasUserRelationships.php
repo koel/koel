@@ -10,6 +10,7 @@ use App\Models\Podcast;
 use App\Models\PodcastUserPivot;
 use App\Models\RadioStation;
 use App\Models\Song;
+use App\Models\Tag;
 use App\Models\Theme;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -51,6 +52,11 @@ trait HasUserRelationships
     public function playlistFolders(): HasMany
     {
         return $this->hasMany(PlaylistFolder::class);
+    }
+
+    public function tags(): HasMany
+    {
+        return $this->hasMany(Tag::class);
     }
 
     public function interactions(): HasMany

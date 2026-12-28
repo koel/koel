@@ -48,11 +48,13 @@ use App\Http\Controllers\API\FetchRadioStationStreamUrlController;
 use App\Http\Controllers\API\FetchRandomAlbumsController;
 use App\Http\Controllers\API\FetchRandomArtistsController;
 use App\Http\Controllers\API\FetchRecentlyPlayedSongController;
+use App\Http\Controllers\API\FetchSharedTagsController;
 use App\Http\Controllers\API\FetchSongDownloadUrlController;
 use App\Http\Controllers\API\FetchSongPlayUrlController;
 use App\Http\Controllers\API\FetchSongsByIdsController;
 use App\Http\Controllers\API\FetchSongsForQueueController;
 use App\Http\Controllers\API\FetchSongsToQueueByGenreController;
+use App\Http\Controllers\API\FetchSongsToQueueByTagController;
 use App\Http\Controllers\API\FetchSongWaveformController;
 use App\Http\Controllers\API\ForgotPasswordController;
 use App\Http\Controllers\API\GenreController;
@@ -69,7 +71,12 @@ use App\Http\Controllers\API\MediaBrowser\FetchSubfoldersController;
 use App\Http\Controllers\API\MediaBrowser\PaginateFolderSongsController;
 use App\Http\Controllers\API\MoveFavoriteSongsController;
 use App\Http\Controllers\API\MovePlaylistSongsController;
+use App\Http\Controllers\API\PaginateAlbumsByTagController;
+use App\Http\Controllers\API\PaginateArtistsByTagController;
+use App\Http\Controllers\API\PaginatePodcastsByTagController;
+use App\Http\Controllers\API\PaginateRadioStationsByTagController;
 use App\Http\Controllers\API\PaginateSongsByGenreController;
+use App\Http\Controllers\API\PaginateSongsByTagController;
 use App\Http\Controllers\API\PlaylistCollaboration\AcceptPlaylistCollaborationInviteController;
 use App\Http\Controllers\API\PlaylistCollaboration\CreatePlaylistCollaborationTokenController;
 use App\Http\Controllers\API\PlaylistCollaboration\PlaylistCollaboratorController;
@@ -101,11 +108,13 @@ use App\Http\Controllers\API\Settings\UpdateMediaPathController;
 use App\Http\Controllers\API\Settings\UpdateYouTubeSettingsController;
 use App\Http\Controllers\API\SongController;
 use App\Http\Controllers\API\SongSearchController;
+use App\Http\Controllers\API\TagController;
 use App\Http\Controllers\API\ThemeController;
 use App\Http\Controllers\API\ToggleLikeSongController;
 use App\Http\Controllers\API\UnhideSongsController;
 use App\Http\Controllers\API\UnlikeMultipleSongsController;
 use App\Http\Controllers\API\UpdatePlaybackStatusController;
+use App\Http\Controllers\API\UpdateTaggableTagsController;
 use App\Http\Controllers\API\UpdateUserPreferenceController;
 use App\Http\Controllers\API\Upload\CompletePresignedUploadController;
 use App\Http\Controllers\API\Upload\DiscardAllDuplicateUploadsController;
@@ -271,6 +280,18 @@ Route::prefix('api')
             Route::get('genres/{genre?}/songs/queue', FetchSongsToQueueByGenreController::class);
             Route::get('genres', [GenreController::class, 'index']);
             Route::get('genres/{genre}', [GenreController::class, 'show']);
+
+            Route::post('tags/shared', FetchSharedTagsController::class);
+            Route::put('tags/assignments', UpdateTaggableTagsController::class);
+            Route::get('tags/{tag}/songs', PaginateSongsByTagController::class);
+            Route::get('tags/{tag}/songs/queue', FetchSongsToQueueByTagController::class);
+            Route::get('tags/{tag}/albums', PaginateAlbumsByTagController::class);
+            Route::get('tags/{tag}/artists', PaginateArtistsByTagController::class);
+            Route::get('tags/{tag}/podcasts', PaginatePodcastsByTagController::class)->middleware('podcasts.enabled');
+            Route::get('tags/{tag}/radio-stations', PaginateRadioStationsByTagController::class)->middleware(
+                'radio.enabled',
+            );
+            Route::apiResource('tags', TagController::class)->only(['index', 'show', 'update', 'destroy']);
 
             Route::apiResource('users', UserController::class)->except('show');
 

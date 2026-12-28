@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Builders\RadioStationBuilder;
+use App\Models\Concerns\HasTags;
 use App\Models\Concerns\MorphsToFavorites;
 use App\Models\Contracts\Favoriteable;
 use App\Observers\RadioStationObserver;
@@ -43,6 +44,7 @@ class RadioStation extends Model implements AuditableContract, Favoriteable
 {
     use Auditable;
     use HasFactory;
+    use HasTags;
     use HasUlids;
     use MorphsToFavorites;
     use Searchable;

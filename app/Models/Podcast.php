@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Builders\PodcastBuilder;
 use App\Casts\Podcast\CategoriesCast;
 use App\Casts\Podcast\PodcastMetadataCast;
+use App\Models\Concerns\HasTags;
 use App\Models\Concerns\MorphsToFavorites;
 use App\Models\Concerns\MorphsToRatings;
 use App\Models\Contracts\Favoriteable;
@@ -49,6 +50,7 @@ use PhanAn\Poddle\Values\ChannelMetadata;
 class Podcast extends Model implements Favoriteable, Rateable
 {
     use HasFactory;
+    use HasTags;
     use HasUuids;
     use MorphsToFavorites;
     use MorphsToRatings;
