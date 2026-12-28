@@ -232,6 +232,14 @@ Check the current Koel Plus license.
 ./koel koel:license:status
 ```
 
+### `koel:migrate-go`
+
+Move from v10, once. See [Upgrading from v10](./guide/upgrading-from-v10).
+
+```bash
+./koel koel:migrate-go
+```
+
 ### `koel:podcasts:sync`
 
 Fetch new episodes of every podcast.

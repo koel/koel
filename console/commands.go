@@ -16,6 +16,7 @@ var All = []laravel.Command{
 	&ImportSearch{},
 	&SyncPodcasts{},
 	&Init{},
+	&MigrateGo{},
 	&InstallScheduler{},
 	&AnnounceUpdate{},
 	&Release{},

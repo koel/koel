@@ -25,9 +25,10 @@ import (
 )
 
 type checkup struct {
-	client   *laraveltest.Client
-	requests *httpclienttest.Fake
-	crontab  processtest.Answer
+	client    *laraveltest.Client
+	requests  *httpclienttest.Fake
+	processes *processtest.Fake
+	crontab   processtest.Answer
 }
 
 func newCheckup(t *testing.T, env map[string]string) *checkup {
@@ -47,7 +48,7 @@ func newCheckup(t *testing.T, env map[string]string) *checkup {
 			Respond("https://koel.example.com/api/ping", httpclienttest.Text("")).
 			PreventStrayRequests(),
 	}
-	processtest.New(client).
+	created.processes = processtest.New(client).
 		Respond("whoami", processtest.Result{Output: "koel\n"}).
 		Respond("crontab *", processtest.AnswerFunc(func(*process.Command) processtest.Answer { return created.crontab })).
 		PreventStrayProcesses()

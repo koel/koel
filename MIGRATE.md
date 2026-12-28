@@ -8,11 +8,10 @@ Run every step as the user that runs PHP Koel, in PHP Koel's folder.
 
 1. Update PHP Koel to v10.0.0 and run `php artisan migrate`.
 2. Back up the database and `.env`.
-3. Stop PHP Koel: its queue worker, PHP-FPM, any `inotifywait` script and its cron line.
+3. Stop PHP Koel: its queue worker, PHP-FPM and any `inotifywait` script.
 4. Put the `koel` binary in PHP Koel's folder.
-5. Run `./koel koel:init` to update the database and add the cron job.
+5. Run `./koel koel:migrate-go`.
 6. Start `./koel serve`, `./koel queue:work` and `./koel koel:watch`.
-7. Run `./koel koel:doctor` and fix what it reports.
 
 Then point nginx at Koel:
 
@@ -30,8 +29,6 @@ location / {
 
 Koel needs its own domain or subdomain, not a folder like `example.com/koel`. `php artisan <command>` becomes
 `./koel <command>`.
-
-If you search with Algolia or Meilisearch, also run `./koel search:index` and `./koel koel:search:import`.
 
 ## Updating
 
