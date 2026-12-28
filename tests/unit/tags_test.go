@@ -1,6 +1,7 @@
 package unit_test
 
 import (
+	"fmt"
 	"slices"
 	"testing"
 	"time"
@@ -137,6 +138,29 @@ func TestRenamingATagToAnotherOfTheUsersMovesEverythingOntoIt(t *testing.T) {
 	assertSameIDs(t, idsTagged[models.Artist](t, client, mellow, "artists"), []string{artist.ID})
 	assertSameIDs(t, idsTagged[models.Podcast](t, client, mellow, "podcasts"), []string{podcast.ID})
 	assertSameIDs(t, idsTagged[models.RadioStation](t, client, mellow, "radio_stations"), []string{station.ID})
+}
+
+func TestMergingTagsPointsTheUsersSmartPlaylistRulesAtTheRemainingTag(t *testing.T) {
+	client := tests.New(t)
+	user := client.Create(factories.User)
+	mellow := namedTag(client, user, "Mellow")
+	chill := namedTag(client, user, "Chill")
+	playlist := client.Create(factories.PlaylistOwnedBy(user), func(playlist *models.Playlist) {
+		playlist.StoredRules = new("[" + ruleGroup("tag", "is", fmt.Sprintf("[%q]", chill.ID)) + "]")
+	})
+
+	if _, err := tags.Rename(client.Context(), chill, "Mellow"); err != nil {
+		t.Fatal(err)
+	}
+
+	fresh, err := model.Fresh(client.Context(), &playlist)
+	if err != nil {
+		t.Fatal(err)
+	}
+	groups, _ := fresh.RuleGroups()
+	if value := groups[0].Rules[0].Text(0); value != mellow.ID {
+		t.Errorf("the rule points at %s, want %s", value, mellow.ID)
+	}
 }
 
 func TestATagMayBeRenamedToTheSameNameInAnotherCase(t *testing.T) {

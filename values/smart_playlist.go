@@ -55,6 +55,29 @@ func ParseSmartPlaylistRuleGroups(stored []byte) ([]SmartPlaylistRuleGroup, bool
 	return groups, true
 }
 
+// ReplaceTag points the groups' tag rules at another tag, and reports whether any rule changed.
+func ReplaceTag(groups []SmartPlaylistRuleGroup, from, to string) bool {
+	replacement, _ := json.Marshal(to)
+	replaced := false
+	for i := range groups {
+		for j := range groups[i].Rules {
+			rule := &groups[i].Rules[j]
+			if rule.Model != enums.SmartTag {
+				continue
+			}
+
+			for k, value := range rule.Value {
+				if text, ok := textOf(value); ok && text == from {
+					rule.Value[k] = replacement
+					replaced = true
+				}
+			}
+		}
+	}
+
+	return replaced
+}
+
 func (rule SmartPlaylistRule) IsValid() bool {
 	valueCount := 1
 	if rule.Operator.TakesTwoValues() {
