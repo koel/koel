@@ -22,6 +22,7 @@ import (
 
 const (
 	SQLiteConnection  = "sqlite-persistent"
+	MySQLConnection   = "mysql"
 	SQLiteFolder      = "database"
 	DefaultSQLiteFile = SQLiteFolder + "/koel.sqlite"
 
@@ -88,7 +89,7 @@ func SQLiteFile(connectionURL string) string {
 func defaultConnection(env *config.Env) string {
 	for _, name := range ConnectionVariables {
 		if _, ok := env.Lookup(name); ok {
-			return "mysql"
+			return MySQLConnection
 		}
 	}
 

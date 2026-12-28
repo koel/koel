@@ -114,18 +114,33 @@ func createEnvFile(ctx context.Context) (bool, error) {
 // databaseVariablesOfProcess go into a new .env, so Koel doesn't start on another database in a shell without them.
 func databaseVariablesOfProcess() []support.EnvVariable {
 	var variables []support.EnvVariable
-	for _, name := range append([]string{"DB_CONNECTION"}, koelconfig.ConnectionVariables...) {
+	for _, name := range koelconfig.ConnectionVariables {
 		if value := os.Getenv(name); value != "" {
 			variables = append(variables, support.EnvVariable{Name: name, Value: value})
 		}
 	}
 
-	return variables
+	connection := os.Getenv("DB_CONNECTION")
+	if connection == "" && len(variables) > 0 {
+		connection = koelconfig.MySQLConnection
+	}
+
+	if connection == "" {
+		return nil
+	}
+
+	return append([]support.EnvVariable{{Name: "DB_CONNECTION", Value: connection}}, variables...)
 }
 
 // prepareEnvironment names the variables it changed in .env. This process and its environment still have the old
 // values.
 func prepareEnvironment(ctx context.Context, c *console.Console) ([]string, error) {
+	if file := sqliteFile(ctx); file != "" {
+		if err := createSQLiteFile(ctx, file); err != nil {
+			return nil, err
+		}
+	}
+
 	clearCaches(ctx, c)
 
 	var changed []string
@@ -227,11 +242,7 @@ func reportSQLiteFile(ctx context.Context, c *console.Console) error {
 
 // setUpDatabase tries each connection in a new process that reads .env again, and adds the variables it changed.
 func setUpDatabase(ctx context.Context, c *console.Console, changed []string) ([]string, error) {
-	if file := sqliteFile(ctx); file != "" {
-		if err := prepareSQLiteFile(ctx, file); err != nil {
-			return nil, err
-		}
-
+	if sqliteFile(ctx) != "" {
 		return changed, runKoel(ctx, changed, "migrate:status")
 	}
 
@@ -280,8 +291,15 @@ func askForDatabaseSettings(ctx context.Context, c *console.Console) ([]support.
 	if connection == koelconfig.SQLiteConnection {
 		path, err := c.Ask(ctx, "Path to the DB file",
 			console.Default(koelconfig.DefaultSQLiteFile),
-			console.Validate(func(path string) error { return prepareSQLiteFile(ctx, path) }),
+			console.Validate(func(path string) error { return prepareSQLiteFolder(ctx, path) }),
 		)
+		if err != nil {
+			return nil, err
+		}
+
+		if err := createSQLiteFile(ctx, path); err != nil {
+			return nil, err
+		}
 
 		return append(settings,
 			support.EnvVariable{Name: "DB_DATABASE", Value: path},
@@ -289,7 +307,7 @@ func askForDatabaseSettings(ctx context.Context, c *console.Console) ([]support.
 			support.EnvVariable{Name: "DB_PORT"},
 			support.EnvVariable{Name: "DB_USERNAME"},
 			support.EnvVariable{Name: "DB_PASSWORD"},
-		), err
+		), nil
 	}
 
 	for _, setting := range []struct{ name, question, fallback string }{

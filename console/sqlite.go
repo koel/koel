@@ -28,9 +28,28 @@ func absoluteSQLitePath(ctx context.Context, path string) (string, error) {
 	return filepath.Abs(filepath.Join(config.From(ctx).App.BasePath, path))
 }
 
-// prepareSQLiteFile creates only Koel's own folder, since any other one that's missing may be on a drive that isn't
+// createSQLiteFile makes a new file readable by its owner only, and leaves an existing one as it is.
+func createSQLiteFile(ctx context.Context, path string) error {
+	if err := prepareSQLiteFolder(ctx, path); err != nil {
+		return err
+	}
+
+	absolutePath, err := absoluteSQLitePath(ctx, path)
+	if err != nil {
+		return err
+	}
+
+	file, err := os.OpenFile(absolutePath, os.O_CREATE|os.O_WRONLY, 0o600)
+	if err != nil {
+		return err
+	}
+
+	return file.Close()
+}
+
+// prepareSQLiteFolder creates only Koel's own folder, since any other one that's missing may be on a drive that isn't
 // mounted.
-func prepareSQLiteFile(ctx context.Context, path string) error {
+func prepareSQLiteFolder(ctx context.Context, path string) error {
 	absolutePath, err := absoluteSQLitePath(ctx, path)
 	if err != nil {
 		return err

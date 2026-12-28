@@ -153,6 +153,22 @@ func TestSQLiteIsSetUpWithoutQuestions(t *testing.T) {
 	}
 }
 
+func TestANewSQLiteFileIsForItsOwnerOnly(t *testing.T) {
+	install := newInstallation(t, map[string]string{}, "")
+	path := filepath.Join(t.TempDir(), "koel.sqlite")
+	install.useSQLiteFile(path)
+
+	install.client.Command("koel:init --no-scheduler").AssertSuccessful()
+
+	info, err := os.Stat(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if info.Mode().Perm() != 0o600 {
+		t.Errorf("the database has the permissions %s", info.Mode())
+	}
+}
+
 func TestAnUnusableSQLiteFileStopsTheInstallation(t *testing.T) {
 	executable, err := os.Executable()
 	if err != nil {
@@ -198,17 +214,19 @@ func TestANewInstallationStartsWithTheExampleSettings(t *testing.T) {
 }
 
 func TestANewInstallationKeepsTheDatabaseOfItsEnvironment(t *testing.T) {
-	t.Setenv("DB_CONNECTION", "mysql")
-	t.Setenv("DB_HOST", "db.local")
-	install := newInstallation(t, map[string]string{}, "")
-	if err := os.Remove(install.envPath); err != nil {
-		t.Fatal(err)
-	}
+	for given, expected := range map[string]string{"pgsql": "pgsql", "": "mysql"} {
+		t.Setenv("DB_CONNECTION", given)
+		t.Setenv("DB_HOST", "db.local")
+		install := newInstallation(t, map[string]string{}, "")
+		if err := os.Remove(install.envPath); err != nil {
+			t.Fatal(err)
+		}
 
-	install.client.Command("koel:init --no-scheduler").AssertSuccessful()
+		install.client.Command("koel:init --no-scheduler").AssertSuccessful()
 
-	if env := install.envFile(t); !strings.Contains(env, "DB_CONNECTION=mysql\nDB_HOST=db.local\n") {
-		t.Fatalf("unexpected settings:\n%s", env)
+		if env := install.envFile(t); !strings.Contains(env, "DB_CONNECTION="+expected+"\nDB_HOST=db.local\n") {
+			t.Errorf("unexpected settings for DB_CONNECTION=%q:\n%s", given, env)
+		}
 	}
 }
 

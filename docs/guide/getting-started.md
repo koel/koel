@@ -57,9 +57,12 @@ Koel keeps its `.env` file, its `database/` folder and its `storage/` folder in 
 
 ### Use Another Database
 
-Koel keeps its data in `database/koel.sqlite`, unless you choose MySQL, MariaDB or PostgreSQL. For one of those, install
-its command line tool (`mysql` or `psql`), which Koel uses to create the tables. Create an empty database and a user for
-Koel, then name the database when you run the installer in step 3. It asks for the rest:
+Koel keeps its data in a SQLite file, `database/koel.sqlite` by default. To use another file, set `DB_DATABASE` to its
+path in `.env`.
+
+To use MySQL, MariaDB or PostgreSQL instead, install its command line tool (`mysql` or `psql`), which Koel uses to create
+the tables. Create an empty database and a user for Koel, then set `DB_CONNECTION` when you run the installer in step 3.
+It asks for the rest:
 
 ```bash
 DB_CONNECTION=mysql ./koel koel:init # or mariadb, or pgsql
@@ -168,8 +171,9 @@ location / {
 ## Upgrade
 
 :::danger Back up your database
-Always back up your database before upgrading. With SQLite, stop Koel first, then copy `database/koel.sqlite`, together
-with `koel.sqlite-wal` and `koel.sqlite-shm` if they are there.
+Always back up your database before upgrading. With SQLite, stop Koel and pause its cron entry first. Then copy
+`database/koel.sqlite`, or the file you set as `DB_DATABASE`, together with the files next to it that have the same name
+plus `-wal` and `-shm`, if they are there.
 :::
 
 1. Download and extract the new archive.
