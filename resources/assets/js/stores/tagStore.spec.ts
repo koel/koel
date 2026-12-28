@@ -48,23 +48,38 @@ describe('tagStore', () => {
     expect(emitMock).toHaveBeenCalledWith('TAGS_UPDATED')
   })
 
-  it('fetches the items of a tag into the vaults', async () => {
-    const items = {
-      songs: [h.factory('song').make()],
-      albums: [h.factory('album').make()],
-      artists: [h.factory('artist').make()],
-    }
+  it('pages through the songs of a tag', async () => {
+    const songs = h.factory('song').make(2)
+    h.mock(http, 'get').mockResolvedValue({ data: songs, meta: { next_cursor: 'next-token' } })
+    const syncMock = h.mock(playableStore, 'syncWithVault').mockReturnValue(songs)
 
-    h.mock(http, 'get').mockResolvedValue(items)
-    const songSyncMock = h.mock(playableStore, 'syncWithVault').mockReturnValue(items.songs)
-    const albumSyncMock = h.mock(albumStore, 'syncWithVault').mockReturnValue(items.albums)
-    const artistSyncMock = h.mock(artistStore, 'syncWithVault').mockReturnValue(items.artists)
+    expect(await tagStore.paginateSongs('some-tag', { cursor: 'prev-token', sort: 'title', order: 'desc' })).toEqual({
+      items: songs,
+      nextCursor: 'next-token',
+    })
 
-    expect(await tagStore.fetchItems('some-tag')).toEqual(items)
-    expect(http.get).toHaveBeenCalledWith('tags/some-tag/items')
-    expect(songSyncMock).toHaveBeenCalledWith(items.songs)
-    expect(albumSyncMock).toHaveBeenCalledWith(items.albums)
-    expect(artistSyncMock).toHaveBeenCalledWith(items.artists)
+    expect(http.get).toHaveBeenCalledWith('tags/some-tag/songs?cursor=prev-token&sort=title&order=desc')
+    expect(syncMock).toHaveBeenCalledWith(songs)
+  })
+
+  it('pages through the albums of a tag', async () => {
+    const albums = h.factory('album').make(2)
+    h.mock(http, 'get').mockResolvedValue({ data: albums, meta: { next_cursor: null } })
+    const syncMock = h.mock(albumStore, 'syncWithVault').mockReturnValue(albums)
+
+    expect(await tagStore.paginateAlbums('some-tag', 'token')).toEqual({ items: albums, nextCursor: null })
+    expect(http.get).toHaveBeenCalledWith('tags/some-tag/albums?cursor=token')
+    expect(syncMock).toHaveBeenCalledWith(albums)
+  })
+
+  it('pages through the artists of a tag', async () => {
+    const artists = h.factory('artist').make(2)
+    h.mock(http, 'get').mockResolvedValue({ data: artists, meta: { next_cursor: null } })
+    const syncMock = h.mock(artistStore, 'syncWithVault').mockReturnValue(artists)
+
+    expect(await tagStore.paginateArtists('some-tag', 'token')).toEqual({ items: artists, nextCursor: null })
+    expect(http.get).toHaveBeenCalledWith('tags/some-tag/artists?cursor=token')
+    expect(syncMock).toHaveBeenCalledWith(artists)
   })
 
   it('renames a tag', async () => {

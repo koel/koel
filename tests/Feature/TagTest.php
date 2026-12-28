@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
-use App\Http\Resources\TaggedItemsResource;
+use App\Http\Resources\AlbumResource;
+use App\Http\Resources\ArtistResource;
+use App\Http\Resources\SongResource;
 use App\Http\Resources\TagResource;
 use App\Models\Album;
 use App\Models\Artist;
@@ -92,28 +94,73 @@ class TagTest extends TestCase
     }
 
     #[Test]
-    public function fetchTaggedSongsAlbumsAndArtists(): void
+    public function paginateTaggedAlbumsAndArtists(): void
     {
         $tag = Tag::factory()->createOne();
-        $tag->songs()->attach(Song::factory()->createMany(2));
-        $tag->albums()->attach(Album::factory()->createOne());
-        $tag->artists()->attach(Artist::factory()->createOne());
-        Song::factory()->createOne();
+        $album = Album::factory()->createOne();
+        $artist = Artist::factory()->createOne();
+        $tag->albums()->attach($album);
+        $tag->artists()->attach($artist);
+        Album::factory()->createOne();
+        Artist::factory()->createOne();
 
         $this
-            ->getAs("api/tags/{$tag->id}/items", $tag->user)
-            ->assertJsonStructure(TaggedItemsResource::JSON_STRUCTURE)
-            ->assertJsonCount(2, 'songs')
-            ->assertJsonCount(1, 'albums')
-            ->assertJsonCount(1, 'artists');
+            ->getAs("api/tags/{$tag->id}/albums?cursor=", $tag->user)
+            ->assertJsonStructure(AlbumResource::CURSOR_PAGINATION_JSON_STRUCTURE)
+            ->assertJsonPath('data.*.id', [$album->id]);
+
+        $this
+            ->getAs("api/tags/{$tag->id}/artists?cursor=", $tag->user)
+            ->assertJsonStructure(ArtistResource::CURSOR_PAGINATION_JSON_STRUCTURE)
+            ->assertJsonPath('data.*.id', [$artist->id]);
     }
 
     #[Test]
-    public function refuseFetchingItemsOfSomeoneElsesTag(): void
+    public function paginateTaggedSongs(): void
+    {
+        $tag = Tag::factory()->createOne();
+        $tag->songs()->attach(Song::factory()->createMany(51));
+        Song::factory()->createOne();
+
+        $response = $this
+            ->getAs("api/tags/{$tag->id}/songs?cursor=", $tag->user)
+            ->assertJsonStructure(SongResource::CURSOR_PAGINATION_JSON_STRUCTURE)
+            ->assertJsonCount(50, 'data');
+
+        $this
+            ->getAs("api/tags/{$tag->id}/songs?cursor=" . $response->json('meta.next_cursor'), $tag->user)
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('meta.next_cursor', null);
+    }
+
+    #[Test]
+    public function sortTaggedSongs(): void
+    {
+        $tag = Tag::factory()->createOne();
+        $tag->songs()->attach(Song::factory()->createOne(['title' => 'Alpha']));
+        $tag->songs()->attach(Song::factory()->createOne(['title' => 'Bravo']));
+
+        $this->getAs(
+            "api/tags/{$tag->id}/songs?cursor=&sort=title&order=desc",
+            $tag->user,
+        )->assertJsonPath('data.*.title', ['Bravo', 'Alpha']);
+    }
+
+    #[Test]
+    public function refuseFetchingSongsOfSomeoneElsesTag(): void
     {
         $tag = Tag::factory()->createOne();
 
-        $this->getAs("api/tags/{$tag->id}/items", create_user())->assertForbidden();
+        $this->getAs("api/tags/{$tag->id}/songs", create_user())->assertForbidden();
+    }
+
+    #[Test]
+    public function refuseFetchingAlbumsAndArtistsOfSomeoneElsesTag(): void
+    {
+        $tag = Tag::factory()->createOne();
+
+        $this->getAs("api/tags/{$tag->id}/albums", create_user())->assertForbidden();
+        $this->getAs("api/tags/{$tag->id}/artists", create_user())->assertForbidden();
     }
 
     #[Test]

@@ -2,15 +2,10 @@ import { orderBy } from 'lodash-es'
 import { reactive } from 'vue'
 import { http } from '@/services/http'
 import { eventBus } from '@/utils/eventBus'
+import { flattenParams } from '@/utils/helpers'
 import { albumStore } from '@/stores/albumStore'
 import { artistStore } from '@/stores/artistStore'
-import { playableStore } from '@/stores/playableStore'
-
-export interface TaggedItems {
-  songs: Song[]
-  albums: Album[]
-  artists: Artist[]
-}
+import { playableStore, type SongListCursorPaginateParams } from '@/stores/playableStore'
 
 const taggableTypes = {
   songs: 'playable',
@@ -49,14 +44,29 @@ export const tagStore = {
     eventBus.emit('TAGS_UPDATED')
   },
 
-  async fetchItems(id: Tag['id']): Promise<TaggedItems> {
-    const items = await http.get<TaggedItems>(`tags/${id}/items`)
+  async paginateSongs(id: Tag['id'], params: SongListCursorPaginateParams) {
+    const query = new URLSearchParams(flattenParams(params))
+    query.set('cursor', params.cursor ?? '')
 
-    return {
-      songs: playableStore.syncWithVault(items.songs) as Song[],
-      albums: albumStore.syncWithVault(items.albums),
-      artists: artistStore.syncWithVault(items.artists),
-    }
+    const resource = await http.get<CursorPaginatorResource<Song>>(`tags/${id}/songs?${query}`)
+
+    return { items: playableStore.syncWithVault(resource.data) as Song[], nextCursor: resource.meta.next_cursor }
+  },
+
+  async paginateAlbums(id: Tag['id'], cursor: string) {
+    const resource = await http.get<CursorPaginatorResource<Album>>(
+      `tags/${id}/albums?${new URLSearchParams({ cursor })}`,
+    )
+
+    return { items: albumStore.syncWithVault(resource.data), nextCursor: resource.meta.next_cursor }
+  },
+
+  async paginateArtists(id: Tag['id'], cursor: string) {
+    const resource = await http.get<CursorPaginatorResource<Artist>>(
+      `tags/${id}/artists?${new URLSearchParams({ cursor })}`,
+    )
+
+    return { items: artistStore.syncWithVault(resource.data), nextCursor: resource.meta.next_cursor }
   },
 
   async rename(tag: Tag, name: Tag['name']) {

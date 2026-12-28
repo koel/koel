@@ -55,7 +55,6 @@ use App\Http\Controllers\API\FetchSongsByIdsController;
 use App\Http\Controllers\API\FetchSongsForQueueController;
 use App\Http\Controllers\API\FetchSongsToQueueByGenreController;
 use App\Http\Controllers\API\FetchSongWaveformController;
-use App\Http\Controllers\API\FetchTaggedItemsController;
 use App\Http\Controllers\API\ForgotPasswordController;
 use App\Http\Controllers\API\GenreController;
 use App\Http\Controllers\API\GetLastfmAuthorizationUrlController;
@@ -71,7 +70,10 @@ use App\Http\Controllers\API\MediaBrowser\FetchSubfoldersController;
 use App\Http\Controllers\API\MediaBrowser\PaginateFolderSongsController;
 use App\Http\Controllers\API\MoveFavoriteSongsController;
 use App\Http\Controllers\API\MovePlaylistSongsController;
+use App\Http\Controllers\API\PaginateAlbumsByTagController;
+use App\Http\Controllers\API\PaginateArtistsByTagController;
 use App\Http\Controllers\API\PaginateSongsByGenreController;
+use App\Http\Controllers\API\PaginateSongsByTagController;
 use App\Http\Controllers\API\PlaylistCollaboration\AcceptPlaylistCollaborationInviteController;
 use App\Http\Controllers\API\PlaylistCollaboration\CreatePlaylistCollaborationTokenController;
 use App\Http\Controllers\API\PlaylistCollaboration\PlaylistCollaboratorController;
@@ -278,7 +280,9 @@ Route::prefix('api')
 
             Route::post('tags/shared', FetchSharedTagsController::class);
             Route::put('tags/assignments', UpdateTaggableTagsController::class);
-            Route::get('tags/{tag}/items', FetchTaggedItemsController::class);
+            Route::get('tags/{tag}/songs', PaginateSongsByTagController::class);
+            Route::get('tags/{tag}/albums', PaginateAlbumsByTagController::class);
+            Route::get('tags/{tag}/artists', PaginateArtistsByTagController::class);
             Route::apiResource('tags', TagController::class)->only(['index', 'update', 'destroy']);
 
             Route::apiResource('users', UserController::class)->except('show');

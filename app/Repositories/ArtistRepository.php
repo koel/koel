@@ -152,14 +152,16 @@ class ArtistRepository extends Repository implements ScoutableRepository
             ->get();
     }
 
-    /** @return Collection<int, Artist> */
-    public function getByTag(Tag $tag, User $user): Collection
+    public function paginateByTag(Tag $tag, PaginationStrategy $strategy, User $user): Paginator|CursorPaginator
     {
-        return Artist::query()
-            ->withUserContext(user: $user)
-            ->whereIn('artists.id', DB::table('artist_tag')->where('tag_id', $tag->id)->select('artist_id'))
-            ->orderBy('artists.name')
-            ->get();
+        return $strategy->apply(
+            Artist::query()
+                ->withUserContext(user: $user)
+                ->whereIn('artists.id', DB::table('artist_tag')->where('tag_id', $tag->id)->select('artist_id'))
+                ->sort('name', 'asc'),
+            idColumn: 'artists.id',
+            perPage: 60,
+        );
     }
 
     /** @return LazyCollection<array-key, Artist> */

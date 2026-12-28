@@ -285,14 +285,16 @@ class AlbumRepository extends Repository implements ScoutableRepository
             ->get();
     }
 
-    /** @return Collection<int, Album> */
-    public function getByTag(Tag $tag, User $user): Collection
+    public function paginateByTag(Tag $tag, PaginationStrategy $strategy, User $user): Paginator|CursorPaginator
     {
-        return Album::query()
-            ->withUserContext(user: $user)
-            ->whereIn('albums.id', DB::table('album_tag')->where('tag_id', $tag->id)->select('album_id'))
-            ->orderBy('albums.name')
-            ->get();
+        return $strategy->apply(
+            Album::query()
+                ->withUserContext(user: $user)
+                ->whereIn('albums.id', DB::table('album_tag')->where('tag_id', $tag->id)->select('album_id'))
+                ->sort('name', 'asc'),
+            idColumn: 'albums.id',
+            perPage: 60,
+        );
     }
 
     /** @return Collection<int, Album> */

@@ -13,6 +13,7 @@
       >
         View All
       </Btn>
+      <slot name="actions" />
     </template>
 
     <PlayableListSkeleton

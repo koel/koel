@@ -696,6 +696,9 @@ interface ScreenNames {
   Settings: true
   Songs: true
   Tag: true
+  'Tag.Albums': true
+  'Tag.Artists': true
+  'Tag.Songs': true
   Tags: true
   Upload: true
   Visualizer: true

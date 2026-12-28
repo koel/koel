@@ -318,14 +318,21 @@ class SongRepository extends Repository implements ScoutableRepository
             ->get();
     }
 
-    /** @return Collection<int, Song> */
-    public function getByTag(Tag $tag, User $user): Collection
-    {
-        return Song::query(type: PlayableType::SONG, user: $user)
-            ->withUserContext()
-            ->whereIn('songs.id', DB::table('song_tag')->where('tag_id', $tag->id)->select('song_id'))
-            ->orderBy('songs.title_sort')
-            ->get();
+    public function paginateByTag(
+        Tag $tag,
+        array $sortColumns,
+        string $sortDirection,
+        PaginationStrategy $strategy,
+        User $user,
+    ): Paginator|CursorPaginator {
+        return $strategy->apply(
+            Song::query(type: PlayableType::SONG, user: $user)
+                ->withUserContext()
+                ->whereIn('songs.id', DB::table('song_tag')->where('tag_id', $tag->id)->select('song_id'))
+                ->sort($sortColumns, $sortDirection),
+            idColumn: 'songs.id',
+            perPage: 50,
+        );
     }
 
     /** @return Collection<int, Song> */

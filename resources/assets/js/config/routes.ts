@@ -184,6 +184,30 @@ export const routes = [
     },
   },
   {
+    name: 'tags.songs',
+    path: '/tags/:id/songs',
+    screen: 'Tag.Songs',
+    constraints: {
+      id: ULID_REGEX,
+    },
+  },
+  {
+    name: 'tags.albums',
+    path: '/tags/:id/albums',
+    screen: 'Tag.Albums',
+    constraints: {
+      id: ULID_REGEX,
+    },
+  },
+  {
+    name: 'tags.artists',
+    path: '/tags/:id/artists',
+    screen: 'Tag.Artists',
+    constraints: {
+      id: ULID_REGEX,
+    },
+  },
+  {
     name: 'podcasts.index',
     path: '/podcasts',
     screen: 'Podcasts',
