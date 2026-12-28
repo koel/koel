@@ -223,8 +223,13 @@ class LicenseServiceTest extends TestCase
             ))),
         ]);
 
-        self::assertTrue($this->service->getStatus()->isValid());
+        $this->freezeSecond();
+
+        $status = $this->service->getStatus();
+
+        self::assertTrue($status->isValid());
         self::assertTrue(Cache::has('license_status'));
+        self::assertEquals(now(), $status->license->last_validated_at);
 
         Saloon::assertSent(static function (ValidateLicenseRequest $request) use ($license): bool {
             self::assertSame(
@@ -264,6 +269,41 @@ class LicenseServiceTest extends TestCase
 
         self::assertSame(Status::UNKNOWN, $status->status);
         self::assertTrue($status->license->is($license));
+    }
+
+    #[Test]
+    public function getLicenseStatusStaysValidWithinTheGracePeriodWhenValidationCannotConclude(): void
+    {
+        License::factory()->createOne(['last_validated_at' => now()->subDays(29)]);
+
+        Saloon::fake([
+            ValidateLicenseRequest::class => MockResponse::make(status: Response::HTTP_SERVICE_UNAVAILABLE),
+        ]);
+
+        self::assertTrue($this->service->getStatus()->isValid());
+    }
+
+    #[Test]
+    public function getLicenseStatusIsUnknownAfterTheGracePeriodWhenValidationCannotConclude(): void
+    {
+        License::factory()->createOne(['last_validated_at' => now()->subDays(31)]);
+
+        Saloon::fake([
+            ValidateLicenseRequest::class => MockResponse::make(status: Response::HTTP_SERVICE_UNAVAILABLE),
+        ]);
+
+        self::assertSame(Status::UNKNOWN, $this->service->getStatus()->status);
+    }
+
+    #[Test]
+    public function getLicenseStatusIsInvalidWithinTheGracePeriodWhenTheLicenseIsRejected(): void
+    {
+        $license = License::factory()->createOne(['last_validated_at' => now()->subDay()]);
+
+        Saloon::fake([ValidateLicenseRequest::class => MockResponse::make(status: Response::HTTP_NOT_FOUND)]);
+
+        self::assertSame(Status::INVALID, $this->service->getStatus()->status);
+        self::assertNull($license->refresh()->last_validated_at);
     }
 
     #[Test]
