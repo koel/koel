@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"net/url"
 
+	"go.laravel.com/date"
 	"go.laravel.com/httpclient"
 	"go.laravel.com/model"
 
@@ -89,10 +90,11 @@ func save(ctx context.Context, body answer) (models.License, error) {
 	}
 
 	changes := map[string]any{
-		"key":        encryptedKey,
-		"instance":   &values.Lenient[values.LicenseInstance]{V: body.Instance},
-		"meta":       &values.Lenient[values.LicenseMeta]{V: body.customer},
-		"expires_at": nil,
+		"key":               encryptedKey,
+		"instance":          &values.Lenient[values.LicenseInstance]{V: body.Instance},
+		"meta":              &values.Lenient[values.LicenseMeta]{V: body.customer},
+		"expires_at":        nil,
+		"last_validated_at": date.Now(ctx),
 	}
 
 	if createdAt, ok := values.ParseAPITimestamp(body.LicenseKey.CreatedAt); ok {
