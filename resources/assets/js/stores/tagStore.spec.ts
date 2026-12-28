@@ -4,7 +4,9 @@ import { http } from '@/services/http'
 import { eventBus } from '@/utils/eventBus'
 import { albumStore } from '@/stores/albumStore'
 import { artistStore } from '@/stores/artistStore'
+import models from '@/config/smart-playlist/models'
 import { playableStore } from '@/stores/playableStore'
+import { playlistStore } from '@/stores/playlistStore'
 import { radioStationStore } from '@/stores/radioStationStore'
 import { tagStore } from '@/stores/tagStore'
 
@@ -142,6 +144,25 @@ describe('tagStore', () => {
 
     expect(http.put).toHaveBeenCalledWith(`tags/${tag.id}`, { name: 'Mellow' })
     expect(tagStore.byId(tag.id)?.name).toBe('Mellow')
+  })
+
+  it('points smart playlist rules to the tag a rename merges into', async () => {
+    const [tag, namesake] = h.factory('tag').make(2)
+    tagStore.init([tag, namesake])
+    const rule: SmartPlaylistRule = {
+      id: crypto.randomUUID(),
+      model: models.find(model => model.name === 'tag')!,
+      operator: 'is',
+      value: [tag.id],
+    }
+    const playlist = h.factory('playlist').make({ is_smart: true, rules: [{ id: crypto.randomUUID(), rules: [rule] }] })
+    playlistStore.init([playlist])
+    h.mock(http, 'put').mockResolvedValue(namesake)
+    h.mock(http, 'get').mockResolvedValue([namesake])
+
+    await tagStore.rename(tag, namesake.name)
+
+    expect(playlistStore.state.playlists[0].rules[0].rules[0].value).toEqual([namesake.id])
   })
 
   it('deletes a tag', async () => {
