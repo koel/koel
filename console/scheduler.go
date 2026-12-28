@@ -130,6 +130,29 @@ func runsSchedule(crontab, executable string) bool {
 	return false
 }
 
+// hasPHPKoelSchedule looks for PHP Koel's line for this folder, which would run its own schedule on Koel's database.
+func hasPHPKoelSchedule(ctx context.Context) bool {
+	crontab, err := currentCrontab(ctx)
+	if err != nil {
+		return false
+	}
+
+	directory, err := filepath.Abs(config.From(ctx).App.BasePath)
+
+	return err == nil && runsPHPKoelSchedule(crontab, directory)
+}
+
+func runsPHPKoelSchedule(crontab, directory string) bool {
+	for line := range strings.Lines(crontab) {
+		isComment := strings.HasPrefix(strings.TrimSpace(line), "#")
+		if !isComment && strings.Contains(line, "artisan schedule:run") && strings.Contains(line, directory) {
+			return true
+		}
+	}
+
+	return false
+}
+
 func schedulerLine(directory, executable string) string {
 	return fmt.Sprintf(
 		"* * * * * cd %s && %s schedule:run >> /dev/null 2>&1\n",

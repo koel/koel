@@ -69,6 +69,7 @@ func (*Doctor) Run(ctx context.Context, c *console.Console) error {
 	}
 
 	report := &setupReport{console: c}
+	checkSettings(ctx, report)
 	checkDirectories(ctx, report)
 	checkDatabaseAndStorage(ctx, report)
 	checkSearch(ctx, report)
@@ -132,6 +133,12 @@ func (report *setupReport) finish() {
 	report.console.Error("The list of errors is as follows:")
 	for i, failure := range report.failures {
 		report.console.Markup(fmt.Sprintf("  <fg=red>[%d]</> %s", i, console.Escape(failure)))
+	}
+}
+
+func checkSettings(ctx context.Context, report *setupReport) {
+	for _, fix := range services.From(ctx).OutdatedSettings {
+		report.warning(fix, "WARNING")
 	}
 }
 
@@ -312,6 +319,10 @@ func checkScheduler(ctx context.Context, report *setupReport) {
 		report.success(label, "Installed")
 	default:
 		report.warning(label, "Not installed")
+	}
+
+	if hasPHPKoelSchedule(ctx) {
+		report.warning("Remove PHP Koel's schedule:run line from the crontab", "WARNING")
 	}
 }
 

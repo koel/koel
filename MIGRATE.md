@@ -111,29 +111,7 @@ they stay in that folder under `public/`.
 
 ## `.env`
 
-Names and defaults stay the same, except for these:
-
-| Variable | Change |
-| --- | --- |
-| `APP_DEBUG` | Only has an effect with `APP_ENV=local`, so that visitors never see error details. They're in the log. |
-| `CLEAN_URLS_ENABLED` | PHP Koel's `.env` sets it to `false`. Remove it, or set it to `true`, for `/albums` instead of `/#/albums`. Old links still work. |
-| `QUEUE_CONNECTION` | `beanstalkd` isn't supported, and Koel doesn't start with it. Use `sync`, `database`, `redis` or `sqs`. |
-| `CACHE_DRIVER` | `file` keeps the cache in the database, so that the server, the worker and the commands share it. |
-| `LOG_CHANNEL` | `stack`, `single` and other channels of PHP Koel stop Koel from starting. Remove it to log to `storage/logs`, one file a day. |
-| `MAIL_MAILER` | `mailgun` and `postmark` stop Koel from starting. Use `smtp` with the SMTP server, username and password that Mailgun or Postmark gives you. `ses` ignores `SES_KEY` and `SES_SECRET`: set `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` and `AWS_DEFAULT_REGION` instead. |
-| `STREAMING_METHOD` | Has no effect anymore. With `x-sendfile` or `x-accel-redirect`, songs now stream the normal way. |
-| `APP_MAX_SCAN_TIME`, `MEMORY_LIMIT`, `IMAGE_DRIVER` | Have no effect anymore. |
-| `DB_CHARSET`, `DB_COLLATION`, `DB_QUEUE_RETRY_AFTER`, `REDIS_QUEUE_RETRY_AFTER`, `REDIS_PREFIX`, `REDIS_CLUSTER`, `REDIS_TIMEOUT` | Have no effect anymore. |
-| `SCOUT_PREFIX` | Has no effect anymore. Use `SEARCH_PREFIX` instead, and run `koel koel:search:import`. |
-| `SCOUT_QUEUE`, `SCOUT_IDENTIFY`, `TNTSEARCH_*` | Have no effect anymore. |
-| `MAIL_LOG_CHANNEL`, `LOG_SLACK_WEBHOOK_URL`, `AUDITING_ENABLED` | Have no effect anymore. |
-| `LARAVEL_STORAGE_PATH` | Isn't supported. Koel uses `storage/` in the folder it runs in. |
-| `PUSHER_*`, `REVERB_*` | Not used anymore. |
-| `SFTP_PORT` | Takes effect now. PHP Koel always used port 22, so check the value if you set one. |
-| `SERVER_HOST`, `SERVER_PORT`, `SEARCH_INDEX_PATH` | New, see above. |
-| `SERVER_BODY_TIMEOUT` | New. How many seconds an upload may stall before Koel ends it. Defaults to 60. |
-| `AI_ENABLED` | New. Set it to `false` to turn the AI assistant off and hide it and its settings. Defaults to `true`. |
-| `PASSKEYS_DOMAIN` | New. The domain that passkeys belong to, for a Koel with several subdomains. Keep it empty to keep your passkeys: changing the domain makes existing ones unusable. |
+`./koel koel:doctor` tells you about settings that changed.
 
 ## Cloud storage
 

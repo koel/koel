@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"go.laravel.com/config"
 	"go.laravel.com/db"
 	"go.laravel.com/httpclienttest"
 	"go.laravel.com/laraveltest"
@@ -217,4 +218,20 @@ func TestTheScheduleLeavesOutWhatIsTurnedOff(t *testing.T) {
 		Command("schedule:list").
 		AssertOutputMissing("koel:scan").
 		AssertOutputMissing("koel:podcasts:sync")
+}
+
+func TestTheDoctorWarnsOfOutdatedSettings(t *testing.T) {
+	checkup := newCheckup(t, map[string]string{"SCOUT_PREFIX": "koel_"})
+
+	checkup.assertReports(t, map[string]string{
+		"Rename SCOUT_PREFIX to SEARCH_PREFIX, then run koel:search:import": "WARNING",
+	})
+}
+
+func TestTheDoctorWarnsOfPHPKoelsCronLine(t *testing.T) {
+	checkup := newCheckup(t, nil)
+	directory := config.From(checkup.client.Context()).App.BasePath
+	checkup.crontab = processtest.Result{Output: "* * * * * cd " + directory + " && php artisan schedule:run\n"}
+
+	checkup.assertReports(t, map[string]string{"Remove PHP Koel's schedule:run line from the crontab": "WARNING"})
 }

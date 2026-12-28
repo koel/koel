@@ -47,6 +47,9 @@ type Services struct {
 	// ExampleEnv is the .env that a new installation starts with.
 	ExampleEnv []byte
 
+	// OutdatedSettings say what to change in a .env that PHP Koel wrote.
+	OutdatedSettings []string
+
 	// CustomPreferences are kept and shown next to Koel's own user preferences.
 	CustomPreferences values.CustomPreferences
 
@@ -132,6 +135,7 @@ func New(env *config.Env, app *laravel.App, files Files) Services {
 		EventStreams:    eventstreams.NewHub(),
 
 		MusicBrainzLimit: rate.PerSecond(1),
+		OutdatedSettings: koelconfig.OutdatedSettings(env),
 	}
 }
 

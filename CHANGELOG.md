@@ -124,3 +124,5 @@ What Koel in Go does better than PHP Koel, for the release notes. Setup changes 
   addresses are taken out of their messages. A slow Sentry no longer slows Koel down.
 - Pages have plain URLs like `/albums` instead of `/#/albums`, with no web server setup. Old `/#/` links still work.
 - `AI_ENABLED=false` turns the AI assistant off, and hides it and its settings.
+- `koel koel:doctor` tells you which settings of PHP Koel's `.env` to change, and when PHP Koel's cron line is still
+  there.
