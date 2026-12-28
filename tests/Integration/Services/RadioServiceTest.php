@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Integration\Services;
 
 use App\Models\RadioStation;
+use App\Models\Tag;
 use App\Services\RadioService;
 use App\Values\Radio\RadioStationCreateData;
 use App\Values\Radio\RadioStationUpdateData;
@@ -62,5 +63,29 @@ class RadioServiceTest extends TestCase
         self::assertSame('https://example.com/new-stream', $updatedStation->url);
         self::assertFalse($updatedStation->is_public);
         self::assertSame('An updated test radio station', $updatedStation->description);
+    }
+
+    #[Test]
+    public function deleteRadioStationDeletesTheTagsLeftEmpty(): void
+    {
+        $station = RadioStation::factory()->createOne();
+        $tag = Tag::factory()->createOne();
+        $tag->radioStations()->attach($station);
+
+        $this->service->deleteRadioStation($station);
+
+        self::assertModelMissing($tag);
+    }
+
+    #[Test]
+    public function deleteRadioStationsByUserDeletesTheTagsLeftEmpty(): void
+    {
+        $station = RadioStation::factory()->createOne();
+        $tag = Tag::factory()->createOne();
+        $tag->radioStations()->attach($station);
+
+        $this->service->deleteRadioStationsByUser($station->user);
+
+        self::assertModelMissing($tag);
     }
 }

@@ -5,6 +5,7 @@
     </MenuItem>
     <Separator />
     <MenuItem @click="toggleFavorite">{{ station.favorite ? 'Undo Favorite' : 'Favorite' }}</MenuItem>
+    <ContextMenuTagsItem :taggables="[station]" />
     <Separator />
     <MenuItem v-if="allowEdit" @click="requestEditForm">Edit…</MenuItem>
     <MenuItem v-if="allowDelete" @click="maybeDelete">Delete</MenuItem>
@@ -21,6 +22,8 @@ import { playback } from '@/services/playbackManager'
 import { usePolicies } from '@/composables/usePolicies'
 import { useDialogBox } from '@/composables/useDialogBox'
 import { useMessageToaster } from '@/composables/useMessageToaster'
+
+import ContextMenuTagsItem from '@/components/ui/context-menu/ContextMenuTagsItem.vue'
 
 const props = defineProps<{ station: RadioStation }>()
 const { station } = toRefs(props)

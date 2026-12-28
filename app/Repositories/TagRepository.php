@@ -16,7 +16,11 @@ class TagRepository extends Repository
     /** @return Collection<int, Tag> */
     public function getAllOwnedBy(User $user): Collection
     {
-        return Tag::query()->whereBelongsTo($user)->withCount(['songs', 'albums', 'artists'])->orderBy('name')->get();
+        return Tag::query()
+            ->whereBelongsTo($user)
+            ->withCount(['songs', 'albums', 'artists', 'podcasts', 'radioStations'])
+            ->orderBy('name')
+            ->get();
     }
 
     /** @return Collection<int, Tag> */
@@ -59,7 +63,7 @@ class TagRepository extends Repository
     }
 
     /**
-     * Get the user's tags that every one of the given songs, albums, or artists has.
+     * Get the user's tags that every one of the given items has.
      *
      * @param array<string> $taggableIds
      *

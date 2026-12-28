@@ -79,6 +79,16 @@ class SearchService
                 $albums,
                 $limit,
             );
+            $podcasts = self::concatUnique(
+                $this->podcastRepository->getByAnyTag($tagIds, $scopedUser, $limit),
+                $podcasts,
+                $limit,
+            );
+            $radioStations = self::concatUnique(
+                $this->radioStationRepository->getByAnyTag($tagIds, $scopedUser, $limit),
+                $radioStations,
+                $limit,
+            );
         }
 
         return ExcerptSearchResult::make($songs, $artists, $albums, $podcasts, $radioStations);

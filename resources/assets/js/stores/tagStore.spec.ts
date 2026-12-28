@@ -5,6 +5,7 @@ import { eventBus } from '@/utils/eventBus'
 import { albumStore } from '@/stores/albumStore'
 import { artistStore } from '@/stores/artistStore'
 import { playableStore } from '@/stores/playableStore'
+import { radioStationStore } from '@/stores/radioStationStore'
 import { tagStore } from '@/stores/tagStore'
 
 describe('tagStore', () => {
@@ -28,6 +29,18 @@ describe('tagStore', () => {
 
     expect(await tagStore.fetchShared(albums)).toEqual(tags)
     expect(postMock).toHaveBeenCalledWith('tags/shared', { type: 'album', ids: albums.map(album => album.id) })
+  })
+
+  it('names podcasts and radio stations by their taggable types', async () => {
+    const podcast = h.factory('podcast').make()
+    const station = h.factory('radio-station').make()
+    const postMock = h.mock(http, 'post').mockResolvedValue([])
+
+    await tagStore.fetchShared([podcast])
+    await tagStore.fetchShared([station])
+
+    expect(postMock).toHaveBeenCalledWith('tags/shared', { type: 'podcast', ids: [podcast.id] })
+    expect(postMock).toHaveBeenCalledWith('tags/shared', { type: 'radio-station', ids: [station.id] })
   })
 
   it('updates the tags of several items and takes the returned tags', async () => {
@@ -80,6 +93,24 @@ describe('tagStore', () => {
     expect(await tagStore.paginateArtists('some-tag', 'token')).toEqual({ items: artists, nextCursor: null })
     expect(http.get).toHaveBeenCalledWith('tags/some-tag/artists?cursor=token')
     expect(syncMock).toHaveBeenCalledWith(artists)
+  })
+
+  it('pages through the podcasts of a tag', async () => {
+    const podcasts = h.factory('podcast').make(2)
+    h.mock(http, 'get').mockResolvedValue({ data: podcasts, meta: { next_cursor: null } })
+
+    expect(await tagStore.paginatePodcasts('some-tag', 'token')).toEqual({ items: podcasts, nextCursor: null })
+    expect(http.get).toHaveBeenCalledWith('tags/some-tag/podcasts?cursor=token')
+  })
+
+  it('pages through the radio stations of a tag', async () => {
+    const stations = h.factory('radio-station').make(2)
+    h.mock(http, 'get').mockResolvedValue({ data: stations, meta: { next_cursor: null } })
+    const syncMock = h.mock(radioStationStore, 'sync').mockReturnValue(stations)
+
+    expect(await tagStore.paginateRadioStations('some-tag', 'token')).toEqual({ items: stations, nextCursor: null })
+    expect(http.get).toHaveBeenCalledWith('tags/some-tag/radio-stations?cursor=token')
+    expect(syncMock).toHaveBeenCalledWith(stations)
   })
 
   it('renames a tag', async () => {

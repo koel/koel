@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Enums\TaggableType;
 use App\Models\Album;
 use App\Models\Artist;
+use App\Models\Podcast;
 use App\Models\Tag;
 use App\Models\User;
 use App\Repositories\TagRepository;
@@ -18,8 +19,8 @@ class TagService
     ) {}
 
     /**
-     * Put the added tags on every given song, album, or artist and take the removed ones off, creating the
-     * user's missing tags along the way.
+     * Put the added tags on every given item and take the removed ones off, creating the user's missing tags along
+     * the way.
      *
      * @param array<string> $taggableIds
      * @param array<string> $addedNames
@@ -79,7 +80,21 @@ class TagService
 
     public function deleteEmptyTags(): void
     {
-        Tag::query()->whereDoesntHave('songs')->whereDoesntHave('albums')->whereDoesntHave('artists')->delete();
+        Tag::query()
+            ->whereDoesntHave('songs')
+            ->whereDoesntHave('albums')
+            ->whereDoesntHave('artists')
+            ->whereDoesntHave('podcasts')
+            ->whereDoesntHave('radioStations')
+            ->delete();
+    }
+
+    public function removeUserTagsFromPodcast(User $user, Podcast $podcast): void
+    {
+        DB::transaction(function () use ($user, $podcast): void {
+            $podcast->tags()->detach($user->tags()->pluck('tags.id'));
+            $this->deleteEmptyTags();
+        });
     }
 
     public function transferTags(Album|Artist $source, Album|Artist $target): void

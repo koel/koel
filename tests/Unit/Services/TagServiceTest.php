@@ -7,6 +7,8 @@ namespace Tests\Unit\Services;
 use App\Enums\TaggableType;
 use App\Models\Album;
 use App\Models\Artist;
+use App\Models\Podcast;
+use App\Models\RadioStation;
 use App\Models\Song;
 use App\Models\Tag;
 use App\Services\TagService;
@@ -110,12 +112,16 @@ class TagServiceTest extends TestCase
         [$sharedSong, $song] = Song::factory()->createMany(2);
         $album = Album::factory()->createOne();
         $artist = Artist::factory()->createOne();
+        $podcast = Podcast::factory()->createOne();
+        $station = RadioStation::factory()->createOne();
         $mellow = Tag::factory()->for($user)->createOne(['name' => 'Mellow']);
         $mellow->songs()->attach($sharedSong);
         $chill = Tag::factory()->for($user)->createOne(['name' => 'Chill']);
         $chill->songs()->attach([$sharedSong->id, $song->id]);
         $chill->albums()->attach($album);
         $chill->artists()->attach($artist);
+        $chill->podcasts()->attach($podcast);
+        $chill->radioStations()->attach($station);
 
         self::assertTrue($this->service->renameTag($chill, 'mellow')->is($mellow));
 
@@ -124,6 +130,8 @@ class TagServiceTest extends TestCase
         self::assertEqualsCanonicalizing([$sharedSong->id, $song->id], $mellow->songs()->pluck('songs.id')->all());
         self::assertSame([$album->id], $mellow->albums()->pluck('albums.id')->all());
         self::assertSame([$artist->id], $mellow->artists()->pluck('artists.id')->all());
+        self::assertSame([$podcast->id], $mellow->podcasts()->pluck('podcasts.id')->all());
+        self::assertSame([$station->id], $mellow->radioStations()->pluck('radio_stations.id')->all());
     }
 
     #[Test]

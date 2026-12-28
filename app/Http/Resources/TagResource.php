@@ -28,7 +28,13 @@ class TagResource extends JsonResource
             'name' => $this->tag->name,
             'item_count' => $this->when(
                 isset($this->tag->songs_count),
-                fn () => $this->tag->songs_count + $this->tag->albums_count + $this->tag->artists_count,
+                fn () => (
+                    $this->tag->songs_count
+                    + $this->tag->albums_count
+                    + $this->tag->artists_count
+                    + $this->tag->podcasts_count
+                    + $this->tag->radio_stations_count
+                ),
             ),
         ];
     }

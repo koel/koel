@@ -11,6 +11,7 @@ use App\Http\Resources\SongResource;
 use App\Models\Album;
 use App\Models\Artist;
 use App\Models\Podcast;
+use App\Models\RadioStation;
 use App\Models\Song;
 use App\Models\Tag;
 use PHPUnit\Framework\Attributes\Test;
@@ -64,11 +65,15 @@ class ExcerptSearchTest extends TestCase
         $song = Song::factory()->for($user, 'owner')->createOne(['title' => 'Alpha']);
         $album = Album::factory()->for($user)->createOne(['name' => 'Bravo']);
         $artist = Artist::factory()->for($user)->createOne(['name' => 'Charlie']);
+        $podcast = Podcast::factory()->hasAttached($user, relationship: 'subscribers')->createOne(['title' => 'Delta']);
+        $station = RadioStation::factory()->for($user)->createOne(['name' => 'Echo']);
 
         $tag = Tag::factory()->for($user)->createOne(['name' => 'Road Trip']);
         $tag->songs()->attach($song);
         $tag->albums()->attach($album);
         $tag->artists()->attach($artist);
+        $tag->podcasts()->attach($podcast);
+        $tag->radioStations()->attach($station);
 
         Tag::factory()->createOne(['name' => 'Road Trip'])->albums()->attach(Album::factory()->for($user)->createOne());
 
@@ -76,7 +81,9 @@ class ExcerptSearchTest extends TestCase
             ->getAs('api/search?q=road', $user)
             ->assertJsonPath('songs.*.id', [$song->id])
             ->assertJsonPath('albums.*.id', [$album->id])
-            ->assertJsonPath('artists.*.id', [$artist->id]);
+            ->assertJsonPath('artists.*.id', [$artist->id])
+            ->assertJsonPath('podcasts.*.id', [$podcast->id])
+            ->assertJsonPath('radio_stations.*.id', [$station->id]);
     }
 
     #[Test]

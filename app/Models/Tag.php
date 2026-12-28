@@ -16,6 +16,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
  * @property Carbon $created_at
  * @property Collection<array-key, Album> $albums
  * @property Collection<array-key, Artist> $artists
+ * @property Collection<array-key, Podcast> $podcasts
+ * @property Collection<array-key, RadioStation> $radioStations
  * @property Collection<array-key, Song> $songs
  * @property User $user
  * @property int $user_id
@@ -48,6 +50,16 @@ class Tag extends Model
     public function artists(): BelongsToMany
     {
         return $this->belongsToMany(Artist::class);
+    }
+
+    public function podcasts(): BelongsToMany
+    {
+        return $this->belongsToMany(Podcast::class);
+    }
+
+    public function radioStations(): BelongsToMany
+    {
+        return $this->belongsToMany(RadioStation::class);
     }
 
     public function ownedBy(User $user): bool

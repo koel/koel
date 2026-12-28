@@ -6,10 +6,14 @@ namespace Tests\Feature;
 
 use App\Http\Resources\AlbumResource;
 use App\Http\Resources\ArtistResource;
+use App\Http\Resources\PodcastResource;
+use App\Http\Resources\RadioStationResource;
 use App\Http\Resources\SongResource;
 use App\Http\Resources\TagResource;
 use App\Models\Album;
 use App\Models\Artist;
+use App\Models\Podcast;
+use App\Models\RadioStation;
 use App\Models\Song;
 use App\Models\Tag;
 use PHPUnit\Framework\Attributes\Test;
@@ -36,8 +40,10 @@ class TagTest extends TestCase
         $tag->songs()->attach(Song::factory()->createMany(2));
         $tag->albums()->attach(Album::factory()->createOne());
         $tag->artists()->attach(Artist::factory()->createOne());
+        $tag->podcasts()->attach(Podcast::factory()->createOne());
+        $tag->radioStations()->attach(RadioStation::factory()->createOne());
 
-        $this->getAs('api/tags', $tag->user)->assertJsonPath('0.item_count', 4);
+        $this->getAs('api/tags', $tag->user)->assertJsonPath('0.item_count', 6);
     }
 
     #[Test]
@@ -116,6 +122,28 @@ class TagTest extends TestCase
     }
 
     #[Test]
+    public function paginateTaggedPodcastsAndRadioStations(): void
+    {
+        $tag = Tag::factory()->createOne();
+        $podcast = Podcast::factory()->hasAttached($tag->user, relationship: 'subscribers')->createOne();
+        $station = RadioStation::factory()->for($tag->user)->createOne();
+        $tag->podcasts()->attach($podcast);
+        $tag->radioStations()->attach($station);
+        Podcast::factory()->hasAttached($tag->user, relationship: 'subscribers')->createOne();
+        RadioStation::factory()->for($tag->user)->createOne();
+
+        $this
+            ->getAs("api/tags/{$tag->id}/podcasts?cursor=", $tag->user)
+            ->assertJsonStructure(['data' => ['*' => PodcastResource::JSON_STRUCTURE], 'meta' => ['next_cursor']])
+            ->assertJsonPath('data.*.id', [$podcast->id]);
+
+        $this
+            ->getAs("api/tags/{$tag->id}/radio-stations?cursor=", $tag->user)
+            ->assertJsonStructure(['data' => ['*' => RadioStationResource::JSON_STRUCTURE], 'meta' => ['next_cursor']])
+            ->assertJsonPath('data.*.id', [$station->id]);
+    }
+
+    #[Test]
     public function paginateTaggedSongs(): void
     {
         $tag = Tag::factory()->createOne();
@@ -155,12 +183,14 @@ class TagTest extends TestCase
     }
 
     #[Test]
-    public function refuseFetchingAlbumsAndArtistsOfSomeoneElsesTag(): void
+    public function refuseFetchingTheOtherItemsOfSomeoneElsesTag(): void
     {
         $tag = Tag::factory()->createOne();
 
         $this->getAs("api/tags/{$tag->id}/albums", create_user())->assertForbidden();
         $this->getAs("api/tags/{$tag->id}/artists", create_user())->assertForbidden();
+        $this->getAs("api/tags/{$tag->id}/podcasts", create_user())->assertForbidden();
+        $this->getAs("api/tags/{$tag->id}/radio-stations", create_user())->assertForbidden();
     }
 
     #[Test]
@@ -210,5 +240,45 @@ class TagTest extends TestCase
                 ->songs()
                 ->count(),
         );
+    }
+
+    #[Test]
+    public function tagPodcastsAndRadioStations(): void
+    {
+        $user = create_user();
+        $podcast = Podcast::factory()->hasAttached($user, relationship: 'subscribers')->createOne();
+        $station = RadioStation::factory()->for($user)->createOne();
+
+        $this->putAs('api/tags/assignments', ['type' => 'podcast', 'ids' => [$podcast->id], 'add' => ['Chill']], $user);
+        $this->putAs(
+            'api/tags/assignments',
+            ['type' => 'radio-station', 'ids' => [$station->id], 'add' => ['Chill']],
+            $user,
+        )->assertJsonPath('0.item_count', 2);
+
+        self::assertTrue($podcast->tags()->where('name', 'Chill')->exists());
+        self::assertTrue($station->tags()->where('name', 'Chill')->exists());
+    }
+
+    #[Test]
+    public function refuseTaggingPodcastsAndRadioStationsTheUserCannotAccess(): void
+    {
+        $user = create_user();
+        $podcast = Podcast::factory()->createOne();
+        $station = RadioStation::factory()->createOne();
+
+        $this->putAs(
+            'api/tags/assignments',
+            ['type' => 'podcast', 'ids' => [$podcast->id], 'add' => ['Chill']],
+            $user,
+        )->assertForbidden();
+
+        $this->putAs(
+            'api/tags/assignments',
+            ['type' => 'radio-station', 'ids' => [$station->id], 'add' => ['Chill']],
+            $user,
+        )->assertForbidden();
+
+        self::assertFalse($user->tags()->exists());
     }
 }

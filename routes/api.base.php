@@ -72,6 +72,8 @@ use App\Http\Controllers\API\MoveFavoriteSongsController;
 use App\Http\Controllers\API\MovePlaylistSongsController;
 use App\Http\Controllers\API\PaginateAlbumsByTagController;
 use App\Http\Controllers\API\PaginateArtistsByTagController;
+use App\Http\Controllers\API\PaginatePodcastsByTagController;
+use App\Http\Controllers\API\PaginateRadioStationsByTagController;
 use App\Http\Controllers\API\PaginateSongsByGenreController;
 use App\Http\Controllers\API\PaginateSongsByTagController;
 use App\Http\Controllers\API\PlaylistCollaboration\AcceptPlaylistCollaborationInviteController;
@@ -283,6 +285,10 @@ Route::prefix('api')
             Route::get('tags/{tag}/songs', PaginateSongsByTagController::class);
             Route::get('tags/{tag}/albums', PaginateAlbumsByTagController::class);
             Route::get('tags/{tag}/artists', PaginateArtistsByTagController::class);
+            Route::get('tags/{tag}/podcasts', PaginatePodcastsByTagController::class)->middleware('podcasts.enabled');
+            Route::get('tags/{tag}/radio-stations', PaginateRadioStationsByTagController::class)->middleware(
+                'radio.enabled',
+            );
             Route::apiResource('tags', TagController::class)->only(['index', 'update', 'destroy']);
 
             Route::apiResource('users', UserController::class)->except('show');

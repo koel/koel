@@ -3,10 +3,15 @@
 namespace App\Repositories;
 
 use App\Models\Podcast;
+use App\Models\Tag;
 use App\Models\User;
+use App\Repositories\Contracts\PaginationStrategy;
 use App\Repositories\Contracts\ScoutableRepository;
+use Illuminate\Contracts\Pagination\CursorPaginator;
+use Illuminate\Contracts\Pagination\Paginator;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Relations\Relation;
+use Illuminate\Support\Facades\DB;
 
 /**
  * @extends Repository<Podcast>
@@ -78,6 +83,39 @@ class PodcastRepository extends Repository implements ScoutableRepository
             ->getWhereInChunks('podcasts.id', $ids);
 
         return $preserveOrder ? $podcasts->orderByArray($ids) : $podcasts;
+    }
+
+    public function paginateByTag(Tag $tag, PaginationStrategy $strategy, User $user): Paginator|CursorPaginator
+    {
+        return $strategy->apply(
+            Podcast::query()
+                ->with(['subscribers' => static fn (Relation $query) => $query->where('users.id', $user->id)])
+                ->setScopedUser($user)
+                ->withUserContext($user)
+                ->subscribed()
+                ->whereIn('podcasts.id', DB::table('podcast_tag')->where('tag_id', $tag->id)->select('podcast_id'))
+                ->orderBy('podcasts.title'),
+            idColumn: 'podcasts.id',
+            perPage: 60,
+        );
+    }
+
+    /**
+     * @param array<string> $tagIds
+     *
+     * @return Collection<int, Podcast>
+     */
+    public function getByAnyTag(array $tagIds, User $user, int $limit): Collection
+    {
+        return Podcast::query()
+            ->with(['subscribers' => static fn (Relation $query) => $query->where('users.id', $user->id)])
+            ->setScopedUser($user)
+            ->withUserContext($user)
+            ->subscribed()
+            ->whereIn('podcasts.id', DB::table('podcast_tag')->whereIn('tag_id', $tagIds)->select('podcast_id'))
+            ->orderBy('podcasts.title')
+            ->limit($limit)
+            ->get();
     }
 
     public function search(string $keywords, int $limit, ?User $user = null): Collection
