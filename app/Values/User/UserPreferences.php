@@ -58,6 +58,7 @@ use Webmozart\Assert\Assert;
  * @property ?string $activeExtraPanelTab
  * @property ?string $lastFmSessionKey
  * @property ?string $listenBrainzToken
+ * @property ?string $sonosphereToken
  * @property list<string> $homeBlocksOrder
  */
 final class UserPreferences implements Arrayable, JsonSerializable

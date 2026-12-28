@@ -22,6 +22,7 @@ import { applyFilters } from '@/hooks'
 
 import LastfmIntegration from '@/components/profile-preferences/LastfmIntegration.vue'
 import ListenBrainzIntegration from '@/components/profile-preferences/ListenBrainzIntegration.vue'
+import SonosphereIntegration from '@/components/profile-preferences/SonosphereIntegration.vue'
 import WithGradientBorder from '@/components/ui/WithGradientBorder.vue'
 
 export interface ProfileIntegration {
@@ -33,5 +34,6 @@ export interface ProfileIntegration {
 const integrations = applyFilters<ProfileIntegration[]>(Filter.PROFILE_INTEGRATIONS, [
   { id: 'listenbrainz', component: ListenBrainzIntegration, color: '#eb743b' },
   { id: 'lastfm', component: LastfmIntegration, color: '#d31f27' },
+  { id: 'sonosphere', component: SonosphereIntegration, color: '#ffcf34' },
 ])
 </script>
