@@ -197,7 +197,8 @@ Koel makes these by itself whenever an album gets a new cover. Until they exist,
 ### `koel:init`
 
 Install or upgrade Koel. It creates `.env`, sets up the database, creates the admin account, asks for the media
-folder, installs the scheduler and lets open tabs know about the new version.
+folder, installs the scheduler and lets open tabs know about the new version. A new Koel uses SQLite, unless you
+[choose another database](./guide/getting-started#use-another-database).
 
 ```bash
 ./koel koel:init [--no-scheduler]

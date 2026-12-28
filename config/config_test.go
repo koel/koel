@@ -71,6 +71,38 @@ func TestSQLiteConnectionsDefaultToTheirOwnFiles(t *testing.T) {
 	}
 }
 
+func TestKoelUsesSQLiteUnlessADatabaseIsDescribed(t *testing.T) {
+	cases := []struct {
+		env  map[string]string
+		file string
+	}{
+		{nil, "database/koel.sqlite"},
+		{map[string]string{"DB_HOST": "", "DATABASE_URL": ""}, "database/koel.sqlite"},
+		{map[string]string{"DB_HOST": "db.local"}, ""},
+		{map[string]string{"DATABASE_URL": "mysql://koel@db.local/koel"}, ""},
+	}
+
+	for _, c := range cases {
+		var database config.Database
+		configureDatabase(&database, config.NewEnv(c.env))
+
+		if file := SQLiteFile(database.Connections[database.Default].URL); file != c.file {
+			t.Errorf("%v: the SQLite file is %q", c.env, file)
+		}
+	}
+}
+
+func TestTheSQLiteFileIsReadFromTheConnection(t *testing.T) {
+	for url, expected := range map[string]string{
+		"sqlite:///srv/koel.sqlite?_synchronous=FULL": "/srv/koel.sqlite",
+		"sqlite::memory:": "",
+	} {
+		if file := SQLiteFile(sqliteFileURL(url)); file != expected {
+			t.Errorf("the file of %s is %q", url, file)
+		}
+	}
+}
+
 func TestKoelCacheDriversPickASharedStore(t *testing.T) {
 	cases := []struct {
 		env   map[string]string

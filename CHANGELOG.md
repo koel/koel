@@ -122,6 +122,8 @@ What Koel in Go does better than PHP Koel, for the release notes. Setup changes 
 ### Running Koel
 
 - One `koel` binary: no PHP, extensions or Composer to install.
+- No database server to set up: a new Koel keeps its data in an SQLite file. MySQL, MariaDB and PostgreSQL still work,
+  and existing installations keep their database.
 - The binary carries the web app's files and page templates, so updating Koel is copying one file. It sends the
   files compressed, and browsers keep them until the next update.
 - Browsers keep covers, avatars and other images Koel stores, instead of checking each one with the server again.

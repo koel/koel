@@ -10,8 +10,6 @@ install.
 ## Requirements
 
 * Linux or macOS, on x86-64 (`amd64`) or ARM (`arm64`)
-* A database: SQLite, MySQL, MariaDB or PostgreSQL. With MySQL, MariaDB or PostgreSQL, the database's own command line
-  tool (`mysql` or `psql`) must be installed too, as Koel uses it to create the tables. SQLite needs nothing.
 * [FFmpeg](../usage/ffmpeg), for transcoding and a few other features. Optional, but recommended.
 * A recent version of Chrome, Firefox, Safari or Edge to use Koel
 
@@ -27,16 +25,15 @@ install.
    cd koel-v11.0.0-linux-amd64
    ```
 
-3. With MySQL, MariaDB or PostgreSQL, create an empty database and a user for Koel.
-4. Run the installer and answer its questions:
+3. Run the installer:
 
    ```bash
    ./koel koel:init
    ```
 
-   It creates the `.env` file, sets up the database and its tables, creates an admin account, asks for your
+   It creates the `.env` file and an SQLite database, creates an admin account, asks for your
    [media folder](../usage/music-discovery), and installs the [scheduler](../cli-commands#command-scheduling).
-5. Start Koel:
+4. Start Koel:
 
    ```bash
    ./koel serve
@@ -54,8 +51,24 @@ xattr -dr com.apple.quarantine .
 :::
 
 ::: tip Keep Koel in its folder
-Koel keeps its `.env` file and its `storage/` folder in the folder you run it in. Always run `./koel` from there.
+Koel keeps its `.env` file, its `database/` folder and its `storage/` folder in the folder you run it in. Always run
+`./koel` from there.
 :::
+
+### Use Another Database
+
+Koel keeps its data in `database/koel.sqlite`, unless you choose MySQL, MariaDB or PostgreSQL. For one of those, install
+its command line tool (`mysql` or `psql`), which Koel uses to create the tables. Create an empty database and a user for
+Koel, then name the database when you run the installer in step 3. It asks for the rest:
+
+```bash
+DB_CONNECTION=mysql ./koel koel:init # or mariadb, or pgsql
+```
+
+This is for new installations. It doesn't move the data of an existing one.
+
+Keep the SQLite file on a local disk, as [the mode Koel uses it in](https://www.sqlite.org/wal.html) needs one.
+Your music can be on one.
 
 ## Configuration
 
@@ -155,7 +168,8 @@ location / {
 ## Upgrade
 
 :::danger Back up your database
-Always back up your database before upgrading.
+Always back up your database before upgrading. With SQLite, stop Koel first, then copy `database/koel.sqlite`, together
+with `koel.sqlite-wal` and `koel.sqlite-shm` if they are there.
 :::
 
 1. Download and extract the new archive.

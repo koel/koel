@@ -29,13 +29,15 @@ pnpm install && pnpm run build
 go build -o koel .
 ```
 
-Copy `koel` to an empty folder on your server, then run it there. With MySQL, MariaDB or PostgreSQL, create an empty
-database first. Creating the tables needs your database's own command, `mysql` or `psql`. SQLite needs neither.
+Copy `koel` to an empty folder on your server, then run it there:
 
 ```bash
-./koel koel:init # creates .env and the tables
+./koel koel:init # creates .env and the database
 ./koel serve
 ```
+
+Koel keeps its data in an SQLite file, so there's no database to set up. To use MySQL, MariaDB or PostgreSQL instead,
+see [Use another database](docs/guide/getting-started.md#use-another-database).
 
 Coming from PHP Koel? See [Moving from PHP Koel](MIGRATE.md). To learn how to use and configure Koel, head over to the
 [Official Documentation](https://docs.koel.dev). Its installation and upgrade guides are for PHP Koel.
