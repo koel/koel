@@ -44,11 +44,11 @@ func TestKoelVariablesSpellOutAPostgresConnection(t *testing.T) {
 func TestMariaDBIsToldApartFromMySQL(t *testing.T) {
 	env := config.NewEnv(nil)
 
-	if got := ConnectionURL("mariadb", env); got != "mariadb://forge:@127.0.0.1:3306/forge" {
+	if got := ConnectionURL("mariadb", env); got != "mariadb://koel:@127.0.0.1:3306/koel" {
 		t.Errorf("the MariaDB connection is %s", got)
 	}
 
-	if got := ConnectionURL("mysql", env); got != "mysql://forge:@127.0.0.1:3306/forge" {
+	if got := ConnectionURL("mysql", env); got != "mysql://koel:@127.0.0.1:3306/koel" {
 		t.Errorf("the MySQL connection is %s", got)
 	}
 }

@@ -188,9 +188,9 @@ func dialThroughSocket(socket string) {
 func serverURL(scheme string, defaultPort int, env *config.Env) *url.URL {
 	return &url.URL{
 		Scheme: scheme,
-		User:   url.UserPassword(env.String("DB_USERNAME", "forge"), env.String("DB_PASSWORD", "")),
+		User:   url.UserPassword(env.String("DB_USERNAME", "koel"), env.String("DB_PASSWORD", "")),
 		Host:   net.JoinHostPort(env.String("DB_HOST", "127.0.0.1"), strconv.Itoa(env.Int("DB_PORT", defaultPort))),
-		Path:   "/" + env.String("DB_DATABASE", "forge"),
+		Path:   "/" + env.String("DB_DATABASE", "koel"),
 	}
 }
 
