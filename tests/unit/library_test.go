@@ -131,6 +131,17 @@ func TestAMissingOrEmptyCoverDeletesNothing(t *testing.T) {
 	client.Disk("images").AssertExists("cover.webp")
 }
 
+func TestEmptyImageNamesAreSkippedWhenDeleting(t *testing.T) {
+	client := imagesClient(t)
+	putImages(t, client, "cover.webp", "other.webp")
+
+	if err := images.Delete(client.Context(), "", "cover.webp", ""); err != nil {
+		t.Fatal(err)
+	}
+
+	client.Disk("images").AssertMissing("cover.webp").AssertExists("other.webp")
+}
+
 func TestAnImageThatIsTooWideOrTooTallIsRefused(t *testing.T) {
 	client := imagesClient(t)
 
