@@ -54,6 +54,7 @@ use App\Http\Controllers\API\FetchSongPlayUrlController;
 use App\Http\Controllers\API\FetchSongsByIdsController;
 use App\Http\Controllers\API\FetchSongsForQueueController;
 use App\Http\Controllers\API\FetchSongsToQueueByGenreController;
+use App\Http\Controllers\API\FetchSongsToQueueByTagController;
 use App\Http\Controllers\API\FetchSongWaveformController;
 use App\Http\Controllers\API\ForgotPasswordController;
 use App\Http\Controllers\API\GenreController;
@@ -283,13 +284,14 @@ Route::prefix('api')
             Route::post('tags/shared', FetchSharedTagsController::class);
             Route::put('tags/assignments', UpdateTaggableTagsController::class);
             Route::get('tags/{tag}/songs', PaginateSongsByTagController::class);
+            Route::get('tags/{tag}/songs/queue', FetchSongsToQueueByTagController::class);
             Route::get('tags/{tag}/albums', PaginateAlbumsByTagController::class);
             Route::get('tags/{tag}/artists', PaginateArtistsByTagController::class);
             Route::get('tags/{tag}/podcasts', PaginatePodcastsByTagController::class)->middleware('podcasts.enabled');
             Route::get('tags/{tag}/radio-stations', PaginateRadioStationsByTagController::class)->middleware(
                 'radio.enabled',
             );
-            Route::apiResource('tags', TagController::class)->only(['index', 'update', 'destroy']);
+            Route::apiResource('tags', TagController::class)->only(['index', 'show', 'update', 'destroy']);
 
             Route::apiResource('users', UserController::class)->except('show');
 

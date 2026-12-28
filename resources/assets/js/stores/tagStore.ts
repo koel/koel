@@ -8,6 +8,11 @@ import { artistStore } from '@/stores/artistStore'
 import { playableStore, type SongListCursorPaginateParams } from '@/stores/playableStore'
 import { radioStationStore } from '@/stores/radioStationStore'
 
+export interface TagWithSongsSummary extends Tag {
+  song_count: number
+  length: number
+}
+
 const taggableTypes = {
   songs: 'playable',
   albums: 'album',
@@ -45,6 +50,16 @@ export const tagStore = {
   async updateTaggableTags(taggables: Taggable[], added: Tag['name'][], removed: Tag['name'][]) {
     this.init(await http.put<Tag[]>('tags/assignments', { ...identify(taggables), add: added, remove: removed }))
     eventBus.emit('TAGS_UPDATED')
+  },
+
+  async fetchOne(id: Tag['id']) {
+    return await http.get<TagWithSongsSummary>(`tags/${id}`)
+  },
+
+  async fetchSongsToQueue(id: Tag['id'], random = false, limit = 500) {
+    const query = new URLSearchParams({ limit: String(limit), random: String(random) })
+
+    return playableStore.syncWithVault(await http.get<Song[]>(`tags/${id}/songs/queue?${query}`)) as Song[]
   },
 
   async paginateSongs(id: Tag['id'], params: SongListCursorPaginateParams) {

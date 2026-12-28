@@ -7,6 +7,7 @@ use App\Http\Requests\API\Tag\TagUpdateRequest;
 use App\Http\Resources\TagResource;
 use App\Models\Tag;
 use App\Models\User;
+use App\Repositories\SongRepository;
 use App\Repositories\TagRepository;
 use App\Services\TagService;
 use Illuminate\Contracts\Auth\Authenticatable;
@@ -23,6 +24,13 @@ class TagController extends Controller
     public function index()
     {
         return TagResource::collection($this->repository->getAllOwnedBy($this->user));
+    }
+
+    public function show(Tag $tag, SongRepository $songRepository)
+    {
+        $this->authorize('own', $tag);
+
+        return TagResource::make($tag)->withSongsSummary($songRepository->getTaggedSongsSummary($tag, $this->user));
     }
 
     public function update(Tag $tag, TagUpdateRequest $request)

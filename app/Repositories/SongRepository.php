@@ -26,6 +26,7 @@ use App\Values\SmartPlaylist\SmartPlaylistQueryModifier as QueryModifier;
 use App\Values\SmartPlaylist\SmartPlaylistRule as Rule;
 use App\Values\SmartPlaylist\SmartPlaylistRuleGroup as RuleGroup;
 use App\Values\SmartPlaylist\SmartPlaylistUserScopedRules as UserScopedRules;
+use App\Values\TaggedSongsSummary;
 use Illuminate\Contracts\Pagination\CursorPaginator;
 use Illuminate\Contracts\Pagination\Paginator;
 use Illuminate\Database\Eloquent\Builder;
@@ -316,6 +317,40 @@ class SongRepository extends Repository implements ScoutableRepository
             ->withUserContext(favoritesOnly: true)
             ->orderBy('favorites.position')
             ->get();
+    }
+
+    /** @return Collection<int, Song> */
+    public function getByTag(Tag $tag, int $limit, bool $random, User $user): Collection
+    {
+        if ($random) {
+            $ids = Song::query(type: PlayableType::SONG, user: $user)
+                ->select('songs.id')
+                ->accessible()
+                ->whereNotHidden()
+                ->whereIn('songs.id', $tag->songs()->newPivotQuery()->select('song_id'))
+                ->inRandomOrder()
+                ->limit($limit)
+                ->pluck('songs.id');
+
+            return $this->getMany($ids->all(), preserveOrder: true, scopedUser: $user);
+        }
+
+        return Song::query(type: PlayableType::SONG, user: $user)
+            ->withUserContext()
+            ->whereIn('songs.id', $tag->songs()->newPivotQuery()->select('song_id'))
+            ->orderBy('songs.title_sort')
+            ->orderBy('songs.id')
+            ->limit($limit)
+            ->get();
+    }
+
+    public function getTaggedSongsSummary(Tag $tag, User $user): TaggedSongsSummary
+    {
+        $songs = Song::query(type: PlayableType::SONG, user: $user)
+            ->accessible()
+            ->whereIn('songs.id', $tag->songs()->newPivotQuery()->select('song_id'));
+
+        return TaggedSongsSummary::make((clone $songs)->count(), (float) $songs->sum('songs.length'));
     }
 
     public function paginateByTag(

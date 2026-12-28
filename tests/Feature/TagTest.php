@@ -162,6 +162,36 @@ class TagTest extends TestCase
     }
 
     #[Test]
+    public function showTheCountAndLengthOfTaggedSongs(): void
+    {
+        $tag = Tag::factory()->createOne();
+        $tag->songs()->attach(Song::factory()->count(2)->create(['length' => 30]));
+        Song::factory()->createOne(['length' => 60]);
+
+        $this->getAs("api/tags/{$tag->id}", $tag->user)->assertJsonPath('song_count', 2)->assertJsonPath('length', 60);
+    }
+
+    #[Test]
+    public function queueTaggedSongs(): void
+    {
+        $tag = Tag::factory()->createOne();
+        $tag->songs()->attach(Song::factory()->createMany(3));
+        Song::factory()->createOne();
+
+        $this->getAs("api/tags/{$tag->id}/songs/queue?limit=2&random=false", $tag->user)->assertJsonCount(2);
+        $this->getAs("api/tags/{$tag->id}/songs/queue?limit=500&random=true", $tag->user)->assertJsonCount(3);
+    }
+
+    #[Test]
+    public function refuseShowingOrQueueingSomeoneElsesTag(): void
+    {
+        $tag = Tag::factory()->createOne();
+
+        $this->getAs("api/tags/{$tag->id}", create_user())->assertForbidden();
+        $this->getAs("api/tags/{$tag->id}/songs/queue?limit=500", create_user())->assertForbidden();
+    }
+
+    #[Test]
     public function sortTaggedSongs(): void
     {
         $tag = Tag::factory()->createOne();
