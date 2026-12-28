@@ -1,6 +1,7 @@
 import { reactive, ref } from 'vue'
 import { http } from '@/services/http'
 import { lastWriteWins } from '@/utils/lastWriteWins'
+import { forceReloadWindow } from '@/utils/helpers'
 
 export const defaultPreferences: UserPreferences = {
   volume: 7,
@@ -134,7 +135,7 @@ const preferenceStore = {
     const saved = await preferenceSavers.get(key)!(value)
 
     if (saved && key === 'include_public_media') {
-      window.location.reload()
+      forceReloadWindow()
     }
   },
 

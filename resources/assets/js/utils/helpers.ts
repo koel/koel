@@ -139,13 +139,15 @@ let leavingOnPurpose = false
 
 export const isLeavingOnPurpose = () => leavingOnPurpose
 
-const withoutHash = (url: string) => new URL(url, location.href).href.split('#')[0]
+const withoutHash = (url: string) => url.split('#')[0]
+
+const isFragmentNavigation = (url: string) => url.includes('#') && withoutHash(url) === withoutHash(location.href)
 
 /**
  * Go to another page without asking "Leave site?" first.
  */
-export const leaveTo = (url: string) => {
-  leavingOnPurpose = withoutHash(url) !== withoutHash(location.href)
+export const navigateToUrl = (url: string) => {
+  leavingOnPurpose = !isFragmentNavigation(new URL(url, location.href).href)
   location.assign(url)
 }
 

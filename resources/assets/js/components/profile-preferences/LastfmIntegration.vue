@@ -72,6 +72,12 @@ const { name: appName } = useBranding()
 
 const connected = computed(() => Boolean(currentUser.value.preferences.lastfm_session_key))
 
+const reloadOnceConnected = (event: MessageEvent) => {
+  if (event.origin === window.location.origin && event.data === 'lastfm-connected') {
+    forceReloadWindow()
+  }
+}
+
 /**
  * Connect the current user to Last.fm.
  * This method opens a new window.
@@ -79,6 +85,7 @@ const connected = computed(() => Boolean(currentUser.value.preferences.lastfm_se
  * The window is opened before the request so that popup blockers don't stop it.
  */
 const connect = async () => {
+  window.addEventListener('message', reloadOnceConnected)
   const popup = window.open('', '_blank', 'toolbar=no,titlebar=no,location=no,width=1024,height=640')
   const { url } = await http.get<{ url: string }>('lastfm/authorization-url')
   popup?.location.assign(url)

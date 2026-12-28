@@ -1,7 +1,7 @@
 import { http } from '@/services/http'
 import { userStore } from '@/stores/userStore'
 import { useLocalStorage } from '@/composables/useLocalStorage'
-import { leaveTo, merge, use } from '@/utils/helpers'
+import { merge, navigateToUrl, use } from '@/utils/helpers'
 
 /**
  * An `avatar` of `undefined` leaves the current avatar untouched, whereas `null` removes it
@@ -104,6 +104,6 @@ export const authService = {
   maybeRedirect: () =>
     use(lsGet<string | null>(REDIRECT_KEY), url => {
       lsRemove(REDIRECT_KEY)
-      leaveTo(url)
+      navigateToUrl(url)
     }),
 }

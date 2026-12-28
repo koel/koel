@@ -7,9 +7,11 @@ import {
   flattenParams,
   gravatar,
   hasVisibleText,
+  isLeavingOnPurpose,
   limitBy,
   merge,
   moveItemsInList,
+  navigateToUrl,
   use,
 } from './helpers'
 
@@ -168,5 +170,18 @@ describe('helpers utils', () => {
     ['<p>&nbsp;</p>', false],
   ])('hasVisibleText() for %j returns %s', (html, expected) => {
     expect(hasVisibleText(html)).toBe(expected)
+  })
+
+  it.each([
+    ['/songs', true],
+    ['#/songs', false],
+  ])('navigateToUrl(%j) marks leaving on purpose: %s', (url, expected) => {
+    navigateToUrl(url)
+    expect(isLeavingOnPurpose()).toBe(expected)
+  })
+
+  it('marks leaving on purpose when navigating to the current URL', () => {
+    navigateToUrl(window.location.href.split('#')[0])
+    expect(isLeavingOnPurpose()).toBe(true)
   })
 })
