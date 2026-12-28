@@ -121,9 +121,8 @@ To tag something, right-click it and choose "Tags…". Type a tag and press Ente
 Click × on a tag to remove it. With several items selected, the dialog shows the tags they all share, and your changes
 apply to all of them.
 
-Click "Tags" in the navigation bar to see all your tags, then click one to see what you tagged with it. Right-click a tag
-to rename or delete it. Renaming a tag to the name of another of your tags merges the two. A tag with nothing left
-on it is deleted.
+Click "Tags" in the navigation bar to see your tags. Right-click a tag to rename or delete it. Renaming a tag to the
+name of another of your tags merges the two.
 
 Searching for a tag's name also finds what you tagged with it. You can also use tags in [smart playlists](./playlists).
 
