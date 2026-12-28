@@ -60,10 +60,14 @@ describe('lastfmIntegration.vue', () => {
     h.mock(window, 'open').mockReturnValue({ location: { assign: vi.fn() } } as unknown as Window)
     h.mock(http, 'get').mockResolvedValue({ url: 'https://www.last.fm/api/auth/?api_key=foo' })
 
+    const { unmount } = h.render(Component)
+    await h.user.click(await screen.findByRole('button', { name: 'Reconnect' }))
+    unmount()
+
     h.render(Component)
     await h.user.click(await screen.findByRole('button', { name: 'Reconnect' }))
     window.dispatchEvent(new MessageEvent('message', { data: 'lastfm-connected', origin: window.location.origin }))
 
-    expect(forceReloadWindow).toHaveBeenCalled()
+    expect(forceReloadWindow).toHaveBeenCalledOnce()
   })
 })

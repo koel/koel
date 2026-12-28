@@ -51,13 +51,22 @@
   </SettingGroup>
 </template>
 
+<script lang="ts">
+import { forceReloadWindow } from '@/utils/helpers'
+
+const reloadOnceConnected = (event: MessageEvent) => {
+  if (event.origin === window.location.origin && event.data === 'lastfm-connected') {
+    forceReloadWindow()
+  }
+}
+</script>
+
 <script lang="ts" setup>
 import { faLastfm } from '@fortawesome/free-brands-svg-icons'
 import { computed, defineAsyncComponent } from 'vue'
 import { http } from '@/services/http'
 import { useAuthorization } from '@/composables/useAuthorization'
 import { useThirdPartyServices } from '@/composables/useThirdPartyServices'
-import { forceReloadWindow } from '@/utils/helpers'
 import { usePolicies } from '@/composables/usePolicies'
 import { useBranding } from '@/composables/useBranding'
 
@@ -71,12 +80,6 @@ const { useLastfm } = useThirdPartyServices()
 const { name: appName } = useBranding()
 
 const connected = computed(() => Boolean(currentUser.value.preferences.lastfm_session_key))
-
-const reloadOnceConnected = (event: MessageEvent) => {
-  if (event.origin === window.location.origin && event.data === 'lastfm-connected') {
-    forceReloadWindow()
-  }
-}
 
 /**
  * Connect the current user to Last.fm.
