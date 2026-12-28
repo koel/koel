@@ -178,7 +178,7 @@ func TestAnUnusableSQLiteFileStopsTheInstallation(t *testing.T) {
 	for path, message := range map[string]string{
 		filepath.Join(t.TempDir(), "unmounted", "koel.sqlite"): "does not exist",
 		t.TempDir(): "is a folder",
-		executable:  "koel program itself",
+		executable:  "is the koel program",
 	} {
 		install := newInstallation(t, map[string]string{}, "")
 		install.useSQLiteFile(path)

@@ -28,7 +28,7 @@ func absoluteSQLitePath(ctx context.Context, path string) (string, error) {
 	return filepath.Abs(filepath.Join(config.From(ctx).App.BasePath, path))
 }
 
-// createSQLiteFile makes a new file readable by its owner only, and leaves an existing one as it is.
+// createSQLiteFile leaves an existing file alone.
 func createSQLiteFile(ctx context.Context, path string) error {
 	if err := prepareSQLiteFolder(ctx, path); err != nil {
 		return err
@@ -47,8 +47,7 @@ func createSQLiteFile(ctx context.Context, path string) error {
 	return file.Close()
 }
 
-// prepareSQLiteFolder creates only Koel's own folder, since any other one that's missing may be on a drive that isn't
-// mounted.
+// prepareSQLiteFolder creates only Koel's own folder: any other may be on an unmounted drive.
 func prepareSQLiteFolder(ctx context.Context, path string) error {
 	absolutePath, err := absoluteSQLitePath(ctx, path)
 	if err != nil {
@@ -63,7 +62,7 @@ func prepareSQLiteFolder(ctx context.Context, path string) error {
 	}
 
 	if info, err := os.Stat(folder); err != nil || !info.IsDir() {
-		return fmt.Errorf("the folder of the SQLite database, %s, does not exist or is not readable", folder)
+		return fmt.Errorf("the SQLite folder %s does not exist or is not readable", folder)
 	}
 
 	return checkSQLiteFile(absolutePath)
@@ -80,7 +79,7 @@ func checkSQLiteFile(path string) error {
 	}
 
 	if file.IsDir() {
-		return fmt.Errorf("the SQLite database, %s, is a folder", path)
+		return fmt.Errorf("the SQLite path %s is a folder", path)
 	}
 
 	executable, err := os.Executable()
@@ -94,7 +93,7 @@ func checkSQLiteFile(path string) error {
 	}
 
 	if os.SameFile(file, program) {
-		return fmt.Errorf("the SQLite database, %s, is the koel program itself; set DB_DATABASE to another file", path)
+		return fmt.Errorf("the SQLite path %s is the koel program; set DB_DATABASE to another file", path)
 	}
 
 	return nil

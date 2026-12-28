@@ -111,7 +111,7 @@ func createEnvFile(ctx context.Context) (bool, error) {
 	return true, support.SetEnvVariables(envPath(ctx), databaseVariablesOfProcess())
 }
 
-// databaseVariablesOfProcess go into a new .env, so Koel doesn't start on another database in a shell without them.
+// databaseVariablesOfProcess are saved to a new .env, so later commands use the same database.
 func databaseVariablesOfProcess() []support.EnvVariable {
 	var variables []support.EnvVariable
 	for _, name := range koelconfig.ConnectionVariables {

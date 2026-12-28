@@ -30,7 +30,7 @@ const (
 	sqliteFilePrefix = "sqlite::memory:?file="
 )
 
-// ConnectionVariables describe the database that DB_CONNECTION names.
+// ConnectionVariables are the database settings besides DB_CONNECTION.
 var ConnectionVariables = []string{
 	"DATABASE_URL", "DB_URL", "DB_HOST", "DB_PORT", "DB_DATABASE", "DB_USERNAME", "DB_PASSWORD", "DB_SOCKET",
 	"MYSQL_ATTR_SSL_CA",
@@ -74,7 +74,7 @@ func sqliteFileURL(connectionURL string) string {
 	return sqliteFilePrefix + connectionURL
 }
 
-// SQLiteFile is the path of the connection's SQLite file, and empty for any other database.
+// SQLiteFile is empty for any other database.
 func SQLiteFile(connectionURL string) string {
 	wrapped, isFile := strings.CutPrefix(connectionURL, sqliteFilePrefix+"sqlite:")
 	path, _, _ := strings.Cut(strings.TrimPrefix(wrapped, "//"), "?")
@@ -85,7 +85,7 @@ func SQLiteFile(connectionURL string) string {
 	return path
 }
 
-// defaultConnection stays MySQL for an installation that describes its database without DB_CONNECTION.
+// defaultConnection is MySQL when other database settings are present, as it was before SQLite became the default.
 func defaultConnection(env *config.Env) string {
 	for _, name := range ConnectionVariables {
 		if _, ok := env.Lookup(name); ok {
