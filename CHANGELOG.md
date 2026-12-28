@@ -58,6 +58,8 @@ What Koel in Go does better than PHP Koel, for the release notes. Setup changes 
   took several seconds.
 - `koel koel:watch` watches the media folder and keeps the library in step, with nothing else to install. It
   replaces the `inotifywait` setup.
+- Scans read only the tags of each file instead of the whole file, so a first scan reads far less from the disk, most
+  noticeably on network drives. Uploads of songs you already have are still caught.
 - Scans on SQLite are much faster, as SQLite no longer waits for the disk after each change.
 - Uploads are refused while the media folder is missing, or empty although the library has songs in it, as a drive that
   isn't mounted looks like that.

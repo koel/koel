@@ -271,13 +271,18 @@ func TestAnAlbumArtistTaggedWithASpaceIsRead(t *testing.T) {
 	}
 }
 
-func TestTheFileIsHashedWithXXH128(t *testing.T) {
+func TestAnUploadedFileIsHashedWithXXH128(t *testing.T) {
 	path := generated(t, "song.flac", "title", "Track")
 	contents, _ := os.ReadFile(path)
 	sum := xxh3.Hash128(contents).Bytes()
 
-	if hash := read(t, path).Hash; hash != fmt.Sprintf("%x", sum[:]) {
-		t.Errorf("the hash is %s", hash)
+	info, err := ReadUploadedFile(path, "song.flac")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if *info.Hash != fmt.Sprintf("%x", sum[:]) {
+		t.Errorf("the hash is %s", *info.Hash)
 	}
 }
 

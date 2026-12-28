@@ -256,6 +256,19 @@ func scannedSongValues(info ScanInformation, keeps func(enums.ScanTag) bool, exi
 	return values
 }
 
+// StoreMissingHash hashes the file of a song that a scan added.
+func StoreMissingHash(ctx context.Context, song *models.Song) error {
+	hash, err := hashFile(song.Path)
+	if err != nil {
+		return err
+	}
+
+	song.Hash = &hash
+	_, err = model.Query[models.Song]().WhereEq("id", song.ID).Update(ctx, map[string]any{"hash": hash})
+
+	return err
+}
+
 func writeScannedSong(
 	ctx context.Context,
 	existing *models.Song,
@@ -285,7 +298,7 @@ func writeScannedSong(
 		Year:         info.Year,
 		MBID:         info.MBID,
 		FileSize:     &info.FileSize,
-		Hash:         &info.Hash,
+		Hash:         info.Hash,
 		ArtistID:     new(values["artist_id"].(string)),
 		ArtistName:   new(values["artist_name"].(string)),
 		AlbumID:      new(values["album_id"].(string)),

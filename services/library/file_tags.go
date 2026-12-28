@@ -63,19 +63,34 @@ type ScanInformation struct {
 	Cover           []byte
 	Path            string
 	Storage         enums.SongStorageType
-	Hash            string
+	Hash            *string
 	Mtime           int64
 	MimeType        string
 	FileSize        int64
 }
 
-// ReadFile reads a media file's tags and properties with TagLib.
+// ReadFile reads a media file's tags and properties with TagLib. It doesn't hash the file.
 func ReadFile(path string) (ScanInformation, error) {
-	return ReadUploadedFile(path, filepath.Base(path))
+	return readTaggedFile(path, filepath.Base(path))
 }
 
-// ReadUploadedFile titles an untagged file by the name its uploader gave it.
+// ReadUploadedFile titles an untagged file by the name its uploader gave it, and hashes it.
 func ReadUploadedFile(path, name string) (ScanInformation, error) {
+	info, err := readTaggedFile(path, name)
+	if err != nil {
+		return ScanInformation{}, err
+	}
+
+	hash, err := hashFile(path)
+	if err != nil {
+		return ScanInformation{}, err
+	}
+	info.Hash = &hash
+
+	return info, nil
+}
+
+func readTaggedFile(path, name string) (ScanInformation, error) {
 	file, err := taglib.OpenReadOnly(path)
 	if err != nil {
 		return ScanInformation{}, fmt.Errorf("unreadable media file: %w", err)
@@ -88,11 +103,6 @@ func ReadUploadedFile(path, name string) (ScanInformation, error) {
 	}
 
 	stat, err := os.Stat(path)
-	if err != nil {
-		return ScanInformation{}, err
-	}
-
-	hash, err := hashFile(path)
 	if err != nil {
 		return ScanInformation{}, err
 	}
@@ -116,7 +126,6 @@ func ReadUploadedFile(path, name string) (ScanInformation, error) {
 		Genre:           support.FixTag(tags.text("GENRE")),
 		Length:          properties.Length.Seconds(),
 		Path:            path,
-		Hash:            hash,
 		Mtime:           stat.ModTime().Unix(),
 		MimeType:        mimeTypeOf(file.Format()),
 		FileSize:        stat.Size(),
