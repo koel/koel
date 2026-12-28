@@ -123,6 +123,7 @@ export const tagStore = {
 
   pointSmartPlaylistRulesToTag(from: Tag, to: Tag) {
     playlistStore.state.playlists
+      .filter(playlist => playlist.is_smart)
       .flatMap(playlist => playlist.rules)
       .flatMap(group => group.rules)
       .filter(rule => rule.model.name === 'tag')

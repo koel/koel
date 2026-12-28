@@ -156,13 +156,13 @@ describe('tagStore', () => {
       value: [tag.id],
     }
     const playlist = h.factory('playlist').make({ is_smart: true, rules: [{ id: crypto.randomUUID(), rules: [rule] }] })
-    playlistStore.init([playlist])
+    playlistStore.init([h.factory('playlist').make({ rules: null as any }), playlist])
     h.mock(http, 'put').mockResolvedValue(namesake)
     h.mock(http, 'get').mockResolvedValue([namesake])
 
     await tagStore.rename(tag, namesake.name)
 
-    expect(playlistStore.state.playlists[0].rules[0].rules[0].value).toEqual([namesake.id])
+    expect(playlist.rules[0].rules[0].value).toEqual([namesake.id])
   })
 
   it('deletes a tag', async () => {
