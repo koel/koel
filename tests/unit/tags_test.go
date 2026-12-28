@@ -1,7 +1,9 @@
 package unit_test
 
 import (
+	"fmt"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -137,6 +139,36 @@ func TestRenamingATagToAnotherOfTheUsersMovesEverythingOntoIt(t *testing.T) {
 	assertSameIDs(t, idsTagged[models.Artist](t, client, mellow, "artists"), []string{artist.ID})
 	assertSameIDs(t, idsTagged[models.Podcast](t, client, mellow, "podcasts"), []string{podcast.ID})
 	assertSameIDs(t, idsTagged[models.RadioStation](t, client, mellow, "radio_stations"), []string{station.ID})
+}
+
+func TestMergingTagsPointsTheUsersSmartPlaylistRulesAtTheRemainingTag(t *testing.T) {
+	client := tests.New(t)
+	user := client.Create(factories.User)
+	mellow := namedTag(client, user, "Mellow")
+	chill := namedTag(client, user, "Chill")
+	jazz := namedTag(client, user, "Jazz")
+	playlist := client.Create(factories.PlaylistOwnedBy(user), func(playlist *models.Playlist) {
+		playlist.StoredRules = new("[" + strings.Join([]string{
+			ruleGroup("tag", "is", fmt.Sprintf("[%q]", chill.ID)),
+			ruleGroup("tag", "is", fmt.Sprintf("[%q]", jazz.ID)),
+			ruleGroup("title", "is", fmt.Sprintf("[%q]", chill.ID)),
+		}, ",") + "]")
+	})
+
+	if _, err := tags.Rename(client.Context(), chill, "Mellow"); err != nil {
+		t.Fatal(err)
+	}
+
+	fresh, err := model.Fresh(client.Context(), &playlist)
+	if err != nil {
+		t.Fatal(err)
+	}
+	groups, _ := fresh.RuleGroups()
+	for i, want := range []string{mellow.ID, jazz.ID, chill.ID} {
+		if value := groups[i].Rules[0].Text(0); value != want {
+			t.Errorf("rule %d has %s, want %s", i, value, want)
+		}
+	}
 }
 
 func TestATagMayBeRenamedToTheSameNameInAnotherCase(t *testing.T) {

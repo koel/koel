@@ -3,6 +3,7 @@ package tags
 
 import (
 	"context"
+	"encoding/json/v2"
 	"strings"
 
 	"go.laravel.com/db"
@@ -11,6 +12,7 @@ import (
 	"app/enums"
 	"app/models"
 	"app/repositories"
+	"app/values"
 )
 
 // UpdateAssignments puts the added tags on every item and takes the removed ones off, creating the user's missing
@@ -77,8 +79,37 @@ func Rename(ctx context.Context, tag models.Tag, name string) (models.Tag, error
 			return err
 		}
 
+		if err := pointSmartPlaylistRules(ctx, tag, *namesake); err != nil {
+			return err
+		}
+
 		return model.Delete(ctx, &tag)
 	})
+}
+
+func pointSmartPlaylistRules(ctx context.Context, from, to models.Tag) error {
+	playlists, err := repositories.GetPlaylistsOwnedBy(ctx, models.User{ID: from.UserID})
+	if err != nil {
+		return err
+	}
+
+	for _, playlist := range playlists {
+		groups, ok := playlist.RuleGroups()
+		if !ok || !values.ReplaceTag(groups, from.ID, to.ID) {
+			continue
+		}
+
+		rules, err := json.Marshal(groups)
+		if err != nil {
+			return err
+		}
+
+		if err := model.Update(ctx, &playlist, db.Values{"rules": string(rules)}); err != nil {
+			return err
+		}
+	}
+
+	return nil
 }
 
 func moveItems[R any](ctx context.Context, from, to *models.Tag, relation string) error {
