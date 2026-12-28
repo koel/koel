@@ -290,6 +290,7 @@ func GetLeastPlayedSongs(ctx context.Context, viewer Viewer, limit int) ([]model
 // GetNewestEpisodes is the latest episodes of the podcasts the viewer subscribes to.
 func GetNewestEpisodes(ctx context.Context, viewer Viewer, limit int) ([]models.Song, error) {
 	return playablesWithDetails(viewer).
+		WhereNotNull("podcast_id").
 		WhereExists(subscriptionToPodcastOfSong(viewer.User)).
 		OrderByDesc("created_at").
 		Limit(limit).
