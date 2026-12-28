@@ -22,6 +22,7 @@ use Illuminate\Support\Str;
  * @see https://docs.lemonsqueezy.com/api/license-key-instances
  * @property LicenseMeta $meta
  * @property-read Carbon $activated_at
+ * @property ?Carbon $last_validated_at
  *
  * @method static LicenseFactory factory(...$parameters)
  */
@@ -37,6 +38,7 @@ class License extends Model
             'instance' => LicenseInstanceCast::class,
             'meta' => LicenseMetaCast::class,
             'expires_at' => 'datetime',
+            'last_validated_at' => 'datetime',
         ];
     }
 

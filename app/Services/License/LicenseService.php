@@ -25,6 +25,7 @@ use Throwable;
 class LicenseService implements LicenseServiceInterface
 {
     private const int UNKNOWN_STATUS_CACHE_TTL_IN_MINUTES = 15;
+    private const int GRACE_PERIOD_IN_DAYS = 30;
 
     private ?LicenseStatus $resolvedStatus = null;
 
@@ -123,7 +124,7 @@ class LicenseService implements LicenseServiceInterface
         } catch (Throwable $e) {
             Log::error($e);
 
-            return LicenseStatus::unknown($license);
+            return self::makeUnknownStatus($license);
         }
     }
 
@@ -138,6 +139,7 @@ class LicenseService implements LicenseServiceInterface
             'meta' => LicenseMeta::fromJson($body->meta),
             'created_at' => $body->license_key->created_at,
             'expires_at' => $body->license_key->expires_at,
+            'last_validated_at' => now(),
         ]);
     }
 
@@ -161,11 +163,18 @@ class LicenseService implements LicenseServiceInterface
      */
     private static function cacheUnknownStatus(License $license): LicenseStatus
     {
-        $status = LicenseStatus::unknown($license);
+        $status = self::makeUnknownStatus($license);
 
         Cache::put('license_status', $status, now()->addMinutes(self::UNKNOWN_STATUS_CACHE_TTL_IN_MINUTES));
 
         return $status;
+    }
+
+    private static function makeUnknownStatus(License $license): LicenseStatus
+    {
+        $withinGracePeriod = $license->last_validated_at?->isAfter(now()->subDays(self::GRACE_PERIOD_IN_DAYS));
+
+        return $withinGracePeriod ? LicenseStatus::valid($license) : LicenseStatus::unknown($license);
     }
 
     public function isPlus(): bool
