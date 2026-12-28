@@ -10,7 +10,8 @@ Koel v11 uses the database, media and `.env` of your Koel v10.
 
 1. Update your Koel v10 to v10.0.0, and run `php artisan migrate` there.
 2. Back up the database and `.env`.
-3. Stop v10: let its queue worker finish its jobs, then stop it, PHP-FPM and any `inotifywait` script.
+3. Stop v10: let its queue worker finish its jobs, then stop it, PHP-FPM and any `inotifywait` script, and
+   remove its `artisan schedule:run` cron line.
 4. [Download](./getting-started#installation) the `koel` binary and put it in v10's folder. Keep `APP_KEY` as it is.
 5. In that folder, as the user that will run Koel, run `./koel koel:init`. It updates the database and adds Koel's
    cron line.
@@ -34,6 +35,7 @@ Commands keep their names: `php artisan koel:scan` becomes `./koel koel:scan`.
 - **You use SQLite and want it to wait for the disk after each change**, as v10 did: set
   `DATABASE_URL=sqlite:/path/to/koel.sqlite?_synchronous=FULL`. Scans are slower then.
 - **You use Microsoft SQL Server:** Koel doesn't support it.
+- **You used the log viewer at `/log-viewer`:** it's gone. The log is in `storage/logs`.
 - **You go back to v10:** restore the backup.
 
 ## What's New

@@ -6,7 +6,8 @@ Koel in Go uses PHP Koel's database, media and `.env`.
 
 1. Update PHP Koel to v10.0.0 and run `php artisan migrate`.
 2. Back up the database and `.env`.
-3. Stop PHP Koel: let its queue worker finish its jobs, then stop it, PHP-FPM and any `inotifywait` script.
+3. Stop PHP Koel: let its queue worker finish its jobs, then stop it, PHP-FPM and any `inotifywait` script, and
+   remove its `artisan schedule:run` cron line.
 4. Put the `koel` binary in PHP Koel's folder. Keep `APP_KEY` as it is.
 5. In that folder, as the user that will run Koel, run `./koel koel:init`. It updates the database and adds Koel's
    cron line.
@@ -46,6 +47,7 @@ Commands keep their names: `php artisan koel:scan` becomes `./koel koel:scan`.
   `DATABASE_URL=sqlite:/path/to/koel.sqlite?_synchronous=FULL`. Scans are slower then.
 - **You install a new Koel on MySQL, MariaDB or PostgreSQL:** `mysql` or `psql` must be installed, to create the tables.
 - **You use Microsoft SQL Server:** Koel doesn't support it.
+- **You used the log viewer at `/log-viewer`:** it's gone. The log is in `storage/logs`.
 - **You go back to PHP Koel:** restore the backup.
 
 ## Updating
