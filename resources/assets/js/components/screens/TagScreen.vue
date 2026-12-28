@@ -2,7 +2,10 @@
   <ScreenBase>
     <template #header>
       <ScreenHeader layout="collapsed">
-        {{ tag?.name }}
+        <template v-if="tag">
+          <span class="font-thin">Tag:</span>
+          {{ tag.name }}
+        </template>
 
         <template v-if="tag" #controls>
           <Btn variant="ghost" @click="requestContextMenu">
