@@ -109,6 +109,8 @@ import (
 	"app/http/handlers/tagalbums"
 	"app/http/handlers/tagartists"
 	"app/http/handlers/tagassignments"
+	"app/http/handlers/tagpodcasts"
+	"app/http/handlers/tagradiostations"
 	"app/http/handlers/tags"
 	"app/http/handlers/tagsongs"
 	"app/http/handlers/themes"
@@ -369,6 +371,8 @@ func tagRoutes(route *routing.Router) {
 	route.Get("/tags/{tag}/songs", tagsongs.Index)
 	route.Get("/tags/{tag}/albums", tagalbums.Index)
 	route.Get("/tags/{tag}/artists", tagartists.Index)
+	route.Get("/tags/{tag}/podcasts", tagpodcasts.Index).Middleware(middleware.PodcastsEnabled)
+	route.Get("/tags/{tag}/radio-stations", tagradiostations.Index).Middleware(middleware.RadioEnabled)
 	route.Resource("tags", routing.Resource{
 		Index:   tags.Index,
 		Update:  tags.Update,

@@ -114,14 +114,15 @@ To bring a song back, right-click it and choose "Unhide," or unhide it in Settin
 
 ## Tagging
 
-Tags are your own labels for songs, albums, and artists, like "Road Trip" or "Rainy Day." Only you can see your tags.
+Tags are your own labels for songs, albums, artists, podcasts, and radio stations, like "Road Trip" or "Rainy Day."
+Only you can see your tags.
 
 To tag something, right-click it and choose "Tags…". Type a tag and press Enter, or pick one of your existing tags.
 Click × on a tag to remove it. With several items selected, the dialog shows the tags they all share, and your changes
 apply to all of them.
 
-Click "Tags" in the navigation bar to see all your tags, then click one to see its songs, albums, and artists. Right-click a
-tag to rename or delete it. Renaming a tag to the name of another of your tags merges the two. A tag with nothing left
+Click "Tags" in the navigation bar to see all your tags, then click one to see what you tagged with it. Right-click a tag
+to rename or delete it. Renaming a tag to the name of another of your tags merges the two. A tag with nothing left
 on it is deleted.
 
 Searching for a tag's name also finds what you tagged with it. You can also use tags in [smart playlists](./playlists).

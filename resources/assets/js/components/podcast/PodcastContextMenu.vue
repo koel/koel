@@ -9,6 +9,7 @@
     </template>
     <MenuItem @click="toggleFavorite">{{ podcast.favorite ? 'Undo Favorite' : 'Favorite' }}</MenuItem>
     <ContextMenuRatingItem :rateable="podcast" />
+    <ContextMenuTagsItem :taggables="[podcast]" />
     <MenuItem @click="visitWebsite">Visit Website</MenuItem>
     <Separator />
     <MenuItem @click="unsubscribe">Unsubscribe</MenuItem>
@@ -27,6 +28,7 @@ import { useMessageToaster } from '@/composables/useMessageToaster'
 import { usePlayCollection } from '@/composables/usePlayCollection'
 
 import ContextMenuRatingItem from '@/components/ui/context-menu/ContextMenuRatingItem.vue'
+import ContextMenuTagsItem from '@/components/ui/context-menu/ContextMenuTagsItem.vue'
 
 const props = defineProps<{ podcast: Podcast }>()
 const { podcast } = toRefs(props)

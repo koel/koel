@@ -13,7 +13,7 @@ import (
 
 // GetTagsOfUser is the user's tags by name, with their items counted.
 func GetTagsOfUser(ctx context.Context, user models.User) ([]models.Tag, error) {
-	return tagsOf(user).WithCount("songs", "albums", "artists").OrderBy("name").Get(ctx)
+	return tagsOf(user).WithCount("songs", "albums", "artists", "podcasts", "radio_stations").OrderBy("name").Get(ctx)
 }
 
 func GetTagsOfUserByNamesIgnoringCase(ctx context.Context, user models.User, names []string) ([]models.Tag, error) {
@@ -51,6 +51,10 @@ func GetTagsSharedByTaggables(ctx context.Context, user models.User, taggableTyp
 		tags = withEvery[models.Album](tags, "albums", ids)
 	case enums.TaggableArtist:
 		tags = withEvery[models.Artist](tags, "artists", ids)
+	case enums.TaggablePodcast:
+		tags = withEvery[models.Podcast](tags, "podcasts", ids)
+	case enums.TaggableRadioStation:
+		tags = withEvery[models.RadioStation](tags, "radio_stations", ids)
 	default:
 		tags = withEvery[models.Song](tags, "songs", ids)
 	}
@@ -71,6 +75,10 @@ func GetIDsOfTaggables(ctx context.Context, taggableType enums.TaggableType, ids
 		return filterIDs(ctx, model.Query[models.Album](), ids)
 	case enums.TaggableArtist:
 		return filterIDs(ctx, model.Query[models.Artist](), ids)
+	case enums.TaggablePodcast:
+		return filterIDs(ctx, model.Query[models.Podcast](), ids)
+	case enums.TaggableRadioStation:
+		return filterIDs(ctx, model.Query[models.RadioStation](), ids)
 	default:
 		return filterIDs(ctx, model.Query[models.Song]().WhereNull("podcast_id"), ids)
 	}
@@ -93,6 +101,39 @@ func PaginateArtistsWithTag(ctx context.Context, viewer Viewer, tag models.Tag, 
 	artists := artistsWithDetails(viewer).WhereRelationEq("tags", "id", tag.ID)
 
 	return paginateArtists(ctx, viewer, artists, artistSortKeys(viewer, SortArtistsByName, db.Asc), request)
+}
+
+// PaginatePodcastsWithTag is a page of the viewer's subscriptions to podcasts that carry the tag, by title.
+func PaginatePodcastsWithTag(ctx context.Context, viewer Viewer, tag models.Tag, request PageRequest) (Page[models.PodcastSubscription], error) {
+	podcasts := model.Query[models.Podcast]().WhereExists(subscriptionToPodcast(viewer.User)).WhereRelationEq("tags", "id", tag.ID)
+	byTitle := sortByColumn("title", db.Asc, func(podcast models.Podcast) any { return podcast.Title })
+
+	page, err := paginate(ctx, podcasts, []sortKey[models.Podcast]{byTitle}, func(podcast models.Podcast) any { return podcast.ID }, request, podcastsPerPage)
+	if err != nil {
+		return Page[models.PodcastSubscription]{}, err
+	}
+
+	subscriptions, err := subscriptionsInOrder(ctx, viewer, page.Items)
+	subscribed := Page[models.PodcastSubscription]{Items: subscriptions, PerPage: page.PerPage, NextCursor: page.NextCursor}
+	if page.Numbered != nil {
+		subscribed.Numbered = page.Numbered.Map(func(podcast models.Podcast) models.PodcastSubscription {
+			return models.PodcastSubscription{PodcastID: podcast.ID, Podcast: &podcast}
+		})
+	}
+
+	return subscribed, err
+}
+
+// PaginateRadioStationsWithTag is a page of the viewer's radio stations that carry the tag, by name.
+func PaginateRadioStationsWithTag(ctx context.Context, viewer Viewer, tag models.Tag, request PageRequest) (Page[models.RadioStation], error) {
+	stations := radioStationsWithDetails(viewer).WhereRelationEq("tags", "id", tag.ID)
+	byName := sortByColumn("name", db.Asc, func(station models.RadioStation) any { return station.Name })
+
+	return paginate(ctx, stations, []sortKey[models.RadioStation]{byName}, func(station models.RadioStation) any { return station.ID }, request, radioStationsPerPage)
+}
+
+func GetIDsOfTagsOfUser(ctx context.Context, user models.User) ([]string, error) {
+	return tagsOf(user).Pluck[string](ctx, "id")
 }
 
 func tagsOf(user models.User) *model.Builder[models.Tag] {
@@ -128,4 +169,38 @@ func withAnyTag[M any](tagIDs []string) func(*model.Builder[M]) *model.Builder[M
 			return tags.WhereIn("tags.id", tagIDs)
 		})
 	}
+}
+
+func GetPodcastsWithAnyTag(ctx context.Context, viewer Viewer, tagIDs []string, limit int) ([]models.PodcastSubscription, error) {
+	podcasts, err := model.Query[models.Podcast]().
+		WhereExists(subscriptionToPodcast(viewer.User)).
+		Scope(withAnyTag[models.Podcast](tagIDs)).
+		OrderBy("title").
+		Limit(limit).
+		Get(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	return subscriptionsInOrder(ctx, viewer, podcasts)
+}
+
+func GetRadioStationsWithAnyTag(ctx context.Context, viewer Viewer, tagIDs []string, limit int) ([]models.RadioStation, error) {
+	return radioStationsWithDetails(viewer).Scope(withAnyTag[models.RadioStation](tagIDs)).OrderBy("name").Limit(limit).Get(ctx)
+}
+
+// subscriptionsInOrder is the viewer's subscriptions to the podcasts, with the podcasts as the viewer sees them, in the
+// podcasts' order.
+func subscriptionsInOrder(ctx context.Context, viewer Viewer, podcasts []models.Podcast) ([]models.PodcastSubscription, error) {
+	ids := make([]string, len(podcasts))
+	for i, podcast := range podcasts {
+		ids[i] = podcast.ID
+	}
+
+	subscriptions, err := getByIDs(ctx, subscriptionsWithDetails(viewer), "podcast_id", ids)
+	slices.SortFunc(subscriptions, func(a, b models.PodcastSubscription) int {
+		return slices.Index(ids, a.PodcastID) - slices.Index(ids, b.PodcastID)
+	})
+
+	return subscriptions, err
 }

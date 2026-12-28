@@ -216,6 +216,22 @@ export const routes = [
     },
   },
   {
+    name: 'tags.podcasts',
+    path: '/tags/:id/podcasts',
+    screen: 'Tag.Podcasts',
+    constraints: {
+      id: ULID_REGEX,
+    },
+  },
+  {
+    name: 'tags.radio-stations',
+    path: '/tags/:id/radio-stations',
+    screen: 'Tag.RadioStations',
+    constraints: {
+      id: ULID_REGEX,
+    },
+  },
+  {
     name: 'podcasts.index',
     path: '/podcasts',
     screen: 'Podcasts',

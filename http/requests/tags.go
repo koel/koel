@@ -7,7 +7,7 @@ import (
 	"app/enums"
 )
 
-var taggableType = rule.In(enums.TaggablePlayable, enums.TaggableAlbum, enums.TaggableArtist)
+var taggableType = rule.In(enums.TaggablePlayable, enums.TaggableAlbum, enums.TaggableArtist, enums.TaggablePodcast, enums.TaggableRadioStation)
 
 type Taggables struct {
 	Type enums.TaggableType `json:"type"`

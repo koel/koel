@@ -23,7 +23,9 @@ func TestTheTagListHoldsTheUsersOwnTagsWithTheirItemsCounted(t *testing.T) {
 	client.Create(factories.Tag.For(user, "user").
 		AttachTo("songs", keysOf(songs)...).
 		AttachTo("albums", client.Create(factories.Album).ID).
-		AttachTo("artists", client.Create(factories.Artist).ID), func(tag *models.Tag) { tag.Name = "Alpha" })
+		AttachTo("artists", client.Create(factories.Artist).ID).
+		AttachTo("podcasts", client.Create(factories.Podcast).ID).
+		AttachTo("radio_stations", client.Create(factories.RadioStation).ID), func(tag *models.Tag) { tag.Name = "Alpha" })
 	tagNamed(client, user, "Beta")
 	client.Create(factories.Tag)
 
@@ -31,7 +33,7 @@ func TestTheTagListHoldsTheUsersOwnTagsWithTheirItemsCounted(t *testing.T) {
 		AssertOK().
 		AssertJSONCount("", 2).
 		AssertJSONPath("0.type", "tags").
-		AssertJSONPath("0.item_count", 4).
+		AssertJSONPath("0.item_count", 6).
 		AssertJSONPath("1.item_count", 0)
 }
 
@@ -69,6 +71,8 @@ func TestOnlyTheOwnerRenamesDeletesOrListsTheItemsOfATag(t *testing.T) {
 	client.GetJSON("/api/tags/" + tag.ID + "/songs").AssertForbidden()
 	client.GetJSON("/api/tags/" + tag.ID + "/albums").AssertForbidden()
 	client.GetJSON("/api/tags/" + tag.ID + "/artists").AssertForbidden()
+	client.GetJSON("/api/tags/" + tag.ID + "/podcasts").AssertForbidden()
+	client.GetJSON("/api/tags/" + tag.ID + "/radio-stations").AssertForbidden()
 
 	client.AssertDatabaseHas("tags", db.Values{"id": tag.ID, "name": "Chill"})
 }
@@ -97,6 +101,23 @@ func TestATagListsItsAlbumsAndArtistsPageByPage(t *testing.T) {
 
 	assertIDs(t, idsOf(albums.Data), album.ID)
 	assertIDs(t, idsOf(artists.Data), artist.ID)
+}
+
+func TestATagListsItsPodcastsAndRadioStationsPageByPage(t *testing.T) {
+	client := tests.New(t)
+	user := client.Create(factories.User)
+	subscription := client.Create(factories.PodcastSubscription.For(user, "user"))
+	client.Create(factories.PodcastSubscription.For(user, "user"))
+	station := client.Create(factories.RadioStation.For(user, "user"))
+	client.Create(factories.RadioStation.For(user, "user"))
+	tag := client.Create(factories.Tag.For(user, "user").AttachTo("podcasts", subscription.PodcastID).AttachTo("radio_stations", station.ID))
+	client = client.ActingAs(&user)
+
+	podcasts := client.GetJSON("/api/tags/" + tag.ID + "/podcasts?cursor=").AssertOK().JSON[listPage]()
+	stations := client.GetJSON("/api/tags/" + tag.ID + "/radio-stations?cursor=").AssertOK().JSON[listPage]()
+
+	assertIDs(t, idsOf(podcasts.Data), subscription.PodcastID)
+	assertIDs(t, idsOf(stations.Data), station.ID)
 }
 
 func TestATagsSongsArePaged(t *testing.T) {
@@ -180,6 +201,58 @@ func TestAnEditThatRemovesAnAlbumDeletesItsTags(t *testing.T) {
 	tag := client.Create(factories.Tag.AttachTo("albums", *song.AlbumID))
 
 	editSongs(client, map[string]any{"album_name": "New Album"}, song)
+
+	client.AssertModelMissing(&tag)
+}
+
+func TestPodcastsAndRadioStationsAreTagged(t *testing.T) {
+	client := tests.New(t)
+	user := client.Create(factories.User)
+	subscription := client.Create(factories.PodcastSubscription.For(user, "user"))
+	station := client.Create(factories.RadioStation.For(user, "user"))
+	client = client.ActingAs(&user)
+
+	client.PutJSON("/api/tags/assignments", map[string]any{"type": "podcast", "ids": []string{subscription.PodcastID}, "add": []string{"Chill"}}).AssertOK()
+	client.PutJSON("/api/tags/assignments", map[string]any{"type": "radio-station", "ids": []string{station.ID}, "add": []string{"Chill"}}).
+		AssertOK().
+		AssertJSONPath("0.item_count", 2)
+}
+
+func TestPodcastsAndRadioStationsTheUserMayNotAccessAreNotTagged(t *testing.T) {
+	client := tests.New(t)
+	user := client.Create(factories.User)
+	client = client.ActingAs(&user)
+
+	client.PutJSON("/api/tags/assignments", map[string]any{"type": "podcast", "ids": []string{client.Create(factories.Podcast).ID}, "add": []string{"Chill"}}).
+		AssertForbidden()
+	client.PutJSON("/api/tags/assignments", map[string]any{"type": "radio-station", "ids": []string{client.Create(factories.RadioStation).ID}, "add": []string{"Chill"}}).
+		AssertForbidden()
+
+	client.AssertDatabaseEmpty("tags")
+}
+
+func TestUnsubscribingFromAPodcastTakesTheUsersTagsOffIt(t *testing.T) {
+	client := tests.New(t)
+	queuetest.New(client)
+	user := client.Create(factories.User)
+	podcast := client.Create(factories.Podcast)
+	client.Create(factories.PodcastSubscription.For(user, "user").For(podcast, "podcast"))
+	tag := client.Create(factories.Tag.For(user, "user").AttachTo("podcasts", podcast.ID))
+	othersTag := client.Create(factories.Tag.AttachTo("podcasts", podcast.ID))
+
+	client.ActingAs(&user).DeleteJSON("/api/podcasts/"+podcast.ID+"/subscriptions", nil).AssertOK()
+
+	client.AssertModelMissing(&tag)
+	client.AssertDatabaseHas("podcast_tag", db.Values{"tag_id": othersTag.ID, "podcast_id": podcast.ID})
+}
+
+func TestDeletingARadioStationDeletesTheTagsLeftEmpty(t *testing.T) {
+	client := tests.New(t)
+	user := client.Create(factories.User)
+	station := client.Create(factories.RadioStation.For(user, "user"))
+	tag := client.Create(factories.Tag.AttachTo("radio_stations", station.ID))
+
+	client.ActingAs(&user).DeleteJSON("/api/radio/stations/"+station.ID, nil).AssertNoContent()
 
 	client.AssertModelMissing(&tag)
 }

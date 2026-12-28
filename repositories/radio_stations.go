@@ -8,6 +8,8 @@ import (
 	"app/models"
 )
 
+const radioStationsPerPage = 60
+
 func CountRadioStationsOfViewer(ctx context.Context, viewer Viewer) (int, error) {
 	return model.Query[models.RadioStation]().Scope(accessibleRadioStations(viewer)).Count(ctx)
 }

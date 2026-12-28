@@ -1,4 +1,4 @@
-// Package tags keeps the labels users put on songs, albums and artists.
+// Package tags keeps the labels users put on songs, albums, artists, podcasts and radio stations.
 package tags
 
 import (
@@ -69,6 +69,14 @@ func Rename(ctx context.Context, tag models.Tag, name string) (models.Tag, error
 			return err
 		}
 
+		if err := moveItems[models.Podcast](ctx, &tag, namesake, "podcasts"); err != nil {
+			return err
+		}
+
+		if err := moveItems[models.RadioStation](ctx, &tag, namesake, "radio_stations"); err != nil {
+			return err
+		}
+
 		return model.Delete(ctx, &tag)
 	})
 }
@@ -90,9 +98,29 @@ func Delete(ctx context.Context, tag models.Tag) error {
 
 // DeleteEmpty deletes the tags with nothing left on them.
 func DeleteEmpty(ctx context.Context) error {
-	_, err := model.Query[models.Tag]().DoesntHave("songs").DoesntHave("albums").DoesntHave("artists").Delete(ctx)
+	_, err := model.Query[models.Tag]().
+		DoesntHave("songs").
+		DoesntHave("albums").
+		DoesntHave("artists").
+		DoesntHave("podcasts").
+		DoesntHave("radio_stations").
+		Delete(ctx)
 
 	return err
+}
+
+// RemoveUserTagsFromPodcast takes the user's tags off the podcast, and deletes the ones left empty.
+func RemoveUserTagsFromPodcast(ctx context.Context, user models.User, podcastID string) error {
+	ids, err := repositories.GetIDsOfTagsOfUser(ctx, user)
+	if err != nil {
+		return err
+	}
+
+	if _, err := model.DetachFrom(ctx, &models.Podcast{ID: podcastID}, "tags", ids...); err != nil {
+		return err
+	}
+
+	return DeleteEmpty(ctx)
 }
 
 // Transfer puts the source album's or artist's tags on the target too.

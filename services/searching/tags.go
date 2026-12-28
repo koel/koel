@@ -12,8 +12,8 @@ import (
 
 const matchedTagLimit = 3
 
-// addTaggedItems puts the songs, albums and artists carrying the user's tags that best match the terms before the ones
-// found already, up to the excerpt's limit of each.
+// addTaggedItems puts the items carrying the user's tags that best match the terms before the ones found already, up to
+// the excerpt's limit of each kind.
 func addTaggedItems(ctx context.Context, viewer repositories.Viewer, terms string, excerpt *Excerpt) error {
 	tags, err := repositories.GetTagsOfUserMatching(ctx, viewer.User, terms)
 	if err != nil || len(tags) == 0 {
@@ -39,6 +39,18 @@ func addTaggedItems(ctx context.Context, viewer repositories.Viewer, terms strin
 		return err
 	}
 	excerpt.Artists = concatUnique(artists, excerpt.Artists, func(artist repositories.ArtistWithCover) string { return artist.ID })
+
+	podcasts, err := repositories.GetPodcastsWithAnyTag(ctx, viewer, tagIDs, excerptLimit)
+	if err != nil {
+		return err
+	}
+	excerpt.Podcasts = concatUnique(podcasts, excerpt.Podcasts, func(subscription models.PodcastSubscription) string { return subscription.PodcastID })
+
+	stations, err := repositories.GetRadioStationsWithAnyTag(ctx, viewer, tagIDs, excerptLimit)
+	if err != nil {
+		return err
+	}
+	excerpt.RadioStations = concatUnique(stations, excerpt.RadioStations, func(station models.RadioStation) string { return station.ID })
 
 	return nil
 }

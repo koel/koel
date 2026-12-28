@@ -325,7 +325,7 @@ type Playable = Song | Episode
 type Streamable = Playable | RadioStation
 type Embeddable = Playable | Playlist | Artist | Album | UserFavorites
 type Rateable = Song | Album | Artist | Podcast
-type Taggable = Song | Album | Artist
+type Taggable = Song | Album | Artist | Podcast | RadioStation
 
 interface Embed {
   type: 'embeds'
@@ -727,6 +727,8 @@ interface ScreenNames {
   Tag: true
   'Tag.Albums': true
   'Tag.Artists': true
+  'Tag.Podcasts': true
+  'Tag.RadioStations': true
   'Tag.Songs': true
   Tags: true
   Upload: true

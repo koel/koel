@@ -9,6 +9,8 @@ import (
 	"app/models"
 )
 
+const podcastsPerPage = 60
+
 // GetPodcastSubscription is the viewer's subscription to the podcast, with the podcast as the viewer sees it.
 func GetPodcastSubscription(ctx context.Context, viewer Viewer, podcastID string) (models.PodcastSubscription, error) {
 	return subscriptionsWithDetails(viewer).WhereEq("podcast_id", podcastID).First(ctx)

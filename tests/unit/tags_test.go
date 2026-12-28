@@ -114,11 +114,14 @@ func TestRenamingATagToAnotherOfTheUsersMovesEverythingOntoIt(t *testing.T) {
 	user := client.Create(factories.User)
 	songs := client.CreateMany(2, factories.Song)
 	album, artist := client.Create(factories.Album), client.Create(factories.Artist)
+	podcast, station := client.Create(factories.Podcast), client.Create(factories.RadioStation)
 	mellow := client.Create(factories.Tag.For(user, "user").AttachTo("songs", songs[0].ID), func(tag *models.Tag) { tag.Name = "Mellow" })
 	chill := client.Create(factories.Tag.For(user, "user").
 		AttachTo("songs", songs[0].ID, songs[1].ID).
 		AttachTo("albums", album.ID).
-		AttachTo("artists", artist.ID))
+		AttachTo("artists", artist.ID).
+		AttachTo("podcasts", podcast.ID).
+		AttachTo("radio_stations", station.ID))
 
 	renamed, err := tags.Rename(client.Context(), chill, "mellow")
 	if err != nil {
@@ -132,6 +135,8 @@ func TestRenamingATagToAnotherOfTheUsersMovesEverythingOntoIt(t *testing.T) {
 	assertSameIDs(t, idsTagged[models.Song](t, client, mellow, "songs"), []string{songs[0].ID, songs[1].ID})
 	assertSameIDs(t, idsTagged[models.Album](t, client, mellow, "albums"), []string{album.ID})
 	assertSameIDs(t, idsTagged[models.Artist](t, client, mellow, "artists"), []string{artist.ID})
+	assertSameIDs(t, idsTagged[models.Podcast](t, client, mellow, "podcasts"), []string{podcast.ID})
+	assertSameIDs(t, idsTagged[models.RadioStation](t, client, mellow, "radio_stations"), []string{station.ID})
 }
 
 func TestATagMayBeRenamedToTheSameNameInAnotherCase(t *testing.T) {

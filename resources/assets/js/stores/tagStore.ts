@@ -6,11 +6,14 @@ import { flattenParams } from '@/utils/helpers'
 import { albumStore } from '@/stores/albumStore'
 import { artistStore } from '@/stores/artistStore'
 import { playableStore, type SongListCursorPaginateParams } from '@/stores/playableStore'
+import { radioStationStore } from '@/stores/radioStationStore'
 
 const taggableTypes = {
   songs: 'playable',
   albums: 'album',
   artists: 'artist',
+  podcasts: 'podcast',
+  'radio-stations': 'radio-station',
 } as const
 
 const identify = (taggables: Taggable[]) => ({
@@ -67,6 +70,22 @@ export const tagStore = {
     )
 
     return { items: artistStore.syncWithVault(resource.data), nextCursor: resource.meta.next_cursor }
+  },
+
+  async paginatePodcasts(id: Tag['id'], cursor: string) {
+    const resource = await http.get<CursorPaginatorResource<Podcast>>(
+      `tags/${id}/podcasts?${new URLSearchParams({ cursor })}`,
+    )
+
+    return { items: resource.data, nextCursor: resource.meta.next_cursor }
+  },
+
+  async paginateRadioStations(id: Tag['id'], cursor: string) {
+    const resource = await http.get<CursorPaginatorResource<RadioStation>>(
+      `tags/${id}/radio-stations?${new URLSearchParams({ cursor })}`,
+    )
+
+    return { items: radioStationStore.sync(resource.data), nextCursor: resource.meta.next_cursor }
   },
 
   async rename(tag: Tag, name: Tag['name']) {

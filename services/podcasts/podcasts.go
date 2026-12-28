@@ -29,6 +29,7 @@ import (
 	"app/services/broadcasting"
 	"app/services/safehttp"
 	"app/services/searchindex"
+	"app/services/tags"
 	"app/support"
 	"app/values"
 )
@@ -345,6 +346,10 @@ func Unsubscribe(ctx context.Context, user models.User, podcastID string) error 
 			WhereEq("user_id", user.ID).
 			WhereEq("podcast_id", podcastID).
 			Delete(ctx); err != nil {
+			return err
+		}
+
+		if err := tags.RemoveUserTagsFromPodcast(ctx, user, podcastID); err != nil {
 			return err
 		}
 

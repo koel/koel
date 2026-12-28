@@ -49,6 +49,30 @@
           <Btn :href="url('tags.artists', { id })" rounded size="small" tag="a" variant="highlight">View All</Btn>
         </template>
       </ArtistExcerptResultsBlock>
+
+      <PodcastExcerptResultsBlock
+        v-if="(loading && usesPodcasts) || podcasts.length"
+        :podcasts="podcasts.slice(0, excerptLimit)"
+        :searching="loading"
+        data-testid="tagged-podcasts"
+      >
+        <template #actions>
+          <Btn :href="url('tags.podcasts', { id })" rounded size="small" tag="a" variant="highlight">View All</Btn>
+        </template>
+      </PodcastExcerptResultsBlock>
+
+      <RadioStationExcerptResultsBlock
+        v-if="(loading && usesRadio) || stations.length"
+        :stations="stations.slice(0, excerptLimit)"
+        :searching="loading"
+        data-testid="tagged-radio-stations"
+      >
+        <template #actions>
+          <Btn :href="url('tags.radio-stations', { id })" rounded size="small" tag="a" variant="highlight">
+            View All
+          </Btn>
+        </template>
+      </RadioStationExcerptResultsBlock>
     </div>
 
     <ScreenEmptyState v-else>
@@ -62,8 +86,9 @@
 
 <script lang="ts" setup>
 import { faEllipsis, faTag } from '@fortawesome/free-solid-svg-icons'
-import { computed, ref } from 'vue'
+import { computed, ref, toRef } from 'vue'
 import { defineAsyncComponent } from '@/utils/helpers'
+import { commonStore } from '@/stores/commonStore'
 import { tagStore } from '@/stores/tagStore'
 import { useContextMenu } from '@/composables/useContextMenu'
 import { useRouter } from '@/composables/useRouter'
@@ -73,6 +98,8 @@ import AlbumExcerptResultsBlock from '@/components/screens/search/AlbumExcerptRe
 import ArtistExcerptResultsBlock from '@/components/screens/search/ArtistExcerptResultsBlock.vue'
 import Btn from '@/components/ui/form/Btn.vue'
 import PlayableExcerptResultsBlock from '@/components/screens/search/PlayableExcerptResultsBlock.vue'
+import PodcastExcerptResultsBlock from '@/components/screens/search/PodcastExcerptResultsBlock.vue'
+import RadioStationExcerptResultsBlock from '@/components/screens/search/RadioStationExcerptResultsBlock.vue'
 import ScreenBase from '@/components/screens/ScreenBase.vue'
 import ScreenEmptyState from '@/components/ui/ScreenEmptyState.vue'
 import ScreenHeader from '@/components/ui/ScreenHeader.vue'
@@ -89,24 +116,40 @@ const loading = ref(false)
 const songs = ref<Song[]>([])
 const albums = ref<Album[]>([])
 const artists = ref<Artist[]>([])
+const podcasts = ref<Podcast[]>([])
+const stations = ref<RadioStation[]>([])
 
-const isEmpty = computed(() => !songs.value.length && !albums.value.length && !artists.value.length)
+const usesPodcasts = toRef(commonStore.state, 'uses_podcasts')
+const usesRadio = toRef(commonStore.state, 'uses_radio')
+
+const isEmpty = computed(
+  () =>
+    !songs.value.length &&
+    !albums.value.length &&
+    !artists.value.length &&
+    !podcasts.value.length &&
+    !stations.value.length,
+)
 
 const fetchExcerpts = async () => {
   const requestedId = id.value
   loading.value = true
 
   try {
-    const [songPage, albumPage, artistPage] = await Promise.all([
+    const [songPage, albumPage, artistPage, podcastPage, stationPage] = await Promise.all([
       tagStore.paginateSongs(requestedId, { sort: 'title', order: 'asc', cursor: '' }),
       tagStore.paginateAlbums(requestedId, ''),
       tagStore.paginateArtists(requestedId, ''),
+      usesPodcasts.value ? tagStore.paginatePodcasts(requestedId, '') : { items: [] },
+      usesRadio.value ? tagStore.paginateRadioStations(requestedId, '') : { items: [] },
     ])
 
     if (id.value === requestedId) {
       songs.value = songPage.items
       albums.value = albumPage.items
       artists.value = artistPage.items
+      podcasts.value = podcastPage.items
+      stations.value = stationPage.items
     }
   } catch (error: unknown) {
     handleFetchError(error)
