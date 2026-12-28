@@ -335,6 +335,21 @@ class SongRepository extends Repository implements ScoutableRepository
         );
     }
 
+    /**
+     * @param array<string> $tagIds
+     *
+     * @return Collection<int, Song>
+     */
+    public function getByAnyTag(array $tagIds, User $user, int $limit): Collection
+    {
+        return Song::query(type: PlayableType::SONG, user: $user)
+            ->withUserContext()
+            ->whereIn('songs.id', DB::table('song_tag')->whereIn('tag_id', $tagIds)->select('song_id'))
+            ->orderBy('songs.title_sort')
+            ->limit($limit)
+            ->get();
+    }
+
     /** @return Collection<int, Song> */
     public function getHidden(User $user): Collection
     {

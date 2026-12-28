@@ -19,6 +19,15 @@ class TagRepository extends Repository
         return Tag::query()->whereBelongsTo($user)->withCount(['songs', 'albums', 'artists'])->orderBy('name')->get();
     }
 
+    /** @return Collection<int, Tag> */
+    public function getOwnedByNameMatching(User $user, string $keywords): Collection
+    {
+        return Tag::query()
+            ->whereBelongsTo($user)
+            ->whereLike('name', '%' . $keywords . '%')
+            ->get();
+    }
+
     /**
      * @param array<string> $names
      *

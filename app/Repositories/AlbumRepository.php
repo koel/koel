@@ -297,6 +297,21 @@ class AlbumRepository extends Repository implements ScoutableRepository
         );
     }
 
+    /**
+     * @param array<string> $tagIds
+     *
+     * @return Collection<int, Album>
+     */
+    public function getByAnyTag(array $tagIds, User $user, int $limit): Collection
+    {
+        return Album::query()
+            ->withUserContext(user: $user)
+            ->whereIn('albums.id', DB::table('album_tag')->whereIn('tag_id', $tagIds)->select('album_id'))
+            ->orderBy('albums.name')
+            ->limit($limit)
+            ->get();
+    }
+
     /** @return Collection<int, Album> */
     public function getRandom(int $limit, ?User $user = null): Collection
     {

@@ -164,6 +164,21 @@ class ArtistRepository extends Repository implements ScoutableRepository
         );
     }
 
+    /**
+     * @param array<string> $tagIds
+     *
+     * @return Collection<int, Artist>
+     */
+    public function getByAnyTag(array $tagIds, User $user, int $limit): Collection
+    {
+        return Artist::query()
+            ->withUserContext(user: $user)
+            ->whereIn('artists.id', DB::table('artist_tag')->whereIn('tag_id', $tagIds)->select('artist_id'))
+            ->orderBy('artists.name')
+            ->limit($limit)
+            ->get();
+    }
+
     /** @return LazyCollection<array-key, Artist> */
     public function lazyGetWithoutMbid(): LazyCollection
     {
