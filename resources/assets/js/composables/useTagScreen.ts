@@ -8,6 +8,7 @@ import { useRouter } from '@/composables/useRouter'
 
 export const useTagScreen = (screen: ScreenName) => {
   const { getRouteParam, go, onScreenActivated, triggerNotFound, url } = useRouter()
+  const { handleHttpError } = useErrorHandler('dialog')
 
   const id = ref<Tag['id']>('')
   const tag = computed(() => tagStore.byId(id.value))
@@ -27,7 +28,7 @@ export const useTagScreen = (screen: ScreenName) => {
       return
     }
 
-    useErrorHandler('dialog').handleHttpError(error)
+    handleHttpError(error)
   }
 
   const onTagShown = (refresh: () => unknown) => {

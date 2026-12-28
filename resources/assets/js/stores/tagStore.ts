@@ -6,6 +6,7 @@ import { flattenParams } from '@/utils/helpers'
 import { albumStore } from '@/stores/albumStore'
 import { artistStore } from '@/stores/artistStore'
 import { playableStore, type SongListCursorPaginateParams } from '@/stores/playableStore'
+import { playlistStore } from '@/stores/playlistStore'
 import { radioStationStore } from '@/stores/radioStationStore'
 
 export interface TagWithSongsSummary extends Tag {
@@ -110,9 +111,23 @@ export const tagStore = {
 
   async rename(tag: Tag, name: Tag['name']) {
     const updated = await http.put<Tag>(`tags/${tag.id}`, { name })
+
+    if (updated.id !== tag.id) {
+      this.pointSmartPlaylistRulesToTag(tag, updated)
+    }
+
     await this.fetchAll()
 
     return updated
+  },
+
+  pointSmartPlaylistRulesToTag(from: Tag, to: Tag) {
+    playlistStore.state.playlists
+      .filter(playlist => playlist.is_smart)
+      .flatMap(playlist => playlist.rules)
+      .flatMap(group => group.rules)
+      .filter(rule => rule.model.name === 'tag')
+      .forEach(rule => (rule.value = rule.value.map(id => (id === from.id ? to.id : id))))
   },
 
   async delete(tag: Tag) {
