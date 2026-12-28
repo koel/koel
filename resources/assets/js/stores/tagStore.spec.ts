@@ -61,6 +61,24 @@ describe('tagStore', () => {
     expect(emitMock).toHaveBeenCalledWith('TAGS_UPDATED')
   })
 
+  it('fetches a tag with the count and length of its songs', async () => {
+    const tag = { ...h.factory('tag').make(), song_count: 2, length: 300 }
+    h.mock(http, 'get').mockResolvedValue(tag)
+
+    expect(await tagStore.fetchOne(tag.id)).toEqual(tag)
+    expect(http.get).toHaveBeenCalledWith(`tags/${tag.id}`)
+  })
+
+  it('fetches the songs of a tag to queue', async () => {
+    const songs = h.factory('song').make(2)
+    h.mock(http, 'get').mockResolvedValue(songs)
+    const syncMock = h.mock(playableStore, 'syncWithVault').mockReturnValue(songs)
+
+    expect(await tagStore.fetchSongsToQueue('some-tag', true)).toEqual(songs)
+    expect(http.get).toHaveBeenCalledWith('tags/some-tag/songs/queue?limit=500&random=true')
+    expect(syncMock).toHaveBeenCalledWith(songs)
+  })
+
   it('pages through the songs of a tag', async () => {
     const songs = h.factory('song').make(2)
     h.mock(http, 'get').mockResolvedValue({ data: songs, meta: { next_cursor: 'next-token' } })

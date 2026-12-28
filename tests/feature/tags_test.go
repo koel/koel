@@ -1,6 +1,7 @@
 package feature_test
 
 import (
+	"slices"
 	"testing"
 
 	"go.laravel.com/db"
@@ -68,7 +69,9 @@ func TestOnlyTheOwnerRenamesDeletesOrListsTheItemsOfATag(t *testing.T) {
 
 	client.PutJSON("/api/tags/"+tag.ID, map[string]any{"name": "Mellow"}).AssertForbidden()
 	client.DeleteJSON("/api/tags/"+tag.ID, nil).AssertForbidden()
+	client.GetJSON("/api/tags/" + tag.ID).AssertForbidden()
 	client.GetJSON("/api/tags/" + tag.ID + "/songs").AssertForbidden()
+	client.GetJSON("/api/tags/" + tag.ID + "/songs/queue?limit=500").AssertForbidden()
 	client.GetJSON("/api/tags/" + tag.ID + "/albums").AssertForbidden()
 	client.GetJSON("/api/tags/" + tag.ID + "/artists").AssertForbidden()
 	client.GetJSON("/api/tags/" + tag.ID + "/podcasts").AssertForbidden()
@@ -255,4 +258,33 @@ func TestDeletingARadioStationDeletesTheTagsLeftEmpty(t *testing.T) {
 	client.ActingAs(&user).DeleteJSON("/api/radio/stations/"+station.ID, nil).AssertNoContent()
 
 	client.AssertModelMissing(&tag)
+}
+
+func TestATagTellsTheCountAndLengthOfItsSongs(t *testing.T) {
+	client := tests.New(t)
+	user := client.Create(factories.User)
+	lasting := func(song *models.Song) { song.Length = 30 }
+	tag := client.Create(factories.Tag.For(user, "user").AttachTo("songs", keysOf(client.CreateMany(2, factories.Song, lasting))...))
+	client.Create(factories.Song, lasting)
+
+	client.ActingAs(&user).GetJSON("/api/tags/"+tag.ID).
+		AssertOK().
+		AssertJSONPath("song_count", 2).
+		AssertJSONPath("length", 60)
+}
+
+func TestATagsSongsAreQueuedInOrderOrAtRandom(t *testing.T) {
+	client := tests.New(t)
+	user := client.Create(factories.User)
+	tagged := keysOf(client.CreateMany(3, factories.Song))
+	tag := client.Create(factories.Tag.For(user, "user").AttachTo("songs", tagged...))
+	client.Create(factories.Song)
+	client = client.ActingAs(&user)
+
+	client.GetJSON("/api/tags/"+tag.ID+"/songs/queue?limit=2").AssertOK().AssertJSONCount("", 2)
+
+	ids := listedIDs(client, "/api/tags/"+tag.ID+"/songs/queue?limit=500&random=true")
+	slices.Sort(ids)
+	slices.Sort(tagged)
+	assertIDs(t, ids, tagged...)
 }

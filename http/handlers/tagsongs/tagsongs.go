@@ -50,3 +50,32 @@ func Index(r *web.Request) *web.Response {
 
 	return web.JSON(resources.Page(r, page, resources.Songs(page.Items, view)))
 }
+
+// Queue answers with songs of the tag to play.
+func Queue(r *web.Request) *web.Response {
+	tag, err := model.FromRoute[models.Tag](r, "tag")
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	if err := auth.Authorize(r, policies.OwnTag(&tag)); err != nil {
+		return web.Fail(err)
+	}
+
+	options, err := r.Query[requests.QueueRandomly]()
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	view, err := resources.ViewOf(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	songs, err := repositories.GetSongsWithTagToQueue(r, view.Viewer, tag, options.Limit, options.Random)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return web.JSON(resources.Songs(songs, view))
+}

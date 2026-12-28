@@ -22,6 +22,29 @@ func Index(r *web.Request) *web.Response {
 	return web.JSON(resources.Tags(found))
 }
 
+func Show(r *web.Request) *web.Response {
+	tag, err := model.FromRoute[models.Tag](r, "tag")
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	if err := auth.Authorize(r, policies.OwnTag(&tag)); err != nil {
+		return web.Fail(err)
+	}
+
+	view, err := resources.ViewOf(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	summary, err := repositories.GetTaggedSongsSummary(r, view.Viewer, tag)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return web.JSON(resources.TagWithSongsSummary(tag, summary))
+}
+
 func Update(r *web.Request) *web.Response {
 	tag, err := model.FromRoute[models.Tag](r, "tag")
 	if err != nil {

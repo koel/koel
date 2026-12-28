@@ -89,6 +89,41 @@ func PaginateSongsWithTag(ctx context.Context, viewer Viewer, tag models.Tag, so
 	return paginateSongs(ctx, viewer, viewerSongs(viewer).WhereRelationEq("tags", "id", tag.ID), sorts, direction, request)
 }
 
+// TaggedSongsSummary is how many of the viewer's songs carry a tag, and how long they last.
+type TaggedSongsSummary struct {
+	SongCount int
+	Length    float64
+}
+
+func GetTaggedSongsSummary(ctx context.Context, viewer Viewer, tag models.Tag) (TaggedSongsSummary, error) {
+	count, err := viewerSongs(viewer).WhereRelationEq("tags", "id", tag.ID).Count(ctx)
+	if err != nil {
+		return TaggedSongsSummary{}, err
+	}
+
+	length, err := viewerSongs(viewer).WhereRelationEq("tags", "id", tag.ID).Sum[*float64](ctx, "length")
+	if err != nil || length == nil {
+		return TaggedSongsSummary{SongCount: count}, err
+	}
+
+	return TaggedSongsSummary{SongCount: count, Length: *length}, nil
+}
+
+// GetSongsWithTagToQueue is the first of the viewer's songs carrying the tag by title, or a random pick of them
+// leaving out the ones the viewer hid.
+func GetSongsWithTagToQueue(ctx context.Context, viewer Viewer, tag models.Tag, limit int, random bool) ([]models.Song, error) {
+	if !random {
+		return songsWithDetails(viewer).WhereRelationEq("tags", "id", tag.ID).OrderBy("title_sort").OrderBy("id").Limit(limit).Get(ctx)
+	}
+
+	ids, err := unhiddenSongs(viewer).WhereRelationEq("tags", "id", tag.ID).InRandomOrder().Limit(limit).Pluck[string](ctx, "id")
+	if err != nil {
+		return nil, err
+	}
+
+	return GetSongsInOrder(ctx, viewer, ids)
+}
+
 // PaginateAlbumsWithTag is a page of the viewer's albums that carry the tag, by name.
 func PaginateAlbumsWithTag(ctx context.Context, viewer Viewer, tag models.Tag, request PageRequest) (Page[models.Album], error) {
 	albums := albumsWithDetails(viewer).WhereRelationEq("tags", "id", tag.ID)

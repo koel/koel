@@ -369,12 +369,14 @@ func tagRoutes(route *routing.Router) {
 		route.Put("/tags/assignments", tagassignments.Update)
 	})
 	route.Get("/tags/{tag}/songs", tagsongs.Index)
+	route.Get("/tags/{tag}/songs/queue", tagsongs.Queue)
 	route.Get("/tags/{tag}/albums", tagalbums.Index)
 	route.Get("/tags/{tag}/artists", tagartists.Index)
 	route.Get("/tags/{tag}/podcasts", tagpodcasts.Index).Middleware(middleware.PodcastsEnabled)
 	route.Get("/tags/{tag}/radio-stations", tagradiostations.Index).Middleware(middleware.RadioEnabled)
 	route.Resource("tags", routing.Resource{
 		Index:   tags.Index,
+		Show:    tags.Show,
 		Update:  tags.Update,
 		Destroy: tags.Destroy,
 	})

@@ -49,7 +49,7 @@ func Queue(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	options, err := r.Query[requests.QueueGenre]()
+	options, err := r.Query[requests.QueueRandomly]()
 	if err != nil {
 		return web.Fail(err)
 	}
