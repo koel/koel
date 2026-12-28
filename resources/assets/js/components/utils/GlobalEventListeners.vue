@@ -33,4 +33,5 @@ eventBus
   .on('ALBUM_MERGED', () => tagStore.refresh())
   .on('ARTIST_MERGED', () => tagStore.refresh())
   .on('PODCAST_UNSUBSCRIBED', () => tagStore.refresh())
+  .on('LIBRARY_CHANGED', () => tagStore.refresh())
 </script>

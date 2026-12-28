@@ -14,7 +14,14 @@ export const useTagScreen = (screen: ScreenName) => {
 
   usePageTitle().useScreenTitle(screen, () => tag.value?.name)
 
+  let disposed = false
+  onBeforeUnmount(() => (disposed = true))
+
   const handleFetchError = (error: unknown) => {
+    if (disposed) {
+      return
+    }
+
     if (isHttpError(error) && [403, 404].includes(error.response.status)) {
       triggerNotFound()
       return
