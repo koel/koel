@@ -98,3 +98,34 @@ func PaginateArtistsWithTag(ctx context.Context, viewer Viewer, tag models.Tag, 
 func tagsOf(user models.User) *model.Builder[models.Tag] {
 	return model.Query[models.Tag]().WhereEq("user_id", user.ID)
 }
+
+// GetTagsOfUserMatching is the user's tags whose names hold the keywords, ignoring case.
+func GetTagsOfUserMatching(ctx context.Context, user models.User, keywords string) ([]models.Tag, error) {
+	return tagsOf(user).WhereLike("name", "%"+keywords+"%", false).Get(ctx)
+}
+
+// GetSongsWithAnyTag is the first of the viewer's songs, by title, that carry one of the tags themselves.
+func GetSongsWithAnyTag(ctx context.Context, viewer Viewer, tagIDs []string, limit int) ([]models.Song, error) {
+	return songsWithDetails(viewer).Scope(withAnyTag[models.Song](tagIDs)).OrderBy("title_sort").Limit(limit).Get(ctx)
+}
+
+func GetAlbumsWithAnyTag(ctx context.Context, viewer Viewer, tagIDs []string, limit int) ([]models.Album, error) {
+	return albumsWithDetails(viewer).Scope(withAnyTag[models.Album](tagIDs)).OrderBy("name").Limit(limit).Get(ctx)
+}
+
+func GetArtistsWithAnyTag(ctx context.Context, viewer Viewer, tagIDs []string, limit int) ([]ArtistWithCover, error) {
+	artists, err := artistsWithDetails(viewer).Scope(withAnyTag[models.Artist](tagIDs)).OrderBy("name").Limit(limit).Get(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	return withAlbumCovers(ctx, viewer, artists)
+}
+
+func withAnyTag[M any](tagIDs []string) func(*model.Builder[M]) *model.Builder[M] {
+	return func(items *model.Builder[M]) *model.Builder[M] {
+		return items.HasWhere[models.Tag]("tags", func(tags *model.Builder[models.Tag]) *model.Builder[models.Tag] {
+			return tags.WhereIn("tags.id", tagIDs)
+		})
+	}
+}

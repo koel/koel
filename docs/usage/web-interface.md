@@ -124,7 +124,7 @@ Click "Tags" in the navigation bar to see all your tags, then click one to see i
 tag to rename or delete it. Renaming a tag to the name of another of your tags merges the two. A tag with nothing left
 on it is deleted.
 
-You can also use tags in [smart playlists](./playlists).
+Searching for a tag's name also finds what you tagged with it. You can also use tags in [smart playlists](./playlists).
 
 ## Deleting Songs
 

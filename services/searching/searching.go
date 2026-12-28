@@ -69,6 +69,10 @@ func SearchExcerpt(ctx context.Context, viewer repositories.Viewer, terms string
 		laravel.Report(ctx, err)
 	}
 
+	if err = addTaggedItems(ctx, viewer, terms, &excerpt); err != nil {
+		laravel.Report(ctx, err)
+	}
+
 	if searchindex.HasSeveralWords(terms) {
 		excerpt.LyricsMatches, err = searchLyrics(ctx, viewer, terms, "", repositories.SongFilterByID{}, excerpt.Songs, maxLyricsMatches)
 		if err != nil {
