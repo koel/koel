@@ -38,3 +38,9 @@ func TestOnlyAnActiveArtisanLineInThisFolderIsPHPKoels(t *testing.T) {
 		}
 	}
 }
+
+func TestAFolderWithAQuoteInItsNameFindsItsArtisanLine(t *testing.T) {
+	if !runsPHPKoelSchedule(`* * * * * cd "/srv/koel's" && php artisan schedule:run`+"\n", "/srv/koel's") {
+		t.Fatal("the line should be found")
+	}
+}
