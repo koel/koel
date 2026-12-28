@@ -10,7 +10,7 @@ Run every step as the user that runs PHP Koel, in PHP Koel's folder.
 2. Back up the database and `.env`.
 3. Stop PHP Koel: its queue worker, PHP-FPM, any `inotifywait` script and its cron line.
 4. Put the `koel` binary in PHP Koel's folder.
-5. Run `./koel koel:init`. It updates the database and adds Koel's cron line.
+5. Run `./koel koel:init` to update the database and add the cron job.
 6. Start `./koel serve` and `./koel queue:work`, and `./koel koel:watch` in place of the `inotifywait` script.
 7. Run `./koel koel:doctor` and fix what it reports. It also tells you about settings that changed.
 
