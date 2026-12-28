@@ -15,27 +15,25 @@ Run every step as the user that runs v10, in v10's folder.
 3. Stop v10: its queue worker, PHP-FPM, any `inotifywait` script and its cron line.
 4. [Download](./getting-started#installation) the `koel` binary and put it in v10's folder.
 5. Run `./koel koel:init` to update the database and add the cron job.
-6. Start `./koel serve` and `./koel queue:work`, and `./koel koel:watch` in place of the `inotifywait` script. See
+6. Start `./koel serve`, `./koel queue:work` and `./koel koel:watch`. See
    [Running Koel as a Service](./getting-started#running-koel-as-a-service).
-7. Run `./koel koel:doctor` and fix what it reports. It also tells you about settings that changed.
+7. Run `./koel koel:doctor` and fix what it reports.
 8. Point your proxy at Koel, in place of v10's setup. See [Reverse Proxy](./getting-started#reverse-proxy).
 
-Koel needs its own domain or subdomain: `example.com/koel` doesn't work. v10's code and `public/` can go now.
-Commands keep their names: `php artisan koel:scan` becomes `./koel koel:scan`.
+Koel needs its own domain or subdomain, not a folder like `example.com/koel`. Once it runs, you can delete v10's code.
+`php artisan <command>` becomes `./koel <command>`.
 
 ## Only If…
 
-- **You search with Algolia or Meilisearch:** run `./koel search:index`, then `./koel koel:search:import`. Until then,
-  searches give wrong results.
-- **You keep songs on S3:** add a [lifecycle rule](../plus/cloud-storage-support) that deletes `pending/` after a day,
-  if you don't have one. Songs on S3 with Lambda still play, but new ones can't be added that way: use S3 instead.
-- **You set `IMAGE_STORAGE_DIR`:** keep that folder in `public/`.
-- **You set `SFTP_PORT`:** Koel uses it now. v10 always used port 22.
+- **You search with Algolia or Meilisearch:** run `./koel search:index` and `./koel koel:search:import`.
+- **You keep songs on S3:** add a [lifecycle rule](../plus/cloud-storage-support) that deletes `pending/` after a day.
+  With S3 and Lambda, songs still play, but new ones can't be added: switch to plain S3.
+- **You set `IMAGE_STORAGE_DIR`:** keep that folder and `public/`.
+- **You set `SFTP_PORT`:** it takes effect now. v10 always used port 22.
 - **`AUDIO_ANALYSIS_QUEUE` names a queue:** run the worker with `--queue=default,<name>`.
-- **You use SQLite and want it to wait for the disk after each change**, as v10 did: set
-  `DATABASE_URL=sqlite:/path/to/koel.sqlite?_synchronous=FULL`. Scans are slower then.
+- **You want SQLite to wait for the disk after each change**, as v10 did: add `?_synchronous=FULL` to `DATABASE_URL`.
 - **You use Microsoft SQL Server:** Koel doesn't support it.
-- **You used the log viewer at `/log-viewer`:** it's gone. The log is in `storage/logs`.
+- **You used `/log-viewer`:** it's gone. Logs are in `storage/logs`.
 - **You go back to v10:** restore the backup.
 
 ## What's New
