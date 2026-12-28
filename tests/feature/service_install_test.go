@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 
 	laravel "go.laravel.com"
@@ -114,6 +115,21 @@ func TestInstallingServicesWritesTheUnitsAndStartsThem(t *testing.T) {
 		"systemctl enable koel koel-queue koel-watch",
 		"systemctl restart koel koel-queue koel-watch",
 	)
+}
+
+func TestInstallingServicesMakesTheWorkerTakeTheAnalysisQueue(t *testing.T) {
+	install := newServiceInstall(t, map[string]string{"AUDIO_ANALYSIS_QUEUE": "analysis"})
+
+	install.client.Command("koel:service:install").AssertSuccessful()
+
+	written, err := os.ReadFile(filepath.Join(install.unitFolder, "koel-queue.service"))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if !strings.Contains(string(written), " queue:work --queue=default,analysis\n") {
+		t.Fatalf("unexpected unit\n%s", written)
+	}
 }
 
 func TestInstallingServicesWithTheSyncQueueSkipsTheWorker(t *testing.T) {

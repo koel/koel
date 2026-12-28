@@ -136,11 +136,15 @@ type serviceUnit struct {
 func koelUnits(ctx context.Context) []serviceUnit {
 	queue := config.From(ctx).Queue
 	driver := queue.Connections[queue.Default].Driver
+	worker := "queue:work"
+	if name := services.From(ctx).Koel.AudioAnalysisQueue; name != "" {
+		worker += " --queue=default," + name
+	}
 
 	return []serviceUnit{
 		{name: "koel", description: "Koel", command: "serve", needed: true},
 		{
-			name: "koel-queue", description: "Koel queue worker", command: "queue:work", extra: "TimeoutStopSec=10min\n",
+			name: "koel-queue", description: "Koel queue worker", command: worker, extra: "TimeoutStopSec=10min\n",
 			needed: driver != "sync" && driver != "discard",
 		},
 		{
