@@ -14,11 +14,19 @@ export const useTagScreen = (screen: ScreenName) => {
 
   usePageTitle().useScreenTitle(screen, () => tag.value?.name)
 
-  const handleFetchError = (error: unknown) =>
+  let unmounted = false
+  onBeforeUnmount(() => (unmounted = true))
+
+  const handleFetchError = (error: unknown) => {
+    if (unmounted) {
+      return
+    }
+
     handleHttpError(error, {
       403: () => triggerNotFound(),
       404: () => triggerNotFound(),
     })
+  }
 
   const onTagShown = (refresh: () => unknown) => {
     const onTagsUpdated = () => {
