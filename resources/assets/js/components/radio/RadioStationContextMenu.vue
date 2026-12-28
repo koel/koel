@@ -18,6 +18,7 @@ import { defineAsyncComponent } from '@/utils/helpers'
 import { useContextMenu } from '@/composables/useContextMenu'
 import { useModal } from '@/composables/useModal'
 import { radioStationStore } from '@/stores/radioStationStore'
+import { tagStore } from '@/stores/tagStore'
 import { playback } from '@/services/playbackManager'
 import { usePolicies } from '@/composables/usePolicies'
 import { useDialogBox } from '@/composables/useDialogBox'
@@ -60,6 +61,7 @@ const maybeDelete = () =>
     if (await showConfirmDialog('Delete the radio station? This action is NOT reversible!')) {
       await radioStationStore.delete(station.value)
       toastSuccess(`Radio station deleted.`)
+      await tagStore.refresh()
     }
   })
 </script>

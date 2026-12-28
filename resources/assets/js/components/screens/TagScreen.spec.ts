@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vite-plus/test'
 import { screen, waitFor } from '@testing-library/vue'
 import { createHarness } from '@/__tests__/TestHarness'
 import Router from '@/router'
+import { HTTPError } from '@/services/http'
 import { commonStore } from '@/stores/commonStore'
 import { tagStore } from '@/stores/tagStore'
 import { eventBus } from '@/utils/eventBus'
@@ -79,6 +80,28 @@ describe('tagScreen.vue', () => {
     screen.getByTestId('screen-empty-state')
   })
 
+  it("drops the previous tag's items when another tag fails to load", async () => {
+    const [tag, other] = h.factory('tag').make(2)
+    tagStore.state.tags = [tag, other]
+    h.mock(tagStore, 'paginateSongs')
+      .mockResolvedValueOnce(page(h.factory('song').make(2)))
+      .mockRejectedValue(
+        new HTTPError(new Response(null, { status: 404 }), new Request('http://test/api/tags'), {} as any),
+      )
+    h.mock(tagStore, 'paginateAlbums').mockResolvedValue(page([]))
+    h.mock(tagStore, 'paginateArtists').mockResolvedValue(page([]))
+    h.mock(tagStore, 'paginatePodcasts').mockResolvedValue(page([]))
+    h.mock(tagStore, 'paginateRadioStations').mockResolvedValue(page([]))
+    h.mock(h.router, 'triggerNotFound')
+
+    h.visit(`tags/${tag.id}`).render(Component)
+    await waitFor(() => screen.getByTestId('tagged-songs'))
+
+    h.visit(`tags/${other.id}`)
+
+    await waitFor(() => screen.getByTestId('screen-empty-state'))
+  })
+
   it('goes to the tag list once its tag is gone', async () => {
     const goMock = h.mock(Router, 'go')
     await renderComponent([], [], [])
@@ -93,7 +116,9 @@ describe('tagScreen.vue', () => {
     const notFoundMock = h.mock(h.router, 'triggerNotFound')
     const tag = h.factory('tag').make()
     tagStore.state.tags = [tag]
-    h.mock(tagStore, 'paginateSongs').mockRejectedValue({ status: 403 })
+    h.mock(tagStore, 'paginateSongs').mockRejectedValue(
+      new HTTPError(new Response(null, { status: 403 }), new Request('http://test/api/tags'), {} as any),
+    )
     h.mock(tagStore, 'paginateAlbums').mockResolvedValue(page([]))
     h.mock(tagStore, 'paginateArtists').mockResolvedValue(page([]))
 

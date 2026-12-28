@@ -136,29 +136,21 @@ func Transfer[T any](ctx context.Context, source, target *T) error {
 }
 
 func findOrCreate(ctx context.Context, user models.User, names []string) ([]models.Tag, error) {
-	names = distinctNames(names)
-
-	tags, err := repositories.GetTagsOfUserByNamesIgnoringCase(ctx, user, names)
-	if err != nil {
-		return nil, err
-	}
-
-	existing := make(map[string]bool, len(tags))
-	for _, tag := range tags {
-		existing[strings.ToLower(tag.Name)] = true
-	}
-
-	for _, name := range names {
-		if existing[strings.ToLower(name)] {
-			continue
-		}
-
-		tag := models.Tag{UserID: user.ID, Name: name}
-		if err := model.Create(ctx, &tag); err != nil {
+	var tags []models.Tag
+	for _, name := range distinctNames(names) {
+		tag, err := repositories.FindTagOfUserIgnoringCase(ctx, user, name)
+		if err != nil {
 			return nil, err
 		}
 
-		tags = append(tags, tag)
+		if tag == nil {
+			tag = &models.Tag{UserID: user.ID, Name: name}
+			if err := model.Create(ctx, tag); err != nil {
+				return nil, err
+			}
+		}
+
+		tags = append(tags, *tag)
 	}
 
 	return tags, nil

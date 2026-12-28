@@ -29,7 +29,7 @@
         @scrolled-to-end="fetchMore"
       >
         <template #default="{ item }: { item: Podcast }">
-          <PodcastCard :podcast="item" />
+          <PodcastCard :key="item.id" :podcast="item" />
         </template>
         <template #placeholder>
           <CardSkeleton />

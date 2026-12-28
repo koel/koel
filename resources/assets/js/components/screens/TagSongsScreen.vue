@@ -88,17 +88,21 @@ const { playCollection } = usePlayCollection()
 
 const summary = ref<TagWithSongsSummary | null>(null)
 
+let summaryRequest = 0
+
 const fetchSummary = async () => {
-  const requestedId = id.value
+  const request = ++summaryRequest
 
   try {
-    const fetched = await tagStore.fetchOne(requestedId)
+    const fetched = await tagStore.fetchOne(id.value)
 
-    if (id.value === requestedId) {
+    if (request === summaryRequest) {
       summary.value = fetched
     }
   } catch (error: unknown) {
-    handleFetchError(error)
+    if (request === summaryRequest) {
+      handleFetchError(error)
+    }
   }
 }
 

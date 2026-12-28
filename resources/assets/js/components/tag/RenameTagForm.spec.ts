@@ -10,9 +10,9 @@ describe('renameTagForm.vue', () => {
 
   it('renames the tag', async () => {
     const tag = h.factory('tag').make({ name: 'Chill' })
-    const renameMock = h.mock(tagStore, 'rename')
+    const renameMock = h.mock(tagStore, 'rename').mockResolvedValue({ ...tag, name: 'Mellow' })
 
-    h.render(Component, {
+    const { emitted } = h.render(Component, {
       props: {
         tag,
       },
@@ -22,6 +22,7 @@ describe('renameTagForm.vue', () => {
     await h.user.click(screen.getByRole('button', { name: 'Save' }))
 
     await waitFor(() => expect(renameMock).toHaveBeenCalledWith(tag, 'Mellow'))
+    await waitFor(() => expect(emitted().close).toBeTruthy())
   })
 
   it('goes to the tag it was merged into', async () => {

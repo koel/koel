@@ -27,5 +27,10 @@ eventBus.on('LOG_OUT', async () => {
 
 eventBus.on('LISTENING_SESSION_ENDED_BY_HOST', () => toastInfo('The host ended the session.'))
 
-eventBus.on('SONGS_UPDATED', () => tagStore.fetchAll()).on('SONGS_DELETED', () => tagStore.fetchAll())
+eventBus
+  .on('SONGS_UPDATED', () => tagStore.refresh())
+  .on('SONGS_DELETED', () => tagStore.refresh())
+  .on('ALBUM_MERGED', () => tagStore.refresh())
+  .on('ARTIST_MERGED', () => tagStore.refresh())
+  .on('PODCAST_UNSUBSCRIBED', () => tagStore.refresh())
 </script>

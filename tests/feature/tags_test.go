@@ -273,17 +273,28 @@ func TestATagTellsTheCountAndLengthOfItsSongs(t *testing.T) {
 		AssertJSONPath("length", 60)
 }
 
-func TestATagsSongsAreQueuedInOrderOrAtRandom(t *testing.T) {
+func TestATagsSongsAreQueuedByTitleLeavingOutHiddenOnes(t *testing.T) {
+	client := tests.Plus(tests.New(t))
+	user := client.Create(factories.User)
+	song := func(title string) models.Song {
+		return client.Create(factories.Song, titled(title), func(song *models.Song) { song.OwnerID = &user.ID })
+	}
+	second, first, hidden := song("Bravo"), song("Alpha"), song("Aardvark")
+	tag := client.Create(factories.Tag.For(user, "user").AttachTo("songs", first.ID, second.ID, hidden.ID, song("Charlie").ID))
+	client.Create(factories.HiddenSong.For(user, "user").For(hidden, "song"))
+	song("Aaron")
+
+	assertIDs(t, listedIDs(client.ActingAs(&user), "/api/tags/"+tag.ID+"/songs/queue?limit=2"), first.ID, second.ID)
+}
+
+func TestATagsSongsAreQueuedAtRandom(t *testing.T) {
 	client := tests.New(t)
 	user := client.Create(factories.User)
 	tagged := keysOf(client.CreateMany(3, factories.Song))
 	tag := client.Create(factories.Tag.For(user, "user").AttachTo("songs", tagged...))
 	client.Create(factories.Song)
-	client = client.ActingAs(&user)
 
-	client.GetJSON("/api/tags/"+tag.ID+"/songs/queue?limit=2").AssertOK().AssertJSONCount("", 2)
-
-	ids := listedIDs(client, "/api/tags/"+tag.ID+"/songs/queue?limit=500&random=true")
+	ids := listedIDs(client.ActingAs(&user), "/api/tags/"+tag.ID+"/songs/queue?limit=500&random=true")
 	slices.Sort(ids)
 	slices.Sort(tagged)
 	assertIDs(t, ids, tagged...)

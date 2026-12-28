@@ -72,7 +72,9 @@ const hasTags = computed(() => tagStore.state.tags.length > 0)
 
 const selectableModels = computed(() =>
   models.filter(
-    model => (model.type !== 'playlist' || hasStandardPlaylists.value) && (model.type !== 'tag' || hasTags.value),
+    model =>
+      model.name === selectedModel.value.name ||
+      ((model.type !== 'playlist' || hasStandardPlaylists.value) && (model.type !== 'tag' || hasTags.value)),
   ),
 )
 

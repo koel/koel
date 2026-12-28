@@ -194,3 +194,13 @@ func TestTaggedSongsComeFirstAndOnce(t *testing.T) {
 
 	assertIDs(t, idsOf(found.Songs), tagged.ID, song.ID)
 }
+
+func TestTheSongSearchPutsTaggedSongsFirstAndOnce(t *testing.T) {
+	client := tests.New(t)
+	user := client.Create(factories.User)
+	song := client.Create(factories.Song, titled("Chill Out"))
+	tagged := client.Create(factories.Song, titled("Alpha"))
+	client.Create(factories.Tag.For(user, "user").AttachTo("songs", song.ID, tagged.ID), func(tag *models.Tag) { tag.Name = "Chill" })
+
+	assertIDs(t, listedIDs(client.ActingAs(&user), "/api/search/songs?q=chill"), tagged.ID, song.ID)
+}

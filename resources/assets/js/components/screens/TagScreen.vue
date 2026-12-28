@@ -131,8 +131,22 @@ const isEmpty = computed(
     !stations.value.length,
 )
 
+let latestRequest = 0
+let shownId = ''
+
 const fetchExcerpts = async () => {
+  const request = ++latestRequest
   const requestedId = id.value
+
+  if (requestedId !== shownId) {
+    shownId = requestedId
+    songs.value = []
+    albums.value = []
+    artists.value = []
+    podcasts.value = []
+    stations.value = []
+  }
+
   loading.value = true
 
   try {
@@ -144,7 +158,7 @@ const fetchExcerpts = async () => {
       usesRadio.value ? tagStore.paginateRadioStations(requestedId, '') : { items: [] },
     ])
 
-    if (id.value === requestedId) {
+    if (request === latestRequest) {
       songs.value = songPage.items
       albums.value = albumPage.items
       artists.value = artistPage.items
@@ -152,9 +166,13 @@ const fetchExcerpts = async () => {
       stations.value = stationPage.items
     }
   } catch (error: unknown) {
-    handleFetchError(error)
+    if (request === latestRequest) {
+      handleFetchError(error)
+    }
   } finally {
-    loading.value = false
+    if (request === latestRequest) {
+      loading.value = false
+    }
   }
 }
 

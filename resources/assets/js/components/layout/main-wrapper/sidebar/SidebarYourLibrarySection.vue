@@ -29,7 +29,12 @@
         </template>
         Genres
       </SidebarItem>
-      <SidebarItem :href="url('tags.index')" :active="isCurrentScreen('Tags', 'Tag')">
+      <SidebarItem
+        :href="url('tags.index')"
+        :active="
+          isCurrentScreen('Tags', 'Tag', 'Tag.Songs', 'Tag.Albums', 'Tag.Artists', 'Tag.Podcasts', 'Tag.RadioStations')
+        "
+      >
         <template #icon>
           <Icon :icon="faTags" fixed-width />
         </template>

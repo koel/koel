@@ -30,6 +30,11 @@ func GetTagsOfUserByNamesIgnoringCase(ctx context.Context, user models.User, nam
 	}).Get(ctx)
 }
 
+// FindTagOfUserIgnoringCase finds the user's tag by that name, as the database compares names.
+func FindTagOfUserIgnoringCase(ctx context.Context, user models.User, name string) (*models.Tag, error) {
+	return optional(tagsOf(user).WhereRaw("LOWER(name) = LOWER(?)", name).First(ctx))
+}
+
 // FindOtherTagOfUserIgnoringCase finds another tag of the tag's owner by that name.
 func FindOtherTagOfUserIgnoringCase(ctx context.Context, tag models.Tag, name string) (*models.Tag, error) {
 	return optional(model.Query[models.Tag]().
@@ -109,11 +114,11 @@ func GetTaggedSongsSummary(ctx context.Context, viewer Viewer, tag models.Tag) (
 	return TaggedSongsSummary{SongCount: count, Length: *length}, nil
 }
 
-// GetSongsWithTagToQueue is the first of the viewer's songs carrying the tag by title, or a random pick of them
+// GetSongsWithTagToQueue is the first of the viewer's songs carrying the tag by title, or a random pick of them,
 // leaving out the ones the viewer hid.
 func GetSongsWithTagToQueue(ctx context.Context, viewer Viewer, tag models.Tag, limit int, random bool) ([]models.Song, error) {
 	if !random {
-		return songsWithDetails(viewer).WhereRelationEq("tags", "id", tag.ID).OrderBy("title_sort").OrderBy("id").Limit(limit).Get(ctx)
+		return unhiddenSongs(viewer).Scope(withSongDetails(viewer)).WhereRelationEq("tags", "id", tag.ID).OrderBy("title_sort").OrderBy("id").Limit(limit).Get(ctx)
 	}
 
 	ids, err := unhiddenSongs(viewer).WhereRelationEq("tags", "id", tag.ID).InRandomOrder().Limit(limit).Pluck[string](ctx, "id")
