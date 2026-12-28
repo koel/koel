@@ -3,6 +3,7 @@ package unit_test
 import (
 	"fmt"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -145,8 +146,13 @@ func TestMergingTagsPointsTheUsersSmartPlaylistRulesAtTheRemainingTag(t *testing
 	user := client.Create(factories.User)
 	mellow := namedTag(client, user, "Mellow")
 	chill := namedTag(client, user, "Chill")
+	jazz := namedTag(client, user, "Jazz")
 	playlist := client.Create(factories.PlaylistOwnedBy(user), func(playlist *models.Playlist) {
-		playlist.StoredRules = new("[" + ruleGroup("tag", "is", fmt.Sprintf("[%q]", chill.ID)) + "]")
+		playlist.StoredRules = new("[" + strings.Join([]string{
+			ruleGroup("tag", "is", fmt.Sprintf("[%q]", chill.ID)),
+			ruleGroup("tag", "is", fmt.Sprintf("[%q]", jazz.ID)),
+			ruleGroup("title", "is", fmt.Sprintf("[%q]", chill.ID)),
+		}, ",") + "]")
 	})
 
 	if _, err := tags.Rename(client.Context(), chill, "Mellow"); err != nil {
@@ -158,8 +164,10 @@ func TestMergingTagsPointsTheUsersSmartPlaylistRulesAtTheRemainingTag(t *testing
 		t.Fatal(err)
 	}
 	groups, _ := fresh.RuleGroups()
-	if value := groups[0].Rules[0].Text(0); value != mellow.ID {
-		t.Errorf("the rule points at %s, want %s", value, mellow.ID)
+	for i, want := range []string{mellow.ID, jazz.ID, chill.ID} {
+		if value := groups[i].Rules[0].Text(0); value != want {
+			t.Errorf("rule %d has %s, want %s", i, value, want)
+		}
 	}
 }
 
