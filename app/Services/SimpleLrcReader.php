@@ -2,6 +2,8 @@
 
 namespace App\Services;
 
+use App\Helpers\Encoding\Bom;
+use App\Helpers\Encoding\TagFixer;
 use Illuminate\Support\Facades\File;
 use Throwable;
 
@@ -12,7 +14,7 @@ class SimpleLrcReader
         $lrcFilePath = self::getLrcFilePath($mediaFilePath);
 
         try {
-            return $lrcFilePath ? trim(File::get($lrcFilePath)) : '';
+            return $lrcFilePath ? trim(TagFixer::fix(Bom::strip(File::get($lrcFilePath)))) : '';
         } catch (Throwable) {
             return '';
         }
