@@ -58,5 +58,9 @@ func quoteEnvValue(value string) string {
 		return value
 	}
 
+	if strings.HasSuffix(value, `\`) && !strings.ContainsAny(value, " \t#\"'`") {
+		return strings.ReplaceAll(value, "$", `\$`)
+	}
+
 	return `"` + strings.NewReplacer(`\`, `\\`, `"`, `\"`, `$`, `\$`).Replace(value) + `"`
 }

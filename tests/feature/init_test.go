@@ -230,6 +230,20 @@ func TestANewInstallationKeepsTheDatabaseOfItsEnvironment(t *testing.T) {
 	}
 }
 
+func TestANewInstallationIgnoresUnsetDatabaseSettingsOfItsEnvironment(t *testing.T) {
+	t.Setenv("DB_HOST", "null")
+	install := newInstallation(t, map[string]string{}, "")
+	if err := os.Remove(install.envPath); err != nil {
+		t.Fatal(err)
+	}
+
+	install.client.Command("koel:init --no-scheduler").AssertSuccessful()
+
+	if env := install.envFile(t); env != "APP_NAME=Koel\nAPP_KEY=\n" {
+		t.Fatalf("unexpected settings:\n%s", env)
+	}
+}
+
 func TestAnUpgradeTellsOpenTabsOfTheNewBuild(t *testing.T) {
 	install := newInstallation(t, map[string]string{"BROADCAST_CONNECTION": "sse"}, "")
 

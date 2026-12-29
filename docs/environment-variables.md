@@ -39,7 +39,7 @@ SQLite, the default, needs none of these. For another database, `koel:init` asks
 
 | Variable | Description | Default |
 |---|---|---|
-| `DB_CONNECTION` | The database: `mysql`, `mariadb`, `pgsql` (PostgreSQL) or `sqlite-persistent` (SQLite). | `sqlite-persistent` |
+| `DB_CONNECTION` | The database: `mysql`, `mariadb`, `pgsql` (PostgreSQL) or `sqlite-persistent` (SQLite). | `sqlite-persistent`, or `mysql` when another of these is set |
 | `DB_HOST` | The database server's host. | `127.0.0.1` |
 | `DB_PORT` | The database server's port. | `3306` (MySQL, MariaDB), `5432` (PostgreSQL) |
 | `DB_DATABASE` | The database's name, or for SQLite, the path to the database file. | `koel`, or `database/koel.sqlite` for SQLite |

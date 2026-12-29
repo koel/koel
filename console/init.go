@@ -113,14 +113,21 @@ func createEnvFile(ctx context.Context) (bool, error) {
 
 // databaseVariablesOfProcess are saved to a new .env, so later commands use the same database.
 func databaseVariablesOfProcess() []support.EnvVariable {
+	values := map[string]string{"DB_CONNECTION": os.Getenv("DB_CONNECTION")}
+	for _, name := range koelconfig.ConnectionVariables {
+		values[name] = os.Getenv(name)
+	}
+
+	process := config.NewEnv(values)
+
 	var variables []support.EnvVariable
 	for _, name := range koelconfig.ConnectionVariables {
-		if value := os.Getenv(name); value != "" {
-			variables = append(variables, support.EnvVariable{Name: name, Value: value})
+		if _, ok := process.Lookup(name); ok {
+			variables = append(variables, support.EnvVariable{Name: name, Value: os.Getenv(name)})
 		}
 	}
 
-	connection := os.Getenv("DB_CONNECTION")
+	connection, _ := process.Lookup("DB_CONNECTION")
 	if connection == "" && len(variables) > 0 {
 		connection = koelconfig.MySQLConnection
 	}
