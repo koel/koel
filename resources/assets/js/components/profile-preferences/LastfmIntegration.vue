@@ -51,13 +51,22 @@
   </SettingGroup>
 </template>
 
+<script lang="ts">
+import { forceReloadWindow } from '@/utils/helpers'
+
+const reloadOnceConnected = (event: MessageEvent) => {
+  if (event.origin === window.location.origin && event.data === 'lastfm-connected') {
+    forceReloadWindow()
+  }
+}
+</script>
+
 <script lang="ts" setup>
 import { faLastfm } from '@fortawesome/free-brands-svg-icons'
 import { computed, defineAsyncComponent } from 'vue'
 import { http } from '@/services/http'
 import { useAuthorization } from '@/composables/useAuthorization'
 import { useThirdPartyServices } from '@/composables/useThirdPartyServices'
-import { forceReloadWindow } from '@/utils/helpers'
 import { usePolicies } from '@/composables/usePolicies'
 import { useBranding } from '@/composables/useBranding'
 
@@ -79,6 +88,7 @@ const connected = computed(() => Boolean(currentUser.value.preferences.lastfm_se
  * The window is opened before the request so that popup blockers don't stop it.
  */
 const connect = async () => {
+  window.addEventListener('message', reloadOnceConnected)
   const popup = window.open('', '_blank', 'toolbar=no,titlebar=no,location=no,width=1024,height=640')
   const { url } = await http.get<{ url: string }>('lastfm/authorization-url')
   popup?.location.assign(url)
