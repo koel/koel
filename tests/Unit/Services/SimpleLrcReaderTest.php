@@ -37,22 +37,24 @@ class SimpleLrcReaderTest extends TestCase
     }
 
     /** @return array<string, array{string, string}> */
-    public static function provideLrcContentsInOtherEncodings(): array
+    public static function provideLrcContents(): array
     {
+        $spaced = "[00:01.00]Hello\u{A0}\u{A0}my love\n[00:02.00]Goodbye\u{A0}\u{A0}my love";
         $western = "[00:01.00]Garçon à la fenêtre\n[00:02.00]Où vas-tu ?";
         $chinese = "[00:01.00]月亮代表我的心\n[00:02.00]你问我爱你有多深";
 
         return [
+            'UTF-8' => [$spaced, $spaced],
             'UTF-8 with BOM' => ["\xEF\xBB\xBF" . $western, $western],
             'UTF-16LE with BOM' => ["\xFF\xFE" . mb_convert_encoding($chinese, 'UTF-16LE', 'UTF-8'), $chinese],
-            'GB18030' => [mb_convert_encoding($chinese, 'GB18030', 'UTF-8'), $chinese],
+            'GB2312' => [mb_convert_encoding($chinese, 'GB18030', 'UTF-8'), $chinese],
             'Windows-1252' => [mb_convert_encoding($western, 'Windows-1252', 'UTF-8'), $western],
         ];
     }
 
     #[Test]
-    #[DataProvider('provideLrcContentsInOtherEncodings')]
-    public function tryReadForMediaFileConvertsToUtf8(string $contents, string $expected): void
+    #[DataProvider('provideLrcContents')]
+    public function tryReadForMediaFileReturnsUtf8(string $contents, string $expected): void
     {
         $base = sys_get_temp_dir() . '/' . Str::uuid();
         $lrcFile = $base . '.lrc';

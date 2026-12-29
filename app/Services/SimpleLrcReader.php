@@ -14,10 +14,18 @@ class SimpleLrcReader
         $lrcFilePath = self::getLrcFilePath($mediaFilePath);
 
         try {
-            return $lrcFilePath ? trim(TagFixer::fix(Bom::strip(File::get($lrcFilePath)))) : '';
+            return $lrcFilePath ? trim(self::toUtf8(File::get($lrcFilePath))) : '';
         } catch (Throwable) {
             return '';
         }
+    }
+
+    private static function toUtf8(string $contents): string
+    {
+        $contents = (string) Bom::strip($contents);
+
+        // TagFixer also undoes double mojibake, which a file read as is can't have.
+        return mb_check_encoding($contents, 'UTF-8') ? $contents : TagFixer::fix($contents);
     }
 
     private static function getLrcFilePath(string $mediaFilePath): ?string
