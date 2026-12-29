@@ -3,7 +3,13 @@ import { describe, expect, it, vi } from 'vite-plus/test'
 import { createHarness } from '@/__tests__/TestHarness'
 import { commonStore } from '@/stores/commonStore'
 import { http } from '@/services/http'
+import { forceReloadWindow } from '@/utils/helpers'
 import Component from './LastfmIntegration.vue'
+
+vi.mock('@/utils/helpers', async importOriginal => ({
+  ...(await importOriginal<typeof import('@/utils/helpers')>()),
+  forceReloadWindow: vi.fn(),
+}))
 
 describe('lastfmIntegration.vue', () => {
   const h = createHarness()
@@ -46,5 +52,22 @@ describe('lastfmIntegration.vue', () => {
     expect(openMock).toHaveBeenCalledWith('', '_blank', expect.any(String))
     expect(getMock).toHaveBeenCalledWith('lastfm/authorization-url')
     expect(assignMock).toHaveBeenCalledWith('https://www.last.fm/api/auth/?api_key=foo')
+  })
+
+  it('reloads once the popup reports a connection', async () => {
+    commonStore.state.uses_last_fm = true
+    h.actingAsUser()
+    h.mock(window, 'open').mockReturnValue({ location: { assign: vi.fn() } } as unknown as Window)
+    h.mock(http, 'get').mockResolvedValue({ url: 'https://www.last.fm/api/auth/?api_key=foo' })
+
+    const { unmount } = h.render(Component)
+    await h.user.click(await screen.findByRole('button', { name: 'Reconnect' }))
+    unmount()
+
+    h.render(Component)
+    await h.user.click(await screen.findByRole('button', { name: 'Reconnect' }))
+    window.dispatchEvent(new MessageEvent('message', { data: 'lastfm-connected', origin: window.location.origin }))
+
+    expect(forceReloadWindow).toHaveBeenCalledOnce()
   })
 })

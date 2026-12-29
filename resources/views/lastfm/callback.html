@@ -16,10 +16,7 @@
 <p>This window will automatically close in 3 seconds.</p>
 
 <script>
-    window.opener.onbeforeunload = function () {
-    }
-
-    window.opener.location.reload(false)
+    window.opener.postMessage('lastfm-connected', window.location.origin)
 
     window.setTimeout(function () {
         window.close()
