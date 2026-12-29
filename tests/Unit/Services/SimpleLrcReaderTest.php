@@ -41,14 +41,19 @@ class SimpleLrcReaderTest extends TestCase
     {
         $spaced = "[00:01.00]Hello\u{A0}\u{A0}my love\n[00:02.00]Goodbye\u{A0}\u{A0}my love";
         $western = "[00:01.00]Garçon à la fenêtre\n[00:02.00]Où vas-tu ?";
+        $apostrophes = '[00:01.00]L’écho, jusqu’à l’écho';
         $chinese = "[00:01.00]月亮代表我的心\n[00:02.00]你问我爱你有多深";
+        // In GB18030 these are the Windows-1252 bytes of an apostrophe followed by × and ÷.
+        $lookalike = '[00:01.00]A捵 B掲';
 
         return [
             'UTF-8' => [$spaced, $spaced],
             'UTF-8 with BOM' => ["\xEF\xBB\xBF" . $western, $western],
             'UTF-16LE with BOM' => ["\xFF\xFE" . mb_convert_encoding($chinese, 'UTF-16LE', 'UTF-8'), $chinese],
             'GB2312' => [mb_convert_encoding($chinese, 'GB18030', 'UTF-8'), $chinese],
+            'GB18030 resembling apostrophes' => [mb_convert_encoding($lookalike, 'GB18030', 'UTF-8'), $lookalike],
             'Windows-1252' => [mb_convert_encoding($western, 'Windows-1252', 'UTF-8'), $western],
+            'Windows-1252 apostrophe' => [mb_convert_encoding($apostrophes, 'Windows-1252', 'UTF-8'), $apostrophes],
         ];
     }
 
