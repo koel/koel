@@ -31,3 +31,16 @@ func TestSetEnvVariablesKeepsOtherLines(t *testing.T) {
 		t.Fatalf("the password reads back as %s", read)
 	}
 }
+
+func TestSetEnvVariablesWritesATrailingBackslash(t *testing.T) {
+	directory := t.TempDir()
+	path := filepath.Join(directory, ".env")
+	password := `a\b$HOME\`
+	if err := SetEnvVariables(path, []EnvVariable{{Name: "KOEL_TEST_PASSWORD", Value: password}}); err != nil {
+		t.Fatal(err)
+	}
+
+	if read := config.ReadEnv(directory).String("KOEL_TEST_PASSWORD", ""); read != password {
+		t.Fatalf("the password reads back as %s", read)
+	}
+}

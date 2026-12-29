@@ -23,7 +23,7 @@ git checkout 11.x
 pnpm install
 ```
 
-Create `.env` and the database:
+Create `.env` and the SQLite database:
 
 ```bash
 go run . koel:init --no-scheduler

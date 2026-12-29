@@ -16,6 +16,7 @@ import (
 	"go.laravel.com/model"
 	"go.laravel.com/process"
 
+	koelconfig "app/config"
 	"app/models"
 	"app/repositories"
 	"app/services"
@@ -103,13 +104,50 @@ func createEnvFile(ctx context.Context) (bool, error) {
 	}
 
 	_, err = file.Write(services.From(ctx).ExampleEnv)
+	if err := errors.Join(err, file.Close()); err != nil {
+		return true, err
+	}
 
-	return true, errors.Join(err, file.Close())
+	return true, support.SetEnvVariables(envPath(ctx), databaseVariablesOfProcess())
+}
+
+// databaseVariablesOfProcess are saved to a new .env, so later commands use the same database.
+func databaseVariablesOfProcess() []support.EnvVariable {
+	values := map[string]string{"DB_CONNECTION": os.Getenv("DB_CONNECTION")}
+	for _, name := range koelconfig.ConnectionVariables {
+		values[name] = os.Getenv(name)
+	}
+
+	process := config.NewEnv(values)
+
+	var variables []support.EnvVariable
+	for _, name := range koelconfig.ConnectionVariables {
+		if _, ok := process.Lookup(name); ok {
+			variables = append(variables, support.EnvVariable{Name: name, Value: os.Getenv(name)})
+		}
+	}
+
+	connection, _ := process.Lookup("DB_CONNECTION")
+	if connection == "" && len(variables) > 0 {
+		connection = koelconfig.MySQLConnection
+	}
+
+	if connection == "" {
+		return nil
+	}
+
+	return append([]support.EnvVariable{{Name: "DB_CONNECTION", Value: connection}}, variables...)
 }
 
 // prepareEnvironment names the variables it changed in .env. This process and its environment still have the old
 // values.
 func prepareEnvironment(ctx context.Context, c *console.Console) ([]string, error) {
+	if file := sqliteFile(ctx); file != "" {
+		if err := createSQLiteFile(ctx, file); err != nil {
+			return nil, err
+		}
+	}
+
 	clearCaches(ctx, c)
 
 	var changed []string
@@ -163,6 +201,10 @@ func (command *Init) install(ctx context.Context, c *console.Console) (bool, err
 		return false, err
 	}
 
+	if err := reportSQLiteFile(ctx, c); err != nil {
+		return false, err
+	}
+
 	hasUsers, err := model.Query[models.User]().Exists(ctx)
 	if err != nil {
 		return false, err
@@ -190,8 +232,27 @@ func (command *Init) install(ctx context.Context, c *console.Console) (bool, err
 	return !hasUsers, err
 }
 
+func reportSQLiteFile(ctx context.Context, c *console.Console) error {
+	file := sqliteFile(ctx)
+	if file == "" {
+		return nil
+	}
+
+	path, err := absoluteSQLitePath(ctx, file)
+	if err != nil {
+		return err
+	}
+	c.Stepf("Using the SQLite database at %s", path)
+
+	return nil
+}
+
 // setUpDatabase tries each connection in a new process that reads .env again, and adds the variables it changed.
 func setUpDatabase(ctx context.Context, c *console.Console, changed []string) ([]string, error) {
+	if sqliteFile(ctx) != "" {
+		return changed, runKoel(ctx, changed, "migrate:status")
+	}
+
 	for runKoel(ctx, changed, "migrate:status") != nil {
 		c.Warn("Cannot connect to the database.")
 
@@ -223,10 +284,10 @@ func setUpDatabase(ctx context.Context, c *console.Console, changed []string) ([
 
 func askForDatabaseSettings(ctx context.Context, c *console.Console) ([]support.EnvVariable, error) {
 	connection, err := c.Select(ctx, "Your DB driver of choice", []console.Item[string]{
+		{Value: koelconfig.SQLiteConnection, Label: "SQLite"},
 		{Value: "mysql", Label: "MySQL"},
 		{Value: "mariadb", Label: "MariaDB"},
 		{Value: "pgsql", Label: "PostgreSQL"},
-		{Value: "sqlite-persistent", Label: "SQLite"},
 	}, console.Default("mysql"))
 	if err != nil {
 		return nil, err
@@ -234,8 +295,18 @@ func askForDatabaseSettings(ctx context.Context, c *console.Console) ([]support.
 
 	settings := []support.EnvVariable{{Name: "DB_CONNECTION", Value: connection}}
 
-	if connection == "sqlite-persistent" {
-		path, err := c.Ask(ctx, "Absolute path to the DB file", console.Required())
+	if connection == koelconfig.SQLiteConnection {
+		path, err := c.Ask(ctx, "Path to the DB file",
+			console.Default(koelconfig.DefaultSQLiteFile),
+			console.Validate(func(path string) error { return prepareSQLiteFolder(ctx, path) }),
+		)
+		if err != nil {
+			return nil, err
+		}
+
+		if err := createSQLiteFile(ctx, path); err != nil {
+			return nil, err
+		}
 
 		return append(settings,
 			support.EnvVariable{Name: "DB_DATABASE", Value: path},
@@ -243,7 +314,7 @@ func askForDatabaseSettings(ctx context.Context, c *console.Console) ([]support.
 			support.EnvVariable{Name: "DB_PORT"},
 			support.EnvVariable{Name: "DB_USERNAME"},
 			support.EnvVariable{Name: "DB_PASSWORD"},
-		), err
+		), nil
 	}
 
 	for _, setting := range []struct{ name, question, fallback string }{
@@ -312,8 +383,8 @@ func reportInstallation(ctx context.Context, c *console.Console, isFirstInstall 
 
 	c.Success("All done!")
 
-	if app.Env == "local" {
-		c.Infof("Koel can now be run from localhost with `%s serve`", executable)
+	if isFirstInstall || app.Env == "local" {
+		c.Infof("Start Koel with `%s serve`, then open %s", executable, app.URL)
 	} else {
 		c.Infof("A shiny Koel is now available at %s", app.URL)
 	}

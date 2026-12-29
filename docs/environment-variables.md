@@ -35,15 +35,15 @@ Coming from Koel v10? `./koel koel:doctor` tells you which settings changed.
 
 ## Database
 
-`koel:init` asks for these when it can't connect to the database.
+SQLite, the default, needs none of these. For another database, `koel:init` asks for them when it can't connect.
 
 | Variable | Description | Default |
 |---|---|---|
-| `DB_CONNECTION` | The database: `mysql`, `mariadb`, `pgsql` (PostgreSQL) or `sqlite-persistent` (SQLite). | `mysql` |
+| `DB_CONNECTION` | The database: `mysql`, `mariadb`, `pgsql` (PostgreSQL) or `sqlite-persistent` (SQLite). | `sqlite-persistent`, or `mysql` when another of these is set |
 | `DB_HOST` | The database server's host. | `127.0.0.1` |
 | `DB_PORT` | The database server's port. | `3306` (MySQL, MariaDB), `5432` (PostgreSQL) |
-| `DB_DATABASE` | The database's name, or for SQLite, the path to the database file. | _(set by `koel:init`)_ |
-| `DB_USERNAME` | The database user. | _(set by `koel:init`)_ |
+| `DB_DATABASE` | The database's name, or for SQLite, the path to the database file. | `koel`, or `database/koel.sqlite` for SQLite |
+| `DB_USERNAME` | The database user. | `koel` |
 | `DB_PASSWORD` | The database user's password. | _(empty)_ |
 | `DB_SOCKET` | A Unix socket to connect to MySQL or MariaDB through, instead of `DB_HOST` and `DB_PORT`. | _(empty)_ |
 | `DATABASE_URL` | The whole connection as one URL, instead of the `DB_*` values above. For SQLite, e.g. `sqlite:/path/to/koel.sqlite`. | _(empty)_ |

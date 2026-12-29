@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"go.laravel.com/config"
 	"go.laravel.com/db"
 	"go.laravel.com/laraveltest"
 	"go.laravel.com/process"
@@ -118,15 +119,75 @@ func TestNewDatabaseSettingsAreTriedAndRestartTheInstallation(t *testing.T) {
 	install.client.Command("koel:init --no-scheduler",
 		laraveltest.Answer("Do you want to set it up now?", "yes"),
 		laraveltest.Answer("Your DB driver of choice", "SQLite"),
-		laraveltest.Answer("Absolute path to the DB file", "/koel/koel.sqlite"),
+		laraveltest.Answer("Path to the DB file", "database/koel.sqlite"),
 	).AssertSuccessful()
 
 	if env := install.envFile(t); !strings.Contains(env, "DB_CONNECTION=sqlite-persistent\nDB_HOST=\n") ||
-		!strings.Contains(env, "DB_DATABASE=/koel/koel.sqlite\n") {
+		!strings.Contains(env, "DB_DATABASE=database/koel.sqlite\n") {
 		t.Fatalf("unexpected settings:\n%s", env)
 	}
 	if len(install.restarts) != 1 || !slices.Contains(install.restarts[0], "DB_DATABASE") {
 		t.Fatalf("unexpected restarts %v", install.restarts)
+	}
+}
+
+func (install *installation) useSQLiteFile(path string) {
+	database := config.From(install.client.Context()).Database
+	database.Connections[database.Default] = config.Connection{URL: "sqlite::memory:?file=sqlite:" + path}
+}
+
+func TestSQLiteIsSetUpWithoutQuestions(t *testing.T) {
+	install := newInstallation(t, map[string]string{}, "")
+	install.useSQLiteFile("database/koel.sqlite")
+	folder := filepath.Join(filepath.Dir(install.envPath), "database")
+
+	install.client.Command("koel:init --no-scheduler").AssertSuccessful().
+		AssertErrorOutputContains(filepath.Join(folder, "koel.sqlite")).AssertErrorOutputContains("serve`")
+
+	info, err := os.Stat(folder)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if info.Mode().Perm() != 0o700 {
+		t.Errorf("the database's folder has the permissions %s", info.Mode())
+	}
+}
+
+func TestANewSQLiteFileIsForItsOwnerOnly(t *testing.T) {
+	install := newInstallation(t, map[string]string{}, "")
+	path := filepath.Join(t.TempDir(), "koel.sqlite")
+	install.useSQLiteFile(path)
+
+	install.client.Command("koel:init --no-scheduler").AssertSuccessful()
+
+	info, err := os.Stat(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if info.Mode().Perm() != 0o600 {
+		t.Errorf("the database has the permissions %s", info.Mode())
+	}
+}
+
+func TestAnUnusableSQLiteFileStopsTheInstallation(t *testing.T) {
+	executable, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for path, message := range map[string]string{
+		filepath.Join(t.TempDir(), "unmounted", "koel.sqlite"): "does not exist",
+		t.TempDir(): "is a folder",
+		executable:  "is the koel program",
+	} {
+		install := newInstallation(t, map[string]string{}, "")
+		install.useSQLiteFile(path)
+
+		install.client.Command("koel:init --no-scheduler").AssertExitCode(1).AssertErrorOutputContains(message)
+
+		if install.ranCount("migrate") != 0 {
+			t.Errorf("Koel was installed on %s", path)
+		}
 	}
 }
 
@@ -149,6 +210,37 @@ func TestANewInstallationStartsWithTheExampleSettings(t *testing.T) {
 
 	if install.envFile(t) != "APP_NAME=Koel\nAPP_KEY=\n" || len(install.restarts) != 1 || install.ranCount("migrate") != 0 {
 		t.Fatalf("restarted %d times with the settings %q", len(install.restarts), install.envFile(t))
+	}
+}
+
+func TestANewInstallationKeepsTheDatabaseOfItsEnvironment(t *testing.T) {
+	for given, expected := range map[string]string{"pgsql": "pgsql", "": "mysql"} {
+		t.Setenv("DB_CONNECTION", given)
+		t.Setenv("DB_HOST", "db.local")
+		install := newInstallation(t, map[string]string{}, "")
+		if err := os.Remove(install.envPath); err != nil {
+			t.Fatal(err)
+		}
+
+		install.client.Command("koel:init --no-scheduler").AssertSuccessful()
+
+		if env := install.envFile(t); !strings.Contains(env, "DB_CONNECTION="+expected+"\nDB_HOST=db.local\n") {
+			t.Errorf("unexpected settings for DB_CONNECTION=%q:\n%s", given, env)
+		}
+	}
+}
+
+func TestANewInstallationIgnoresUnsetDatabaseSettingsOfItsEnvironment(t *testing.T) {
+	t.Setenv("DB_HOST", "null")
+	install := newInstallation(t, map[string]string{}, "")
+	if err := os.Remove(install.envPath); err != nil {
+		t.Fatal(err)
+	}
+
+	install.client.Command("koel:init --no-scheduler").AssertSuccessful()
+
+	if env := install.envFile(t); env != "APP_NAME=Koel\nAPP_KEY=\n" {
+		t.Fatalf("unexpected settings:\n%s", env)
 	}
 }
 

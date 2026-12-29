@@ -21,10 +21,20 @@ import (
 )
 
 const (
-	defaultConnection = "mysql"
-	mysqlCATLSConfig  = "koel-ca"
-	sqliteFilePrefix  = "sqlite::memory:?file="
+	SQLiteConnection  = "sqlite-persistent"
+	MySQLConnection   = "mysql"
+	SQLiteFolder      = "database"
+	DefaultSQLiteFile = SQLiteFolder + "/koel.sqlite"
+
+	mysqlCATLSConfig = "koel-ca"
+	sqliteFilePrefix = "sqlite::memory:?file="
 )
+
+// ConnectionVariables are the database settings besides DB_CONNECTION.
+var ConnectionVariables = []string{
+	"DATABASE_URL", "DB_URL", "DB_HOST", "DB_PORT", "DB_DATABASE", "DB_USERNAME", "DB_PASSWORD", "DB_SOCKET",
+	"MYSQL_ATTR_SSL_CA",
+}
 
 // MySQLDriver writes MariaDB's SQL to every server, since DB_CONNECTION=mysql may name either one. MySQL accepts it,
 // except for RETURNING, vectors, and shared locks with SKIP LOCKED or NOWAIT, so don't use those.
@@ -64,8 +74,30 @@ func sqliteFileURL(connectionURL string) string {
 	return sqliteFilePrefix + connectionURL
 }
 
+// SQLiteFile is empty for any other database.
+func SQLiteFile(connectionURL string) string {
+	wrapped, isFile := strings.CutPrefix(connectionURL, sqliteFilePrefix+"sqlite:")
+	path, _, _ := strings.Cut(strings.TrimPrefix(wrapped, "//"), "?")
+	if !isFile || path == ":memory:" {
+		return ""
+	}
+
+	return path
+}
+
+// defaultConnection is MySQL when other database settings are present, as it was before SQLite became the default.
+func defaultConnection(env *config.Env) string {
+	for _, name := range ConnectionVariables {
+		if _, ok := env.Lookup(name); ok {
+			return MySQLConnection
+		}
+	}
+
+	return SQLiteConnection
+}
+
 func configureDatabase(database *config.Database, env *config.Env) {
-	koelName := env.String("DB_CONNECTION", defaultConnection)
+	koelName := env.String("DB_CONNECTION", defaultConnection(env))
 	driver := DriverName(koelName)
 
 	connection := database.Connection
@@ -86,7 +118,7 @@ func configureDatabase(database *config.Database, env *config.Env) {
 // sqlite-schema.sql.
 func DriverName(koelName string) string {
 	switch koelName {
-	case "sqlite", "sqlite-e2e", "sqlite-persistent":
+	case "sqlite", "sqlite-e2e", SQLiteConnection:
 		return "sqlite"
 	case "pgsql", "postgres":
 		return "pgsql"
@@ -114,12 +146,12 @@ func sqliteURL(koelName string, env *config.Env) string {
 		return url
 	}
 
-	defaultFile := "database/database.sqlite"
+	defaultFile := SQLiteFolder + "/database.sqlite"
 	switch koelName {
 	case "sqlite-e2e":
-		defaultFile = "database/e2e.sqlite"
-	case "sqlite-persistent":
-		defaultFile = "database/koel.sqlite"
+		defaultFile = SQLiteFolder + "/e2e.sqlite"
+	case SQLiteConnection:
+		defaultFile = DefaultSQLiteFile
 	}
 
 	return "sqlite:" + env.String("DB_DATABASE", defaultFile)
@@ -156,9 +188,9 @@ func dialThroughSocket(socket string) {
 func serverURL(scheme string, defaultPort int, env *config.Env) *url.URL {
 	return &url.URL{
 		Scheme: scheme,
-		User:   url.UserPassword(env.String("DB_USERNAME", "forge"), env.String("DB_PASSWORD", "")),
+		User:   url.UserPassword(env.String("DB_USERNAME", "koel"), env.String("DB_PASSWORD", "")),
 		Host:   net.JoinHostPort(env.String("DB_HOST", "127.0.0.1"), strconv.Itoa(env.Int("DB_PORT", defaultPort))),
-		Path:   "/" + env.String("DB_DATABASE", "forge"),
+		Path:   "/" + env.String("DB_DATABASE", "koel"),
 	}
 }
 
