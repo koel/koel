@@ -209,7 +209,7 @@ class ValidSmartPlaylistRulePayloadTest extends TestCase
 
     #[DataProvider('provideInvalidPayloads')]
     #[Test]
-    public function invalidCases($value): void
+    public function invalidCases(string|array $value): void
     {
         $this->expectExceptionMessage('Invalid smart playlist rules');
 
@@ -300,7 +300,7 @@ class ValidSmartPlaylistRulePayloadTest extends TestCase
 
     #[DataProvider('provideValidPayloads')]
     #[Test]
-    public function validCases($value): void
+    public function validCases(array $value): void
     {
         (new ValidSmartPlaylistRulePayload())->validate('rules', $value, static fn ($foo) => $foo); // @phpstan-ignore-line
         $this->addToAssertionCount(1);
