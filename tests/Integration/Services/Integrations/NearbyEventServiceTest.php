@@ -192,7 +192,7 @@ class NearbyEventServiceTest extends TestCase
         $searched = [];
 
         Saloon::fake([
-            AttractionSearchRequest::class => static function (PendingRequest $request) use (&$searched) {
+            AttractionSearchRequest::class => static function (PendingRequest $request) use (&$searched): MockResponse {
                 $searched[] = $request->query()->get('keyword');
 
                 return MockResponse::make(body: ['_embedded' => ['attractions' => []]]);

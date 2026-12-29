@@ -42,7 +42,7 @@ class TicketmasterServiceTest extends TestCase
     public function searchEventForArtist(): void
     {
         Saloon::fake([
-            AttractionSearchRequest::class => static function (PendingRequest $request) {
+            AttractionSearchRequest::class => static function (PendingRequest $request): MockResponse {
                 self::assertEqualsCanonicalizing(
                     [
                         'keyword' => 'Slayer',
@@ -57,7 +57,7 @@ class TicketmasterServiceTest extends TestCase
 
                 return MockResponse::make(body: $attractionSearchJson);
             },
-            EventSearchRequest::class => static function (PendingRequest $request) {
+            EventSearchRequest::class => static function (PendingRequest $request): MockResponse {
                 self::assertEqualsCanonicalizing(
                     [
                         'attractionId' => 'slayer-id-1234567890',
@@ -73,7 +73,7 @@ class TicketmasterServiceTest extends TestCase
 
                 return MockResponse::make(body: $eventSearchJson);
             },
-            GetLiteDataRequest::class => static function (PendingRequest $request) {
+            GetLiteDataRequest::class => static function (PendingRequest $request): MockResponse {
                 self::assertSame('https://api.ipinfo.io/lite/84.124.22.13', $request->getUrl());
                 self::assertSame('ipinfo-token', $request->query()->get('token'));
 
