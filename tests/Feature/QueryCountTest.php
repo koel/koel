@@ -14,6 +14,7 @@ use App\Models\RadioStation;
 use App\Models\Song;
 use App\Models\User;
 use App\Services\License\LicenseService;
+use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Concerns\AssertsFlatQueryCount;
 use Tests\TestCase;
@@ -52,7 +53,7 @@ class QueryCountTest extends TestCase
     {
         $this->assertQueryCountStaysFlat(
             $this->createPlayedSongs(...),
-            fn () => $this->getAs('api/songs?sort=title&order=asc', $this->user),
+            fn (): TestResponse => $this->getAs('api/songs?sort=title&order=asc', $this->user),
         );
     }
 
@@ -63,7 +64,7 @@ class QueryCountTest extends TestCase
 
         $this->assertQueryCountStaysFlat(
             $this->createPlayedSongs(...),
-            fn () => $this->getAs('api/songs?sort=title&order=asc', $this->user),
+            fn (): TestResponse => $this->getAs('api/songs?sort=title&order=asc', $this->user),
         );
     }
 
@@ -72,7 +73,7 @@ class QueryCountTest extends TestCase
     {
         $this->assertQueryCountStaysFlat(
             $this->createPlayedSongs(...),
-            fn () => $this->getAs('api/albums?sort=name&order=asc', $this->user),
+            fn (): TestResponse => $this->getAs('api/albums?sort=name&order=asc', $this->user),
         );
     }
 
@@ -81,7 +82,7 @@ class QueryCountTest extends TestCase
     {
         $this->assertQueryCountStaysFlat(
             $this->createPlayedSongs(...),
-            fn () => $this->getAs('api/artists?sort=name&order=asc', $this->user),
+            fn (): TestResponse => $this->getAs('api/artists?sort=name&order=asc', $this->user),
         );
     }
 
@@ -92,7 +93,7 @@ class QueryCountTest extends TestCase
             static fn (int $count) => Song::factory()
                 ->createMany($count)
                 ->each(static fn (Song $song) => $song->syncGenres(fake()->unique()->word())),
-            fn () => $this->getAs('api/genres', $this->user),
+            fn (): TestResponse => $this->getAs('api/genres', $this->user),
         );
     }
 
@@ -101,7 +102,7 @@ class QueryCountTest extends TestCase
     {
         $this->assertQueryCountStaysFlat(
             $this->createPlaylists(...),
-            fn () => $this->getAs('api/playlists', $this->user),
+            fn (): TestResponse => $this->getAs('api/playlists', $this->user),
         );
     }
 
@@ -112,7 +113,7 @@ class QueryCountTest extends TestCase
             fn (int $count) => Podcast::factory()
                 ->createMany($count)
                 ->each(fn (Podcast $podcast) => $podcast->subscribers()->attach($this->user)),
-            fn () => $this->getAs('api/podcasts', $this->user),
+            fn (): TestResponse => $this->getAs('api/podcasts', $this->user),
         );
     }
 
@@ -121,7 +122,7 @@ class QueryCountTest extends TestCase
     {
         $this->assertQueryCountStaysFlat(
             fn (int $count) => RadioStation::factory()->for($this->user)->createMany($count),
-            fn () => $this->getAs('api/radio/stations', $this->user),
+            fn (): TestResponse => $this->getAs('api/radio/stations', $this->user),
         );
     }
 
@@ -130,7 +131,7 @@ class QueryCountTest extends TestCase
     {
         $this->assertQueryCountStaysFlat(
             $this->createPlayedSongs(...),
-            fn () => $this->getAs('api/overview', $this->user),
+            fn (): TestResponse => $this->getAs('api/overview', $this->user),
         );
     }
 
@@ -139,7 +140,7 @@ class QueryCountTest extends TestCase
     {
         $this->assertQueryCountStaysFlat(
             $this->createPlayedSongs(...),
-            fn () => $this->getAs('api/queue/fetch?order=asc&sort=title&limit=50', $this->user),
+            fn (): TestResponse => $this->getAs('api/queue/fetch?order=asc&sort=title&limit=50', $this->user),
         );
     }
 
@@ -150,7 +151,7 @@ class QueryCountTest extends TestCase
 
         $this->assertQueryCountStaysFlat(
             static fn (int $count) => Song::factory()->for($album)->createMany($count),
-            fn () => $this->getAs("api/albums/{$album->id}/songs", $this->user),
+            fn (): TestResponse => $this->getAs("api/albums/{$album->id}/songs", $this->user),
         );
     }
 
@@ -164,7 +165,7 @@ class QueryCountTest extends TestCase
                 ->for(Album::factory()->for($artist))
                 ->for($artist)
                 ->createMany($count),
-            fn () => $this->getAs("api/artists/{$artist->id}/songs", $this->user),
+            fn (): TestResponse => $this->getAs("api/artists/{$artist->id}/songs", $this->user),
         );
     }
 

@@ -99,7 +99,7 @@ class TicketmasterServiceTest extends TestCase
             AttractionSearchRequest::class => MockResponse::make(body: File::json(test_path(
                 'fixtures/ticketmaster/attraction-search.json',
             ))),
-            EventSearchRequest::class => static fn (PendingRequest $request) => (
+            EventSearchRequest::class => static fn (PendingRequest $request): MockResponse => (
                 $request->query()->get('countryCode')
                     ? MockResponse::make(body: ['page' => ['totalElements' => 0]])
                     : MockResponse::make(body: File::json(test_path('fixtures/ticketmaster/event-search.json')))

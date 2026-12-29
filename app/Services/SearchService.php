@@ -106,8 +106,10 @@ class SearchService
         return $this->tagRepository
             ->getOwnedByNameMatching($user, $keywords)
             ->sortBy([
-                static fn (Tag $tag, Tag $other) => self::rankTag($tag, $keywords) <=> self::rankTag($other, $keywords),
-                static fn (Tag $tag, Tag $other) => Str::lower($tag->name) <=> Str::lower($other->name),
+                static fn (Tag $tag, Tag $other): int => (
+                    self::rankTag($tag, $keywords) <=> self::rankTag($other, $keywords)
+                ),
+                static fn (Tag $tag, Tag $other): int => Str::lower($tag->name) <=> Str::lower($other->name),
             ])
             ->take(self::MATCHED_TAG_LIMIT)
             ->pluck('id')
