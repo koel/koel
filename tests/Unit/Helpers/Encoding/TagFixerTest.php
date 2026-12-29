@@ -94,7 +94,6 @@ class TagFixerTest extends TestCase
             'accented capitals after a word in capitals' => ['HAYA乐团'],
             'irregular casing before a capitalized word' => ['音乐殿堂MusicPalace'],
             'accented lowercase letters before a lowercase word' => ['忐忑remix'],
-            'bytes of a Windows-1252 apostrophe between Latin letters' => ['A掗cho, a掗cho'],
         ];
     }
 

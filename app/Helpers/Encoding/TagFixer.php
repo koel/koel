@@ -116,7 +116,7 @@ class TagFixer
      * quotation mark with its space. CJK bytes read as Latin-1 leave symbols, words without
      * plain letters, irregular casing or long runs of accented letters behind.
      */
-    public static function readsAsLatinText(string $bytes): bool
+    private static function readsAsLatinText(string $bytes): bool
     {
         $text = mb_convert_encoding($bytes, 'UTF-8', 'ISO-8859-1');
         $remainder = (string) preg_replace(self::LATIN_WORD_OR_FRENCH_QUOTE, '', $text);
