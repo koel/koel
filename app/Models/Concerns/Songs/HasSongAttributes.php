@@ -17,7 +17,9 @@ trait HasSongAttributes
 
     protected function type(): Attribute
     {
-        return Attribute::get(fn () => $this->podcast_id ? PlayableType::PODCAST_EPISODE : PlayableType::SONG);
+        return Attribute::get(fn (): PlayableType => $this->podcast_id
+            ? PlayableType::PODCAST_EPISODE
+            : PlayableType::SONG);
     }
 
     protected function storageMetadata(): Attribute

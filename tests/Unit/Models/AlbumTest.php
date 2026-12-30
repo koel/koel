@@ -46,7 +46,7 @@ class AlbumTest extends TestCase
 
     #[DataProvider('provideEmptyAlbumNames')]
     #[Test]
-    public function newAlbumWithoutNameIsCreatedAsUnknownAlbum($name): void
+    public function newAlbumWithoutNameIsCreatedAsUnknownAlbum(?string $name): void
     {
         $artist = Artist::factory()->createOne();
 

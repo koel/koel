@@ -23,6 +23,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 use Illuminate\Support\Uri;
+use Saloon\Http\Response;
 use SensitiveParameter;
 
 class LastfmService implements Encyclopedia, Scrobbler
@@ -84,12 +85,12 @@ class LastfmService implements Encyclopedia, Scrobbler
 
     public function scrobble(Song $song, User $user, int $timestamp): void
     {
-        rescue(fn () => $this->connector->send(new ScrobbleRequest($song, $user, $timestamp)));
+        rescue(fn (): Response => $this->connector->send(new ScrobbleRequest($song, $user, $timestamp)));
     }
 
     public function toggleLoveTrack(Song $song, User $user, bool $love): void
     {
-        rescue(fn () => $this->connector->send(new ToggleLoveTrackRequest($song, $user, $love)));
+        rescue(fn (): Response => $this->connector->send(new ToggleLoveTrackRequest($song, $user, $love)));
     }
 
     /**
@@ -108,7 +109,7 @@ class LastfmService implements Encyclopedia, Scrobbler
 
     public function updateNowPlaying(Song $song, User $user): void
     {
-        rescue(fn () => $this->connector->send(new UpdateNowPlayingRequest($song, $user)));
+        rescue(fn (): Response => $this->connector->send(new UpdateNowPlayingRequest($song, $user)));
     }
 
     public function isConnected(User $user): bool

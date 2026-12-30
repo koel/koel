@@ -9,6 +9,7 @@ use App\Http\Integrations\ListenBrainz\Requests\ValidateTokenRequest;
 use App\Models\Song;
 use App\Models\User;
 use App\Services\Contracts\Scrobbler;
+use Saloon\Http\Response;
 use SensitiveParameter;
 
 class ListenBrainzService implements Scrobbler
@@ -24,14 +25,14 @@ class ListenBrainzService implements Scrobbler
 
     public function scrobble(Song $song, User $user, int $timestamp): void
     {
-        rescue(fn () => $this->connector->send(
+        rescue(fn (): Response => $this->connector->send(
             new SubmitListensRequest($song, $user, ListenBrainzListenType::SINGLE, $timestamp),
         ));
     }
 
     public function updateNowPlaying(Song $song, User $user): void
     {
-        rescue(fn () => $this->connector->send(new SubmitListensRequest(
+        rescue(fn (): Response => $this->connector->send(new SubmitListensRequest(
             $song,
             $user,
             ListenBrainzListenType::PLAYING_NOW,

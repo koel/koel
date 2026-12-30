@@ -34,7 +34,7 @@ class WorkerProcessPoolTest extends TestCase
             onOutputLine: static function (string $line) use (&$outputLines): void {
                 $outputLines[] = $line;
             },
-            onWorkerFailure: static fn () => self::fail('No worker should fail.'),
+            onWorkerFailure: static fn (): never => self::fail('No worker should fail.'),
         );
 
         self::assertSame(['first half', 'second', 'last'], $outputLines);
@@ -57,7 +57,7 @@ class WorkerProcessPoolTest extends TestCase
 
                 $outputLines[] = $line;
             },
-            onWorkerFailure: static fn () => self::fail('No worker should fail.'),
+            onWorkerFailure: static fn (): never => self::fail('No worker should fail.'),
         );
 
         self::assertSame(['first', 'last'], $outputLines);
@@ -77,7 +77,7 @@ class WorkerProcessPoolTest extends TestCase
             onOutputLine: static function (string $line) use (&$outputLines): void {
                 $outputLines[] = $line;
             },
-            onWorkerFailure: static fn () => self::fail('No worker should fail.'),
+            onWorkerFailure: static fn (): never => self::fail('No worker should fail.'),
             onErrorLine: static function (string $line) use (&$errorLines): void {
                 $errorLines[] = $line;
             },

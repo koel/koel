@@ -23,7 +23,7 @@ class HasAudioContentTypeTest extends TestCase
         (new HasAudioContentType())->validate(
             'url',
             'https://example.com/stream',
-            fn (string $attribute, ?string $message) => $this->fail("Validation failed for $attribute: $message"), // @phpstan-ignore-line
+            fn (string $attribute, ?string $message): never => $this->fail("Validation failed for $attribute: $message"), // @phpstan-ignore-line
         );
 
         $this->addToAssertionCount(1);

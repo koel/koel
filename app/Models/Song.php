@@ -145,7 +145,7 @@ class Song extends Model implements AuditableContract, Favoriteable, Rateable
     public static function query(?PlayableType $type = null, ?User $user = null): SongBuilder
     {
         return parent::query()
-            ->when($user, static fn (SongBuilder $query) => $query->setScopedUser($user)) // @phpstan-ignore-line
+            ->when($user, static fn (SongBuilder $query): SongBuilder => $query->setScopedUser($user)) // @phpstan-ignore-line
             ->when($type, static fn (SongBuilder $query) => match ($type) { // phpcs:ignore
                 PlayableType::SONG => $query->whereNull('songs.podcast_id'),
                 PlayableType::PODCAST_EPISODE => $query->whereNotNull('songs.podcast_id'),

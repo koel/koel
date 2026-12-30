@@ -42,7 +42,7 @@ class ArtistTest extends TestCase
 
     #[DataProvider('provideEmptyNames')]
     #[Test]
-    public function gettingArtistWithEmptyNameReturnsUnknownArtist($name): void
+    public function gettingArtistWithEmptyNameReturnsUnknownArtist(?string $name): void
     {
         self::assertTrue(Artist::getOrCreate(create_user(), $name)->is_unknown);
     }
