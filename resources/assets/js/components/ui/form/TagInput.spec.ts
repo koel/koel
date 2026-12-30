@@ -44,9 +44,28 @@ describe('tagInput.vue', () => {
     const { tags, input } = renderComponent()
 
     await h.user.type(input, 'Pop')
+    await fireEvent.blur(input)
+
+    expect(tags.value).toEqual(['Pop'])
+  })
+
+  it('adds the pending text on Tab and keeps the focus', async () => {
+    const { tags, input } = renderComponent()
+
+    await h.user.type(input, 'Pop')
     await h.user.tab()
 
     expect(tags.value).toEqual(['Pop'])
+    expect(document.activeElement).toBe(input)
+  })
+
+  it('moves the focus on Tab when there is no pending text', async () => {
+    const { input } = renderComponent(['Rock'])
+
+    await h.user.click(input)
+    await h.user.tab()
+
+    expect(document.activeElement).not.toBe(input)
   })
 
   it('removes a tag with its button', async () => {

@@ -36,6 +36,7 @@
       @keydown.backspace="removeLastTagIfDraftIsEmpty"
       @keydown.enter="onEnter"
       @keydown.esc="onEscape"
+      @keydown.tab="onTab"
     />
 
     <datalist v-if="suggestions.length" :id="suggestionListId">
@@ -102,6 +103,15 @@ const onEscape = (event: KeyboardEvent) => {
     return
   }
 
+  commitDraft()
+}
+
+const onTab = (event: KeyboardEvent) => {
+  if (event.isComposing || !draft.value.trim()) {
+    return
+  }
+
+  event.preventDefault()
   commitDraft()
 }
 
