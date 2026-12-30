@@ -2,6 +2,8 @@
 
 namespace App\Services;
 
+use App\Helpers\Encoding\Bom;
+use App\Helpers\Encoding\TagFixer;
 use Illuminate\Support\Facades\File;
 use Throwable;
 
@@ -12,10 +14,17 @@ class SimpleLrcReader
         $lrcFilePath = self::getLrcFilePath($mediaFilePath);
 
         try {
-            return $lrcFilePath ? trim(File::get($lrcFilePath)) : '';
+            return $lrcFilePath ? trim(self::toUtf8(File::get($lrcFilePath))) : '';
         } catch (Throwable) {
             return '';
         }
+    }
+
+    private static function toUtf8(string $contents): string
+    {
+        $contents = (string) Bom::strip($contents);
+
+        return mb_check_encoding($contents, 'UTF-8') ? $contents : (string) TagFixer::fix($contents);
     }
 
     private static function getLrcFilePath(string $mediaFilePath): ?string
