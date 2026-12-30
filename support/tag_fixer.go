@@ -3,8 +3,13 @@ package support
 import (
 	"strings"
 	"unicode"
+	"unicode/utf8"
 
+	"golang.org/x/text/encoding"
+	"golang.org/x/text/encoding/charmap"
 	"golang.org/x/text/encoding/simplifiedchinese"
+	unicodeencoding "golang.org/x/text/encoding/unicode"
+	"golang.org/x/text/transform"
 )
 
 var frenchQuotes = strings.NewReplacer("«\u00a0", "", "\u00a0»", "")
@@ -16,6 +21,34 @@ func FixTag(value string) string {
 	}
 
 	return value
+}
+
+// DecodeText reads a text file's bytes as UTF-8, dropping a byte order mark and converting UTF-16, GB18030 and
+// Windows-1252 text.
+func DecodeText(contents []byte) string {
+	contents, _, _ = transform.Bytes(unicodeencoding.BOMOverride(encoding.Nop.NewDecoder()), contents)
+	if utf8.Valid(contents) {
+		return string(contents)
+	}
+
+	if looksLikeCJKBytes(contents) && !readsAsLatinText(latin1(contents)) {
+		if decoded, err := simplifiedchinese.GB18030.NewDecoder().Bytes(contents); err == nil {
+			return string(decoded)
+		}
+	}
+
+	decoded, _ := charmap.Windows1252.NewDecoder().Bytes(contents)
+
+	return string(decoded)
+}
+
+func latin1(bytes []byte) string {
+	runes := make([]rune, len(bytes))
+	for i, b := range bytes {
+		runes[i] = rune(b)
+	}
+
+	return string(runes)
 }
 
 func recoverFromDoubleMojibake(value string) (string, bool) {

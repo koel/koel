@@ -261,7 +261,7 @@ func readLRCBeside(path string) string {
 	stem := strings.TrimSuffix(path, filepath.Ext(path))
 	for _, extension := range []string{".lrc", ".LRC"} {
 		if lyrics, err := os.ReadFile(stem + extension); err == nil {
-			return strings.TrimSpace(string(lyrics))
+			return strings.TrimSpace(support.DecodeText(lyrics))
 		}
 	}
 
