@@ -5,8 +5,8 @@ description: Embedding songs, playlists, albums, artists, and favorites on other
 # Embedding
 
 Songs, playlists (smart ones included), albums, and artists can be embedded on other sites. Right-click one and select
-"Embed…" to open the Create Embed dialog. For favorites, click "More Actions" (⋯) on the Favorites screen and select
-"Embed…". [`EMBED_ENABLED=false`](../environment-variables#features) turns embeds off.
+"Embed…" to open the Create Embed dialog. For favorites, choose "Embed…" from the Favorites screen's menu.
+[`EMBED_ENABLED=false`](../environment-variables#features) turns embeds off.
 
 <img alt="Create Embed dialog" src="../assets/img/interface/create-embed-dialog.avif" style="width: 100%; max-width: 650px;"/>
 

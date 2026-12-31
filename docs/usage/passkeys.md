@@ -21,7 +21,7 @@ Add as many as you like, for example one per device.
 
 ## Log In With a Passkey
 
-On the login screen, click the fingerprint button (**Log in with a passkey**) and follow the browser's prompt. Koel asks
+On the login screen, click **Log in with a passkey** and follow the browser's prompt. Koel asks
 for no email, password, or two-factor code.
 
 The password keeps working.

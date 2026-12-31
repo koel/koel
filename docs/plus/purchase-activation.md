@@ -27,7 +27,7 @@ The license key comes by email after purchase. Activate it in the web interface 
 
 ### Via the Web Interface
 
-1. Log in to Koel as an admin and find the "Upgrade to Plus" button in the bottom-left corner.
+1. Log in to Koel as an admin and find "Upgrade to Plus".
    <img src="../assets/img/plus/upgrade-button.webp" class="rounded-md" style="height: 36px" alt="Upgrade to Plus button" />
 2. Click it to open the "Koel Plus" dialog:
    <img loading="lazy" src="../assets/img/plus/dialog.webp" class="border-0" style="max-height: 344px" alt="Koel Plus dialog" />
@@ -47,8 +47,7 @@ If the key is valid, Koel prints a Success message.
 
 ### Verification
 
-Reload the web app and click the <InterfaceIcon :src="iconInfo" /> icon in the bottom-right corner. The About Koel modal
-shows the Koel Plus license.
+Reload the web app and choose **About Koel** from the profile menu. It shows the Koel Plus license.
 
 <img loading="lazy" src="../assets/img/plus/about-plus.webp" style="width: 480px" alt="About modal with Plus">
 
@@ -65,7 +64,6 @@ Reload Koel, and it reverts to the Community edition. Activate the key again at 
 
 <script lang="ts" setup>
 import { onMounted } from 'vue'
-import iconInfo from '../assets/icons/info.svg'
 import config from '../config'
 
 onMounted(() => {

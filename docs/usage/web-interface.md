@@ -8,7 +8,7 @@ description: Guide to browsing, searching, playing, editing, tagging, downloadin
 
 ## Browsing and Searching for Music
 
-The navigation bar on the left holds Koel's main screens. Browse the library by songs…
+Browse the library by songs…
 
 ![All Songs screen](../assets/img/interface/all-songs.avif)
 
@@ -37,11 +37,11 @@ stations can be favorited all at once.
 On any screen with a song list (a "song-list screen"):
 
 * Click a column header to sort.
-* Type in the filter box (<InterfaceIcon :src="filterIcon" alt="Filter" />) to filter.
+* Type in the filter box to filter.
 * Click a song to select it. Hold <kbd>Shift</kbd> or <kbd>Ctrl/Cmd</kbd> to select several.
 * Drag songs to reorder them, where the list allows it.
-* Drag songs onto a menu item on the left to add them to a playlist, queue them, or favorite them.
-* Right-click a song, or tap a row's "…" button, to play, queue, favorite, add to a playlist or the queue
+* Drag songs onto a playlist, the queue, or Favorites to add them there.
+* Right-click a song, or open its row's menu, to play, queue, favorite, add to a playlist or the queue
   (**Add To**), and more.
 
 For searching songs, artists, and albums everywhere, see [Instant Search](./search).
@@ -49,33 +49,31 @@ For searching songs, artists, and albums everywhere, see [Instant Search](./sear
 ## Streaming Music
 
 Double-click a song, or press <kbd>Enter</kbd> on a row or a song card, to play it.
-To queue songs, right-click and choose a Queue option, or drag them onto the Queue icon
-<InterfaceIcon :src="queueIcon" /> in the footer.
+To queue songs, right-click and choose a Queue option, or drag them onto the queue.
 
-The <InterfaceIcon :src="shuffleIcon" alt="Shuffle" /> button shuffles the current list or the selected songs.
-Hold <kbd>Alt/Option</kbd> while clicking it to play in order.
+**Shuffle** plays the current list or the selected songs in random order. Hold <kbd>Alt/Option</kbd> while clicking it
+to play in order.
 
-Control playback with the buttons at the bottom of the screen, and drag the progress bar to seek. Hovering over the
-progress bar shows the current position, the time under the cursor, and the song's length.
+Drag the progress bar to seek. It shows the current position, the time under the cursor, and the song's length.
 
-![Footer controls](../assets/img/interface/footer.avif)
+![Player controls](../assets/img/interface/footer.avif)
 
-The footer also has:
+The player has:
 
-* the rotating cover art: opens the Queue screen at the current song
-* <InterfaceIcon :src="heartIcon" alt="Heart" /> like/unlike the current song
-* <InterfaceIcon :src="repeatIcon" alt="Repeat" /> repeat modes
-* <InterfaceIcon :src="queueIcon" alt="Queue" /> the Queue screen
-* <InterfaceIcon :src="boltIcon" alt="Bolt" /> the [visualizer](./visualizers)
-* <InterfaceIcon :src="audioLinesIcon" alt="Equalizer" /> the equalizer
-* <InterfaceIcon :src="volumeIcon" alt="Volume" /> volume
-* <InterfaceIcon :src="airplayIcon" alt="AirPlay" /> AirPlay (Safari only). The equalizer and crossfade don't apply
-  there. On a Mac, pick the device as the sound output in Control Center to keep them.
-* the speed button (e.g. 1.0×): playback speed. Music and [podcasts](./podcasts) each keep their own speed.
-* <InterfaceIcon :src="pictureInPictureIcon" alt="Mini player" /> the mini player (Chrome and Edge only)
-* <InterfaceIcon :src="expandIcon" alt="Expand" /> full-screen mode
+* the cover art: opens the Queue screen at the current song
+* like/unlike for the current song
+* repeat modes
+* the Queue screen
+* the [visualizer](./visualizers)
+* the equalizer
+* volume
+* AirPlay (Safari only). The equalizer and crossfade don't apply there. On a Mac, pick the device as the sound output
+  in Control Center to keep them.
+* playback speed. Music and [podcasts](./podcasts) each keep their own speed.
+* the mini player (Chrome and Edge only)
+* full-screen mode
 
-Right-click the footer for the current song's context menu.
+Right-click the player for the current song's context menu.
 
 ## Editing Songs
 
@@ -106,12 +104,11 @@ To bring a song back, right-click it and choose "Unhide," or unhide it in Settin
 Tags are personal labels for songs, albums, artists, podcasts, and radio stations, like "Road Trip" or "Rainy Day."
 Only their owner sees them.
 
-To tag something, right-click it and choose "Tags…". Type a tag and press Enter, or pick an existing one.
-Click × on a tag to remove it. With several items selected, the dialog shows the tags they share, and changes apply to
-all of them.
+To tag something, right-click it and choose "Tags…". Type a tag and press Enter, pick an existing one, or remove one.
+With several items selected, the dialog shows the tags they share, and changes apply to all of them.
 
-Click "Tags" in the navigation bar to see all tags. Right-click a tag to rename or delete it. Renaming a tag to the name
-of another tag merges the two.
+The Tags screen lists all tags. Right-click a tag to rename or delete it. Renaming a tag to the name of another tag
+merges the two.
 
 Searching for a tag's name also finds what's tagged with it. Tags also work in [smart playlists](./playlists).
 
@@ -167,19 +164,3 @@ and the progress bar) or a textarea has the focus.
 
 In browsers that support [MediaSession](https://developer.mozilla.org/en-US/docs/Web/API/MediaSession), hardware media
 keys control Koel even when neither Koel nor the browser has the focus.
-
-<script lang="ts" setup>
-import airplayIcon from '../assets/icons/airplay.svg'
-import audioLinesIcon from '../assets/icons/audio-lines.svg'
-import boltIcon from '../assets/icons/bolt.svg'
-import expandIcon from '../assets/icons/expand.svg'
-import filterIcon from '../assets/icons/filter.svg'
-import heartIcon from '../assets/icons/heart.svg'
-import pictureInPictureIcon from '../assets/icons/picture-in-picture.svg'
-import plusIcon from '../assets/icons/plus-circle.svg'
-import queueIcon from '../assets/icons/queue.svg'
-import repeatIcon from '../assets/icons/repeat.svg'
-import shuffleIcon from '../assets/icons/shuffle.svg'
-import slidersIcon from '../assets/icons/sliders.svg'
-import volumeIcon from '../assets/icons/volume.svg'
-</script>

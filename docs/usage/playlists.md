@@ -4,7 +4,7 @@ description: Creating standard and smart playlists, organizing with nested folde
 
 # Creating and Managing Playlists
 
-Click the <InterfaceIcon :src="plusIcon" alt="Add" /> button next to "Playlists" in the navigation bar, and choose:
+Create a playlist or a folder from the Playlists menu:
 
 * "New Playlist…" for a standard playlist
 * "New Smart Playlist…" for a smart playlist
@@ -48,7 +48,7 @@ Criteria can be combined in any way.
 playlists they own or collaborate on, and [tags](./web-interface#tagging). Unrated songs count as zero stars, so
 "Rating is less than 3" includes them. "Tag is" includes a song when the tag is on the song, its album, or its artist.
 
-To limit the playlist, tick **Limit to** below the criteria, enter a number of songs, minutes, or hours, and pick how
+To limit the playlist, tick **Limit to**, enter a number of songs, minutes, or hours, and pick how
 songs are **selected by**: random, title, most or least played, most recently added, most or least recently played, or
 highest rated. This decides which songs make the cut and their order. Limited playlists are selected at random by
 default, and a random playlist reshuffles every time it's opened.
@@ -60,7 +60,3 @@ best-rated songs each time.
 
 With [Koel Plus](../plus/what-is-koel-plus), users can collaborate on playlists. See
 [Collaboration](../plus/collaboration.md).
-
-<script lang="ts" setup>
-import plusIcon from '../assets/icons/plus-circle.svg'
-</script>

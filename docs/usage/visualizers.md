@@ -4,8 +4,8 @@ description: Koel's visualizers, including projectM, which plays imported MilkDr
 
 # Visualizers
 
-Click the bolt icon in the footer, or press <kbd>v</kbd>, to open the visualizer. Hover over it for its controls, and
-pick a visualizer from the dropdown at the bottom right. Double-click for full screen.
+Open the visualizer from the player, or press <kbd>v</kbd>. Pick a visualizer from its controls. Double-click for full
+screen.
 
 Visualizers pause and resume with the music.
 
@@ -20,11 +20,11 @@ To add presets:
 
 1. Download some, such as the [Cream of the Crop](https://github.com/projectM-visualizer/presets-cream-of-the-crop)
    pack.
-2. With projectM selected, choose **Manage presets…** from the preset dropdown next to the visualizer picker.
+2. With projectM selected, choose **Manage presets…** from the preset picker.
 3. Click **Import** and pick one or more `.milk` files.
 
-The same dropdown picks a preset, or **Random** for a new one every 30 seconds. **Manage presets…** also searches,
-applies, and deletes presets.
+The preset picker also picks a preset, or **Random** for a new one every 30 seconds. **Manage presets…** also
+searches, applies, and deletes presets.
 
 Presets are saved in the browser only. They don't follow you to other browsers or devices, and clearing the browser's
 site data removes them.

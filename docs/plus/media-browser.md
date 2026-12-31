@@ -23,13 +23,13 @@ With local storage, extract the library's folders once. On a large library, this
 
 After that, Koel updates the folders on every upload and scan.
 
-Restart Koel. A **Media Browser** link appears in the sidebar.
+Restart Koel. The **Media Browser** screen becomes available.
 
 ## Usage
 
 ![Media Browser](../assets/img/plus/media-browser.avif)
 
-A breadcrumb at the top shows the current folder. Double-click a folder to open it, or a song to play it. Select several
+A breadcrumb shows the current folder. Double-click a folder to open it, or a song to play it. Select several
 items and open the context menu to play, shuffle, queue them, and more. Drag songs or folders into the queue or a
 playlist.
 

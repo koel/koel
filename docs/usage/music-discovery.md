@@ -81,15 +81,15 @@ Koel's [scheduler](../cli-commands#command-scheduling) already scans the media f
 
 ## Upload via the Web Interface
 
-Click "Upload" in the sidebar, or drag files and folders into the web interface. Uploading works on computers only,
+Open the Upload screen, or drag files and folders into the web interface. Uploading works on computers only,
 not on phones or tablets.
 Without [cloud storage](../plus/cloud-storage-support) <PlusBadge />, set the media path first: files are uploaded
 into `%media_path%/__KOEL__UPLOADS__`.
 
 Click **Stop All** to stop the remaining uploads and clear them from the list. Finished uploads stay in the library.
 
-Koel flags an upload whose file hash matches one of the uploader's own songs, and holds it in a duplicate uploads panel
-on the Upload screen, to discard or keep. To turn this off, use the "Detect and flag duplicate file uploads"
+Koel flags an upload whose file hash matches one of the uploader's own songs, and holds it on the Upload screen, to
+discard or keep. To turn this off, use the "Detect and flag duplicate file uploads"
 [preference](./profile-preferences#preferences).
 
 Uploads are refused while the media folder is missing, or empty although the library has songs, as an unmounted drive

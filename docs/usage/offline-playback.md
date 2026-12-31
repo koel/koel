@@ -13,13 +13,13 @@ Offline playback needs a browser with Service Workers turned on.
 ## Making Songs Available Offline
 
 Right-click a song and select "Make Available Offline". Select several songs, or right-click an album or playlist, to
-cache them all. An offline indicator appears next to each cached song.
+cache them all. Cached songs are marked as available offline.
 
 Koel itself doesn't load offline: open it while online and keep its tab open.
 
 ## Viewing Offline Songs
 
-Open "Available Offline" in the sidebar.
+Open the "Available Offline" screen.
 
 ## Removing Offline Cache
 

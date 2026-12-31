@@ -4,7 +4,7 @@ description: Managing your profile, avatar, theme selection, playback preference
 
 # Account Settings
 
-Click the avatar in the bottom-right corner and choose **Settings**. Personal settings are under **Account**. Users
+Open **Settings** from the profile menu, or press <kbd>,</kbd>. Personal settings are under **Account**. Users
 allowed to manage Koel's settings also see a **Server** group, with settings for the whole installation.
 
 ## Profile
@@ -35,10 +35,7 @@ Under **Security**, click **Log Out Other Sessions** to log out of every other b
 ## Custom Avatar
 
 By default, the avatar comes from [Gravatar](https://gravatar.com), based on the email address.
-To use another image, hover over the avatar, click the upload <InterfaceIcon :src="uploadIcon" /> icon, pick an image,
-crop it, and click Save.
-
-To go back to Gravatar, click the remove <InterfaceIcon :src="timesIcon" /> icon.
+To use another image, upload one on the avatar, crop it, and save. Removing it goes back to Gravatar.
 
 ## Themes
 
@@ -86,8 +83,3 @@ The personal API key for [Subsonic clients](./subsonic). Reveal, copy, or regene
 
 A QR code to log in to [Koel Player](../mobile-apps.md) without typing credentials.
 The code refreshes every minute, five times. After that, click it for a new one.
-
-<script lang="ts" setup>
-import uploadIcon from '../assets/icons/upload.svg'
-import timesIcon from '../assets/icons/times.svg'
-</script>

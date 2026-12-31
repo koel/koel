@@ -4,8 +4,6 @@ description: Koel's Statistics screen — library size, top songs, artists, albu
 
 # Statistics
 
-Click **Statistics** in the sidebar.
-
 The **Storage** section counts the songs, albums, and artists you can play. When enabled, it also counts the
 [podcasts](./podcasts) you subscribe to and their episodes, and the [radio stations](./radio) you can listen to. The
 counts follow the choice to include public media or not.

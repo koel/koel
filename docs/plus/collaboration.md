@@ -51,13 +51,12 @@ In a _collaborative playlist_, several users can add, remove, and reorder songs.
 A song added to a collaborative playlist becomes public. A song in a collaborative playlist can't be made private.
 :::
 
-Only the playlist's owner can manage collaboration. In the sidebar, right-click the playlist and choose
-"Collaborate…":
+Only the playlist's owner can manage collaboration. Right-click the playlist and choose "Collaborate…":
 
 ![Collaboration modal](../assets/img/plus/collab.webp)
 
 Click "Invite" to copy an invite link, and send it to the collaborators. Opening the link joins the playlist.
 
-To remove a collaborator, click "Remove" next to their name.
+To remove a collaborator, click "Remove" for them.
 
 When a member adds, removes, or reorders songs, the others see it without reloading.

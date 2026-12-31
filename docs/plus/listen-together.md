@@ -14,8 +14,8 @@ play, pause, skip, seek, or change the queue for all.
    code.
 3. Send the link or the code to the others.
 
-During a session, the Current Queue screen shows who is listening, and the footer's queue icon lights up. Click
-**Listen Together** again to see the code, copy it or an invite link, or leave.
+During a session, the Current Queue screen shows who is listening. Click **Listen Together** again to see the code,
+copy it or an invite link, or leave.
 
 ## Joining a Session
 
@@ -28,7 +28,7 @@ characters are typed. Opening an invite link works too.
   download, or add those songs to playlists.
 - Members who close Koel stay in the session, faded in the list until they come back. A reloaded page rejoins the
   session.
-- While someone else in the session has Koel open, the window's edge glows in moving colors. To turn this off, switch
+- While someone else in the session has Koel open, the window's edge glows. To turn this off, switch
   off **Glow while listening together** in the [preferences](../usage/profile-preferences#preferences).
 
 ## Leaving and Ending

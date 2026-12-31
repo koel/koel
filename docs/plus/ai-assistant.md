@@ -37,7 +37,7 @@ Behind a reverse proxy, don't buffer or compress `/api/ai/prompt`, so replies ap
 
 ## Using the Assistant
 
-Press <kbd>/</kbd> or click the sparkle button, type a request, and press Enter. Some examples:
+Press <kbd>/</kbd> or click **AI Assistant**, type a request, and press Enter. Some examples:
 
 ### Playing Music
 
@@ -103,8 +103,8 @@ While a song plays, "this song" or "this" refers to it.
 
 ### Lyrics Display
 
-Some AI providers refuse to show lyrics, for copyright reasons. Try another provider, or open the side sheet's Lyrics
-tab.
+Some AI providers refuse to show lyrics, for copyright reasons. Try another provider, or open the song's lyrics
+in Koel.
 
 ## Conversation Memory
 

@@ -74,7 +74,7 @@ Spotify provides album covers and artist images. To set it up:
 
 ## YouTube
 
-With YouTube, Koel shows videos related to the playing song in the sidebar. To set it up, get a YouTube API key:
+With YouTube, Koel shows videos related to the playing song. To set it up, get a YouTube API key:
 
 1. [Create a new Google Project](https://console.developers.google.com/).
 2. In the project's Dashboard, click **ENABLE API** and enable **YouTube Data API v3**.

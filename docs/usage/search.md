@@ -13,7 +13,7 @@ Koel searches as you type, and shows the most relevant results first.
 
 ## Usage
 
-Type in the search box at the top left, or press <kbd>F</kbd>.
+Type in the search box, or press <kbd>F</kbd>.
 
 * Search forgives typos and finds a word as you type it. Exact matches come first, and a match in a song's title or
   artist ranks above one in a podcast episode's description.
