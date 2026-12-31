@@ -190,6 +190,19 @@ class Search3Test extends TestCase
     }
 
     #[Test]
+    public function acceptsPagesOfOneThousand(): void
+    {
+        $user = create_user();
+
+        $this
+            ->getJson(
+                "/rest/search3.view?apiKey={$user->subsonic_api_key}&f=json&query=&artistCount=1000&albumCount=1000&songCount=1000",
+            )
+            ->assertOk()
+            ->assertJsonPath('subsonic-response.status', 'ok');
+    }
+
+    #[Test]
     public function honorsArtistCountLimit(): void
     {
         $user = create_user();
