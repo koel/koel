@@ -37,7 +37,7 @@ stations can be favorited all at once.
 On any screen with a song list (a "song-list screen"):
 
 * Click a column header to sort.
-* Type in the filter box to filter.
+* Type in the filter box (<InterfaceIcon :src="filterIcon" alt="Filter" />) to filter.
 * Click a song to select it. Hold <kbd>Shift</kbd> or <kbd>Ctrl/Cmd</kbd> to select several.
 * Drag songs to reorder them, where the list allows it.
 * Drag songs onto a playlist, the queue, or Favorites to add them there.
@@ -49,9 +49,9 @@ For searching songs, artists, and albums everywhere, see [Instant Search](./sear
 ## Streaming Music
 
 Double-click a song, or press <kbd>Enter</kbd> on a row or a song card, to play it.
-To queue songs, right-click and choose a Queue option, or drag them onto the queue.
+To queue songs, right-click and choose a Queue option, or drag them onto <InterfaceIcon :src="queueIcon" /> Queue.
 
-**Shuffle** plays the current list or the selected songs in random order. Hold <kbd>Alt/Option</kbd> while clicking it
+**Shuffle** <InterfaceIcon :src="shuffleIcon" /> plays the current list or the selected songs in random order. Hold <kbd>Alt/Option</kbd> while clicking it
 to play in order.
 
 Drag the progress bar to seek. It shows the current position, the time under the cursor, and the song's length.
@@ -61,17 +61,17 @@ Drag the progress bar to seek. It shows the current position, the time under the
 The player has:
 
 * the cover art: opens the Queue screen at the current song
-* like/unlike for the current song
-* repeat modes
-* the Queue screen
-* the [visualizer](./visualizers)
-* the equalizer
-* volume
-* AirPlay (Safari only). The equalizer and crossfade don't apply there. On a Mac, pick the device as the sound output
+* <InterfaceIcon :src="heartIcon" /> like/unlike for the current song
+* <InterfaceIcon :src="repeatIcon" /> repeat modes
+* <InterfaceIcon :src="queueIcon" /> the Queue screen
+* <InterfaceIcon :src="boltIcon" /> the [visualizer](./visualizers)
+* <InterfaceIcon :src="audioLinesIcon" /> the equalizer
+* <InterfaceIcon :src="volumeIcon" /> volume
+* <InterfaceIcon :src="airplayIcon" /> AirPlay (Safari only). The equalizer and crossfade don't apply there. On a Mac, pick the device as the sound output
   in Control Center to keep them.
 * playback speed. Music and [podcasts](./podcasts) each keep their own speed.
-* the mini player (Chrome and Edge only)
-* full-screen mode
+* <InterfaceIcon :src="pictureInPictureIcon" /> the mini player (Chrome and Edge only)
+* <InterfaceIcon :src="expandIcon" /> full-screen mode
 
 Right-click the player for the current song's context menu.
 
@@ -164,3 +164,17 @@ and the progress bar) or a textarea has the focus.
 
 In browsers that support [MediaSession](https://developer.mozilla.org/en-US/docs/Web/API/MediaSession), hardware media
 keys control Koel even when neither Koel nor the browser has the focus.
+
+<script lang="ts" setup>
+import airplayIcon from '../assets/icons/airplay.svg'
+import audioLinesIcon from '../assets/icons/audio-lines.svg'
+import boltIcon from '../assets/icons/bolt.svg'
+import expandIcon from '../assets/icons/expand.svg'
+import filterIcon from '../assets/icons/filter.svg'
+import heartIcon from '../assets/icons/heart.svg'
+import pictureInPictureIcon from '../assets/icons/picture-in-picture.svg'
+import queueIcon from '../assets/icons/queue.svg'
+import repeatIcon from '../assets/icons/repeat.svg'
+import shuffleIcon from '../assets/icons/shuffle.svg'
+import volumeIcon from '../assets/icons/volume.svg'
+</script>

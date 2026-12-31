@@ -10,8 +10,9 @@ Koel streams podcasts too.
 
 ## Subscribe to a Podcast
 
-On the Podcasts screen, add a podcast by its RSS feed URL or its Apple Podcasts link
-(`https://podcasts.apple.com/…`). The feed URL is usually on the podcast's website. Koel plays podcasts from their public feeds, so shows exclusive to services like Spotify can't be added.
+On the Podcasts screen, use <InterfaceIcon :src="plusIcon" /> to add a podcast by its RSS feed URL or its Apple Podcasts
+link (`https://podcasts.apple.com/…`). The feed URL is usually on the podcast's website. Koel plays podcasts from their
+public feeds, so shows exclusive to services like Spotify can't be added.
 
 :::warning
 Parsing a podcast can take a while, and not every feed works. If it fails, see
@@ -36,7 +37,12 @@ Episodes work like songs: stream, favorite, add to playlists, and search them wi
 ## Updating Podcasts
 
 With the [command scheduler](../cli-commands.md#command-scheduling) set up, `koel:podcasts:sync` updates podcasts at
-midnight. New episodes it finds show up in the open tabs of every subscriber. To update one podcast by hand, refresh it
-on its screen.
+midnight. New episodes it finds show up in the open tabs of every subscriber. To update one podcast by hand, use
+<InterfaceIcon :src="refreshIcon" alt="Refresh" /> on its screen.
 
 Deleting a podcast also deletes its downloaded episodes from the server.
+
+<script lang="ts" setup>
+import plusIcon from '../assets/icons/plus.svg'
+import refreshIcon from '../assets/icons/refresh.svg'
+</script>

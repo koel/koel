@@ -47,7 +47,7 @@ If the key is valid, Koel prints a Success message.
 
 ### Verification
 
-Reload the web app and choose **About Koel** from the profile menu. It shows the Koel Plus license.
+Reload the web app and open **About Koel** <InterfaceIcon :src="iconInfo" />. It shows the Koel Plus license.
 
 <img loading="lazy" src="../assets/img/plus/about-plus.webp" style="width: 480px" alt="About modal with Plus">
 
@@ -64,6 +64,7 @@ Reload Koel, and it reverts to the Community edition. Activate the key again at 
 
 <script lang="ts" setup>
 import { onMounted } from 'vue'
+import iconInfo from '../assets/icons/info.svg'
 import config from '../config'
 
 onMounted(() => {

@@ -4,7 +4,7 @@ description: Creating standard and smart playlists, organizing with nested folde
 
 # Creating and Managing Playlists
 
-Create a playlist or a folder from the Playlists menu:
+Create a playlist or a folder with <InterfaceIcon :src="plusIcon" alt="Add" /> in Playlists:
 
 * "New Playlist…" for a standard playlist
 * "New Smart Playlist…" for a smart playlist
@@ -60,3 +60,7 @@ best-rated songs each time.
 
 With [Koel Plus](../plus/what-is-koel-plus), users can collaborate on playlists. See
 [Collaboration](../plus/collaboration.md).
+
+<script lang="ts" setup>
+import plusIcon from '../assets/icons/plus-circle.svg'
+</script>

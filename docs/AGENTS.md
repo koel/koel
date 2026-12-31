@@ -10,7 +10,7 @@
 - **No "you" in reference text** (commands, settings, options, troubleshooting entries). Describe the thing or use the imperative: "Keep the media on Dropbox.", "Runs until stopped." Steps use the imperative ("Open Settings").
 - **No term before it's introduced.** Don't write "Cron runs it" on a page that hasn't mentioned cron yet.
 - **Options and settings tables describe the value, starting with its noun:** "Seconds to wait between requests. Defaults to 1.", not "Remove the ones older than this many days." On/off options say what they turn on: "Only list what would be removed." Every flag in a command sample is in its table; never show a bare, unexplained flag.
-- **Don't show where UI elements are or what they look like.** No "top right", "the ⋯ icon next to", or click-by-click paths: the UI changes all the time. Say what can be done and which screen or feature does it.
+- **Don't show where UI elements are.** No "top right", "next to the …", or click-by-click paths: the UI changes all the time. Say what can be done and which screen or feature does it. A control without a text label is shown by its icon (`<InterfaceIcon>`), never by its position.
 - **Link every Koel feature a line names** (Koel Plus, embeds, podcasts, the scheduler, …) to its page or section.
 - **No old names or aliases** ("`koel:tidy` is its old name").
 - Use the **Oxford comma**: "albums, artists, and songs".

@@ -35,7 +35,8 @@ Under **Security**, click **Log Out Other Sessions** to log out of every other b
 ## Custom Avatar
 
 By default, the avatar comes from [Gravatar](https://gravatar.com), based on the email address.
-To use another image, upload one on the avatar, crop it, and save. Removing it goes back to Gravatar.
+To use another image, upload one with <InterfaceIcon :src="uploadIcon" /> on the avatar, crop it, and save. To go back to
+Gravatar, remove it with <InterfaceIcon :src="timesIcon" />.
 
 ## Themes
 
@@ -83,3 +84,8 @@ The personal API key for [Subsonic clients](./subsonic). Reveal, copy, or regene
 
 A QR code to log in to [Koel Player](../mobile-apps.md) without typing credentials.
 The code refreshes every minute, five times. After that, click it for a new one.
+
+<script lang="ts" setup>
+import uploadIcon from '../assets/icons/upload.svg'
+import timesIcon from '../assets/icons/times.svg'
+</script>
