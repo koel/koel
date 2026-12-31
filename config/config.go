@@ -6,6 +6,7 @@ import "go.laravel.com/config"
 
 // Configure maps Koel's environment variables onto the framework's settings.
 func Configure(cfg *config.Config, env *config.Env) {
+	configureName(cfg, env)
 	configureDebugging(&cfg.App)
 	configureSession(&cfg.Session, env)
 	configureDatabase(&cfg.Database, env)
@@ -18,6 +19,17 @@ func Configure(cfg *config.Config, env *config.Env) {
 	configureQueue(&cfg.Queue, env)
 	configureLog(&cfg.Log, env)
 	configureSocial(cfg, env)
+}
+
+func configureName(cfg *config.Config, env *config.Env) {
+	if isSet(env, "APP_NAME") {
+		return
+	}
+
+	cfg.App.Name = "Koel"
+	if !isSet(env, "MAIL_FROM_NAME") {
+		cfg.Mail.FromName = cfg.App.Name
+	}
 }
 
 // configureDebugging keeps error details from visitors of PHP Koel's installations, whose .env turns debug mode on.

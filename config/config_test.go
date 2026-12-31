@@ -23,6 +23,26 @@ func TestErrorDetailsShowInLocalDevelopmentOnly(t *testing.T) {
 	}
 }
 
+func TestKoelIsNamedKoelUnlessNamedOtherwise(t *testing.T) {
+	for _, test := range []struct {
+		env            map[string]string
+		name, fromName string
+	}{
+		{nil, "Koel", "Koel"},
+		{map[string]string{"MAIL_FROM_NAME": "Music"}, "Koel", "Music"},
+		{map[string]string{"APP_NAME": "Jukebox"}, "Jukebox", "Jukebox"},
+	} {
+		env := config.NewEnv(test.env)
+		cfg := config.FromEnv(env)
+
+		Configure(cfg, env)
+
+		if cfg.App.Name != test.name || cfg.Mail.FromName != test.fromName {
+			t.Errorf("%v: named %q, mails from %q", test.env, cfg.App.Name, cfg.Mail.FromName)
+		}
+	}
+}
+
 func TestForcedHTTPSMakesCookiesSecure(t *testing.T) {
 	var cfg config.Config
 
