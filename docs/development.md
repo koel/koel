@@ -6,7 +6,7 @@ description: Set up a local Koel development environment with Go and pnpm, run t
 
 ## Koel
 
-Koel's server is written in Go, and its web app in Vue.js. To work on it, you need:
+Koel's server is written in Go, and its web app in Vue.js. Requirements:
 
 * [Go](https://go.dev/), the version in `go.mod`
 * [Node.js](https://nodejs.org/) and [pnpm](https://pnpm.io/)
@@ -29,25 +29,25 @@ Create `.env` and the SQLite database:
 go run . koel:init --no-scheduler
 ```
 
-Then set `APP_ENV=local` and `APP_DEBUG=true` in `.env`, and start everything:
+Set `APP_ENV=local` and `APP_DEBUG=true` in `.env`, then start everything:
 
 ```bash
 pnpm run dev
 ```
 
-This builds `./koel`, and starts it with a queue worker and Vite. Koel is now at `http://localhost:8000`. When you
-change Go code, Koel is built again and restarted. Changes to the web app show up in the browser right away.
+This builds `./koel` and starts it with a queue worker and Vite, at `http://localhost:8000`. Go changes rebuild and
+restart Koel. Web app changes show up in the browser right away.
 
-To run a command, use `go run . <command>`, such as `go run . koel:scan` or `go run . list`.
+Run commands with `go run . <command>`, such as `go run . koel:scan` or `go run . list`.
 
 ::: tip Building the web app
-Koel serves the web app from Vite while `pnpm run dev` runs. Without Vite, it serves the built web app it carries, so
-run `pnpm run build` before `go build` or `go run . serve`. Go tests don't need it.
+Koel serves the web app from Vite while `pnpm run dev` runs, and otherwise the build it carries. Run `pnpm run build`
+before `go build` or `go run . serve`. Go tests don't need it.
 :::
 
 ### Tests and Checks
 
-These are the checks CI runs. Run them before opening a pull request.
+CI runs these checks. Run them before opening a pull request.
 
 ```bash
 # Go
@@ -66,11 +66,11 @@ pnpm exec vp test run       # One file: add its path
 pnpm run build
 ```
 
-The Go tests use an in-memory SQLite database. CI also runs them on MariaDB and PostgreSQL. To do that yourself, set
+The Go tests use an in-memory SQLite database. To run them on MariaDB or PostgreSQL, as CI does, set
 `TEST_DB_CONNECTION` (`mariadb` or `pgsql`) and `TEST_DATABASE_URL` to a throwaway database. The tests never read the
 database from `.env`.
 
-After changing a dependency, check it for known vulnerabilities:
+After changing a dependency, check for known vulnerabilities:
 
 ```bash
 go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
@@ -83,12 +83,10 @@ go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
 
 ## Koel Docs
 
-You're welcome to contribute to Koel Docs (this documentation) as well! It's built with
-[VitePress](https://vitepress.dev/) and kept in the `docs` folder of the same repository. To start it:
+This documentation is built with [VitePress](https://vitepress.dev/) and kept in the `docs` folder. To start it:
 
 ```bash
 pnpm docs:dev
 ```
 
-The documentation is now at `http://localhost:5173`. For more on VitePress, see its
-[official website](https://vitepress.dev/).
+The docs are now at `http://localhost:5173`.
