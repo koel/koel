@@ -635,6 +635,26 @@ class SmartPlaylistServiceTest extends TestCase
         $this->assertMatchesAgainstRules($matches, self::makeSingleRuleGroups('artist.name', $operator, [$value]));
     }
 
+    /** @return array<string, array{string, string}> */
+    public static function provideRulesMatchingCapitalizedNonAsciiText(): array
+    {
+        return [
+            'typed as stored' => ['is', 'Ólafur Arnalds'],
+            'typed in lowercase' => ['beginsWith', 'ólafur'],
+            'negative operator' => ['notContain', 'Ки'],
+        ];
+    }
+
+    #[Test]
+    #[DataProvider('provideRulesMatchingCapitalizedNonAsciiText')]
+    public function matchTextWithNonAsciiCapitals(string $operator, string $value): void
+    {
+        $matches = Song::factory()->createMany([['artist_name' => 'Ólafur Arnalds']]);
+        Song::factory()->createOne(['artist_name' => 'Кино']);
+
+        $this->assertMatchesAgainstRules($matches, self::makeSingleRuleGroups('artist.name', $operator, [$value]));
+    }
+
     #[Test]
     public function countNeverPlayedSongsAsNotPlayedLately(): void
     {
