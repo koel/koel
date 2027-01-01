@@ -4,7 +4,8 @@ description: Koel's instant search, which forgives typos, finds songs by their l
 
 # Instant Search
 
-Koel searches as you type, and shows the most relevant results first.
+Koel provides an instant search feature that performs full-text, fuzzy searches against your music collection and
+returns the most relevant results as you type.
 
 <video controls playsinline poster="../assets/videos/search-poster.webp">
   <source src="../assets/videos/search.mp4" type="video/mp4"/>
@@ -13,16 +14,17 @@ Koel searches as you type, and shows the most relevant results first.
 
 ## Usage
 
-Type in the search box, or press <kbd>F</kbd>.
+To use the instant search, simply start typing in the search box or press <kbd>F</kbd>. You'll see the results appear
+as you type.
 
-* Search forgives typos and finds a word as you type it. Exact matches come first, and a match in a song's title or
-  artist ranks above one in a podcast episode's description.
+* Search forgives your typos and finds a word while you're still typing it. Exact matches come first, and a match in a
+  song's title or artist ranks above one in a podcast episode's description.
 * Chinese and Japanese titles are found by any part of a word, and a title made only of symbols, like "÷", is found by
   typing it.
 * Words like "I'm" and "we'll" are found with or without the apostrophe: "im yours" finds "I'm Yours".
 * Your own songs, albums, and artists are found even when other users have many that match.
-* Songs are also found by their lyrics. Type two or more words of a line, even with typos, and the songs show up
-  under **Found in lyrics**.
+* Songs are also found by their lyrics. Can't remember the title but know a line? Type two or more words of it, even
+  with typos, and the songs show up under **Found in lyrics**.
 
 ### Filters
 
@@ -37,10 +39,10 @@ quotes: `"Album: The Song"`.
 
 ## Search Engines
 
-By default, Koel keeps its own search index in `storage/search`, with no setup. To keep it elsewhere, set
-`SEARCH_INDEX_PATH`.
+By default, Koel uses its own built-in search index.
 
-To use [Algolia](https://www.algolia.com/), set the engine and its credentials in `.env`:
+Switching to [Algolia](https://www.algolia.com/) is just a matter of changing the driver value to `algolia` and
+populating the credentials into `.env`:
 
 ```
 SCOUT_DRIVER=algolia
@@ -48,7 +50,7 @@ ALGOLIA_APP_ID=<your-algolia-app-id>
 ALGOLIA_SECRET=<your-algolia-secret>
 ```
 
-Or [Meilisearch](https://www.meilisearch.com/):
+Similarly, you can use [Meilisearch](https://www.meilisearch.com/):
 
 ```
 SCOUT_DRIVER=meilisearch
@@ -63,20 +65,13 @@ Then create the indexes and fill them:
 ./koel koel:search:import
 ```
 
-With them:
-
-* The number of matches is limited, so your own songs may be missing when other users have many that match.
-* With Meilisearch, put names in quotes in [filters](#filters): `artist:"skid row"`.
-
-`SCOUT_DRIVER=database` searches the database itself, without an index. It doesn't search lyrics, and doesn't take
-`lyrics:`.
-
 ## Update the Search Index
 
-Koel builds its own index on the first start, and updates it whenever songs, albums, artists, podcasts, or radio
-stations are added, changed, or deleted.
+Koel builds its own index on the first start. Afterward, the index is updated automatically whenever you add, update,
+or delete songs, albums, artists, podcasts, or radio stations. There's literally nothing you need to do to keep it up
+to date.
 
-To rebuild it, for example after changing `SEARCH_PREFIX` or switching engines, run:
+If you ever need to rebuild it, for example after switching engines, run:
 
 ```bash
 ./koel koel:search:import

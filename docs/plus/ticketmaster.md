@@ -4,49 +4,56 @@ description: Integrating Ticketmaster for live event listings on artist pages an
 
 # Ticketmaster
 
-With [Ticketmaster](https://www.ticketmaster.com/), the _Artist_ screen gets an Events tab with the artist's upcoming
-events. Click an event to open its Ticketmaster page.
+[Ticketmaster](https://www.ticketmaster.com/) is one of the most popular ticketing platforms for events, tours, and
+concerts. By integrating with Ticketmaster, you can see an artist's upcoming events in your area
+right on the _Artist_ screen. Clicking an event will take you to the corresponding webpage where you can purchase
+tickets and learn more about the event.
 
 ![Live Events](../assets/img/plus/live-events.avif)
 
-_Home_ also shows upcoming events near the user from the artists they play most.
+_Home_ also shows upcoming events near you from the artists you play most.
 
 ## Setup
 
-[Create a free developer account](https://developer-acct.ticketmaster.com/user/login). Ticketmaster creates and
-approves a default app, under the _My Apps_ tab.
+The only required configuration for this integration is the `TICKETMASTER_API_KEY` environment variable. To get your
+API key, [create a free developer account](https://developer-acct.ticketmaster.com/user/login). A default app will be
+created and approved for you, which you can find under the _My Apps_ tab. Feel free to rename it to something more
+descriptive.
 
 <CaptionedImage :src="ticketmasterApp" alt="Ticketmaster App screen">Default app created by Ticketmaster</CaptionedImage>
 
-Copy its Consumer Key into `TICKETMASTER_API_KEY` in `.env`:
+Copy the Consumer Key and paste it into the `TICKETMASTER_API_KEY` environment variable in your `.env` file:
 
 ```dotenv
 TICKETMASTER_API_KEY=sample-qJraSgjtTrHbdzEwyfW6yqKowcFGmFbi
 ```
 
-Restart Koel. The Events tab appears on every Artist screen.
+This is all you need to get started. Restart Koel, and you should see an Events section appear on any Artist screen.
 
 ### (Slightly More) Advanced Configuration
 
-Koel searches for events in the United States by default. For another country, set
-`TICKETMASTER_DEFAULT_COUNTRY_CODE` in `.env` to its
-[two-letter code](https://en.wikipedia.org/wiki/ISO_3166-1_alpha-2), e.g., `DE` for Germany.
+By default, Koel will search for events in the United States. If you want to search for events in a different
+country, set the `TICKETMASTER_DEFAULT_COUNTRY_CODE` environment variable in your `.env` file to that country's
+[two-letter code](https://en.wikipedia.org/wiki/ISO_3166-1_alpha-2). For example, to search for events in Germany,
+set the variable to `DE`.
 
-To search in each user's own country, Koel can use [IPinfo](https://ipinfo.io/)'s API. Register for its free "Lite"
-plan, and find the token under the _API Token_ tab.
+If you want to search for events in the user's country, Koel can make use of [IPinfo](https://ipinfo.io/)'s API.
+IPinfo is a popular geolocation service with a generous free ("Lite") plan. After registering for the Lite plan, you can
+find your token under the _API Token_ tab.
 
 <CaptionedImage :src="ipinfoToken" alt="IPinfo API Token screen">IPinfo's API Token screen</CaptionedImage>
 
-Set it in `IPINFO_TOKEN` in `.env`:
+Populate this token in the `IPINFO_TOKEN` environment variable in your `.env` file:
 
 ```dotenv
 IPINFO_TOKEN=sample-52d06efe5f5b10d
 ```
 
-Restart Koel. Koel then sends the user's IP address (and only that) to IPinfo to find their country. If that fails, it
-uses the default country code.
+Restart Koel, and Koel will attempt to look up the user's country by sending their IP address (and only that) to
+IPinfo's API. If successful, Koel will use the detected country code to search for events. If not, it will fall back to
+the default country code, which in turn defaults to `US` as described above.
 
-If the artist has no upcoming events in that country, the Events tab shows their events elsewhere instead, and says so.
+If the artist has no upcoming events in that country, the Events section shows their events elsewhere instead, and says so.
 
 <script lang="ts" setup>
 import ticketmasterApp from '../assets/img/plus/ticketmaster-app.avif'

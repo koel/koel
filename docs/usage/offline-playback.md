@@ -4,35 +4,41 @@ description: Caching songs for offline playback, managing offline storage, and i
 
 # Offline Playback
 
-Koel caches songs in the browser for offline playback.
+Koel allows you to cache songs for offline playback directly from your browser. This is especially useful when
+you're on the go or have an unreliable internet connection.
 
 :::info Information
-Offline playback needs a browser with Service Workers turned on.
+Offline playback requires a modern browser with Service Worker support.
+The feature is not available in older browsers or when Service Workers are disabled.
 :::
 
 ## Making Songs Available Offline
 
-Right-click a song and select "Make Available Offline". Select several songs, or right-click an album or playlist, to
-cache them all. Cached songs are marked as available offline.
+To cache a song for offline playback, right-click on it and select "Make Available Offline" from the context menu.
+You can also select multiple songs, or right-click on an entire album or playlist to cache all songs at once.
+The caching progress will be displayed in real time.
 
-Koel itself doesn't load offline: open it while online and keep its tab open.
+Once cached, the song is marked as available offline, signifying that it can be played without an internet connection.
+Koel itself doesn't load without a connection, though: open it while you're online and keep its tab open.
 
 ## Viewing Offline Songs
 
-Open the "Available Offline" screen.
+All songs that have been cached for offline playback can be found on the "Available Offline" screen.
 
 ## Removing Offline Cache
 
-Right-click a song and select "Remove Offline Versions". As with caching, this works on several songs, an album, or a
-playlist.
+To remove a song from the offline cache, right-click on it and select "Remove Offline Versions" from the context menu.
+As with caching, you can bulk-remove by selecting multiple songs or right-clicking on an album or playlist.
 
 ## Storage Management
 
-[Settings → Offline](./profile-preferences#offline-storage) shows the storage used by cached songs and the browser's
-quota. "Clear All" removes every cached song.
+You can view and manage your offline storage usage under [Settings → Offline](./profile-preferences#offline-storage).
+A progress bar shows how much storage space is being used by cached songs.
+To clear all cached songs at once, click the "Clear All" button.
 
 ## Limitations
 
-* Only songs can be cached, not radio stations or podcast episodes.
-* The browser and device set the storage quota.
-* Cached songs stay in the browser that cached them.
+* Offline playback is only available for songs, not for radio stations or podcast episodes.
+* The amount of storage available depends on your browser and device. Koel will display the current usage and quota
+  under Settings → Offline.
+* Songs cached in one browser are not available in another browser or device.

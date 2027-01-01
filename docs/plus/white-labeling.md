@@ -4,9 +4,12 @@ description: Customizing the app name, logo, and default cover image in Koel Plu
 
 # White Labeling
 
-Admins can change the app's name, its logo, and the default cover for artists, albums, and other media without artwork,
-under _Settings → Branding_.
+Another Plus-only feature is the ability to customize the branding of the app, a practice commonly known as
+"white-labeling." Koel Plus users with administrative privileges can change the app name, logo, and the default cover
+image used for artists, albums, and other media without an associated artwork. These settings can be found under
+_Settings → Branding_.
 
 ::: tip
-Use a square image of at least 512×512 pixels for the logo and the cover. SVG works too.
+For the best visual results, use a square image of at least 512×512 pixels for the logo and the cover.
+SVG is fully supported and recommended.
 :::

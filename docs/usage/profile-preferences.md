@@ -4,86 +4,99 @@ description: Managing your profile, avatar, theme selection, playback preference
 
 # Account Settings
 
-Open **Settings** from the profile menu, or press <kbd>,</kbd>. Personal settings are under **Account**. Users
-allowed to manage Koel's settings also see a **Server** group, with settings for the whole installation.
+To manage your account, open your profile menu and choose **Settings**, or simply press <kbd>,</kbd>.
+Your own settings are listed under **Account**. If you're allowed to manage Koel's settings, you also see a **Server**
+group with settings for the whole Koel installation.
 
 ## Profile
 
-Change the name and email under **Profile**. With single sign-on, the email comes from the
-[SSO](../plus/sso) provider and can't be changed in Koel.
+Under **Profile**, you can update your name and email. If you log in with [single sign-on](../plus/sso), your email
+comes from there and can't be changed in Koel.
 
-To change the password, go to **Security** and enter the current password and a new one. An account without a password
-can set one there without a current password.
+To change your password, go to **Security** and enter your current password and a new one.
+If your account doesn't have a password yet, you can set one there without a current password.
 
-With a [mailer](../guide/getting-started#configure-a-mailer), a new email address takes effect only once confirmed:
-Koel sends a confirmation link to the new address, valid for 24 hours, and tells the old address about the change.
-Entering another address makes only the newest link work. Until confirmed, the old address stays the login.
+If Koel has been [configured](../guide/getting-started#configure-a-mailer) with a mailer, a new email address only
+takes effect once you confirm it: Koel sends a confirmation link to the new address, valid for 24 hours, and lets your
+old address know about the change. If you change your mind and enter another address, only the newest link works.
+Until then, you keep logging in with your old address.
 
-With a mailer, Koel also sends an email whenever the password changes: here, through a reset link, or by an admin. If
-that email is unexpected, reset the password right away.
+With a mailer, Koel also emails you whenever your password changes: here, through a reset link, or by an admin. If you
+didn't expect that email, reset your password right away.
 
 :::tip Pick a strong password
-Passwords need at least 10 characters, with a mix of letters, numbers, and special characters, and are checked against
-a list of leaked passwords.
+Koel enforces a strong password policy.
+Make sure to pick a password that is at least 10 characters long and contains a mix of letters, numbers, and special
+characters. Your password will also be checked against a list of leaked passwords for extra security.
 :::
 
 ## Other Sessions
 
-Under **Security**, click **Log Out Other Sessions** to log out of every other browser and device, including
-[Koel Player](../mobile-apps.md). The current session stays logged in.
+Under **Security**, click **Log Out Other Sessions** to log out of Koel on every other browser and device, including
+[Koel Player](../mobile-apps.md). The session you're using stays logged in.
 
 ## Custom Avatar
 
-By default, the avatar comes from [Gravatar](https://gravatar.com), based on the email address.
-To use another image, upload one with <InterfaceIcon :src="uploadIcon" /> on the avatar, crop it, and save. To go back to
-Gravatar, remove it with <InterfaceIcon :src="timesIcon" />.
+By default, Koel uses [Gravatar](https://gravatar.com) to fetch your avatar based on your email address.
+By hovering over the avatar and clicking the upload <InterfaceIcon :src="uploadIcon" /> icon, you can select an image
+file from your computer, crop it, and set it as your custom avatar. Remember to click Save for the change to take
+effect.
+
+To remove your custom avatar and revert to using Gravatar, click the remove <InterfaceIcon :src="timesIcon" /> icon.
 
 ## Themes
 
-Click a [theme](./themes) to apply it.
+Koel comes loaded with beautiful, handcrafted [themes](./themes). You can activate a theme simply by clicking on it.
+The new theme will be applied immediately.
 
 ![Theme selection](../assets/img/themes.avif)
 
-Users can also [create their own themes](../plus/custom-themes) <PlusBadge />.
+You can also [create your own themes](../plus/custom-themes) <PlusBadge />.
 
 ## Preferences
 
-* Whether playing a song continues through the whole playlist, album, artist, or genre
-* Whether to show a notification when a new song starts
+Koel allows you to set a couple of preferences:
+
+* Whether playing a song should trigger continuous playback of the entire playlist, album, artist, or genre
+* Whether to show a notification whenever a new song starts playing
 * Whether to confirm before closing Koel’s browser tab
 * Whether to show a translucent, blurred overlay of the current album’s art
-* [Crossfade](./streaming#crossfade) duration between songs (0–15 seconds, 0 to turn off)
-* Whether to [transcode music to a lower bit rate](./streaming#transcoding-on-mobile) (mobile only)
-* Whether to [stream lossless files as is](./streaming#streaming-lossless-when-supported) when supported
-* <PlusBadge /> Whether uploaded music is public by default
-* <PlusBadge /> Whether to include other users' public media (songs, albums, and artists) in the library and search
+* [Crossfade](./streaming#crossfade) duration between songs (0–15 seconds, 0 to disable)
+* Whether to [transcode music to a lower bit rate](./streaming#transcoding-on-mobile) (mobile only, useful if you have
+  a slow connection)
+* Whether to [stream lossless files as is](./streaming#streaming-lossless-when-supported) if supported
+* <PlusBadge /> Whether to set your uploaded music as public by default
+* <PlusBadge /> Whether to include public media (songs, albums, and artists) from other users in your library and search
   results
 * <PlusBadge /> Whether the window's edge glows during [Listen Together](../plus/listen-together)
 
-Changes save right away and sync across devices.
+These preferences are saved immediately upon change and synced across all of your devices.
 
 ## Offline Storage
 
-With songs [cached for offline playback](./offline-playback), this section shows the storage used against the space
-available. Click "Clear All" to remove all cached songs.
+If you have songs [cached for offline playback](./offline-playback), this section displays your current storage usage
+with a progress bar showing used vs. available space. You can clear all cached songs at once by clicking the "Clear
+All" button.
 
 ## Hidden Songs <PlusBadge />
 
-The [hidden songs](./web-interface#hiding-songs), each with an Unhide button.
+The songs you've [hidden](./web-interface#hiding-songs), each with an Unhide button.
 
 ## Service Integrations
 
-Connect a [Last.fm](../service-integrations#last-fm) or [ListenBrainz](../service-integrations#listenbrainz) account
-to submit what's played, or disconnect it.
+Connect your own [Last.fm](../service-integrations#last-fm) or [ListenBrainz](../service-integrations#listenbrainz)
+account here, so Koel can submit what you listen to. You can disconnect them at any time.
 
 ## Subsonic API Key
 
-The personal API key for [Subsonic clients](./subsonic). Reveal, copy, or regenerate it here.
+This tab shows your personal API key for connecting [Subsonic-compatible clients](./subsonic) to your Koel library. You
+can reveal, copy, or regenerate the key from here.
 
 ## QR Code Authentication
 
-A QR code to log in to [Koel Player](../mobile-apps.md) without typing credentials.
-The code refreshes every minute, five times. After that, click it for a new one.
+This tab displays a QR code that you can scan to log in to [Koel Player](../mobile-apps.md) on your phone without having
+to manually enter your credentials.
+The code refreshes every minute for five minutes. After that, click it for a new one.
 
 <script lang="ts" setup>
 import uploadIcon from '../assets/icons/upload.svg'

@@ -4,62 +4,70 @@ description: Creating standard and smart playlists, organizing with nested folde
 
 # Creating and Managing Playlists
 
-Create a playlist or a folder with <InterfaceIcon :src="plusIcon" alt="Add" /> in Playlists:
+Koel supports creating an unlimited number of playlists and organizing them into nested folders.
+Start by clicking the <InterfaceIcon :src="plusIcon" alt="Add" /> button of the "Playlists" section. You'll be provided
+with three options:
 
-* "New Playlist…" for a standard playlist
-* "New Smart Playlist…" for a smart playlist
-* "New Folder…" for a playlist folder
+* "New Playlist…" brings up a dialog to create a standard playlist
+* "New Smart Playlist…" brings up a dialog to create a smart playlist
+* "New Folder…" brings up a dialog to create a playlist folder
 
-A **standard playlist** or **playlist folder** needs only a name. Then:
+To create a **standard playlist** or **playlist folder**, enter a name and save it.
+Once a playlist or playlist folder is created, you can:
 
-* Drag songs into a standard playlist to add them.
-* Drag playlists into or out of folders.
+* Drag and drop songs into a standard playlist to add them
+* Drag and drop playlists into or out of playlist folders
 
 ## Organizing Playlist Folders
 
-To create a folder inside another, open the parent folder's context menu and choose **Add** > **New Folder…**.
+To create a folder inside another folder, open the parent folder's context menu and choose **Add** > **New Folder…**.
 
-Drag a folder onto another folder to move it there, or to the root of the Playlists list to move it to the top level.
+Drag a folder onto another folder to move it there. To move it back to the top level, drag it to the root of the
+Playlists list.
 
-To rename or move a folder without dragging, open its context menu, choose **Edit…**, change the name or the
-**Parent Folder**, and save. **Root** is the top level.
+To rename a folder or move it without dragging, open its context menu and choose **Edit…**. Change the folder name or
+select a **Parent Folder**, then save your changes. Select **Root** to move the folder to the top level.
 
-To remove a folder, open its context menu, choose **Delete**, and confirm.
+To remove a folder, open its context menu, choose **Delete**, and confirm the deletion.
 
 ::: info Deleting a folder
-Deleting a folder keeps its contents. Playlists directly inside it become unfiled, and its subfolders move to the top
-level with their contents unchanged.
+Deleting a playlist folder keeps its contents. Playlists directly inside it become unfiled, and its subfolders move to
+the top level with their contents unchanged.
 :::
 
-A **smart playlist** holds the songs that match its criteria, and updates itself. With these criteria:
+For a **smart playlist**, you can define the criteria that determine which songs are included in the playlist,
+and Koel will automatically update the playlist based on those criteria.
+For example, with the criteria shown in the following screenshot:
 
 <img loading="lazy" src="../assets/img/new-smart-playlist.avif" alt="Smart playlist" style="max-width: 560px" />
 
-the playlist includes:
+Koel will include in the playlist:
 
 * all songs by Marrow Tide, and
-* songs by Lumen Harbor that the current user played more than 10 times
+* songs by Lumen Harbor that have been played more than 10 times by the current user
 
-and picks up to 25 of them at random.
+and pick up to 25 of them at random.
 
-Criteria can be combined in any way.
+There are a great variety of criteria to choose from, and you can combine them in any way you like, providing a powerful
+tool for creating dynamic playlists.
 
-**Rating**, **Favorite**, **Playlist**, and **Tag** are personal: they match the user's own ratings, favorites,
-playlists they own or collaborate on, and [tags](./web-interface#tagging). Unrated songs count as zero stars, so
-"Rating is less than 3" includes them. "Tag is" includes a song when the tag is on the song, its album, or its artist.
+Some criteria are personal: **Rating**, **Favorite**, **Playlist**, and **Tag** match against your own ratings, your
+favorites, the playlists you own or collaborate on, and your [tags](./web-interface#tagging). Unrated songs count as zero
+stars, so "Rating is less than 3" includes them. "Tag is" includes a song when the tag is on the song, its album, or its
+artist.
 
-To limit the playlist, tick **Limit to**, enter a number of songs, minutes, or hours, and pick how
-songs are **selected by**: random, title, most or least played, most recently added, most or least recently played, or
-highest rated. This decides which songs make the cut and their order. Limited playlists are selected at random by
-default, and a random playlist reshuffles every time it's opened.
+Below the criteria, you can also tick **Limit to** to limit the playlist to a number of songs, minutes, or hours, and
+pick how those songs are **selected by**: at random, by title, most or least played, most recently added, most or least
+recently played, or highest rated. This decides which songs make the cut and the order they're listed in. Limited
+playlists are selected at random by default, and a random playlist reshuffles every time you open it.
 
-For example, "Rating is greater than 3", limited to 2 hours and selected at random, gives a fresh two hours of the
-best-rated songs each time.
+For example, "Rating is greater than 3", limited to 2 hours and selected at random, gives you a fresh two hours of
+your best-rated songs each time.
 
 ## Collaboration <PlusBadge />
 
-With [Koel Plus](../plus/what-is-koel-plus), users can collaborate on playlists. See
-[Collaboration](../plus/collaboration.md).
+Users of [Koel Plus](../plus/what-is-koel-plus) can collaborate on playlists. See
+[Collaboration](../plus/collaboration.md) for more details.
 
 <script lang="ts" setup>
 import plusIcon from '../assets/icons/plus-circle.svg'

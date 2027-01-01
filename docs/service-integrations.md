@@ -4,12 +4,12 @@ description: Setting up MusicBrainz, Last.fm, ListenBrainz, Spotify, and YouTube
 
 # Service Integrations
 
-Koel works with MusicBrainz, Last.fm, ListenBrainz, Spotify, and YouTube.
+Koel can integrate with MusicBrainz, Last.fm, ListenBrainz, Spotify, and YouTube.
 
 :::tip Note
-With Last.fm set up, Koel gets artist and album information from Last.fm; otherwise, from MusicBrainz/Wikipedia. It
-prefers the Cover Art Archive for album covers and Wikidata for artist images. Spotify is used for images only when
-those have none.
+With Last.fm integration set up, Koel gets artist and album information from Last.fm; otherwise, 
+from MusicBrainz/Wikipedia. It prefers the Cover Art Archive for album covers and Wikidata for artist images. 
+Spotify is used for images only when those have none.
 :::
 
 ## MusicBrainz (+Wikipedia)
@@ -18,9 +18,11 @@ Koel uses [MusicBrainz](https://musicbrainz.org/), with Wikipedia, for artist an
 album covers. It's on by default. To turn it off, set `USE_MUSICBRAINZ` to `false` in `.env`.
 
 Album covers come from the [Cover Art Archive](https://coverartarchive.org/), found by the album's MusicBrainz
-identifier. Albums without one are skipped, so on an existing library run
-[`koel:fetch-mbids`](./cli-commands.md#koel-fetch-mbids) before
-[`koel:fetch-artwork`](./cli-commands.md#koel-fetch-artwork).
+identifier. Albums without an identifier are skipped. 
+
+:::tip Tip
+You can run [`koel:fetch-mbids`](./cli-commands.md#koel-fetch-mbids) to fetch identifiers albums without them.
+:::
 
 Artist images come from [Wikidata](https://www.wikidata.org/), found by the artist's MusicBrainz identifier.
 
@@ -31,9 +33,6 @@ MusicBrainz [allows](https://musicbrainz.org/doc/MusicBrainz_API/Rate_Limiting) 
 to that across everything it runs at once. Koel keeps each lookup in the database, so each artist or album is looked up
 only once, and `cache:clear` doesn't remove them. When MusicBrainz is busy, the information shows up on a later visit,
 or in the background with a [queue worker](./guide/getting-started#running-koel-as-a-service).
-
-`MUSICBRAINZ_USER_AGENT` sets the user agent Koel sends. It defaults to one made from `APP_NAME`, Koel's version, and
-`APP_URL`.
 
 ## Last.fm
 
@@ -57,14 +56,12 @@ Each user connects their own account, with no setup on the server:
 1. Open `https://<koel-host>/profile` and find **ListenBrainz Integration**.
 2. Paste the user token from the [ListenBrainz settings](https://listenbrainz.org/settings/) and click **Connect**.
 
-For a self-hosted ListenBrainz server, set `LISTENBRAINZ_API_ENDPOINT` in `.env`.
-
 ## Spotify
 
 :::warning Spotify API Access
 Since early 2026, Spotify's Web API
 [requires a Premium subscription](https://developer.spotify.com/blog/2026-02-06-update-on-developer-access-and-platform-security)
-for new developer apps. Without one, use MusicBrainz and Last.fm for artwork and metadata.
+for new developer apps.
 :::
 
 Spotify provides album covers and artist images. To set it up:
@@ -80,7 +77,7 @@ With YouTube, Koel shows videos related to the playing song. To set it up, get a
 2. In the project's Dashboard, click **ENABLE API** and enable **YouTube Data API v3**.
 3. In the project's Credentials, click **Create credentials** → **API Key** → **Server key**.
 
-Enter the key under **Settings → Services → YouTube**, or set `YOUTUBE_API_KEY` in `.env`. The key in Settings wins.
+Enter the key under **Settings → Services → YouTube**, or set `YOUTUBE_API_KEY` in `.env`. 
 
 :::tip Limitations
 YouTube is always off on mobile, due to OS restrictions. The videos use YouTube's own controls: Koel's equalizer,

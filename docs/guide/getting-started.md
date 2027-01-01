@@ -4,13 +4,18 @@ description: Install Koel from its single binary, configure it, run it as a serv
 
 # Getting Started
 
-Koel is one program, `koel`, with the web app and its own web server built in. There's nothing else to install.
+:::tip Tip
+Coming from Koel v10? See [Upgrading from v10](./upgrading-from-v10).
+:::
+
+Koel is one program, `koel`, with the client application and its own web server built in. There's nothing to install: 
+just download it and run it.
 
 ## Requirements
 
 * Linux or macOS, on x86-64 (`amd64`) or ARM (`arm64`)
-* Optionally, [FFmpeg](../usage/ffmpeg), for transcoding and a few other features
-* A recent Chrome, Firefox, Safari, or Edge
+* Optionally but highly recommended, [FFmpeg](../usage/ffmpeg), for transcoding and a few other features
+* A modern browser.
 
 ## Installation
 
@@ -30,13 +35,15 @@ Koel is one program, `koel`, with the web app and its own web server built in. T
    ./koel koel:init
    ```
 
-4. Start Koel:
+4. Start Koel, and its queue worker in another terminal:
 
    ```bash
    ./koel serve
+   ./koel queue:work
    ```
 
-Open http://localhost:8000 and log in with `admin@koel.dev` and `KoelIsCool`. Change the password right away.
+You should now be able to visit http://localhost:8000 in your browser and start using Koel. Log in with
+`admin@koel.dev` and `KoelIsCool`, and change the password right away.
 
 ::: warning On macOS
 If macOS blocks the downloaded `koel`, run this once in Koel's folder:
@@ -47,13 +54,14 @@ xattr -dr com.apple.quarantine .
 :::
 
 ::: tip Keep Koel in its folder
-Koel keeps its `.env` file and its `database/` and `storage/` folders in the folder it runs in. Always run `./koel` from
-there.
+Koel keeps its `.env` file and its `database/` and `storage/` folders in the folder it runs in, so always run `./koel`
+from there.
 :::
 
 ### Use Another Database
 
-To use MySQL, MariaDB, or PostgreSQL instead of SQLite, run this and fill in the credentials:
+By default, Koel creates and uses an SQLite database, but it also supports MySQL, MariaDB, or PostgreSQL. 
+To use one of those, run this from the command line and fill in the credentials when asked:
 
 ```bash
 DB_CONNECTION=mysql ./koel koel:init # or mariadb, or pgsql
@@ -61,18 +69,20 @@ DB_CONNECTION=mysql ./koel koel:init # or mariadb, or pgsql
 
 ## Configuration
 
-Koel's settings are in the `.env` file in Koel's folder, listed under [Environment Variables](../environment-variables).
-Restart Koel after changing it.
+Koel's configuration is stored in the `.env` file in Koel's folder, which `koel:init` creates and fills with sensible
+values. You can always modify the values to suit your environment – just restart Koel afterward. For a full list of the
+configuration options, refer to [Environment Variables](../environment-variables).
 
-Set `APP_URL` to the address people open Koel at, such as `https://music.example.com`. Links in emails point there.
+Set `APP_URL` to the address people open Koel at, such as `https://koel.yourdomain.com`.
 
-`koel serve` listens on `127.0.0.1:8000`. To change that, set `SERVER_HOST` and `SERVER_PORT`, or run
+`koel serve` listens on `127.0.0.1:8000`. To change that, set `SERVER_HOST` and `SERVER_PORT` in `.env`, or run
 `./koel serve --host 0.0.0.0 --port 8080`.
 
 ### Configure a Mailer
 
-"Forgot password" and user invitations need a mailer. Set `MAIL_MAILER` to `smtp`, `sendmail`, or `ses`, and fill in its
-`MAIL_*` settings. With `MAIL_MAILER=log`, Koel hides the features that need a mailer.
+Though Koel can work without a mailer, certain features like "forgot password" and user invitations require one to be
+set up. Set `MAIL_MAILER` to `smtp`, `sendmail`, or `ses`, and fill in its `MAIL_*` settings. If you don't need these
+features, simply set `MAIL_MAILER` to `log` or `array` and leave the rest empty, and Koel will know to hide them.
 
 ## Running Koel as a Service
 
@@ -82,7 +92,7 @@ A Koel server runs these parts, all from Koel's folder:
 |----------------|-----------------------------------------------|-----------------------------------------------------------------------|
 | Web server     | `./koel serve`                                | Always                                                                |
 | Scheduler      | `./koel schedule:run`, every minute from cron | Always. `koel:init` adds the cron line.                               |
-| Queue worker   | `./koel queue:work`                           | Only when `QUEUE_CONNECTION` is `database`, `redis`, or `sqs`.        |
+| Queue worker   | `./koel queue:work`                           | Always, unless `QUEUE_CONNECTION` is `sync`.                          |
 | Folder watcher | `./koel koel:watch`                           | Optional, with local storage. Syncs the library as the media changes. |
 
 ::: warning Use one user for everything
@@ -90,11 +100,15 @@ Run the server, the worker, the watcher, cron, and every command as the same use
 creates, such as the search index, can't always be changed by another.
 :::
 
-Set them up with systemd by running `sudo ./koel koel:service:install`.
+The easiest way to set them up with systemd is to let Koel do it for you:
 
-To set them up by hand, put Koel somewhere stable, such as `/opt/koel`, before running `koel:init`, since the cron line
-points at Koel's folder. Then create `/etc/systemd/system/koel.service`, with `User` set to the user that ran
-`koel:init`:
+```bash
+sudo ./koel koel:service:install
+```
+
+If you'd rather set them up by hand, put Koel somewhere stable, such as `/opt/koel`, before running `koel:init`, since
+the cron line points at Koel's folder. Then create `/etc/systemd/system/koel.service`, with `User` set to the user that
+ran `koel:init`:
 
 ```ini
 [Unit]
@@ -149,27 +163,35 @@ location / {
 
 * Koel trusts the `X-Forwarded-*` headers only from [`TRUSTED_PROXIES`](../environment-variables#server), private
   networks by default. Set it for a proxy on a public address.
-* Don't compress or buffer `/api/events` ([live updates](../usage/remote-controller)), `/api/ai/prompt`
+* Don't compress or buffer `/api/events` (live updates), `/api/ai/prompt`
   ([AI assistant](../plus/ai-assistant)), and [playlist radios](../usage/radio#playlist-radio)
   (`/radio/…/stream.mp3`).
 * Koel needs its own domain or subdomain. A folder, such as `example.com/koel`, isn't supported.
 
 ## Upgrade
 
-:::danger Back up the database
-Always back up the database before upgrading. With SQLite, stop Koel, pause its cron entry, and copy the `database/`
-folder.
+:::danger Back up your database
+Remember to always back up your database before upgrading. With SQLite, stop Koel, pause its cron entry, and back up the
+`database/` folder.
 :::
+
+Since Koel is a single binary, upgrading it is as simple as:
 
 1. Download and extract the new archive.
 2. Move the new `koel` over the old one with `mv`. Linux can't copy over a running program.
 3. In Koel's folder, run `./koel koel:init` to update the database.
 4. Restart the server, the queue worker, and the folder watcher.
 
-Open tabs then offer to reload. Check the [release notes](https://github.com/koel/koel/releases) for extra steps.
+Open tabs then offer to reload.
 
-From Koel v10, see [Upgrading from v10](./upgrading-from-v10).
+Coming from Koel v10? See [Upgrading from v10](./upgrading-from-v10).
+
+:::tip Always read release notes
+Always read the [release notes](https://github.com/koel/koel/releases) for specific guides as well as other important
+changes you might be missing.
+:::
 
 ## Downgrade
 
-Restore the database backup made before upgrading, and put the old `koel` back.
+Koel does not provide a built-in downgrade mechanism. In the unlikely event that you need to downgrade, restore the 
+database backup you made before upgrading, and put the old `koel` back.

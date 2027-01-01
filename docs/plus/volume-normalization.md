@@ -4,8 +4,9 @@ description: Evening out loudness between songs and showing each song's waveform
 
 # Volume Normalization & Waveforms
 
-Volume normalization turns loud songs down and quiet songs up, but never so far up that they clip. Koel also shows each
-song's waveform while it plays.
+With volume normalization, Koel turns loud songs down and quiet songs up, so a quiet old record and a loud new one
+rarely make you reach for the volume. A quiet song is only turned up as far as it can go without clipping. Koel also
+shows each song's waveform while it plays, so you can see the quiet and loud parts at a glance.
 
 ## Requirements
 
@@ -13,24 +14,17 @@ Both features need [FFmpeg](../usage/ffmpeg).
 
 ## Setup
 
-Turn on audio analysis in `.env`:
+Turn on audio analysis in your `.env` file:
 
 ```dotenv
 ANALYZE_AUDIO_ON_SCAN=true
 ```
 
-Then restart Koel, the queue worker, and the folder watcher. Koel then analyzes every song when it's scanned or
-uploaded, in about a second per song. To analyze songs scanned before, run `./koel koel:scan --force`. This also rereads
-the tags, undoing tag changes made in Koel; add [`--ignore`](../cli-commands#koel-scan) to keep them.
-
-With a [queue worker](../guide/getting-started#running-koel-as-a-service), the analysis runs in the background. To keep
-it from slowing down uploads, give it its own queue:
-
-```dotenv
-AUDIO_ANALYSIS_QUEUE=analysis
-```
-
-Then start the queue workers with `./koel queue:work --queue=default,analysis`.
+Then restart Koel, the queue worker, and the folder watcher. From then on, Koel measures the loudness and draws the
+waveform of every song as soon as it's scanned or uploaded. This typically takes about a second per song. Songs scanned
+before you turned it on play as before. With local storage, run `./koel koel:scan --force` to analyze them too. This
+also reads the tags from the files again, so it undoes tag changes you made in Koel. To keep them, list the tags you
+edited with [`--ignore`](../cli-commands#koel-scan), e.g. `--ignore=title,lyrics`.
 
 ## Turning It Off
 

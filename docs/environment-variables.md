@@ -4,33 +4,31 @@ description: Reference of Koel's .env settings for the server, database, storage
 
 # Environment Variables
 
-Koel reads its settings from `.env` in its folder, which `koel:init` creates. After changing it, restart Koel, the
-[queue worker](cli-commands#queue-work), and the [folder watcher](cli-commands#koel-watch).
-
-**Default** is the value used when a variable isn't set. Where a new `.env` sets another value, it's noted.
+Koel reads its settings from `.env` in its folder, created automatically during `koel:init`. After changing it, restart
+Koel, the [queue worker](cli-commands#queue-work), and the [folder watcher](cli-commands#koel-watch).
 
 Coming from Koel v10? [`./koel koel:doctor`](cli-commands#koel-doctor) lists the changed settings.
 
 ## Application
 
-| Variable    | Description                                                                               | Default                                                    |
-|-------------|-------------------------------------------------------------------------------------------|------------------------------------------------------------|
-| `APP_NAME`  | Name of this Koel, used in emails.                                                        | `Laravel` (a new `.env`: `Koel`)                           |
-| `APP_ENV`   | `production` or `local`.                                                                  | `production`                                               |
-| `APP_DEBUG` | Show error details in the browser. Only with `APP_ENV=local`.                             | `false`                                                    |
-| `APP_KEY`   | Key to encrypt secrets with. `koel:init` creates it. Never change it on a running Koel.   | _(empty)_                                                  |
-| `APP_URL`   | Address Koel is reached at, e.g. `https://music.example.com`. Links in emails point here. | `http://localhost` (a new `.env`: `http://localhost:8000`) |
+| Variable    | Description                                                                                               | Default                 |
+|-------------|-----------------------------------------------------------------------------------------------------------|-------------------------|
+| `APP_NAME`  | The name Koel shows, such as in the web app, emails, and authenticator apps.                              | `Koel`                  |
+| `APP_ENV`   | `production` or `local`.                                                                                  | `production`            |
+| `APP_DEBUG` | Show error details in the browser. Only with `APP_ENV=local`.                                             | `false`                 |
+| `APP_KEY`   | Key to encrypt secrets with. Created automatically during `koel:init`. Never change it on a running Koel. | _(empty)_               |
+| `APP_URL`   | Address Koel is reached at, e.g. `https://music.example.com`.                                             | `http://localhost:8000` |
 
 ## Server
 
-| Variable              | Description                                                                                                                                                                                 | Default           |
-|-----------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|-------------------|
-| `SERVER_HOST`         | Address `koel serve` listens on. `0.0.0.0` accepts connections from other machines.                                                                                                         | `127.0.0.1`       |
-| `SERVER_PORT`         | Port `koel serve` listens on.                                                                                                                                                               | `8000`            |
-| `SERVER_BODY_TIMEOUT` | Seconds an upload may stall before it's ended.                                                                                                                                              | `60`              |
-| `TRUSTED_HOSTS`       | Comma-separated hostnames allowed to reach Koel, e.g. `localhost,192.168.0.1,example.com,*.example.com`. `*.` allows all subdomains. Empty allows any hostname.                             | _(empty)_         |
-| `TRUSTED_PROXIES`     | Comma-separated IP addresses or ranges of the reverse proxies in front of Koel. `X-Forwarded-*` headers are trusted only from these. Needed for a proxy on a public IP, such as Cloudflare. | `PRIVATE_SUBNETS` |
-| `FORCE_HTTPS`         | Use HTTPS URLs even when HTTPS isn't detected.                                                                                                                                              | `false`           |
+| Variable              | Description                                                                                                                            | Default           |
+|-----------------------|----------------------------------------------------------------------------------------------------------------------------------------|-------------------|
+| `SERVER_HOST`         | Address `koel serve` listens on.                                                                                                       | `127.0.0.1`       |
+| `SERVER_PORT`         | Port `koel serve` listens on.                                                                                                          | `8000`            |
+| `SERVER_BODY_TIMEOUT` | Seconds a request, such as an upload, may send nothing before it fails. `0` for no limit.                                              | `60`              |
+| `TRUSTED_HOSTS`       | Comma-separated hostnames allowed to reach Koel, e.g. `localhost,192.168.0.1,example.com,*.example.com`. Empty allows any hostname.    | _(empty)_         |
+| `TRUSTED_PROXIES`     | Comma-separated IP addresses or ranges of the reverse proxies in front of Koel. Needed for a proxy on a public IP, such as Cloudflare. | `PRIVATE_SUBNETS` |
+| `FORCE_HTTPS`         | Use HTTPS URLs even when HTTPS isn't detected.                                                                                         | `false`           |
 
 ## Database
 
@@ -53,7 +51,7 @@ SQLite, the default, needs none of these. For another database, `koel:init` asks
 | Variable         | Description                                                                                                                                                                              | Default   |
 |------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|-----------|
 | `STORAGE_DRIVER` | Storage for media files: `local`, `sftp` <PlusBadge />, `s3` <PlusBadge />, `dropbox` <PlusBadge />, or `webdav` <PlusBadge />. See [Cloud Storage Support](plus/cloud-storage-support). | `local`   |
-| `MEDIA_PATH`     | Absolute path to the media folder, with `STORAGE_DRIVER=local`. Also editable in the web interface.                                                                                      | _(empty)_ |
+| `MEDIA_PATH`     | Absolute path to the media folder, with `STORAGE_DRIVER=local`.                                                                                                                          | _(empty)_ |
 | `ARTIFACTS_PATH` | Absolute path for transcoded files, [podcast](usage/podcasts) episodes, temporary downloads, and the like. Empty uses the system's temporary folder.                                     | _(empty)_ |
 
 Koel keeps its logs, search index, and images in `storage/`, next to the `koel` binary.
@@ -62,14 +60,14 @@ Koel keeps its logs, search index, and images in `storage/`, next to the `koel` 
 
 Needed with `STORAGE_DRIVER=s3`. Set the bucket's CORS policy to allow Koel's domain.
 
-| Variable                    | Description                                               | Default                              |
-|-----------------------------|-----------------------------------------------------------|--------------------------------------|
-| `AWS_ACCESS_KEY_ID`         | Access key ID for AWS or the S3-compatible service.       | _(empty)_                            |
-| `AWS_SECRET_ACCESS_KEY`     | Secret access key.                                        | _(empty)_                            |
-| `AWS_REGION`                | Region of the bucket. `auto` for Cloudflare R2.           | `AWS_DEFAULT_REGION`, or `us-east-1` |
-| `AWS_ENDPOINT`              | Endpoint URL of an S3-compatible service.                 | _(empty)_                            |
-| `AWS_BUCKET`                | Name of the bucket.                                       | _(empty)_                            |
-| `PRESIGNED_UPLOAD_MAX_SIZE` | Largest upload, in MB. Uploads go straight to the bucket. | `2048`                               |
+| Variable                    | Description                                         | Default                              |
+|-----------------------------|-----------------------------------------------------|--------------------------------------|
+| `AWS_ACCESS_KEY_ID`         | Access key ID for AWS or the S3-compatible service. | _(empty)_                            |
+| `AWS_SECRET_ACCESS_KEY`     | Secret access key.                                  | _(empty)_                            |
+| `AWS_REGION`                | Region of the bucket. `auto` for Cloudflare R2.     | `AWS_DEFAULT_REGION`, or `us-east-1` |
+| `AWS_ENDPOINT`              | Endpoint URL of an S3-compatible service.           | _(empty)_                            |
+| `AWS_BUCKET`                | Name of the bucket.                                 | _(empty)_                            |
+| `PRESIGNED_UPLOAD_MAX_SIZE` | Largest upload, in MB.                              | `2048`                               |
 
 ### Dropbox
 
@@ -118,14 +116,14 @@ Needed with `STORAGE_DRIVER=webdav`.
 
 ## Media Scanning
 
-| Variable                              | Description                                                                                                                                                                                                                              | Default                      |
-|---------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|------------------------------|
-| `SCAN_JOBS`                           | Files a scan reads at once. [`koel:scan --jobs`](cli-commands#koel-scan) overrides it for one run.                                                                                                                                       | `4`                          |
-| `IGNORE_DOT_FILES`                    | Skip dot files and folders, such as `.git` or `.cache`, when scanning.                                                                                                                                                                   | `true`                       |
-| `SYNC_LOG_LEVEL`                      | What scan logs in `storage/logs/` contain: `all` or `error`.                                                                                                                                                                             | `error`                      |
-| `SCAN_LOG_MAX_FILES`                  | Scan logs to keep in `storage/logs/`. `0` keeps all. A scan with nothing to report writes none.                                                                                                                                          | `30`                         |
-| `ANALYZE_AUDIO_ON_SCAN` <PlusBadge /> | Analyze each song's loudness and waveform once it's scanned or uploaded, as a queue job if a [queue](#queue-cache-and-redis) is set up. Needs [FFmpeg](usage/ffmpeg). See [Volume Normalization & Waveforms](plus/volume-normalization). | `false`                      |
-| `AUDIO_ANALYSIS_QUEUE` <PlusBadge />  | Queue for audio analysis jobs. Set it (e.g. to `analysis`) and run `./koel queue:work --queue=default,analysis` to handle uploads first.                                                                                                 | _(empty: the default queue)_ |
+| Variable                              | Description                                                                                                                                                               | Default                      |
+|---------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------|------------------------------|
+| `SCAN_JOBS`                           | Files a scan reads at once.                                                                                                                                               | `4`                          |
+| `IGNORE_DOT_FILES`                    | Skip dot files and folders, such as `.git` or `.cache`, when scanning.                                                                                                    | `true`                       |
+| `SYNC_LOG_LEVEL`                      | What scan logs in `storage/logs/` contain: `all` or `error`.                                                                                                              | `error`                      |
+| `SCAN_LOG_MAX_FILES`                  | Scan logs to keep in `storage/logs/`. `0` for no limit.                                                                                                                   | `30`                         |
+| `ANALYZE_AUDIO_ON_SCAN` <PlusBadge /> | Analyze each song's loudness and waveform once it's scanned or uploaded. Needs [FFmpeg](usage/ffmpeg). See [Volume Normalization & Waveforms](plus/volume-normalization). | `false`                      |
+| `AUDIO_ANALYSIS_QUEUE` <PlusBadge />  | Queue for audio analysis jobs.                                                                                                                                            | _(empty: the default queue)_ |
 
 ## Search
 
@@ -143,30 +141,30 @@ See [Instant Search](usage/search).
 
 ## Streaming & Transcoding
 
-| Variable             | Description                                                                                                                                                                                                                                                                                  | Default                        |
-|----------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|--------------------------------|
-| `TRANSCODE_FLAC`     | [Transcode FLAC](usage/streaming#flac-transcoding) to AAC on the fly.                                                                                                                                                                                                                        | `true` (a new `.env`: `false`) |
-| `TRANSCODE_ON_SCAN`  | Transcode songs that need it once they're scanned or uploaded, instead of on first play. Uploads to cloud or remote storage are transcoded while processed; others use a queue job if a [queue](#queue-cache-and-redis) is set up.                                                           | `false`                        |
-| `PREVIEWS_ON_SCAN`   | Create a 30-second, lower-quality preview of each song once it's scanned or uploaded. [Embeds](usage/embedding) in Preview mode <PlusBadge /> play it instead of the full song. For songs already in the library, run [`koel:create-song-previews`](cli-commands#koel-create-song-previews). | `false`                        |
-| `TRANSCODE_BIT_RATE` | Bit rate of transcoded audio, in kbps.                                                                                                                                                                                                                                                       | `128`                          |
-| `TRANSCODE_AAC_FAST` | Use FFmpeg's faster AAC coder instead of its default. Ignored when FFmpeg has `libfdk_aac`, which Koel then uses.                                                                                                                                                                            | `true`                         |
-| `FFMPEG_PATH`        | Full path to the `ffmpeg` binary. See [FFmpeg](usage/ffmpeg).                                                                                                                                                                                                                                | _(found automatically)_        |
-| `TRANSCODE_TIMEOUT`  | Longest time in seconds to transcode one file. `0` turns the limit off.                                                                                                                                                                                                                      | `300`                          |
+| Variable             | Description                                                                                                                                                                                                                                                                                  | Default                 |
+|----------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|-------------------------|
+| `TRANSCODE_FLAC`     | [Transcode FLAC](usage/streaming#flac-transcoding) to AAC on the fly.                                                                                                                                                                                                                        | `false`                 |
+| `TRANSCODE_ON_SCAN`  | Transcode songs that need it once they're scanned or uploaded, instead of on first play.                                                                                                                                                                                                     | `false`                 |
+| `PREVIEWS_ON_SCAN`   | Create a 30-second, lower-quality preview of each song once it's scanned or uploaded. [Embeds](usage/embedding) in Preview mode <PlusBadge /> play it instead of the full song. For songs already in the library, run [`koel:create-song-previews`](cli-commands#koel-create-song-previews). | `false`                 |
+| `TRANSCODE_BIT_RATE` | Bit rate of transcoded audio, in kbps.                                                                                                                                                                                                                                                       | `128`                   |
+| `TRANSCODE_AAC_FAST` | Use FFmpeg's faster AAC coder instead of its default. Ignored when FFmpeg has `libfdk_aac`, which Koel then uses.                                                                                                                                                                            | `true`                  |
+| `FFMPEG_PATH`        | Full path to the `ffmpeg` binary. See [FFmpeg](usage/ffmpeg).                                                                                                                                                                                                                                | _(found automatically)_ |
+| `TRANSCODE_TIMEOUT`  | Seconds one file may take to transcode. `0` for no limit.                                                                                                                                                                                                                                    | `300`                   |
 
 ## Features
 
-| Variable                | Description                                                                                                                                                              | Default                             |
-|-------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------|-------------------------------------|
-| `ALLOW_DOWNLOAD`        | Allow downloading songs.                                                                                                                                                 | `true`                              |
-| `BACKUP_ON_DELETE`      | Back up a song when deleting it from the file system.                                                                                                                    | `true`                              |
-| `MEDIA_BROWSER_ENABLED` | Turn on the [media browser](plus/media-browser) <PlusBadge />.                                                                                                           | `false`                             |
-| `CLEAN_URLS_ENABLED`    | Use plain URLs like `/albums` instead of `/#/albums`. Old `/#/` links still work.                                                                                        | `true`                              |
-| `EMBED_ENABLED`         | Allow [embedding](usage/embedding) songs, albums, artists, and playlists on other sites. `false` also hides the "Embed…" menu entries and stops showing existing embeds. | `true`                              |
-| `PODCASTS_ENABLED`      | Turn on [podcasts](usage/podcasts), in Koel and for [Subsonic clients](usage/subsonic). Turning them off keeps subscriptions and episodes.                               | `true`                              |
-| `RADIO_ENABLED`         | Turn on [radio stations](usage/radio), in Koel and for Subsonic clients. Turning them off keeps the stations.                                                            | `true`                              |
-| `AI_ENABLED`            | Turn on the [AI assistant](plus/ai-assistant) and its settings. Turning it off keeps saved AI settings.                                                                  | `true`                              |
-| `LYRICS_SERVICES`       | Comma-separated lyrics sites to link to when editing a song's lyrics. Available: `genius`, `azlyrics`, `musixmatch`, and `lrclib`. Empty shows no links.                 | `genius,azlyrics,musixmatch,lrclib` |
-| `BROADCAST_CONNECTION`  | Empty for live updates and the [remote controller](usage/remote-controller). `discard` turns them off.                                                                   | _(empty)_                           |
+| Variable                | Description                                                                                                                                              | Default                             |
+|-------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------|-------------------------------------|
+| `ALLOW_DOWNLOAD`        | Allow downloading songs.                                                                                                                                 | `true`                              |
+| `BACKUP_ON_DELETE`      | Back up a song when deleting it from the file system.                                                                                                    | `true`                              |
+| `MEDIA_BROWSER_ENABLED` | Turn on the [media browser](plus/media-browser) <PlusBadge />.                                                                                           | `false`                             |
+| `CLEAN_URLS_ENABLED`    | Use plain URLs like `/albums` instead of `/#/albums`. Old `/#/` links still work.                                                                        | `true`                              |
+| `EMBED_ENABLED`         | Allow [embedding](usage/embedding) songs, albums, artists, and playlists on other sites. `false` also stops existing embeds.                             | `true`                              |
+| `PODCASTS_ENABLED`      | Turn on [podcasts](usage/podcasts).                                                                                                                      | `true`                              |
+| `RADIO_ENABLED`         | Turn on [radio stations](usage/radio).                                                                                                                   | `true`                              |
+| `AI_ENABLED`            | Turn on the [AI assistant](plus/ai-assistant) and its settings.                                                                                          | `true`                              |
+| `LYRICS_SERVICES`       | Comma-separated lyrics sites to link to when editing a song's lyrics. Available: `genius`, `azlyrics`, `musixmatch`, and `lrclib`. Empty shows no links. | `genius,azlyrics,musixmatch,lrclib` |
+| `BROADCAST_CONNECTION`  | Empty for live updates and the [remote controller](usage/remote-controller). `discard` turns them off.                                                   | _(empty)_                           |
 
 ## Service Integrations
 
@@ -178,7 +176,7 @@ See [Service Integrations](service-integrations) to set them up.
 | `MUSICBRAINZ_USER_AGENT`            | User agent for MusicBrainz requests.                                                                                                     | _(made from `APP_URL` and Koel's version)_ |
 | `LASTFM_API_KEY`                    | Last.fm API key, for artist and album info and scrobbling.                                                                               | _(empty)_                                  |
 | `LASTFM_API_SECRET`                 | Last.fm API secret.                                                                                                                      | _(empty)_                                  |
-| `LISTENBRAINZ_API_ENDPOINT`         | ListenBrainz API root. Change it only for a self-hosted ListenBrainz server.                                                             | `https://api.listenbrainz.org`             |
+| `LISTENBRAINZ_API_ENDPOINT`         | ListenBrainz API root, for a self-hosted server.                                                                                         | `https://api.listenbrainz.org`             |
 | `SPOTIFY_CLIENT_ID`                 | Spotify app client ID, for artist and album images.                                                                                      | _(empty)_                                  |
 | `SPOTIFY_CLIENT_SECRET`             | Spotify app client secret.                                                                                                               | _(empty)_                                  |
 | `USE_ITUNES`                        | Link to a song's page in the iTunes Store.                                                                                               | `true`                                     |
@@ -193,16 +191,16 @@ See [Service Integrations](service-integrations) to set them up.
 
 See [Single Sign-On](plus/sso).
 
-| Variable                   | Description                                                                                                                                                 | Default          |
-|----------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------|------------------|
-| `SSO_GOOGLE_CLIENT_ID`     | Google OAuth client ID.                                                                                                                                     | _(empty)_        |
-| `SSO_GOOGLE_CLIENT_SECRET` | Google OAuth client secret.                                                                                                                                 | _(empty)_        |
-| `SSO_GOOGLE_HOSTED_DOMAIN` | Google Workspace domain users must belong to.                                                                                                               | _(empty)_        |
-| `SSO_OIDC_ISSUER`          | Issuer URL of an OpenID Connect provider (Authentik, Authelia, Keycloak, Zitadel, …). Koel reads the rest from `<issuer>/.well-known/openid-configuration`. | _(empty)_        |
-| `SSO_OIDC_CLIENT_ID`       | OAuth client ID registered with the provider.                                                                                                               | _(empty)_        |
-| `SSO_OIDC_CLIENT_SECRET`   | OAuth client secret.                                                                                                                                        | _(empty)_        |
-| `SSO_OIDC_BUTTON_LABEL`    | Label of the OpenID Connect login button.                                                                                                                   | `OpenID Connect` |
-| `SSO_DEFAULT_ROLE`         | Role given on a user's first SSO login: `user` or `guest`. Applies to OpenID Connect, Google, and [proxy authentication](#proxy-authentication).            | `user`           |
+| Variable                   | Description                                                                                                                                      | Default          |
+|----------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------|------------------|
+| `SSO_GOOGLE_CLIENT_ID`     | Google OAuth client ID.                                                                                                                          | _(empty)_        |
+| `SSO_GOOGLE_CLIENT_SECRET` | Google OAuth client secret.                                                                                                                      | _(empty)_        |
+| `SSO_GOOGLE_HOSTED_DOMAIN` | Google Workspace domain users must belong to.                                                                                                    | _(empty)_        |
+| `SSO_OIDC_ISSUER`          | Issuer URL of an OpenID Connect provider (Authentik, Authelia, Keycloak, Zitadel, …).                                                            | _(empty)_        |
+| `SSO_OIDC_CLIENT_ID`       | OAuth client ID registered with the provider.                                                                                                    | _(empty)_        |
+| `SSO_OIDC_CLIENT_SECRET`   | OAuth client secret.                                                                                                                             | _(empty)_        |
+| `SSO_OIDC_BUTTON_LABEL`    | Label of the OpenID Connect login button.                                                                                                        | `OpenID Connect` |
+| `SSO_DEFAULT_ROLE`         | Role given on a user's first SSO login: `user` or `guest`. Applies to OpenID Connect, Google, and [proxy authentication](#proxy-authentication). | `user`           |
 
 ## Proxy Authentication <PlusBadge />
 
@@ -219,9 +217,9 @@ See [Proxy Authentication](plus/proxy-auth).
 
 See [Passkeys](usage/passkeys).
 
-| Variable          | Description                                                                                                                                                                                                                                                  | Default                   |
-|-------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|---------------------------|
-| `PASSKEYS_DOMAIN` | Domain passkeys belong to. They work on it and all its subdomains: with `example.com`, a passkey made at `music.example.com` also works at `koel.example.com`. Must be the host of `APP_URL` or a parent domain of it. Changing it breaks existing passkeys. | _(the host of `APP_URL`)_ |
+| Variable          | Description                                                                                                                                                | Default                   |
+|-------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------|---------------------------|
+| `PASSKEYS_DOMAIN` | Domain passkeys belong to. They also work on its subdomains. Must be the host of `APP_URL` or a parent domain of it. Changing it breaks existing passkeys. | _(the host of `APP_URL`)_ |
 
 ## AI Assistant
 
@@ -249,24 +247,24 @@ With `MAIL_MAILER=ses`, Koel uses `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, 
 
 ## Queue, Cache, and Redis
 
-| Variable           | Description                                                                                                                                                                                                 | Default                           |
-|--------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|-----------------------------------|
-| `QUEUE_CONNECTION` | `sync` runs slow work while the request waits. `database`, `redis`, and `sqs` need a running [`./koel queue:work`](cli-commands#queue-work).                                                                | `database` (a new `.env`: `sync`) |
-| `CACHE_DRIVER`     | `file` (in the database, shared by the server, the worker, and the commands), `redis`, or `array` (in memory).                                                                                              | `file`                            |
-| `REDIS_HOST`       | Host of the Redis server.                                                                                                                                                                                   | `127.0.0.1`                       |
-| `REDIS_PORT`       | Port of the Redis server.                                                                                                                                                                                   | `6379`                            |
-| `REDIS_USERNAME`   | Redis username.                                                                                                                                                                                             | _(empty)_                         |
-| `REDIS_PASSWORD`   | Redis password.                                                                                                                                                                                             | _(empty)_                         |
-| `REDIS_URL`        | Whole Redis connection as one URL, instead of the `REDIS_*` values.                                                                                                                                         | _(empty)_                         |
-| `SQS_PREFIX`       | Queue URL up to the queue's name, with `QUEUE_CONNECTION=sqs`, e.g. `https://sqs.us-east-1.amazonaws.com/your-account-id`. SQS uses `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, and `AWS_DEFAULT_REGION`. | _(empty)_                         |
-| `SQS_QUEUE`        | Name of the SQS queue.                                                                                                                                                                                      | `default`                         |
-| `SQS_SUFFIX`       | Suffix added to the queue's name.                                                                                                                                                                           | _(empty)_                         |
+| Variable           | Description                                                                                                                                                                                                 | Default     |
+|--------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|-------------|
+| `QUEUE_CONNECTION` | `sync` runs slow work while the request waits. `database`, `redis`, and `sqs` need a running [`./koel queue:work`](cli-commands#queue-work).                                                                | `database`  |
+| `CACHE_DRIVER`     | `file` (in the database, shared by the server, the worker, and the commands), `redis`, or `array` (in memory).                                                                                              | `file`      |
+| `REDIS_HOST`       | Host of the Redis server.                                                                                                                                                                                   | `127.0.0.1` |
+| `REDIS_PORT`       | Port of the Redis server.                                                                                                                                                                                   | `6379`      |
+| `REDIS_USERNAME`   | Redis username.                                                                                                                                                                                             | _(empty)_   |
+| `REDIS_PASSWORD`   | Redis password.                                                                                                                                                                                             | _(empty)_   |
+| `REDIS_URL`        | Whole Redis connection as one URL, instead of the `REDIS_*` values.                                                                                                                                         | _(empty)_   |
+| `SQS_PREFIX`       | Queue URL up to the queue's name, with `QUEUE_CONNECTION=sqs`, e.g. `https://sqs.us-east-1.amazonaws.com/your-account-id`. SQS uses `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, and `AWS_DEFAULT_REGION`. | _(empty)_   |
+| `SQS_QUEUE`        | Name of the SQS queue.                                                                                                                                                                                      | `default`   |
+| `SQS_SUFFIX`       | Suffix added to the queue's name.                                                                                                                                                                           | _(empty)_   |
 
 ## Logging and Errors
 
-| Variable             | Description                                                                                                                                                                                     | Default   |
-|----------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|-----------|
-| `LOG_CHANNEL`        | Comma-separated log destinations: `daily` (one file a day in `storage/logs`, such as `laravel-2026-12-14.log`), `stderr`, or `stdout`.                                                          | `daily`   |
-| `LOG_LEVEL`          | Lowest level logged: `debug`, `info`, `warning`, or `error`.                                                                                                                                    | `info`    |
-| `LOG_DAILY_DAYS`     | Days of log files to keep. `0` keeps all.                                                                                                                                                       | `14`      |
-| `SENTRY_LARAVEL_DSN` | [Sentry](https://sentry.io) DSN to report unexpected errors to. Empty turns reporting off. Passwords, tokens, email addresses, and request data are left out. Events are tagged with `APP_ENV`. | _(empty)_ |
+| Variable             | Description                                                                                                         | Default   |
+|----------------------|---------------------------------------------------------------------------------------------------------------------|-----------|
+| `LOG_CHANNEL`        | Where logs go: `daily` (a file per day in `storage/logs`), `stderr`, `stdout`, or several of them, comma-separated. | `daily`   |
+| `LOG_LEVEL`          | Lowest level logged: `debug`, `info`, `warning`, or `error`.                                                        | `info`    |
+| `LOG_DAILY_DAYS`     | Days of log files to keep. `0` for no limit.                                                                        | `14`      |
+| `SENTRY_LARAVEL_DSN` | [Sentry](https://sentry.io) DSN to report unexpected errors to. Empty turns reporting off.                          | _(empty)_ |

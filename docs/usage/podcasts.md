@@ -4,43 +4,48 @@ description: Subscribing to podcasts via RSS, how episodes play, resuming where 
 
 # Podcasts
 
-Koel streams podcasts too.
+Aside from music, Koel also supports podcast streaming. This feature is still in its early stages, so expect more
+improvements in the future.
 
 ![Podcasts](../assets/img/interface/podcasts.avif)
 
 ## Subscribe to a Podcast
 
-On the Podcasts screen, use <InterfaceIcon :src="plusIcon" /> to add a podcast by its RSS feed URL or its Apple Podcasts
-link (`https://podcasts.apple.com/…`). The feed URL is usually on the podcast's website. Koel plays podcasts from their
-public feeds, so shows exclusive to services like Spotify can't be added.
+To subscribe to a podcast, click the <InterfaceIcon :src="plusIcon" /> button on the Podcasts screen and enter the
+podcast's RSS feed URL or its Apple Podcasts link (`https://podcasts.apple.com/…`).
+You can find the RSS feed URL on the podcast's website or by searching for it with your favorite search engine.
+Koel plays podcasts from their public feeds, so shows that are exclusive to services like Spotify can't be added.
 
 :::warning
-Parsing a podcast can take a while, and not every feed works. If it fails, see
-[Troubleshooting](../troubleshooting#first-steps).
+Podcast parsing can be time-consuming, and not all podcasts are created equal.
+If the process errors out, check [Troubleshooting](../troubleshooting#first-steps) for help.
 :::
 
-Once subscribed, the podcast's episodes can be browsed and streamed.
+After successful subscription, you will be able to browse the podcast's episodes and stream them directly from Koel.
 
 ## Listening to Podcasts
 
-Episodes work like songs: stream, favorite, add to playlists, and search them with the same
-[interface elements](./web-interface.md). The differences:
+Koel treats podcast episodes not much differently from songs. You can stream them, mark them as favorites, add them to
+playlists, search for them etc. using the same [interface elements](./web-interface.md). However, there are some main
+differences:
 
-* Koel keeps each episode's last played position, to resume where you left off.
-* Smart playlists don't contain episodes.
-* Podcast and episode metadata can't be edited.
-* Episodes have no genres (though they may have categories), so they can't be browsed by genre.
+* Koel maintains the last played position for each episode, so you can resume listening where you left off.
+* Smart playlists don't work with podcasts and will not contain podcast episodes.
+* You can't edit the metadata of podcasts and episodes like you can with songs.
+* Podcast episodes don't have "genres" (though they may have categories), so you can't browse them by genre.
 * [Playlist collaboration](../plus/collaboration) <PlusBadge /> doesn't work with podcasts.
-* Koel plays an episode from its original source if the podcast's host allows it. Otherwise, Koel downloads it to the
-  server first.
+* When streaming an episode, Koel plays it from its original source if the podcast's host allows that. Otherwise, Koel
+  downloads the episode to your server first.
 
 ## Updating Podcasts
 
-With the [command scheduler](../cli-commands.md#command-scheduling) set up, `koel:podcasts:sync` updates podcasts at
-midnight. New episodes it finds show up in the open tabs of every subscriber. To update one podcast by hand, use
-<InterfaceIcon :src="refreshIcon" alt="Refresh" /> on its screen.
+If you have Koel's [command scheduler](../cli-commands.md#command-scheduling) set up, the `koel:podcasts:sync` command
+will automatically run at midnight to keep your podcasts up to date. New episodes it finds show up in the open tabs of
+every subscriber.
+You can also update a podcast's episodes manually from the web interface by clicking the
+<InterfaceIcon :src="refreshIcon" alt="Refresh" /> button on the podcast's screen.
 
-Deleting a podcast also deletes its downloaded episodes from the server.
+Deleting a podcast also deletes its downloaded episodes from your server.
 
 <script lang="ts" setup>
 import plusIcon from '../assets/icons/plus.svg'

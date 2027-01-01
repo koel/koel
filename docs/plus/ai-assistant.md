@@ -4,7 +4,8 @@ description: Using the AI assistant to control music playback, manage playlists,
 
 # AI Assistant
 
-Koel Plus has an AI assistant that acts on the music library from requests typed in plain English.
+Koel Plus comes with an AI-powered assistant that lets you interact with your music library using natural language.
+Instead of navigating through menus, you can simply type what you want in plain English.
 
 :::danger Disclaimer
 The AI assistant and its tools are provided as-is for personal use.
@@ -14,8 +15,10 @@ regulations in their jurisdiction.
 :::
 
 :::warning Important
-The assistant may misunderstand a request, do something unexpected, or find nothing. Check important actions (e.g.,
-deleting playlists), and rephrase a request that went wrong.
+As with any AI-powered feature, the assistant may occasionally misunderstand your request, produce unexpected results,
+or fail to find what you're looking for. Natural language is inherently ambiguous, and the assistant's responses
+depend on the underlying AI model. Always verify important actions (e.g., deleting playlists) and don't hesitate
+to rephrase your request if the result isn't what you expected.
 :::
 
 ## Setup
@@ -29,15 +32,20 @@ An admin turns the assistant on under **Settings → AI**:
 Koel stores the key encrypted and never shows it again; to change it, paste a new one. Switching providers needs a new
 key.
 
-To turn the assistant off, untick **Use AI assistant**. The provider and key are kept for when it's ticked again.
+To turn the assistant off, untick **Use AI assistant**. It's off right away, and your provider and key are kept, so
+ticking it again turns it back on.
 
-To turn the assistant off and hide it and its settings, set `AI_ENABLED=false` in `.env`.
+To turn the assistant off for good and hide it and its settings, set `AI_ENABLED=false` in `.env`.
 
-Behind a reverse proxy, don't buffer or compress `/api/ai/prompt`, so replies appear as they're written.
+If Koel runs behind a reverse proxy, make sure the proxy doesn't buffer or compress `/api/ai/prompt`, so the replies
+show up as they're being written.
 
 ## Using the Assistant
 
-Press <kbd>/</kbd> or click **AI Assistant**, type a request, and press Enter. Some examples:
+Open the AI assistant by pressing <kbd>/</kbd> or clicking **AI Assistant**.
+Type your request in natural language and press Enter.
+
+The assistant understands a wide range of requests. Here are some examples to get you started:
 
 ### Playing Music
 
@@ -84,7 +92,7 @@ Press <kbd>/</kbd> or click **AI Assistant**, type a request, and press Enter. S
 
 ### Radio Stations
 
-- "Stream some classical music" (with a matching [radio station](../usage/radio))
+- "Stream some classical music" (if you have a matching [radio station](../usage/radio))
 
 ### Podcasts
 
@@ -92,25 +100,29 @@ Press <kbd>/</kbd> or click **AI Assistant**, type a request, and press Enter. S
 - "Play the latest episode of Marktplatz"
 - "Continue Marktplatz where I left off"
 
-To subscribe to a [podcast](../usage/podcasts), give its feed URL or its Apple Podcasts link. The assistant can't find a
-podcast by name.
+To subscribe to a [podcast](../usage/podcasts), give the assistant the podcast's feed URL or its Apple Podcasts link.
+It can't find a podcast by name.
 
 :::tip
-While a song plays, "this song" or "this" refers to it.
+The assistant is context-aware. If a song is currently playing, you can refer to it with "this song" or "this"
+without having to specify the exact title.
 :::
 
 ## Known Limitations
 
 ### Lyrics Display
 
-Some AI providers refuse to show lyrics, for copyright reasons. Try another provider, or open the song's lyrics
-in Koel.
+When asked to show lyrics, the assistant retrieves them from your library and attempts to relay them in the response.
+However, some AI providers may refuse to display lyrics due to copyright restrictions built into their models.
+If this happens, try a different AI provider — behavior varies between providers and models.
+The lyrics are still stored in your library, so you can always view them in Koel.
 
 ## Conversation Memory
 
-The assistant remembers the conversation, so follow-up requests work:
+The AI assistant remembers the context of your current conversation session.
+This means you can have follow-up requests like:
 
 - "Play some jazz" → "Actually, add those to the queue instead"
 - "Tell me about Radiohead" → "Play their most popular songs"
 
-The conversation resets when Koel reloads.
+The conversation resets when you reload Koel.
