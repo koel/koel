@@ -11,13 +11,13 @@ Coming from Koel v10? [`./koel koel:doctor`](cli-commands#koel-doctor) lists the
 
 ## Application
 
-| Variable    | Description                                                                                               | Default                 |
-|-------------|-----------------------------------------------------------------------------------------------------------|-------------------------|
-| `APP_NAME`  | The name Koel shows, such as in the web app, emails, and authenticator apps.                              | `Koel`                  |
-| `APP_ENV`   | `production` or `local`.                                                                                  | `production`            |
-| `APP_DEBUG` | Show error details in the browser. Only with `APP_ENV=local`.                                             | `false`                 |
-| `APP_KEY`   | Key to encrypt secrets with. Created automatically during `koel:init`. Never change it on a running Koel. | _(empty)_               |
-| `APP_URL`   | Address Koel is reached at, e.g. `https://music.example.com`.                                             | `http://localhost:8000` |
+| Variable    | Description                                                                                               | Default                                                    |
+|-------------|-----------------------------------------------------------------------------------------------------------|------------------------------------------------------------|
+| `APP_NAME`  | The name Koel shows, such as in the web app, emails, and authenticator apps.                              | `Koel`                                                     |
+| `APP_ENV`   | `production` or `local`.                                                                                  | `production`                                               |
+| `APP_DEBUG` | Show error details in the browser. Only with `APP_ENV=local`.                                             | `false`                                                    |
+| `APP_KEY`   | Key to encrypt secrets with. Created automatically during `koel:init`. Never change it on a running Koel. | _(empty)_                                                  |
+| `APP_URL`   | Address Koel is reached at, e.g. `https://music.example.com`.                                             | `http://localhost` (a new `.env`: `http://localhost:8000`) |
 
 ## Server
 
@@ -139,17 +139,21 @@ See [Instant Search](usage/search).
 | `MEILISEARCH_HOST`  | Address of the Meilisearch server, with `SCOUT_DRIVER=meilisearch`.                                                  | _(empty)_        |
 | `MEILISEARCH_KEY`   | Meilisearch key.                                                                                                     | _(empty)_        |
 
+`database` doesn't search lyrics. Algolia and Meilisearch limit how many matches they give, so a user's own songs may be
+missing when other users have many that match. With Meilisearch, put names in [filters](usage/search#filters) in quotes:
+`artist:"skid row"`.
+
 ## Streaming & Transcoding
 
-| Variable             | Description                                                                                                                                                                                                                                                                                  | Default                 |
-|----------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|-------------------------|
-| `TRANSCODE_FLAC`     | [Transcode FLAC](usage/streaming#flac-transcoding) to AAC on the fly.                                                                                                                                                                                                                        | `false`                 |
-| `TRANSCODE_ON_SCAN`  | Transcode songs that need it once they're scanned or uploaded, instead of on first play.                                                                                                                                                                                                     | `false`                 |
-| `PREVIEWS_ON_SCAN`   | Create a 30-second, lower-quality preview of each song once it's scanned or uploaded. [Embeds](usage/embedding) in Preview mode <PlusBadge /> play it instead of the full song. For songs already in the library, run [`koel:create-song-previews`](cli-commands#koel-create-song-previews). | `false`                 |
-| `TRANSCODE_BIT_RATE` | Bit rate of transcoded audio, in kbps.                                                                                                                                                                                                                                                       | `128`                   |
-| `TRANSCODE_AAC_FAST` | Use FFmpeg's faster AAC coder instead of its default. Ignored when FFmpeg has `libfdk_aac`, which Koel then uses.                                                                                                                                                                            | `true`                  |
-| `FFMPEG_PATH`        | Full path to the `ffmpeg` binary. See [FFmpeg](usage/ffmpeg).                                                                                                                                                                                                                                | _(found automatically)_ |
-| `TRANSCODE_TIMEOUT`  | Seconds one file may take to transcode. `0` for no limit.                                                                                                                                                                                                                                    | `300`                   |
+| Variable             | Description                                                                                                                                                                                                                                                                                  | Default                        |
+|----------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|--------------------------------|
+| `TRANSCODE_FLAC`     | [Transcode FLAC](usage/streaming#flac-transcoding) to AAC on the fly.                                                                                                                                                                                                                        | `true` (a new `.env`: `false`) |
+| `TRANSCODE_ON_SCAN`  | Transcode songs that need it once they're scanned or uploaded, instead of on first play.                                                                                                                                                                                                     | `false`                        |
+| `PREVIEWS_ON_SCAN`   | Create a 30-second, lower-quality preview of each song once it's scanned or uploaded. [Embeds](usage/embedding) in Preview mode <PlusBadge /> play it instead of the full song. For songs already in the library, run [`koel:create-song-previews`](cli-commands#koel-create-song-previews). | `false`                        |
+| `TRANSCODE_BIT_RATE` | Bit rate of transcoded audio, in kbps.                                                                                                                                                                                                                                                       | `128`                          |
+| `TRANSCODE_AAC_FAST` | Use FFmpeg's faster AAC coder instead of its default. Ignored when FFmpeg has `libfdk_aac`, which Koel then uses.                                                                                                                                                                            | `true`                         |
+| `FFMPEG_PATH`        | Full path to the `ffmpeg` binary. See [FFmpeg](usage/ffmpeg).                                                                                                                                                                                                                                | _(found automatically)_        |
+| `TRANSCODE_TIMEOUT`  | Seconds one file may take to transcode. `0` for no limit.                                                                                                                                                                                                                                    | `300`                          |
 
 ## Features
 

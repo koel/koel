@@ -34,6 +34,7 @@ Copy `koel` to an empty folder on your server, then run it there:
 ```bash
 ./koel koel:init # creates .env and the database
 ./koel serve
+./koel queue:work # in another terminal
 ```
 
 Koel uses SQLite by default. To use MySQL, MariaDB or PostgreSQL instead, see

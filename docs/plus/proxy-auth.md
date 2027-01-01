@@ -34,7 +34,7 @@ If proxy authentication isn't logging users in (you keep landing on Koel's login
 auth handshake), check the following:
 
 * **The proxy's address isn't in the allow list.** `PROXY_AUTH_ALLOW_LIST` must cover the address the proxy connects to
-  Koel from. Koel checks the connection itself, not `X-Forwarded-For`, so if your proxy runs in a Docker network or
+  Koel from. Koel checks the connection itself, not `X-Forwarded-For`, so if the proxy runs in a Docker network or
   behind another layer, the address Koel sees may not be the one you expect. Adjust the allow list accordingly.
 * **The user header doesn't reach Koel.** This usually means the proxy isn't passing the `PROXY_AUTH_USER_HEADER`
   header on to Koel, exactly once. Caddy users: double-check the `copy_headers` directive in your `forward_auth` block.

@@ -21,7 +21,7 @@ Album covers come from the [Cover Art Archive](https://coverartarchive.org/), fo
 identifier. Albums without an identifier are skipped. 
 
 :::tip Tip
-You can run [`koel:fetch-mbids`](./cli-commands.md#koel-fetch-mbids) to fetch identifiers albums without them.
+You can run [`koel:fetch-mbids`](./cli-commands.md#koel-fetch-mbids) to fetch identifiers for albums without them.
 :::
 
 Artist images come from [Wikidata](https://www.wikidata.org/), found by the artist's MusicBrainz identifier.
@@ -77,7 +77,8 @@ With YouTube, Koel shows videos related to the playing song. To set it up, get a
 2. In the project's Dashboard, click **ENABLE API** and enable **YouTube Data API v3**.
 3. In the project's Credentials, click **Create credentials** → **API Key** → **Server key**.
 
-Enter the key under **Settings → Services → YouTube**, or set `YOUTUBE_API_KEY` in `.env`. 
+Enter the key under **Settings → Services → YouTube**, or set `YOUTUBE_API_KEY` in `.env`. A key entered in
+Settings takes precedence.
 
 :::tip Limitations
 YouTube is always off on mobile, due to OS restrictions. The videos use YouTube's own controls: Koel's equalizer,

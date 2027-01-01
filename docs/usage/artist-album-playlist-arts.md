@@ -11,7 +11,7 @@ playlists via the corresponding edit form. Images over 10,000 pixels wide or tal
 If there is no image available for an artist or album, Koel will use a default image (the Koel bird logo).
 For a playlist, a "thumbnail stack" will be generated from its songs' covers.
 
-To fetch all missing artist and album arts at once, run the
+To fetch missing artist and album arts at once, run the
 [`koel:fetch-artwork`](../cli-commands.md#koel-fetch-artwork) command.
 
 ## Descriptions

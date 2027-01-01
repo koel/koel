@@ -37,9 +37,10 @@ listening. Most of the interface elements you are familiar with, such as volume 
 Your playlists can be radio stations too! A playlist station gets a link that VLC, car stereos, and radio apps can tune
 in to, with no login needed.
 
-To start a station, use <InterfaceIcon :src="radioIcon" /> **Broadcast as Radio** on a playlist's screen, or choose **Share → Broadcast as Radio** from
-its menu. Koel copies the station's link for you. While the station is on air, use **On Air** to copy the link once
-more or to stop the station. Stopping it cuts off the link.
+To start a station, use <InterfaceIcon :src="radioIcon" /> **Broadcast as Radio** on a playlist's screen, or choose
+**Share → Broadcast as Radio** from its menu. Koel copies the station's link for you. While the station is on air, use
+<InterfaceIcon :src="radioIcon" /> **On Air** to copy the link once more or to stop the station. Stopping it cuts off
+the link.
 
 You can also play these as a station, from their screens:
 

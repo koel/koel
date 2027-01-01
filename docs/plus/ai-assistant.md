@@ -42,7 +42,7 @@ show up as they're being written.
 
 ## Using the Assistant
 
-Open the AI assistant by pressing <kbd>/</kbd> or clicking **AI Assistant**.
+Open the AI assistant by pressing <kbd>/</kbd> or clicking <InterfaceIcon :src="sparklesIcon" alt="AI Assistant" />.
 Type your request in natural language and press Enter.
 
 The assistant understands a wide range of requests. Here are some examples to get you started:
@@ -126,3 +126,7 @@ This means you can have follow-up requests like:
 - "Tell me about Radiohead" → "Play their most popular songs"
 
 The conversation resets when you reload Koel.
+
+<script lang="ts" setup>
+import sparklesIcon from '../assets/icons/sparkles.svg'
+</script>

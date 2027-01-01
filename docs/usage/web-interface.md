@@ -47,8 +47,8 @@ On any screen with a song list (a "song-list screen") you can:
   clicking.
 * Drag and drop one or more songs to reorder them when applicable
 * Drag and drop one or more songs onto a playlist, the queue, or Favorites to add them there
-* Right-click on a song, or open its row's menu, to play, queue, mark as favorite, add to a playlist or the queue
-  (**Add To**), and more
+* Right-click on a song, or click <InterfaceIcon :src="ellipsisIcon" alt="Menu" /> on its row, to play, queue, mark as
+  favorite, add to a playlist or the queue (**Add To**), and more
 
 To search globally for songs, artists, and albums, see [Instant Search](./search).
 
@@ -70,18 +70,18 @@ the song's total length.
 From the player, you can also:
 
 * click the rotating cover art to go to the Queue screen and scroll to the currently playing song
-* <InterfaceIcon :src="heartIcon" /> like/unlike the current song
-* <InterfaceIcon :src="repeatIcon" /> switch between repeat modes
-* <InterfaceIcon :src="queueIcon" /> toggle the Queue screen
-* <InterfaceIcon :src="boltIcon" /> show the [visualizer](./visualizers)
-* <InterfaceIcon :src="audioLinesIcon" /> show the equalizer
-* <InterfaceIcon :src="volumeIcon" /> control the volume
-* <InterfaceIcon :src="airplayIcon" /> play on an AirPlay device (Safari only). The equalizer and crossfade don't apply
-  there. On a Mac, pick the device as your sound output in Control Center to keep them.
+* <InterfaceIcon :src="heartIcon" alt="Heart" /> like/unlike the current song
+* <InterfaceIcon :src="repeatIcon" alt="Repeat" /> switch between repeat modes
+* <InterfaceIcon :src="queueIcon" alt="Queue" /> toggle the Queue screen
+* <InterfaceIcon :src="boltIcon" alt="Bolt" /> show the [visualizer](./visualizers)
+* <InterfaceIcon :src="audioLinesIcon" alt="Equalizer" /> show the equalizer
+* <InterfaceIcon :src="volumeIcon" alt="Volume" /> control the volume
+* <InterfaceIcon :src="airplayIcon" alt="AirPlay" /> play on an AirPlay device (Safari only). The equalizer and
+  crossfade don't apply there. On a Mac, pick the device as your sound output in Control Center to keep them.
 * change the playback speed with the speed button (e.g. 1.0×). Music and [podcasts](./podcasts) each keep their own
   speed.
-* <InterfaceIcon :src="pictureInPictureIcon" /> open the mini player (Chrome and Edge only)
-* <InterfaceIcon :src="expandIcon" /> toggle full-screen mode
+* <InterfaceIcon :src="pictureInPictureIcon" alt="Mini player" /> open the mini player (Chrome and Edge only)
+* <InterfaceIcon :src="expandIcon" alt="Expand" /> toggle full-screen mode
 
 Right-clicking the player brings up the context menu for the currently playing song.
 
@@ -186,6 +186,7 @@ focused.
 import airplayIcon from '../assets/icons/airplay.svg'
 import audioLinesIcon from '../assets/icons/audio-lines.svg'
 import boltIcon from '../assets/icons/bolt.svg'
+import ellipsisIcon from '../assets/icons/ellipsis.svg'
 import expandIcon from '../assets/icons/expand.svg'
 import filterIcon from '../assets/icons/filter.svg'
 import heartIcon from '../assets/icons/heart.svg'

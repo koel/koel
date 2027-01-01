@@ -69,10 +69,11 @@ it, [deactivate](plus/purchase-activation.md#deactivation) the license on the ol
 :::
 
 ::: details Passkeys fail with "can't be added from this address" or "can't be used from this address"
-[Passkeys](usage/passkeys) are tied to the domain in your `APP_URL`. They work at that domain and its subdomains, on
-any port. Set `APP_URL` to the domain people open Koel at (e.g. `APP_URL=https://music.example.com`), then restart
-Koel. Behind a reverse proxy, make sure [`TRUSTED_PROXIES`](environment-variables.md#server) covers the proxy. Passkeys
-also don't work when Koel is opened by IP address (like `192.168.1.10`). Use a host name instead.
+[Passkeys](usage/passkeys) are tied to the domain in your `APP_URL`. They work at that domain and its subdomains, on any
+port. Set `APP_URL` to the domain people open Koel at (e.g. `APP_URL=https://music.example.com`), then restart Koel. If
+Koel is opened at several subdomains, set [`PASSKEYS_DOMAIN`](environment-variables.md#passkeys). Behind a reverse
+proxy, make sure [`TRUSTED_PROXIES`](environment-variables.md#server) covers the proxy. Passkeys also don't work when
+Koel is opened by IP address (like `192.168.1.10`). Use a host name instead.
 :::
 
 ## Reinstalling Koel

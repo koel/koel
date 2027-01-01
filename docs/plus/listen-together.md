@@ -40,7 +40,7 @@ for half an hour ends by itself.
 
 ::: info
 If you run Koel behind a reverse proxy, make sure the proxy doesn't buffer or compress `/api/events`, or Listen Together
-won't show up. See [Reverse Proxy](../guide/getting-started#reverse-proxy).
+won't stay in sync. See [Reverse Proxy](../guide/getting-started#reverse-proxy).
 :::
 
 <script lang="ts" setup>

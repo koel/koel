@@ -92,7 +92,7 @@ A Koel server runs these parts, all from Koel's folder:
 |----------------|-----------------------------------------------|-----------------------------------------------------------------------|
 | Web server     | `./koel serve`                                | Always                                                                |
 | Scheduler      | `./koel schedule:run`, every minute from cron | Always. `koel:init` adds the cron line.                               |
-| Queue worker   | `./koel queue:work`                           | Always, unless `QUEUE_CONNECTION` is `sync`.                          |
+| Queue worker   | `./koel queue:work`                           | Always, unless `QUEUE_CONNECTION` is `sync` or `discard`.             |
 | Folder watcher | `./koel koel:watch`                           | Optional, with local storage. Syncs the library as the media changes. |
 
 ::: warning Use one user for everything

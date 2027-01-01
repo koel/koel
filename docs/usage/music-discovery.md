@@ -122,8 +122,7 @@ Koel can also watch your media directory and pick up new, changed, moved, and de
 ```
 
 The watcher keeps running until you stop it, so you'll want to run it as a
-[service](../guide/getting-started#running-koel-as-a-service). It only works with local storage. On Linux, if you have
-a large library, you may need to raise `fs.inotify.max_user_watches`.
+[service](../guide/getting-started#running-koel-as-a-service). It only works with local storage.
 
 Songs added to or removed from the library, whether by the watcher, a scan, or another user, show up in your open
 tabs: the current screen reloads right away, and other screens reload when you open them.
