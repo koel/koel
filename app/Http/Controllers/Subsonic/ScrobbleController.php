@@ -34,14 +34,20 @@ class ScrobbleController extends Controller
             return SubsonicResponse::ok();
         }
 
-        $timestamp = $request->time ? intdiv((int) $request->time, 1000) : now()->getTimestamp();
         $scrobbles = $this->scrobbleService->hasConnectedScrobbler($user);
 
-        foreach ($songs as $song) {
-            $this->interactionService->increasePlayCount($song, $user);
+        foreach ($request->id as $songIndex => $songId) {
+            $song = $songs->find($songId);
+
+            if (!$song) {
+                continue;
+            }
+
+            $playedAt = $request->getPlayedAt($songIndex);
+            $this->interactionService->increasePlayCount($song, $user, $playedAt);
 
             if ($scrobbles && $song->isScrobbleable()) {
-                Dispatcher::dispatch(new ScrobbleJob($user, $song, $timestamp));
+                Dispatcher::dispatch(new ScrobbleJob($user, $song, $playedAt->getTimestamp()));
             }
         }
 

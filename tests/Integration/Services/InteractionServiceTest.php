@@ -8,6 +8,7 @@ use App\Models\Interaction;
 use App\Models\Play;
 use App\Models\Song;
 use App\Services\InteractionService;
+use Illuminate\Support\Carbon;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -44,6 +45,20 @@ class InteractionServiceTest extends TestCase
         $this->interactionService->increasePlayCount($song, $user);
 
         self::assertSame(2, Play::query()->whereBelongsTo($user)->whereBelongsTo($song)->count());
+    }
+
+    #[Test]
+    public function keepTheLatestPlayAsLastPlayed(): void
+    {
+        $interaction = Interaction::factory()->createOne(['last_played_at' => '2026-10-05 18:00:00']);
+
+        $this->interactionService->increasePlayCount(
+            $interaction->song,
+            $interaction->user,
+            Carbon::parse('2026-10-04 18:00:00'),
+        );
+
+        self::assertSame('2026-10-05 18:00:00', $interaction->refresh()->last_played_at);
     }
 
     #[Test]

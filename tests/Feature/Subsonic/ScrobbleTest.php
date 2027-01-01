@@ -8,6 +8,7 @@ use App\Events\PlaybackStarted;
 use App\Facades\Dispatcher;
 use App\Jobs\ScrobbleJob;
 use App\Models\Interaction;
+use App\Models\Play;
 use App\Models\Song;
 use Illuminate\Support\Facades\Event;
 use PHPUnit\Framework\Attributes\Test;
@@ -52,6 +53,38 @@ class ScrobbleTest extends TestCase
         $this->getJson(
             "/rest/scrobble.view?apiKey={$user->subsonic_api_key}&f=json&id={$song->id}&time=1700000000123",
         )->assertJsonPath('subsonic-response.status', 'ok');
+    }
+
+    #[Test]
+    public function recordEachPlayAtItsGivenTime(): void
+    {
+        Dispatcher::spy();
+        $user = create_user();
+        [$earlierSong, $laterSong] = Song::factory()->for($user, 'owner')->createMany(2);
+
+        $this->getJson(
+            "/rest/scrobble.view?apiKey={$user->subsonic_api_key}&f=json"
+            . "&id={$laterSong->id}&id={$earlierSong->id}&time=1700003600000&time=1700000000123",
+        )->assertJsonPath('subsonic-response.status', 'ok');
+
+        $playTimes = [
+            $laterSong->id => '2023-11-14 23:13:20',
+            $earlierSong->id => '2023-11-14 22:13:20',
+        ];
+
+        foreach ($playTimes as $songId => $playedAt) {
+            $this->assertDatabaseHas(Play::class, [
+                'user_id' => $user->id,
+                'song_id' => $songId,
+                'played_at' => $playedAt,
+            ]);
+
+            $this->assertDatabaseHas(Interaction::class, [
+                'user_id' => $user->id,
+                'song_id' => $songId,
+                'last_played_at' => $playedAt,
+            ]);
+        }
     }
 
     #[Test]
