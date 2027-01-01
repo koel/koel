@@ -384,7 +384,7 @@ func reportInstallation(ctx context.Context, c *console.Console, isFirstInstall 
 	c.Success("All done!")
 
 	if isFirstInstall || app.Env == "local" {
-		c.Infof("Start Koel with `%s serve`, then open %s", executable, app.URL)
+		c.Infof("Start Koel with `%s serve` and `%[1]s queue:work`, then open %s", executable, app.URL)
 	} else {
 		c.Infof("A shiny Koel is now available at %s", app.URL)
 	}
