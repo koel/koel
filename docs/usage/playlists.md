@@ -5,8 +5,8 @@ description: Creating standard and smart playlists, organizing with nested folde
 # Creating and Managing Playlists
 
 Koel supports creating an unlimited number of playlists and organizing them into nested folders.
-Start by clicking the <InterfaceIcon :src="plusIcon" alt="Add" /> button next to the "Playlists" header in the
-navigation bar. You'll be provided with three options:
+Start by clicking the <InterfaceIcon :src="plusIcon" alt="Add" /> button of the "Playlists" section. You'll be provided
+with three options:
 
 * "New Playlist…" brings up a dialog to create a standard playlist
 * "New Smart Playlist…" brings up a dialog to create a smart playlist
@@ -46,7 +46,7 @@ Koel will include in the playlist:
 * all songs by Marrow Tide, and
 * songs by Lumen Harbor that have been played more than 10 times by the current user
 
-It then picks up to 25 of those songs at random.
+and pick up to 25 of them at random.
 
 There are a great variety of criteria to choose from, and you can combine them in any way you like, providing a powerful
 tool for creating dynamic playlists.
@@ -56,18 +56,18 @@ favorites, the playlists you own or collaborate on, and your [tags](./web-interf
 stars, so "Rating is less than 3" includes them. "Tag is" includes a song when the tag is on the song, its album, or its
 artist.
 
-Below the criteria, you can also limit the playlist in one line: tick **Limit to**, enter a number of songs, minutes
-or hours, and pick how those songs are **selected by**: random, title, most or least played, most recently added, most
-or least recently played, or highest rated. This decides which songs make the cut and the order they're listed in. A
-limited playlist is selected at random unless you pick otherwise, and a random playlist reshuffles every time you open
-it.
+Below the criteria, you can also tick **Limit to** to limit the playlist to a number of songs, minutes, or hours, and
+pick how those songs are **selected by**: at random, by title, most or least played, most recently added, most or least
+recently played, or highest rated. This decides which songs make the cut and the order they're listed in. Limited
+playlists are selected at random by default, and a random playlist reshuffles every time you open it.
 
 For example, "Rating is greater than 3", limited to 2 hours and selected at random, gives you a fresh two hours of
 your best-rated songs each time.
 
 ## Collaboration <PlusBadge />
 
-Users of Koel Plus can collaborate on playlists. See [Collaboration](../plus/collaboration.md) for more details.
+Users of [Koel Plus](../plus/what-is-koel-plus) can collaborate on playlists. See
+[Collaboration](../plus/collaboration.md) for more details.
 
 <script lang="ts" setup>
 import plusIcon from '../assets/icons/plus-circle.svg'

@@ -20,20 +20,11 @@ Turn on audio analysis in your `.env` file:
 ANALYZE_AUDIO_ON_SCAN=true
 ```
 
-Then restart Koel, the queue worker and the folder watcher. From then on, Koel measures the loudness and draws the
+Then restart Koel, the queue worker, and the folder watcher. From then on, Koel measures the loudness and draws the
 waveform of every song as soon as it's scanned or uploaded. This typically takes about a second per song. Songs scanned
-before you turned it on play as before. To analyze them too, run `./koel koel:scan --force`. This also reads the tags
-from the files again, so it undoes tag changes you made in Koel; add [`--ignore`](../cli-commands#koel-scan) to keep
-them.
-
-If you [run a queue worker](../guide/getting-started#running-koel-as-a-service), the analysis runs in the background. To keep it from slowing
-down uploads, give it its own queue:
-
-```dotenv
-AUDIO_ANALYSIS_QUEUE=analysis
-```
-
-Then start your queue workers with `./koel queue:work --queue=default,analysis`.
+before you turned it on play as before. With local storage, run `./koel koel:scan --force` to analyze them too. This
+also reads the tags from the files again, so it undoes tag changes you made in Koel. To keep them, list the tags you
+edited with [`--ignore`](../cli-commands#koel-scan), e.g. `--ignore=title,lyrics`.
 
 ## Turning It Off
 

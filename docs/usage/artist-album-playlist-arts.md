@@ -1,18 +1,18 @@
 ---
-description: How Koel fetches and displays artwork from Spotify, Last.fm, and MusicBrainz, with support for custom uploads, descriptions, and merging duplicate artists or albums.
+description: How Koel fetches artist and album art from Spotify, Last.fm, and MusicBrainz, plus custom images, descriptions, and merging duplicate artists or albums.
 ---
 
 # Artist, Album, and Playlist Arts
 
-If [integrated](../service-integrations) Koel will attempt to fetch artists' images and album arts from Spotify,
-Last.fm, or MusicBrainz/Wikipedia whenever a song is played. You can upload custom images for artists, albums, and
-playlists via the corresponding edit form. Images wider or taller than 10,000 pixels are refused.
+If [integrated](../service-integrations), Koel will attempt to fetch artists' images and album arts from Spotify,
+Last.fm, or MusicBrainz/Wikipedia whenever a song is played. You can also upload custom images for artists, albums, and
+playlists via the corresponding edit form. Images over 10,000 pixels wide or tall are refused.
 
 If there is no image available for an artist or album, Koel will use a default image (the Koel bird logo).
-For a playlist, a random "thumbnail stack" will be generated and used based on the tracks.
+For a playlist, a "thumbnail stack" will be generated from its songs' covers.
 
-Newer versions of Koel also provide a [command](../cli-commands.md#koel-fetch-artwork) to fetch missing artist and
-album arts.
+To fetch missing artist and album arts at once, run the
+[`koel:fetch-artwork`](../cli-commands.md#koel-fetch-artwork) command.
 
 ## Descriptions
 

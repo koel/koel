@@ -9,8 +9,9 @@ Instead of navigating through menus, you can simply type what you want in plain 
 
 :::danger Disclaimer
 The AI assistant and its tools are provided as-is for personal use.
-Koel and its developers assume no legal responsibility for how these tools are used or for the content they generate, fetch, or modify.
-It is the user's sole responsibility to ensure that their usage complies with applicable laws and regulations in their jurisdiction.
+Koel and its developers assume no legal responsibility for how these tools are used or for the content they generate,
+fetch, or modify. It is the user's sole responsibility to ensure that their usage complies with applicable laws and
+regulations in their jurisdiction.
 :::
 
 :::warning Important
@@ -28,17 +29,20 @@ An admin turns the assistant on under **Settings → AI**:
 2. Pick a provider.
 3. Paste the provider's API key and save.
 
-Koel stores the key encrypted and never shows it again; to change it, paste a new one. Switching providers needs a new key.
+Koel stores the key encrypted and never shows it again; to change it, paste a new one. Switching providers needs a new
+key.
 
-To turn the assistant off, untick **Use AI assistant**. It's off right away, and your provider and key are kept, so ticking it again turns it back on.
+To turn the assistant off, untick **Use AI assistant**. It's off right away, and your provider and key are kept, so
+ticking it again turns it back on.
 
-To turn the assistant off for everyone, and hide it and its settings, set `AI_ENABLED=false` in `.env`.
+To turn the assistant off for good and hide it and its settings, set `AI_ENABLED=false` in `.env`.
 
-The assistant's replies appear as they're written. Behind a reverse proxy, don't buffer or compress `/api/ai/prompt`.
+If Koel runs behind a reverse proxy, make sure the proxy doesn't buffer or compress `/api/ai/prompt`, so the replies
+show up as they're being written.
 
 ## Using the Assistant
 
-Open the AI assistant by pressing <kbd>/</kbd> or clicking the sparkle button in the interface.
+Open the AI assistant by pressing <kbd>/</kbd> or clicking <InterfaceIcon :src="sparklesIcon" alt="AI Assistant" />.
 Type your request in natural language and press Enter.
 
 The assistant understands a wide range of requests. Here are some examples to get you started:
@@ -88,7 +92,7 @@ The assistant understands a wide range of requests. Here are some examples to ge
 
 ### Radio Stations
 
-- "Stream some classical music" (if you have a matching radio station)
+- "Stream some classical music" (if you have a matching [radio station](../usage/radio))
 
 ### Podcasts
 
@@ -96,7 +100,8 @@ The assistant understands a wide range of requests. Here are some examples to ge
 - "Play the latest episode of Marktplatz"
 - "Continue Marktplatz where I left off"
 
-To subscribe, give the assistant the podcast's feed URL or its Apple Podcasts link. It can't find a podcast by name.
+To subscribe to a [podcast](../usage/podcasts), give the assistant the podcast's feed URL or its Apple Podcasts link.
+It can't find a podcast by name.
 
 :::tip
 The assistant is context-aware. If a song is currently playing, you can refer to it with "this song" or "this"
@@ -110,7 +115,7 @@ without having to specify the exact title.
 When asked to show lyrics, the assistant retrieves them from your library and attempts to relay them in the response.
 However, some AI providers may refuse to display lyrics due to copyright restrictions built into their models.
 If this happens, try a different AI provider — behavior varies between providers and models.
-The lyrics are still stored in your library and can always be viewed via the side sheet's Lyrics tab.
+The lyrics are still stored in your library, so you can always view them in Koel.
 
 ## Conversation Memory
 
@@ -121,3 +126,7 @@ This means you can have follow-up requests like:
 - "Tell me about Radiohead" → "Play their most popular songs"
 
 The conversation resets when you reload Koel.
+
+<script lang="ts" setup>
+import sparklesIcon from '../assets/icons/sparkles.svg'
+</script>

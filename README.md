@@ -1,4 +1,4 @@
-# koel [![CI](https://github.com/koel/koel/actions/workflows/ci.yml/badge.svg?branch=11.x)](https://github.com/koel/koel/actions/workflows/ci.yml?query=branch%3A11.x) [![OpenCollective](https://opencollective.com/koel/backers/badge.svg)](#sponsors-and-backers) [![OpenCollective](https://opencollective.com/koel/sponsors/badge.svg)](#sponsors-and-backers)
+# koel [![CI](https://github.com/koel/koel/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/koel/koel/actions/workflows/ci.yml?query=branch%3Amaster) [![OpenCollective](https://opencollective.com/koel/backers/badge.svg)](#sponsors-and-backers) [![OpenCollective](https://opencollective.com/koel/sponsors/badge.svg)](#sponsors-and-backers)
 
 ![Showcase](./.github/assets/readme/showcase.webp)
 
@@ -34,6 +34,7 @@ Copy `koel` to an empty folder on your server, then run it there:
 ```bash
 ./koel koel:init # creates .env and the database
 ./koel serve
+./koel queue:work # in another terminal
 ```
 
 Koel uses SQLite by default. To use MySQL, MariaDB or PostgreSQL instead, see

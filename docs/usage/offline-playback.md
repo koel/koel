@@ -1,5 +1,5 @@
 ---
-description: Caching songs for offline playback using Service Workers, managing offline storage, and limitations.
+description: Caching songs for offline playback, managing offline storage, and its limitations.
 ---
 
 # Offline Playback
@@ -18,13 +18,12 @@ To cache a song for offline playback, right-click on it and select "Make Availab
 You can also select multiple songs, or right-click on an entire album or playlist to cache all songs at once.
 The caching progress will be displayed in real time.
 
-Once cached, an offline indicator will appear next to the song, signifying that it can be played without an internet connection.
+Once cached, the song is marked as available offline, signifying that it can be played without an internet connection.
 Koel itself doesn't load without a connection, though: open it while you're online and keep its tab open.
 
 ## Viewing Offline Songs
 
-All songs that have been cached for offline playback can be found on the "Available Offline" screen, accessible from the sidebar.
-This screen lists all cached songs along with their metadata.
+All songs that have been cached for offline playback can be found on the "Available Offline" screen.
 
 ## Removing Offline Cache
 

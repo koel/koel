@@ -18,8 +18,8 @@ Since this is not a common use case, the media browser is not enabled by default
 MEDIA_BROWSER_ENABLED=true
 ```
 
-With local storage, for the first run, you also need to run the following command to extract the folder structure from your music library.
-This may take a while depending on the library size.
+With local storage, for the first run, you also need to run the following command to extract the folder structure from
+your music library. This may take a while depending on the library size.
 
 ```bash
 ./koel koel:extract-folders
@@ -28,17 +28,16 @@ This may take a while depending on the library size.
 This command only needs to be run once, as Koel will automatically update the folder structure when you add new music
 files or perform scans.
 
-Restart Koel, and you should see a new "Media Browser" link in the sidebar. Click it to open the media browser.
+Restart Koel, and you should see a new **Media Browser** screen. Open it to start browsing.
 
 ## Usage
 
 ![Media Browser](../assets/img/plus/media-browser.avif)
 
 The media browser interface is similar to a file explorer. Typically, you will see a list of folders and files, as well
-as a breadcrumb at the top for quick navigation. Doubling-clicking a folder will navigate into it, while double-clicking
-a song will play it. You can also perform multi-selection and bring up the context menu to perform actions like Play,
-Shuffle, Queue, and so on. Dragging and dropping songs or entire folders into the queue or a playlist is also
-supported.
+as a breadcrumb for quick navigation. Double-clicking a folder will navigate into it, while double-clicking a song will
+play it. You can also perform multi-selection and bring up the context menu to perform actions like Play, Shuffle,
+Queue, and so on. Dragging and dropping songs or entire folders into the queue or a playlist is also supported.
 
 You can also use the keyboard: <kbd>↑</kbd>/<kbd>↓</kbd> navigate up/down, <kbd>Enter</kbd> opens a folder or queues
 the selected songs, and <kbd>Backspace</kbd> or <kbd>Alt</kbd>+<kbd>↑</kbd> goes up one folder.
