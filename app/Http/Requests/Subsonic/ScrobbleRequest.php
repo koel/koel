@@ -3,13 +3,14 @@
 namespace App\Http\Requests\Subsonic;
 
 use App\Http\Requests\Request;
+use Carbon\CarbonInterface;
 use Illuminate\Support\Arr;
 use Illuminate\Validation\Rule;
 
 /**
  * @property list<string> $id
  * @property bool $submission
- * @property-read int|null $time
+ * @property list<string> $time
  */
 class ScrobbleRequest extends Request
 {
@@ -17,6 +18,7 @@ class ScrobbleRequest extends Request
     {
         $this->merge([
             'id' => Arr::wrap($this->input('id')),
+            'time' => Arr::wrap($this->input('time')),
             'submission' => filter_var($this->input('submission', true), FILTER_VALIDATE_BOOL),
         ]);
     }
@@ -27,7 +29,15 @@ class ScrobbleRequest extends Request
         return [
             'id' => [Rule::required(), Rule::array(), 'min:1'],
             'id.*' => [Rule::string()],
-            'time' => [Rule::sometimes(), Rule::numeric()->integer()],
+            'time' => [Rule::array()],
+            'time.*' => [Rule::numeric()->integer()],
         ];
+    }
+
+    public function getPlayedAt(int $songIndex): CarbonInterface
+    {
+        $milliseconds = (int) ($this->time[$songIndex] ?? Arr::first($this->time));
+
+        return $milliseconds ? now()->setTimestamp(intdiv($milliseconds, 1000)) : now();
     }
 }
