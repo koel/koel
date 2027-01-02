@@ -43,6 +43,7 @@ class ListeningStatisticsService
         private readonly LibrarySummaryService $librarySummaryService,
     ) {}
 
+    /** @phpstan-impure the plays change between calls */
     public function getStatistics(User $user, ListeningPeriod $period, string $timezone): ListeningStatistics
     {
         $totals = $this->rememberPlayTotals($user, $period);
