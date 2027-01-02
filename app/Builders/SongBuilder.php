@@ -174,9 +174,9 @@ class SongBuilder extends FavoriteableBuilder
         return $this
             ->accessible()
             ->when($includeFavoriteStatus, static fn (self $query): self => $query->withFavoriteStatus($favoritesOnly))
-            ->when($includePlayCount, static fn (self $query) => $query->withPlayCount())
+            ->when($includePlayCount, static fn (self $query): self => $query->withPlayCount())
             ->when(License::isPlus(), static fn (self $query) => $query->with('analysis:song_id,loudness,true_peak'))
-            ->when(License::isPlus(), static fn (self $query) => $query->withHiddenStatus())
+            ->when(License::isPlus(), static fn (self $query): self => $query->withHiddenStatus())
             ->withRatingSubquery();
     }
 

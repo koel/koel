@@ -69,7 +69,8 @@
     "laravel/boost": "^2.0",
     "opcodesio/log-viewer": "^3.19",
     "carthage-software/mago": "^1.8.0",
-    "brianium/paratest": "^7.14"
+    "brianium/paratest": "^7.14",
+    "rector/rector": "^2.9.8"
   },
   "autoload": {
     "classmap": [
@@ -124,6 +125,8 @@
     "cs": "mago format --check",
     "cs:fix": "mago format",
     "lint": "mago lint",
+    "rector": "rector process --dry-run --ansi",
+    "rector:fix": "rector process --ansi",
     "analyze": "phpstan analyse --memory-limit 1G --configuration phpstan.neon.dist --ansi",
     "dev": [
       "Composer\\Config::disableProcessTimeout",

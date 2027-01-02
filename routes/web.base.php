@@ -15,6 +15,7 @@ use App\Http\Controllers\SSO\OpenIDConnectCallbackController;
 use App\Http\Controllers\StreamEmbedController;
 use App\Http\Controllers\StreamRadioController;
 use App\Http\Controllers\ViewSongOnITunesController;
+use Illuminate\Contracts\View\View;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Http\Response;
 use Illuminate\Session\Middleware\StartSession;
@@ -38,7 +39,7 @@ Route::middleware('web')->group(static function () use ($sessionMiddleware): voi
         return $showApp();
     });
 
-    Route::get('remote', static fn () => view('remote'));
+    Route::get('remote', static fn (): View => view('remote'));
 
     Route::get('manifest.json', AppManifestController::class)->name('manifest');
     Route::get('manifest-remote.json', RemoteManifestController::class)->name('manifest.remote');

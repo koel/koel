@@ -208,7 +208,7 @@ class User extends Authenticatable implements AuditableContract, PasskeyUser
 
         return RoleEnum::allAvailable()
             ->filter(fn (RoleEnum $role) => $this->role->canManage($role))
-            ->sortBy(static fn (RoleEnum $role) => $role->level())
+            ->sortBy(static fn (RoleEnum $role): int => $role->level())
             ->values();
     }
 }

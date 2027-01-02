@@ -23,6 +23,9 @@ class UserPreferencesCast implements CastsAttributes
         return json_encode(self::encryptSecrets($preferences));
     }
 
+    /**
+     * @param array<string, mixed> $preferences
+     */
     private static function encryptSecrets(array $preferences): array
     {
         foreach (UserPreferences::encryptedKeys() as $secretKey) {
@@ -36,6 +39,9 @@ class UserPreferencesCast implements CastsAttributes
         return $preferences;
     }
 
+    /**
+     * @param array<string, mixed> $preferences
+     */
     private static function decryptSecrets(array $preferences): array
     {
         foreach (UserPreferences::encryptedKeys() as $secretKey) {

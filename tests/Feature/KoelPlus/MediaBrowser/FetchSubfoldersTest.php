@@ -34,8 +34,8 @@ class FetchSubfoldersTest extends PlusTestCase
             'subfolders' => [0 => FolderResource::JSON_STRUCTURE],
         ]);
 
-        static::assertSame($folder->id, $response->json('current.id'));
-        static::assertEqualsCanonicalizing($subfolders->pluck('id')->toArray(), $response->json('subfolders.*.id'));
+        self::assertSame($folder->id, $response->json('current.id'));
+        self::assertEqualsCanonicalizing($subfolders->pluck('id')->toArray(), $response->json('subfolders.*.id'));
     }
 
     #[Test]
@@ -49,8 +49,8 @@ class FetchSubfoldersTest extends PlusTestCase
             'subfolders' => [0 => FolderResource::JSON_STRUCTURE],
         ]);
 
-        static::assertNull($response->json('current'));
-        static::assertEqualsCanonicalizing($subfolders->pluck('id')->toArray(), $response->json('subfolders.*.id'));
+        self::assertNull($response->json('current'));
+        self::assertEqualsCanonicalizing($subfolders->pluck('id')->toArray(), $response->json('subfolders.*.id'));
     }
 
     #[Test]
@@ -62,6 +62,6 @@ class FetchSubfoldersTest extends PlusTestCase
 
         $response = $this->getAs('/api/browse/folders?folder=' . $folder->id)->assertOk();
 
-        static::assertSame([$grandparent->id, $parent->id], $response->json('ancestors.*.id'));
+        self::assertSame([$grandparent->id, $parent->id], $response->json('ancestors.*.id'));
     }
 }

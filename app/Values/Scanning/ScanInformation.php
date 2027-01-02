@@ -182,7 +182,7 @@ class ScanInformation implements Arrayable
         return preg_match('/^([a-z]{1,2}\d{0,3})(\/\d+)?$/i', $trackTag, $matches) ? $matches[1] : null;
     }
 
-    private static function getTag(array $arr, string|array $keys, $default = ''): mixed
+    private static function getTag(array $arr, string|array $keys, array|string|int|null $default = ''): mixed
     {
         foreach (Arr::wrap($keys) as $name) {
             $value = Arr::get($arr, $name . '.0');

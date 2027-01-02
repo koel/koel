@@ -70,7 +70,7 @@ class PodcastService
             $parser = $this->createParser($url);
             $channel = $parser->getChannel();
 
-            return DB::transaction(function () use ($url, $podcast, $parser, $channel, $user) {
+            return DB::transaction(function () use ($url, $parser, $channel, $user) {
                 /** @var Podcast $podcast */
                 $podcast = Podcast::query()->create([
                     'url' => $url,

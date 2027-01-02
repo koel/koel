@@ -12,6 +12,7 @@ use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 use PHPUnit\Framework\Attributes\Test;
 use RuntimeException;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Tests\TestCase;
@@ -61,7 +62,7 @@ class SubsonicAwareErrorRendererTest extends TestCase
         $request = Request::create('/rest/ping.view?f=json', 'GET');
         $response = SubsonicAwareErrorRenderer::render($exception, $request);
 
-        self::assertNotNull($response);
+        self::assertInstanceOf(Response::class, $response);
         $body = (string) $response->getContent();
         self::assertStringContainsString('"code":42', $body);
         self::assertStringContainsString('Custom message.', $body);
@@ -88,7 +89,7 @@ class SubsonicAwareErrorRendererTest extends TestCase
         $request = Request::create('/rest/ping.view?f=json', 'GET');
         $response = SubsonicAwareErrorRenderer::render($exception, $request);
 
-        self::assertNotNull($response);
+        self::assertInstanceOf(Response::class, $response);
         self::assertStringContainsString('"code":' . $expectedCode, (string) $response->getContent());
     }
 }

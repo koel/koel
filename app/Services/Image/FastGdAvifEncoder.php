@@ -20,7 +20,7 @@ class FastGdAvifEncoder extends AvifEncoder
 
     public function encode(ImageInterface $image): EncodedImageInterface
     {
-        return $this->createEncodedImage(fn ($stream) => imageavif(
+        return $this->createEncodedImage(fn ($stream): bool => imageavif(
             $image->core()->native(),
             $stream,
             $this->quality,

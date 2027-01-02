@@ -26,6 +26,9 @@ final class Branding implements Arrayable
         return new self(name: $name ?: config('app.name'), logo: $logo, cover: $cover);
     }
 
+    /**
+     * @param array<string, mixed> $settings
+     */
     public static function fromArray(array $settings): self
     {
         return new self(

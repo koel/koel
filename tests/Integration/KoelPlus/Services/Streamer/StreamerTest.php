@@ -31,28 +31,21 @@ class StreamerTest extends PlusTestCase
 
             $streamer = new Streamer($song);
 
-            switch ($type) {
-                case SongStorageType::S3:
-                case SongStorageType::S3_LAMBDA:
-                    self::assertInstanceOf(S3CompatibleStreamerAdapter::class, $streamer->getAdapter());
-                    break;
-
-                case SongStorageType::DROPBOX:
-                    self::assertInstanceOf(DropboxStreamerAdapter::class, $streamer->getAdapter());
-                    break;
-
-                case SongStorageType::LOCAL:
-                    self::assertInstanceOf(LocalStreamerAdapter::class, $streamer->getAdapter());
-                    break;
-
-                case SongStorageType::SFTP:
-                case SongStorageType::WEBDAV:
-                    self::assertInstanceOf(RemoteDiskStreamerAdapter::class, $streamer->getAdapter());
-                    break;
-
-                default:
-                    self::fail("Storage type not covered by tests: $type->value");
-            }
+            match ($type) {
+                SongStorageType::S3, SongStorageType::S3_LAMBDA => self::assertInstanceOf(
+                    S3CompatibleStreamerAdapter::class,
+                    $streamer->getAdapter(),
+                ),
+                SongStorageType::DROPBOX => self::assertInstanceOf(
+                    DropboxStreamerAdapter::class,
+                    $streamer->getAdapter(),
+                ),
+                SongStorageType::LOCAL => self::assertInstanceOf(LocalStreamerAdapter::class, $streamer->getAdapter()),
+                SongStorageType::SFTP, SongStorageType::WEBDAV => self::assertInstanceOf(
+                    RemoteDiskStreamerAdapter::class,
+                    $streamer->getAdapter(),
+                ),
+            };
         });
     }
 }

@@ -14,7 +14,7 @@ class ScannerCacheStrategy implements ScannerCacheStrategyContract
     public function __construct(
         private readonly int $maxCacheSize = 1000,
     ) {
-        $this->cache = new Collection();
+        $this->cache = collect();
     }
 
     public function remember(string $key, Closure $callback): mixed

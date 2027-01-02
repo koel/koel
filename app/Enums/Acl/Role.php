@@ -71,7 +71,7 @@ enum Role: string implements Arrayable
     /** @return Collection<self> */
     public static function allAvailable(): Collection
     {
-        return collect(self::cases())->filter(static fn (Role $role) => $role->available());
+        return collect(self::cases())->filter(static fn (Role $role): bool => $role->available());
     }
 
     public function description(): string

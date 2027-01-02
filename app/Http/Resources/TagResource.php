@@ -36,11 +36,11 @@ class TagResource extends JsonResource
             'type' => 'tags',
             'id' => $this->tag->id,
             'name' => $this->tag->name,
-            'song_count' => $this->when($this->songsSummary !== null, fn () => $this->songsSummary->songCount),
-            'length' => $this->when($this->songsSummary !== null, fn () => $this->songsSummary->length),
+            'song_count' => $this->when($this->songsSummary !== null, fn (): int => $this->songsSummary->songCount),
+            'length' => $this->when($this->songsSummary !== null, fn (): float => $this->songsSummary->length),
             'item_count' => $this->when(
                 isset($this->tag->songs_count),
-                fn () => (
+                fn (): int => (
                     $this->tag->songs_count
                     + $this->tag->albums_count
                     + $this->tag->artists_count
