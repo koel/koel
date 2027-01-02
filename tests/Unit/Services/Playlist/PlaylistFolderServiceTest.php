@@ -107,7 +107,7 @@ class PlaylistFolderServiceTest extends TestCase
 
         $this->service->addPlaylistsToFolder($newFolder, [$playlist->id]);
 
-        self::assertSame(1, $playlist->refresh()->folders->count());
+        self::assertCount(1, $playlist->refresh()->folders);
     }
 
     #[Test]
@@ -121,7 +121,7 @@ class PlaylistFolderServiceTest extends TestCase
 
         $this->service->addPlaylistsToFolder($newFolder, [$playlist->id]);
 
-        self::assertSame(2, $playlist->refresh()->folders->count());
+        self::assertCount(2, $playlist->refresh()->folders);
     }
 
     #[Test]
