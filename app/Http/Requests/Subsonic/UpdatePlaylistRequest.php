@@ -49,7 +49,7 @@ class UpdatePlaylistRequest extends Request
     {
         return array_filter(
             ['name' => $this->name, 'description' => $this->comment],
-            static fn ($value): bool => $value !== null,
+            static fn (?string $value): bool => $value !== null,
         );
     }
 }
