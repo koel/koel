@@ -142,6 +142,6 @@ class AppServiceProvider extends ServiceProvider
 
     private static function grantAllPermissionsToSuperAdminRole(): void
     {
-        Gate::after(static fn (User $user) => $user->hasRole(Role::ADMIN));
+        Gate::after(static fn (User $user): bool => $user->hasRole(Role::ADMIN));
     }
 }

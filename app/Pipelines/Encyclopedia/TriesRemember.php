@@ -61,7 +61,7 @@ trait TriesRemember
 
                 return $value;
             },
-            static fn (Throwable $e) => $e instanceof MusicBrainzBusyException ? throw $e : null,
+            static fn (Throwable $e): null => $e instanceof MusicBrainzBusyException ? throw $e : null,
             report: static fn (Throwable $e): bool => !$e instanceof MusicBrainzBusyException,
         );
     }

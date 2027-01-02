@@ -240,8 +240,8 @@ class ArtistBuilder extends FavoriteableBuilder
         return $this
             ->accessible()
             ->when($includeFavoriteStatus, static fn (self $query): self => $query->withFavoriteStatus($favoritesOnly))
-            ->when($includePlayCount, static fn (self $query) => $query->withPlayCount())
+            ->when($includePlayCount, static fn (self $query): self => $query->withPlayCount())
             ->withRatingJoin()
-            ->when($includeAlbumCover, static fn (self $query) => $query->withAlbumCover());
+            ->when($includeAlbumCover, static fn (self $query): self => $query->withAlbumCover());
     }
 }

@@ -156,7 +156,7 @@ class AlbumBuilder extends FavoriteableBuilder
         return $this
             ->accessible()
             ->when($includeFavoriteStatus, static fn (self $query): self => $query->withFavoriteStatus($favoritesOnly))
-            ->when($includePlayCount, static fn (self $query) => $query->withPlayCount())
+            ->when($includePlayCount, static fn (self $query): self => $query->withPlayCount())
             ->withLengthSubquery()
             ->withLastPlayedSubquery()
             ->withRatingJoin();
