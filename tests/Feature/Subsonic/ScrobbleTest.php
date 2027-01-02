@@ -88,6 +88,42 @@ class ScrobbleTest extends TestCase
     }
 
     #[Test]
+    public function recordPlaysSentWithKeyedIds(): void
+    {
+        Dispatcher::spy();
+        $user = create_user();
+        $song = Song::factory()->for($user, 'owner')->createOne();
+
+        $this->getJson(
+            "/rest/scrobble.view?apiKey={$user->subsonic_api_key}&f=json&id[first]={$song->id}&time[]=1700000000000",
+        )->assertJsonPath('subsonic-response.status', 'ok');
+
+        $this->assertDatabaseHas(Play::class, [
+            'user_id' => $user->id,
+            'song_id' => $song->id,
+            'played_at' => '2023-11-14 22:13:20',
+        ]);
+    }
+
+    #[Test]
+    public function recordPlayAtTimeZero(): void
+    {
+        Dispatcher::spy();
+        $user = create_user();
+        $song = Song::factory()->for($user, 'owner')->createOne();
+
+        $this->getJson(
+            "/rest/scrobble.view?apiKey={$user->subsonic_api_key}&f=json&id={$song->id}&time=0",
+        )->assertJsonPath('subsonic-response.status', 'ok');
+
+        $this->assertDatabaseHas(Play::class, [
+            'user_id' => $user->id,
+            'song_id' => $song->id,
+            'played_at' => '1970-01-01 00:00:00',
+        ]);
+    }
+
+    #[Test]
     public function announceNowPlayingWithoutSubmission(): void
     {
         Event::fake([PlaybackStarted::class]);

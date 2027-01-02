@@ -7,6 +7,7 @@ use App\Models\Play;
 use App\Models\Song as Playable;
 use App\Models\User;
 use Carbon\CarbonInterface;
+use Illuminate\Support\Facades\DB;
 
 class InteractionService
 {
@@ -28,17 +29,19 @@ class InteractionService
             $this->listeningStatisticsService->markPlaysChanged($user);
         }
 
-        return tap(
-            Interaction::query()->firstOrCreate([
-                'song_id' => $playable->id,
-                'user_id' => $user->id,
-            ]),
+        return DB::transaction(static fn (): Interaction => tap(
+            Interaction::query()
+                ->lockForUpdate()
+                ->firstOrCreate([
+                    'song_id' => $playable->id,
+                    'user_id' => $user->id,
+                ]),
             static function (Interaction $interaction) use ($playedAt): void {
                 $interaction->last_played_at = max($interaction->last_played_at, $playedAt->toDateTimeString());
 
                 ++$interaction->play_count;
                 $interaction->save();
             },
-        );
+        ));
     }
 }

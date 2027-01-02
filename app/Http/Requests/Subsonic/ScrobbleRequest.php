@@ -17,8 +17,8 @@ class ScrobbleRequest extends Request
     protected function prepareForValidation(): void
     {
         $this->merge([
-            'id' => Arr::wrap($this->input('id')),
-            'time' => Arr::wrap($this->input('time')),
+            'id' => array_values(Arr::wrap($this->input('id'))),
+            'time' => array_values(Arr::wrap($this->input('time'))),
             'submission' => filter_var($this->input('submission', true), FILTER_VALIDATE_BOOL),
         ]);
     }
@@ -36,8 +36,8 @@ class ScrobbleRequest extends Request
 
     public function getPlayedAt(int $songIndex): CarbonInterface
     {
-        $milliseconds = (int) ($this->time[$songIndex] ?? Arr::first($this->time));
+        $milliseconds = $this->time[$songIndex] ?? Arr::first($this->time);
 
-        return $milliseconds ? now()->setTimestamp(intdiv($milliseconds, 1000)) : now();
+        return $milliseconds === null ? now() : now()->setTimestamp(intdiv((int) $milliseconds, 1000));
     }
 }
