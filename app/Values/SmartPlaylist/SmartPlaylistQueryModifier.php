@@ -10,6 +10,7 @@ use Carbon\Carbon;
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 final class SmartPlaylistQueryModifier
 {
@@ -92,7 +93,7 @@ final class SmartPlaylistQueryModifier
 
         $parameters = match (true) {
             $model->isText() => self::generateRawParameters(
-                self::resolveCaseInsensitiveTextColumn($column, $operator),
+                self::resolveCaseInsensitiveTextColumn($column, $operator, implode('', $value)),
                 $operator,
                 array_map(static fn (mixed $text): string => mb_strtolower((string) $text), $value),
             ),
@@ -103,11 +104,13 @@ final class SmartPlaylistQueryModifier
         return $parameters instanceof Closure ? $parameters() : $parameters;
     }
 
-    private static function resolveCaseInsensitiveTextColumn(string $column, Operator $operator): string
+    private static function resolveCaseInsensitiveTextColumn(string $column, Operator $operator, string $text): string
     {
         return match (DB::getDriverName()) {
             'mysql', 'mariadb' => $column,
-            'sqlite' => self::resolveSqliteIndexableCaseInsensitiveColumn($column, $operator),
+            'sqlite' => Str::isAscii($text)
+                ? self::resolveSqliteIndexableCaseInsensitiveColumn($column, $operator)
+                : "UNICODE_LOWER($column)",
             default => "LOWER($column)",
         };
     }
