@@ -10,7 +10,7 @@ use Throwable;
 trait ChecksControllerAttributes
 {
     /** @return array<ReflectionAttribute> */
-    private static function getAttributeUsageFromRequest(Request $request, string $attributeClass): ?array
+    private static function getAttributeUsageFromRequest(Request $request, string $attributeClass): array
     {
         try {
             $route = $request->route();
