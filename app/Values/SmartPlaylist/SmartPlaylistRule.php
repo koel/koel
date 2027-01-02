@@ -16,6 +16,9 @@ final class SmartPlaylistRule implements Arrayable
     public SmartPlaylistOperator $operator;
     public array $value;
 
+    /**
+     * @param array<string, mixed> $config
+     */
     private function __construct(array $config)
     {
         self::assertConfig($config);
@@ -26,7 +29,10 @@ final class SmartPlaylistRule implements Arrayable
         $this->operator = SmartPlaylistOperator::from($config['operator']);
     }
 
-    /** @noinspection PhpExpressionResultUnusedInspection */
+    /**
+     * @noinspection PhpExpressionResultUnusedInspection
+     * @param array<string, mixed> $config
+     */
     public static function assertConfig(array $config, bool $allowUserIdModel = true): void
     {
         if ($config['id'] ?? null) {

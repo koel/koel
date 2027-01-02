@@ -220,6 +220,9 @@ final class UserPreferences implements Arrayable, JsonSerializable
         return self::preferenceClasses()->first(static fn (string $class): bool => (new $class())->getKey() === $key);
     }
 
+    /**
+     * @param array<string, mixed> $data
+     */
     private static function readWithAliases(array $data, Preference $proto): mixed
     {
         $key = $proto->getKey();
