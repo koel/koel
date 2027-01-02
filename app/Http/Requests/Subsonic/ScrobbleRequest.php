@@ -36,8 +36,8 @@ class ScrobbleRequest extends Request
 
     public function getPlayedAt(int $songIndex): CarbonInterface
     {
-        $milliseconds = $this->time[$songIndex] ?? Arr::first($this->time);
+        $milliseconds = (int) ($this->time[$songIndex] ?? Arr::first($this->time));
 
-        return $milliseconds === null ? now() : now()->setTimestamp(intdiv((int) $milliseconds, 1000));
+        return $milliseconds ? now()->setTimestamp(intdiv($milliseconds, 1000)) : now();
     }
 }
