@@ -28,8 +28,8 @@ class GetSongsByGenreController extends Controller
         $songs = $this->songRepository->getByGenre(
             genre: $genre,
             limit: $request->integer('count', 10),
-            offset: $request->integer('offset', 0),
             scopedUser: $user,
+            offset: $request->integer('offset', 0),
         );
 
         return SubsonicResponse::ok([

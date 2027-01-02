@@ -123,7 +123,7 @@ class TranscoderTest extends TestCase
     public function throwOnFailure(): void
     {
         Process::fake([
-            '*' => Process::result(exitCode: 1, errorOutput: 'something went wrong'),
+            '*' => Process::result(errorOutput: 'something went wrong', exitCode: 1),
         ]);
 
         File::expects('ensureDirectoryExists')->with('/path/to');
