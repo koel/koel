@@ -40,6 +40,8 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use Laravel\Passkeys\Passkeys;
 use Laravel\Sanctum\Sanctum;
+use PDO;
+use Pdo\Sqlite;
 use SpotifyWebAPI\Session as SpotifySession;
 
 class AppServiceProvider extends ServiceProvider
@@ -52,6 +54,7 @@ class AppServiceProvider extends ServiceProvider
         Model::preventLazyLoading(!app()->isProduction());
 
         self::enableOnDeleteCascadeForSqliteConnections($db);
+        self::registerUnicodeLowerForSqliteConnections($db);
 
         // disable wrapping JSON resource in a `data` key
         JsonResource::withoutWrapping();
@@ -138,6 +141,26 @@ class AppServiceProvider extends ServiceProvider
         if ($db->connection() instanceof SQLiteConnection) {
             $db->statement($db->raw('PRAGMA foreign_keys = ON')->getValue($db->getQueryGrammar()));
         }
+    }
+
+    private static function registerUnicodeLowerForSqliteConnections(DatabaseManager $db): void
+    {
+        $connection = $db->connection();
+
+        if (!$connection instanceof SQLiteConnection) {
+            return;
+        }
+
+        $pdo = $connection->getPdo();
+        $lower = static fn (?string $text): ?string => $text === null ? null : mb_strtolower($text);
+
+        if ($pdo instanceof Sqlite) {
+            $pdo->createFunction('unicode_lower', $lower, 1, Sqlite::DETERMINISTIC);
+
+            return;
+        }
+
+        $pdo->sqliteCreateFunction('unicode_lower', $lower, 1, PDO::SQLITE_DETERMINISTIC);
     }
 
     private static function grantAllPermissionsToSuperAdminRole(): void

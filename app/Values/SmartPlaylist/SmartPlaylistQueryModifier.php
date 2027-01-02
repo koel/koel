@@ -95,7 +95,7 @@ final class SmartPlaylistQueryModifier
             $model->isText() => self::generateRawParameters(
                 self::resolveCaseInsensitiveTextColumn($column, $operator, implode('', $value)),
                 $operator,
-                array_map(static fn (mixed $text): string => self::lowercase((string) $text), $value),
+                array_map(static fn (mixed $text): string => mb_strtolower((string) $text), $value),
             ),
             $model->requiresRawQuery() => self::generateRawParameters($column, $operator, $value),
             default => self::generateEloquentParameters($column, $operator, $value),
@@ -108,10 +108,9 @@ final class SmartPlaylistQueryModifier
     {
         return match (DB::getDriverName()) {
             'mysql', 'mariadb' => $column,
-            'sqlite' => self::resolveSqliteIndexableCaseInsensitiveColumn(
-                self::lowercaseNonAsciiLettersInSqliteColumn($column, $text),
-                $operator,
-            ),
+            'sqlite' => Str::isAscii($text)
+                ? self::resolveSqliteIndexableCaseInsensitiveColumn($column, $operator)
+                : "UNICODE_LOWER($column)",
             default => "LOWER($column)",
         };
     }
@@ -121,27 +120,6 @@ final class SmartPlaylistQueryModifier
         $likeIsAlreadyCaseInsensitive = !in_array($operator, [Operator::IS, Operator::IS_NOT], true);
 
         return $likeIsAlreadyCaseInsensitive ? $column : "$column COLLATE NOCASE";
-    }
-
-    /**
-     * SQLite itself ignores the case of ASCII letters only.
-     */
-    private static function lowercaseNonAsciiLettersInSqliteColumn(string $column, string $text): string
-    {
-        return collect(mb_str_split($text . mb_convert_case($text, MB_CASE_UPPER_SIMPLE)))
-            ->unique()
-            ->reject(static fn (string $letter): bool => Str::isAscii($letter) || self::lowercase($letter) === $letter)
-            ->reduce(static fn (string $lowercased, string $capital): string => sprintf(
-                'REPLACE(%s, %s, %s)',
-                $lowercased,
-                DB::escape($capital),
-                DB::escape(self::lowercase($capital)),
-            ), $column);
-    }
-
-    private static function lowercase(string $text): string
-    {
-        return mb_convert_case($text, MB_CASE_LOWER_SIMPLE);
     }
 
     /**

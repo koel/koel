@@ -655,6 +655,35 @@ class SmartPlaylistServiceTest extends TestCase
         $this->assertMatchesAgainstRules($matches, self::makeSingleRuleGroups('artist.name', $operator, [$value]));
     }
 
+    /** @return array<string, array{string, string, string}> */
+    public static function provideRulesMatchingGreekFinalSigma(): array
+    {
+        return [
+            'positive operator' => ['is', 'κόσμος', 'Кино'],
+            'negative operator' => ['notContain', 'Кино', 'κόσμος'],
+        ];
+    }
+
+    #[Test]
+    #[DataProvider('provideRulesMatchingGreekFinalSigma')]
+    public function matchGreekFinalSigma(string $operator, string $matchingArtist, string $otherArtist): void
+    {
+        $matches = Song::factory()->createMany([['artist_name' => $matchingArtist]]);
+        Song::factory()->createOne(['artist_name' => $otherArtist]);
+
+        $this->assertMatchesAgainstRules($matches, self::makeSingleRuleGroups('artist.name', $operator, ['ΚΌΣΜΟΣ']));
+    }
+
+    #[Test]
+    public function matchLongNonAsciiText(): void
+    {
+        $alphabet = 'АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ';
+        $matches = Song::factory()->createMany([['artist_name' => mb_strtolower($alphabet)]]);
+        Song::factory()->createOne(['artist_name' => 'Кино']);
+
+        $this->assertMatchesAgainstRules($matches, self::makeSingleRuleGroups('artist.name', 'is', [$alphabet]));
+    }
+
     #[Test]
     public function countNeverPlayedSongsAsNotPlayedLately(): void
     {
