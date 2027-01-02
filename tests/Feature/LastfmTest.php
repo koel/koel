@@ -23,7 +23,7 @@ class LastfmTest extends TestCase
         $user = create_user();
         $this->postAs('api/lastfm/session-key', ['key' => 'foo'], $user)->assertNoContent();
 
-        static::assertSame('foo', $user->refresh()->preferences->lastFmSessionKey);
+        self::assertSame('foo', $user->refresh()->preferences->lastFmSessionKey);
     }
 
     #[Test]
@@ -108,12 +108,12 @@ class LastfmTest extends TestCase
     public function disconnectUser(): void
     {
         $user = create_user();
-        static::assertNotNull($user->preferences->lastFmSessionKey);
+        self::assertNotNull($user->preferences->lastFmSessionKey);
 
         $this->deleteAs('api/lastfm/disconnect', [], $user);
 
         $user->refresh();
-        static::assertNull($user->preferences->lastFmSessionKey);
+        self::assertNull($user->preferences->lastFmSessionKey);
     }
 
     private function startConnectFlow(User $user): string
